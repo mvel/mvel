@@ -42,6 +42,9 @@ public class Person {
     private Gender gender;
     public String nickName;
 
+    private List<Foo> footributes;
+    private Map<String, Foo> maptributes;
+
     private Map<String, String> items = new HashMap<>();
 
     private Map<String, Integer> prices = new HashMap<>();
@@ -199,5 +202,21 @@ public class Person {
 
     public void setAddress(Address address) {
         this.address = address;
+    }
+
+    public List<Foo> getFootributes() {
+        return footributes;
+    }
+
+    public void setFootributes(List<Foo> footributes) {
+        this.footributes = footributes;
+    }
+
+    public Map<String, Foo> getMaptributes() {
+        return maptributes;
+    }
+
+    public void setMaptributes(Map<String, Foo> maptributes) {
+        this.maptributes = maptributes;
     }
 }
