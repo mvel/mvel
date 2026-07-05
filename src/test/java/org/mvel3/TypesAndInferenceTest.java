@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.Formatter;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -835,5 +836,190 @@ class TypesAndInferenceTest {
 
         Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
         assertThat(declared).contains("x_a");
+    }
+
+    // ========================================================================
+    // Static method import tests
+    // ========================================================================
+
+    private static Set<String> getStaticImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add(StaticTestMethods.class.getCanonicalName() + ".getList");
+        imports.add(StaticTestMethods.class.getCanonicalName() + ".throwException");
+        return imports;
+    }
+
+    @Test
+    void testStaticMethodsInInputsBug() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                MVEL.map(new Declaration[0]).out(Type.OBJECT)
+                        .expression("getList(java.util.Formatter.class)")
+                        .imports(getImports())
+                        .staticImports(getStaticImports())
+                        .compile();
+
+        List<?> list = (List<?>) evaluator.eval(new HashMap<>());
+        assertThat(list.get(0)).isEqualTo(java.util.Formatter.class);
+
+        Set<String> inputs = ExpressionAnalyzer.getInputs(evaluator);
+        assertThat(inputs).isEmpty();
+    }
+
+    @Test
+    void testStaticMethodCallThrowsException() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                MVEL.map(new Declaration[0]).out(Type.OBJECT)
+                        .expression("throwException()")
+                        .imports(getImports())
+                        .staticImports(getStaticImports())
+                        .compile();
+
+        assertThatThrownBy(() -> evaluator.eval(new HashMap<>()))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    // ========================================================================
+    // Compile-only tests (expression compiles = type inference worked)
+    // ========================================================================
+
+    public interface MySuperInterface {
+        void superMethod();
+    }
+
+    public interface MyInterface2 extends MySuperInterface {
+        void execute();
+    }
+
+    public interface MyInterface3 extends MySuperInterface {
+        void execute2();
+    }
+
+    @Disabled("mvel3 symbol solver cannot resolve inner class types from expression context")
+    @Test
+    void testMVEL236() {
+        compileBlock("MyInterface2 var2 = (MyInterface2) var1; return var2;",
+                Declaration.of("var1", MyInterface3.class));
+    }
+
+    @Disabled("mvel3 erases generic type params from runtime map context — foo.get() returns Object")
+    @Test
+    void testParameterizedTypeInStrictMode() {
+        Map<String, Object> vars = new HashMap<>();
+        HashMap<String, String> foo = new HashMap<>();
+        foo.put("bar", "hello");
+        vars.put("foo", foo);
+
+        assertThat(executeExpression("foo.get(\"bar\").toUpperCase()", vars)).isEqualTo("HELLO");
+    }
+
+    @Test
+    void testSetAccessorOverloadedEqualsStrictMode2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+
+        executeExpression("foo.aValue = \"bar\"; return foo.aValue;", vars);
+    }
+
+    // ========================================================================
+    // Compilation error tests
+    // ========================================================================
+
+    @Test
+    void testStrongTyping3() {
+        assertThatThrownBy(() -> compileExpression("foo.toUC(100.5",
+                Declaration.of("foo", Foo.class)));
+    }
+
+    @Test
+    void testStrictStrongTypingCompilationErrors1() {
+        assertThatThrownBy(() -> compileBlock("System.out.println($ba); return true;",
+                Declaration.of("$bar", Bar.class)));
+    }
+
+    @Test
+    void testStrictStrongTypingCompilationErrors2() {
+        assertThatThrownBy(() -> compileBlock("var x_a = new Foo244($ba); return x_a;",
+                Declaration.of("$bar", Bar.class)));
+    }
+
+    // ========================================================================
+    // Coercion tests (via assignment expressions)
+    // ========================================================================
+
+    @Test
+    void testStrictTypingCompilation3() {
+        String expr = "var message = \"Hello\"; int b = 7; return b;";
+        assertThat(executeExpression(expr, Collections.emptyMap())).isEqualTo(7);
+    }
+
+    @Test
+    void testFieldCoercion1() {
+        Map<String, Object> vars = new HashMap<>();
+        Foo foo = new Foo();
+        vars.put("foo", foo);
+
+        executeExpression("foo.bar.assignTest = \"12\"; return foo.bar.assignTest;", vars);
+        assertThat(foo.getBar().getAssignTest()).isEqualTo("12");
+    }
+
+    @Test
+    void testTypeCoercion2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+
+        String expr = "java.math.BigInteger x = new java.math.BigInteger(\"5\"); return x + base.intValue;";
+        Number x = (Number) executeExpression(expr, vars);
+        assertThat(x.intValue()).isEqualTo(15);
+    }
+
+    // ========================================================================
+    // Duplicate optimizer tests (same logic, mvel3 has single code path)
+    // ========================================================================
+
+    @Test
+    void testJIRA151d() {
+        A b = new B();
+        A c = new C();
+
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("a", b);
+        vars.put("value", "123");
+        executeExpression("a.foo(value); return true;", vars);
+
+        vars.put("a", c);
+        executeExpression("a.foo(value); return true;", vars);
+    }
+
+    @Test
+    void testJIRA165b() {
+        A b = new B();
+        A a = new A();
+
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("a", b);
+        vars.put("value", "123");
+        executeExpression("a.bar(value); return true;", vars);
+
+        vars.put("a", a);
+        executeExpression("a.bar(value); return true;", vars);
+    }
+
+    // ========================================================================
+    // BigDecimal/Collection coercion tests
+    // ========================================================================
+
+    @Disabled("mvel3 transpiles to Java — int-to-BigDecimal assignment is not valid Java")
+    @Test
+    void testBigDecimalVariableCoercion() {
+        String expr = "BigDecimal bd = new BigDecimal(5); return bd;";
+        Object result = executeExpression(expr, Collections.emptyMap());
+        assertThat(result).isInstanceOf(BigDecimal.class);
+    }
+
+    @Test
+    void testCollectionVariableAssignment() {
+        String expr = "java.util.Collection c = new ArrayList(); c = new java.util.HashSet(); return c;";
+        Object result = executeExpression(expr, Collections.emptyMap());
+        assertThat(result).isInstanceOf(HashSet.class);
     }
 }
