@@ -686,7 +686,6 @@ class TypesAndInferenceTest {
 
     // --- Comparable operations ---
 
-    @Disabled("mvel3 Long == int comparison returns false — cross-type equality not yet coerced")
     @Test
     void testComparableOperations() {
         Map<String, Object> vars = new HashMap<>();

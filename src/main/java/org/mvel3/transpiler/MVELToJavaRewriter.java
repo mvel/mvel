@@ -1391,6 +1391,10 @@ public class MVELToJavaRewriter {
             return null;
         }
 
+        if (isNumericType(leftType) || isNumericType(rightType)) {
+            return null;
+        }
+
         Expression left = binExprTypes.left;
         Expression right = binExprTypes.right;
 
@@ -1416,6 +1420,21 @@ public class MVELToJavaRewriter {
         return type != null && type.isReferenceType()
                 && type.asReferenceType().getTypeDeclaration().isPresent()
                 && type.asReferenceType().getTypeDeclaration().get().isEnum();
+    }
+
+    private static final Set<String> NUMERIC_BOX_TYPES = Set.of(
+            "java.lang.Byte", "java.lang.Short", "java.lang.Integer",
+            "java.lang.Long", "java.lang.Float", "java.lang.Double",
+            "java.lang.Character");
+
+    private boolean isNumericType(ResolvedType type) {
+        if (type == null) return false;
+        if (type.isPrimitive()) return true;
+        if (type.isReferenceType()) {
+            String qname = type.asReferenceType().getQualifiedName();
+            return NUMERIC_BOX_TYPES.contains(qname);
+        }
+        return false;
     }
 
     public static boolean isAssignableBy(ResolvedType target, ResolvedType source) {
