@@ -174,16 +174,24 @@ public class MVELTranspiler {
 
         context.getSymbolResolver().inject(unit);
 
+        MVELToJavaRewriter rewriter = null;
         if (ENABLE_REWRITE) {
-            MVELToJavaRewriter rewriter = new MVELToJavaRewriter(context);
+            rewriter = new MVELToJavaRewriter(context);
             rewriter.rewriteChildren(method.getBody().get());
         }
 
-        // Emit getReadProperties() override AFTER the eval method so downstream
+        // Emit metadata method overrides AFTER the eval method so downstream
         // logic that calls findFirst(MethodDeclaration.class) still finds the
         // eval method. Consumers (e.g. DRLX alpha-mask construction) filter the
         // returned names against the actual settable-property set.
         emitGetReadPropertiesOverride(classDeclaration, analyser.getReadProperties());
+        emitStringArrayMethod(classDeclaration, "getExpressionInputs", context.getInputs());
+        java.util.Set<String> declaredVars = rewriter != null
+                ? new java.util.LinkedHashSet<>(rewriter.getDeclaredVars())
+                : java.util.Collections.emptySet();
+        declaredVars.removeAll(context.getInputs());
+        emitStringArrayMethod(classDeclaration, "getDeclaredVariables", declaredVars);
+        emitGetReturnTypeOverride(classDeclaration, evalInfo.outType());
 
 //        // Inject the "return" if one is needed and it's missing and it's a statement expression.
 //        // This will not check branchs of an if statement or for loop, those need explicit returns
@@ -244,5 +252,35 @@ public class MVELTranspiler {
             return expression;
         }
         return new CastExpr(new PrimitiveType(primitive), expression);
+    }
+
+    private static void emitStringArrayMethod(
+            com.github.javaparser.ast.body.ClassOrInterfaceDeclaration classDeclaration,
+            String methodName,
+            java.util.Set<String> values) {
+        com.github.javaparser.ast.body.MethodDeclaration m = classDeclaration.addMethod(methodName);
+        m.setPublic(true);
+        m.setType("String[]");
+        StringBuilder body = new StringBuilder("return new String[]{");
+        boolean first = true;
+        for (String v : values) {
+            if (!first) body.append(", ");
+            body.append('"').append(v.replace("\"", "\\\"")).append('"');
+            first = false;
+        }
+        body.append("};");
+        m.setBody(new com.github.javaparser.ast.stmt.BlockStmt()
+                .addStatement(body.toString()));
+    }
+
+    private static <R> void emitGetReturnTypeOverride(
+            com.github.javaparser.ast.body.ClassOrInterfaceDeclaration classDeclaration,
+            org.mvel3.Type<R> outType) {
+        com.github.javaparser.ast.body.MethodDeclaration m = classDeclaration.addMethod("getReturnType");
+        m.setPublic(true);
+        m.setType("Class<?>");
+        String className = outType.getClazz().getCanonicalName();
+        m.setBody(new com.github.javaparser.ast.stmt.BlockStmt()
+                .addStatement("return " + className + ".class;"));
     }
 }

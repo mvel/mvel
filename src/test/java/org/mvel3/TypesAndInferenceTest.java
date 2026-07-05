@@ -693,4 +693,147 @@ class TypesAndInferenceTest {
 
         assertThat(executeExpression("a == 0", vars)).isEqualTo(true);
     }
+
+    // ========================================================================
+    // Expression metadata tests (using ExpressionAnalyzer)
+    // These port mvel2 tests that introspected ParserContext after compilation.
+    // ========================================================================
+
+    private static Evaluator<Map<String, Object>, Void, Object> compileBlock(String expression, Declaration<?>... declarations) {
+        return MVEL.map(declarations).out(Type.OBJECT).block(expression).imports(getImports()).compile();
+    }
+
+    private static Evaluator<Map<String, Object>, Void, Object> compileExpression(String expression, Declaration<?>... declarations) {
+        return MVEL.map(declarations).out(Type.OBJECT).expression(expression).imports(getImports()).compile();
+    }
+
+    @Test
+    void testVarInputs() {
+        Evaluator<?, ?, ?> evaluator = compileBlock(
+                "String bleh = foo; twa = bleh; return twa;",
+                Declaration.of("foo", String.class),
+                Declaration.of("twa", String.class));
+
+        Set<String> inputs = ExpressionAnalyzer.getInputs(evaluator);
+        assertThat(inputs).contains("foo", "twa");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).contains("bleh");
+    }
+
+    @Test
+    void testAnalyzer() {
+        Evaluator<?, ?, ?> evaluator = compileExpression("order.number == 10",
+                Declaration.of("order", Order.class));
+
+        Set<String> inputs = ExpressionAnalyzer.getInputs(evaluator);
+        assertThat(inputs).containsExactly("order");
+    }
+
+    @Test
+    void testAnalysisCompile() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("foo.aValue = \"bar\"; return foo;",
+                Declaration.of("foo", Foo.class));
+
+        Set<String> inputs = ExpressionAnalyzer.getInputs(evaluator);
+        assertThat(inputs).containsExactly("foo");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).isEmpty();
+    }
+
+    @Test
+    void testMultiVarDeclr() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("var a = 0; var b = 0; var c = 0; return a;");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).containsExactlyInAnyOrder("a", "b", "c");
+    }
+
+    @Test
+    void testVarDeclr() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("var a = 0; return a;");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).containsExactly("a");
+    }
+
+    @Test
+    void testMultiTypeVarDeclr() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("String a = \"\"; String b = \"\"; String c = \"\"; return a;");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).containsExactlyInAnyOrder("a", "b", "c");
+    }
+
+    @Test
+    void testMultiTypeVarDeclr2() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("String a = \"foo\"; String b = \"baz\"; String c = \"bar\"; return a;");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).containsExactlyInAnyOrder("a", "b", "c");
+    }
+
+    @Test
+    void testTypeVarDeclr() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("String a = \"\"; return a;");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).containsExactly("a");
+    }
+
+    @Test
+    void testReturnType1() {
+        Evaluator<?, ?, ?> evaluator = compileExpression("100.5");
+
+        assertThat(ExpressionAnalyzer.getReturnType(evaluator)).isEqualTo(Object.class);
+    }
+
+    @Test
+    void testReturnType2() {
+        Evaluator<?, ?, ?> evaluator = compileExpression("1");
+
+        assertThat(ExpressionAnalyzer.getReturnType(evaluator)).isEqualTo(Object.class);
+    }
+
+    @Test
+    void testEgressType1() {
+        Evaluator<?, ?, ?> evaluator = compileExpression("foo != null",
+                Declaration.of("foo", Foo.class));
+
+        assertThat(ExpressionAnalyzer.getReturnType(evaluator)).isEqualTo(Object.class);
+    }
+
+    @Test
+    void testGetCorrectInputs() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("total = total + cheese.price; return total;",
+                Declaration.of("total", int.class),
+                Declaration.of("cheese", Cheese.class));
+
+        Set<String> inputs = ExpressionAnalyzer.getInputs(evaluator);
+        assertThat(inputs).contains("total", "cheese");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).isEmpty();
+    }
+
+    @Test
+    void testDetermineRequiredInputsInConstructor() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("Foo f = new Foo(); return f;",
+                Declaration.of("bar", Bar.class));
+
+        Set<String> inputs = ExpressionAnalyzer.getInputs(evaluator);
+        assertThat(inputs).doesNotContain("bar");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).contains("f");
+    }
+
+    @Test
+    void testStrictTypingCompilation4Metadata() {
+        Evaluator<?, ?, ?> evaluator = compileBlock("var x_a = new Foo(); return x_a;");
+
+        Set<String> declared = ExpressionAnalyzer.getDeclaredVariables(evaluator);
+        assertThat(declared).contains("x_a");
+    }
 }

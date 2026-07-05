@@ -120,6 +120,10 @@ public class MVELToJavaRewriter {
 
     private Set<String>    declaredVars;
 
+    public Set<String> getDeclaredVars() {
+        return declaredVars;
+    }
+
     private TranspilerContext context;
 
     private MethodUsage mapGetMethod;
