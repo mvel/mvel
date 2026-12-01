@@ -95,10 +95,11 @@ Each generates a different evaluator template (see `src/main/resources/org/mvel3
 
 ## Java Syntax Coverage in Mvel3ToJavaParserVisitor
 
-The ANTLR4 grammar (`Mvel3Parser.g4` imports `JavaParser.g4`) parses full Java syntax.
-`Mvel3ToJavaParserVisitor` now covers **all Java 17 syntax** including records, sealed classes,
-pattern matching for `instanceof`, switch expressions, text blocks, `var` type inference,
-module declarations, `yield`, and all standard Java features.
+The ANTLR4 grammar (`Mvel3Parser.g4` imports `JavaParser.g4`) parses full Java syntax up to JDK 23.
+`Mvel3ToJavaParserVisitor` now covers **all Java 17 syntax** plus the following JDK 21-23 constructs:
+records, sealed classes, pattern matching for `instanceof`, switch expressions, text blocks,
+`var` type inference, module declarations, `yield`, record patterns (`case Point(int x, int y)`),
+unnamed patterns (`_` in record destructuring), and `///` markdown doc comments (lexer token).
 
 The only remaining gaps are three low-priority edge cases (annotations silently dropped):
 

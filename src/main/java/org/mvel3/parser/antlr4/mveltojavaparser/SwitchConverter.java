@@ -1,15 +1,14 @@
 package org.mvel3.parser.antlr4.mveltojavaparser;
 
-import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
-import com.github.javaparser.ast.expr.BinaryExpr;
+import com.github.javaparser.ast.expr.ComponentPatternExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
-import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.SwitchExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.Statement;
@@ -244,30 +243,13 @@ public final class SwitchConverter {
     private static Expression processPattern(
             final Mvel3Parser.PatternContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        if (ctx.variableDeclarators() != null) {
-            // Variable pattern: variableModifier* typeType annotation* variableDeclarators
-            ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-            String name = ctx.variableDeclarators().variableDeclarator(0).variableDeclaratorId().identifier().getText();
-
-            NodeList<Modifier> modifiers = new NodeList<>();
-            if (ctx.variableModifier() != null) {
-                for (Mvel3Parser.VariableModifierContext modCtx : ctx.variableModifier()) {
-                    if (modCtx.FINAL() != null) {
-                        modifiers.add(Modifier.finalModifier());
-                    }
-                }
-            }
-
-            TypePatternExpr patternExpr = new TypePatternExpr(modifiers, type, new SimpleName(name));
-            patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-            return patternExpr;
-        } else {
-            // Record pattern: typeType '(' componentPatternList? ')'
-            // For now, treat as a simple type pattern (record patterns need JavaParser support)
-            ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-            TypePatternExpr patternExpr = new TypePatternExpr(new NodeList<>(), type, new SimpleName("_"));
-            patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-            return patternExpr;
-        }
+        return PatternConverter.convertPattern(ctx, mvel3toJavaParserVisitor);
     }
+
+    private static ComponentPatternExpr processComponentPattern(
+            final Mvel3Parser.ComponentPatternContext ctx,
+            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+        return PatternConverter.convertComponentPattern(ctx, mvel3toJavaParserVisitor);
+    }
+
 }

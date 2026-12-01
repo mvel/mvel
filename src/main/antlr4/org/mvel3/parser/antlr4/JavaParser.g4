@@ -689,8 +689,9 @@ componentPatternList :
     componentPattern ( ',' componentPattern )*
     ;
 
-componentPattern :
-    pattern
+componentPattern
+    : pattern
+    | identifier
     ;
 
 lambdaExpression
