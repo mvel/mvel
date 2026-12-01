@@ -132,11 +132,14 @@ public final class TypeConverter {
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
         // classType: ( ( packageName '.' annotation* )? typeIdentifier typeArguments? )+ ( '.' annotation* typeIdentifier typeArguments? )*
         // Walk children to build the ClassOrInterfaceType chain
-        ClassOrInterfaceType type = null;
-        ClassOrInterfaceType currentType = null;
+        ClassOrInterfaceType     type               = null;
+        ClassOrInterfaceType     currentType        = null;
+        NodeList<AnnotationExpr> pendingAnnotations = new NodeList<>();
 
         for (ParseTree child : ctx.children) {
-            if (child instanceof Mvel3Parser.PackageNameContext pkgCtx) {
+            if (child instanceof Mvel3Parser.AnnotationContext annCtx) {
+                pendingAnnotations.add(ModifiersConverter.convertAnnotationExpr(annCtx));
+            } else if (child instanceof Mvel3Parser.PackageNameContext pkgCtx) {
                 // Build the package part as nested ClassOrInterfaceType scope
                 for (Mvel3Parser.IdentifierContext idCtx : pkgCtx.identifier()) {
                     currentType = new ClassOrInterfaceType(type, idCtx.getText());
@@ -146,6 +149,10 @@ public final class TypeConverter {
             } else if (child instanceof Mvel3Parser.TypeIdentifierContext tiCtx) {
                 currentType = new ClassOrInterfaceType(type, tiCtx.getText());
                 currentType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                if (!pendingAnnotations.isEmpty()) {
+                    currentType.setAnnotations(pendingAnnotations);
+                    pendingAnnotations = new NodeList<>();
+                }
                 type = currentType;
             } else if (child instanceof Mvel3Parser.TypeArgumentsContext taCtx) {
                 if (currentType != null) {
@@ -155,7 +162,7 @@ public final class TypeConverter {
                     }
                 }
             }
-            // DOT terminals and annotations are skipped for now
+            // DOT terminals are skipped
         }
 
         if (type == null) {

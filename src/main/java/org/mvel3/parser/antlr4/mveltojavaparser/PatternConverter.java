@@ -2,6 +2,7 @@ package org.mvel3.parser.antlr4.mveltojavaparser;
 
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.NodeList;
+import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.expr.ComponentPatternExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MatchAllPatternExpr;
@@ -23,15 +24,29 @@ public final class PatternConverter {
         if (ctx.variableDeclarators() != null) {
             // Type pattern: variableModifier* typeType annotation* variableDeclarators
             ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-            String name = ctx.variableDeclarators().variableDeclarator(0).variableDeclaratorId().identifier().getText();
+            String        name = ctx.variableDeclarators().variableDeclarator(0).variableDeclaratorId().identifier().getText();
 
-            NodeList<Modifier> modifiers = new NodeList<>();
+            NodeList<Modifier>       modifiers   = new NodeList<>();
+            NodeList<AnnotationExpr> annotations = new NodeList<>();
+
             if (ctx.variableModifier() != null) {
                 for (Mvel3Parser.VariableModifierContext modCtx : ctx.variableModifier()) {
                     if (modCtx.FINAL() != null) {
                         modifiers.add(Modifier.finalModifier());
+                    } else if (modCtx.annotation() != null) {
+                        annotations.add(ModifiersConverter.convertAnnotationExpr(modCtx.annotation()));
                     }
                 }
+            }
+
+            if (ctx.annotation() != null) {
+                for (Mvel3Parser.AnnotationContext annCtx : ctx.annotation()) {
+                    annotations.add(ModifiersConverter.convertAnnotationExpr(annCtx));
+                }
+            }
+
+            if (!annotations.isEmpty()) {
+                type.setAnnotations(annotations);
             }
 
             TypePatternExpr patternExpr = new TypePatternExpr(modifiers, type, new SimpleName(name));

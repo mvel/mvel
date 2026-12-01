@@ -101,13 +101,8 @@ records, sealed classes, pattern matching for `instanceof`, switch expressions, 
 `var` type inference, module declarations, `yield`, record patterns (`case Point(int x, int y)`),
 unnamed patterns (`_` in record destructuring), and `///` markdown doc comments (lexer token).
 
-The only remaining gaps are three low-priority edge cases (annotations silently dropped):
-
-| Grammar rule | What's missing | Example |
-|---|---|---|
-| `pattern` annotation | Annotations between type and variable in `instanceof` pattern | `obj instanceof @NonNull String s` |
-| `classType` annotation | Annotations on class type in method references | `@NonNull Outer.Inner::new` |
-| `primary` → `<Type>super(args)` | Explicit type arguments on `super()` in primary expression context | `<String>super(args)` |
+All known syntax gaps are now closed. The visitor handles all Java 17-23 syntax
+including annotated patterns, annotated class types, and explicit generic super invocations.
 
 ## Work Tracking
 

@@ -6,6 +6,7 @@ import com.github.javaparser.ast.expr.ClassExpr;
 import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.SuperExpr;
 import com.github.javaparser.ast.expr.ThisExpr;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.ast.type.VoidType;
@@ -37,13 +38,13 @@ public final class PrimaryConverter {
             EnclosedExpr enclosedExpr = new EnclosedExpr((Expression) mvel3toJavaParserVisitor.visit(ctx.expression()));
             enclosedExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return enclosedExpr;
-        } else if (ctx.THIS() != null) {
+        } else if (ctx.THIS() != null && ctx.nonWildcardTypeArguments() == null) {
             ThisExpr thisExpr = new ThisExpr();
             thisExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return thisExpr;
-        } else if (ctx.SUPER() != null) {
+        } else if (ctx.SUPER() != null && ctx.nonWildcardTypeArguments() == null) {
             // super as primary expression
-            return new com.github.javaparser.ast.expr.SuperExpr();
+            return new SuperExpr();
         } else if (ctx.typeTypeOrVoid() != null && ctx.CLASS() != null) {
             // Class literal: typeTypeOrVoid '.' CLASS  (e.g. String.class, int.class, void.class)
             Type type;
@@ -65,18 +66,34 @@ public final class PrimaryConverter {
                 Mvel3Parser.ExplicitGenericInvocationSuffixContext suffixCtx = ctx.explicitGenericInvocationSuffix();
                 if (suffixCtx.identifier() != null) {
                     // <Type>method(args) — generic method call without scope
-                    String methodName = suffixCtx.identifier().getText();
-                    NodeList<Expression> args = ArgumentsConverter.convertArguments(suffixCtx.arguments(), mvel3toJavaParserVisitor);
-                    MethodCallExpr methodCall = new MethodCallExpr(null, typeArgs, methodName, args);
+                    String               methodName = suffixCtx.identifier().getText();
+                    NodeList<Expression> args       = ArgumentsConverter.convertArguments(suffixCtx.arguments(), mvel3toJavaParserVisitor);
+                    MethodCallExpr       methodCall = new MethodCallExpr(null, typeArgs, methodName, args);
                     methodCall.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
                     return methodCall;
+                } else if (suffixCtx.SUPER() != null) {
+                    Mvel3Parser.SuperSuffixContext superSuffix = suffixCtx.superSuffix();
+                    if (superSuffix.DOT() != null) {
+                        // <Type>super.method(args)
+                        String methodName = superSuffix.identifier().getText();
+                        NodeList<Expression> args = superSuffix.arguments() != null
+                                                    ? ArgumentsConverter.convertArguments(superSuffix.arguments(), mvel3toJavaParserVisitor)
+                                                    : new NodeList<>();
+                        MethodCallExpr methodCall = new MethodCallExpr(new SuperExpr(), typeArgs, methodName, args);
+                        methodCall.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                        return methodCall;
+                    } else {
+                        // <Type>super(args)
+                        NodeList<Expression> args      = ArgumentsConverter.convertArguments(superSuffix.arguments(), mvel3toJavaParserVisitor);
+                        MethodCallExpr       superCall = new MethodCallExpr(null, typeArgs, "super", args);
+                        superCall.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                        return superCall;
+                    }
                 }
-                // <Type>super(...) — handled as explicit constructor invocation
-                // Falls through to visitChildren for now
             } else if (ctx.THIS() != null && ctx.arguments() != null) {
                 // <Type>this(args) — explicit constructor invocation with type arguments
-                NodeList<Expression> args = ArgumentsConverter.convertArguments(ctx.arguments(), mvel3toJavaParserVisitor);
-                MethodCallExpr thisCall = new MethodCallExpr(null, typeArgs, "this", args);
+                NodeList<Expression> args     = ArgumentsConverter.convertArguments(ctx.arguments(), mvel3toJavaParserVisitor);
+                MethodCallExpr       thisCall = new MethodCallExpr(null, typeArgs, "this", args);
                 thisCall.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
                 return thisCall;
             }
