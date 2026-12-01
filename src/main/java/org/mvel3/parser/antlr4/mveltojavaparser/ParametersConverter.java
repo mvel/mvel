@@ -20,10 +20,20 @@ public final class ParametersConverter {
 
     public static NodeList<Parameter> convertFormalParameters(Mvel3Parser.FormalParametersContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        if (ctx == null || ctx.formalParameterList() == null) {
+        if (ctx == null) {
             return new NodeList<>();
         }
-        return convertFormalParameters(ctx.formalParameterList(), mvel3toJavaParserVisitor);
+        NodeList<Parameter> parameters = new NodeList<>();
+        // New grammar: '(' ( ( receiverParameter | formalParameter ) (',' formalParameterList)* )? ')'
+        if (ctx.formalParameter() != null) {
+            parameters.add((Parameter) convertFormalParameter(ctx.formalParameter(), mvel3toJavaParserVisitor));
+        }
+        if (ctx.formalParameterList() != null) {
+            for (Mvel3Parser.FormalParameterListContext listCtx : ctx.formalParameterList()) {
+                parameters.addAll(convertFormalParameterList(listCtx, mvel3toJavaParserVisitor));
+            }
+        }
+        return parameters;
     }
 
     public static Node convertFormalParameter(final Mvel3Parser.FormalParameterContext ctx,
@@ -33,31 +43,13 @@ public final class ParametersConverter {
         Type adjustedType = ArrayConverter.applyArrayDimensions(type, ctx.variableDeclaratorId());
         SimpleName name = createSimpleName(ctx.variableDeclaratorId().identifier());
 
-        Parameter parameter = new Parameter(modifiersAnnotations.modifiers(),
-                modifiersAnnotations.annotations(),
-                adjustedType,
-                false,
-                new NodeList<>(),
-                name);
-        parameter.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-        return parameter;
-    }
-
-    public static Node convertLastFormalParameter(final Mvel3Parser.LastFormalParameterContext ctx,
-            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        ModifiersAnnotations modifiersAnnotations = VariableParser.parseVariableModifiers(ctx.variableModifier());
-        Type type = (Type) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
         boolean isVarArgs = ctx.ELLIPSIS() != null;
-
         NodeList<AnnotationExpr> varArgsAnnotations = new NodeList<>();
-        if (ctx.annotation() != null) {
+        if (isVarArgs && ctx.annotation() != null) {
             for (Mvel3Parser.AnnotationContext annotationContext : ctx.annotation()) {
                 varArgsAnnotations.add(ModifiersConverter.convertAnnotationExpr(annotationContext));
             }
         }
-
-        Type adjustedType = ArrayConverter.applyArrayDimensions(type, ctx.variableDeclaratorId());
-        SimpleName name = createSimpleName(ctx.variableDeclaratorId().identifier());
 
         Parameter parameter = new Parameter(modifiersAnnotations.modifiers(),
                 modifiersAnnotations.annotations(),
@@ -69,7 +61,7 @@ public final class ParametersConverter {
         return parameter;
     }
 
-    public static NodeList<Parameter> convertFormalParameters(final Mvel3Parser.FormalParameterListContext ctx,
+    public static NodeList<Parameter> convertFormalParameterList(final Mvel3Parser.FormalParameterListContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
         NodeList<Parameter> parameters = new NodeList<>();
         if (ctx == null) {
@@ -80,10 +72,6 @@ public final class ParametersConverter {
             for (Mvel3Parser.FormalParameterContext formalParameterContext : ctx.formalParameter()) {
                 parameters.add((Parameter) convertFormalParameter(formalParameterContext, mvel3toJavaParserVisitor));
             }
-        }
-
-        if (ctx.lastFormalParameter() != null) {
-            parameters.add((Parameter) convertLastFormalParameter(ctx.lastFormalParameter(), mvel3toJavaParserVisitor));
         }
 
         return parameters;

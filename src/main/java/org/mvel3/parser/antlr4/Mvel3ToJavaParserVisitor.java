@@ -112,7 +112,7 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     }
 
     @Override
-    public Node visitCompilationUnit(Mvel3Parser.CompilationUnitContext ctx) {
+    public Node visitCompilationunit(Mvel3Parser.CompilationunitContext ctx) {
         return CompilationUnitConverter.convertCompilationUnit(ctx, this);
     }
     
@@ -326,11 +326,6 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     @Override
     public Node visitFormalParameter(Mvel3Parser.FormalParameterContext ctx) {
         return ParametersConverter.convertFormalParameter(ctx, this);
-    }
-
-    @Override
-    public Node visitLastFormalParameter(Mvel3Parser.LastFormalParameterContext ctx) {
-        return  ParametersConverter.convertLastFormalParameter(ctx, this);
     }
 
     @Override

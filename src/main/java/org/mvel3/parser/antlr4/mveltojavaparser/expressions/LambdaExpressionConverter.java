@@ -51,7 +51,7 @@ public final class LambdaExpressionConverter {
         }
 
         if (ctx.formalParameterList() != null) {
-            parameters.addAll(ParametersConverter.convertFormalParameters(ctx.formalParameterList(), mvel3toJavaParserVisitor));
+            parameters.addAll(ParametersConverter.convertFormalParameterList(ctx.formalParameterList(), mvel3toJavaParserVisitor));
         } else if (ctx.lambdaLVTIList() != null) {
             parameters.addAll(collectLambdaLVTIParameters(ctx.lambdaLVTIList()));
         } else if (ctx.identifier() != null && !ctx.identifier().isEmpty()) {

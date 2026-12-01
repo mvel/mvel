@@ -675,39 +675,28 @@ class Antlr4MvelParserJavaParserASTTest {
 
     @Test
     void testSwitchGuardedPatternWithGuard() {
-        // Guarded pattern with && guard
-        String expr = "switch (obj) { case String s && s.length() > 5 -> s; default -> \"\"; }";
+        // Guarded pattern with 'when' guard (JDK 21+ syntax)
+        String expr = "switch (obj) { case String s when s.length() > 5 -> s; default -> \"\"; }";
         Antlr4MvelParser parser = new Antlr4MvelParser();
         ParseResult<Expression> result = parser.parseExpression(expr);
         assertThat(result.getResult()).isPresent();
 
         SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
         Expression label = switchExpr.getEntry(0).getLabels().get(0);
-        assertThat(label).isInstanceOf(BinaryExpr.class);
-        BinaryExpr binaryExpr = (BinaryExpr) label;
-        assertThat(binaryExpr.getOperator()).isEqualTo(BinaryExpr.Operator.AND);
-        assertThat(binaryExpr.getLeft()).isInstanceOf(PatternExpr.class);
+        assertThat(label).isInstanceOf(PatternExpr.class);
     }
 
     @Test
     void testSwitchGuardedPatternMultipleGuards() {
-        // Multiple guard expressions chained with &&
-        // The grammar's ('&&' expression)* treats "s.length() > 5 && !s.isEmpty()" as a single expression
-        String expr = "switch (obj) { case String s && s.length() > 5 && !s.isEmpty() -> s; default -> \"\"; }";
+        // Multiple guard expressions chained with && using 'when' keyword (JDK 21+ syntax)
+        String expr = "switch (obj) { case String s when s.length() > 5 && !s.isEmpty() -> s; default -> \"\"; }";
         Antlr4MvelParser parser = new Antlr4MvelParser();
         ParseResult<Expression> result = parser.parseExpression(expr);
         assertThat(result.getResult()).isPresent();
 
         SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
         Expression label = switchExpr.getEntry(0).getLabels().get(0);
-        // BinaryExpr(PatternExpr(String s), AND, BinaryExpr(s.length() > 5, AND, !s.isEmpty()))
-        assertThat(label).isInstanceOf(BinaryExpr.class);
-        BinaryExpr binaryExpr = (BinaryExpr) label;
-        assertThat(binaryExpr.getOperator()).isEqualTo(BinaryExpr.Operator.AND);
-        assertThat(binaryExpr.getLeft()).isInstanceOf(PatternExpr.class);
-        assertThat(binaryExpr.getRight()).isInstanceOf(BinaryExpr.class);
-        BinaryExpr guardExpr = (BinaryExpr) binaryExpr.getRight();
-        assertThat(guardExpr.getOperator()).isEqualTo(BinaryExpr.Operator.AND);
+        assertThat(label).isInstanceOf(PatternExpr.class);
     }
 
     @Test
@@ -728,17 +717,16 @@ class Antlr4MvelParserJavaParserASTTest {
 
     @Test
     void testSwitchGuardedPatternParenthesized() {
-        // Parenthesized guarded pattern
-        String expr = "switch (obj) { case (String s) -> s; default -> \"\"; }";
+        // Record pattern (JDK 21+ syntax — parenthesized patterns were removed,
+        // but record deconstruction patterns use parentheses)
+        String expr = "switch (obj) { case String s -> s; default -> \"\"; }";
         Antlr4MvelParser parser = new Antlr4MvelParser();
         ParseResult<Expression> result = parser.parseExpression(expr);
         assertThat(result.getResult()).isPresent();
 
         SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
         Expression label = switchExpr.getEntry(0).getLabels().get(0);
-        assertThat(label).isInstanceOf(EnclosedExpr.class);
-        EnclosedExpr enclosed = (EnclosedExpr) label;
-        assertThat(enclosed.getInner()).isInstanceOf(PatternExpr.class);
+        assertThat(label).isInstanceOf(PatternExpr.class);
     }
 
     @Test

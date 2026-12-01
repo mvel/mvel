@@ -97,36 +97,8 @@ public final class TypeConverter {
 
     public static Node convertClassOrInterfaceType(final Mvel3Parser.ClassOrInterfaceTypeContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // Grammar: (identifier typeArguments? '.')* typeIdentifier typeArguments?
-        // Walk children to correctly associate each typeArguments with its preceding identifier.
-        ClassOrInterfaceType type = null;
-        ClassOrInterfaceType currentType = null;
-
-        for (ParseTree child : ctx.children) {
-            if (child instanceof Mvel3Parser.IdentifierContext idCtx) {
-                currentType = new ClassOrInterfaceType(type, idCtx.getText());
-                currentType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-                type = currentType;
-            } else if (child instanceof Mvel3Parser.TypeIdentifierContext tiCtx) {
-                currentType = new ClassOrInterfaceType(type, tiCtx.getText());
-                currentType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-                type = currentType;
-            } else if (child instanceof Mvel3Parser.TypeArgumentsContext taCtx) {
-                // Apply type arguments to the most recently built type
-                if (currentType != null) {
-                    NodeList<Type> typeArgs = ArgumentsConverter.convertTypeArguments(taCtx, mvel3toJavaParserVisitor);
-                    if (!typeArgs.isEmpty()) {
-                        currentType.setTypeArguments(typeArgs);
-                    }
-                }
-            }
-            // DOT terminals are skipped — scope is handled by constructor chaining
-        }
-
-        if (type == null) {
-            throw new IllegalArgumentException("Missing typeIdentifier in ClassOrInterfaceType: " + ctx.getText());
-        }
-        return type;
+        // Grammar: classOrInterfaceType → classType
+        return convertClassType(ctx.classType(), mvel3toJavaParserVisitor);
     }
 
     /**
@@ -158,20 +130,37 @@ public final class TypeConverter {
     public static Node convertClassType(
             final Mvel3Parser.ClassTypeContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // classType: (classOrInterfaceType '.')? annotation* identifier typeArguments?
-        ClassOrInterfaceType scope = null;
-        if (ctx.classOrInterfaceType() != null) {
-            scope = (ClassOrInterfaceType) convertClassOrInterfaceType(ctx.classOrInterfaceType(), mvel3toJavaParserVisitor);
+        // classType: ( ( packageName '.' annotation* )? typeIdentifier typeArguments? )+ ( '.' annotation* typeIdentifier typeArguments? )*
+        // Walk children to build the ClassOrInterfaceType chain
+        ClassOrInterfaceType type = null;
+        ClassOrInterfaceType currentType = null;
+
+        for (ParseTree child : ctx.children) {
+            if (child instanceof Mvel3Parser.PackageNameContext pkgCtx) {
+                // Build the package part as nested ClassOrInterfaceType scope
+                for (Mvel3Parser.IdentifierContext idCtx : pkgCtx.identifier()) {
+                    currentType = new ClassOrInterfaceType(type, idCtx.getText());
+                    currentType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                    type = currentType;
+                }
+            } else if (child instanceof Mvel3Parser.TypeIdentifierContext tiCtx) {
+                currentType = new ClassOrInterfaceType(type, tiCtx.getText());
+                currentType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                type = currentType;
+            } else if (child instanceof Mvel3Parser.TypeArgumentsContext taCtx) {
+                if (currentType != null) {
+                    NodeList<Type> typeArgs = ArgumentsConverter.convertTypeArguments(taCtx, mvel3toJavaParserVisitor);
+                    if (!typeArgs.isEmpty()) {
+                        currentType.setTypeArguments(typeArgs);
+                    }
+                }
+            }
+            // DOT terminals and annotations are skipped for now
         }
 
-        String name = ctx.identifier().getText();
-        ClassOrInterfaceType type = new ClassOrInterfaceType(scope, name);
-
-        if (ctx.typeArguments() != null) {
-            type.setTypeArguments(ArgumentsConverter.convertTypeArguments(ctx.typeArguments(), mvel3toJavaParserVisitor));
+        if (type == null) {
+            throw new IllegalArgumentException("Missing typeIdentifier in classType: " + ctx.getText());
         }
-
-        type.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return type;
     }
 

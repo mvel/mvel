@@ -25,7 +25,7 @@ public final class CompilationUnitConverter {
     }
 
     public static Node convertCompilationUnit(
-            final Mvel3Parser.CompilationUnitContext ctx,
+            final Mvel3Parser.CompilationunitContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
         CompilationUnit cu = new CompilationUnit();
 
@@ -50,15 +50,23 @@ public final class CompilationUnitConverter {
             }
         }
 
-        // Handle module declaration (second alternative: moduleDeclaration EOF)
-        if (ctx.moduleDeclaration() != null) {
-            Mvel3Parser.ModuleDeclarationContext moduleCtx = ctx.moduleDeclaration();
+        // Handle module declaration (second alternative: modularCompulationUnit EOF)
+        if (ctx.modularCompulationUnit() != null) {
+            Mvel3Parser.ModuleDeclarationContext moduleCtx = ctx.modularCompulationUnit().moduleDeclaration();
+
+            // Process imports from modular compilation unit
+            if (ctx.modularCompulationUnit().importDeclaration() != null) {
+                for (Mvel3Parser.ImportDeclarationContext importDecl : ctx.modularCompulationUnit().importDeclaration()) {
+                    cu.addImport((ImportDeclaration) ImportConverter.convertImportDeclaration(importDecl));
+                }
+            }
+
             boolean isOpen = moduleCtx.OPEN() != null;
             Name moduleName = StaticJavaParser.parseName(moduleCtx.qualifiedName().getText());
 
             NodeList<ModuleDirective> directives = new NodeList<>();
-            if (moduleCtx.moduleBody() != null && moduleCtx.moduleBody().moduleDirective() != null) {
-                for (Mvel3Parser.ModuleDirectiveContext dirCtx : moduleCtx.moduleBody().moduleDirective()) {
+            if (moduleCtx.moduleDirective() != null) {
+                for (Mvel3Parser.ModuleDirectiveContext dirCtx : moduleCtx.moduleDirective()) {
                     directives.add(processModuleDirective(dirCtx));
                 }
             }
@@ -88,15 +96,19 @@ public final class CompilationUnitConverter {
         } else if (ctx.EXPORTS() != null) {
             Name name = StaticJavaParser.parseName(ctx.qualifiedName(0).getText());
             NodeList<Name> moduleNames = new NodeList<>();
-            if (ctx.TO() != null && ctx.qualifiedName().size() > 1) {
-                moduleNames.add(StaticJavaParser.parseName(ctx.qualifiedName(1).getText()));
+            if (ctx.TO() != null) {
+                for (int i = 1; i < ctx.qualifiedName().size(); i++) {
+                    moduleNames.add(StaticJavaParser.parseName(ctx.qualifiedName(i).getText()));
+                }
             }
             return new ModuleExportsDirective(name, moduleNames);
         } else if (ctx.OPENS() != null) {
             Name name = StaticJavaParser.parseName(ctx.qualifiedName(0).getText());
             NodeList<Name> moduleNames = new NodeList<>();
-            if (ctx.TO() != null && ctx.qualifiedName().size() > 1) {
-                moduleNames.add(StaticJavaParser.parseName(ctx.qualifiedName(1).getText()));
+            if (ctx.TO() != null) {
+                for (int i = 1; i < ctx.qualifiedName().size(); i++) {
+                    moduleNames.add(StaticJavaParser.parseName(ctx.qualifiedName(i).getText()));
+                }
             }
             return new ModuleOpensDirective(name, moduleNames);
         } else if (ctx.USES() != null) {
@@ -105,8 +117,8 @@ public final class CompilationUnitConverter {
         } else if (ctx.PROVIDES() != null) {
             Name name = StaticJavaParser.parseName(ctx.qualifiedName(0).getText());
             NodeList<Name> withNames = new NodeList<>();
-            if (ctx.qualifiedName().size() > 1) {
-                withNames.add(StaticJavaParser.parseName(ctx.qualifiedName(1).getText()));
+            for (int i = 1; i < ctx.qualifiedName().size(); i++) {
+                withNames.add(StaticJavaParser.parseName(ctx.qualifiedName(i).getText()));
             }
             return new ModuleProvidesDirective(name, withNames);
         }

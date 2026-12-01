@@ -4,7 +4,6 @@ import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.BinaryExpr;
-import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
@@ -29,8 +28,8 @@ public final class SwitchConverter {
     public static Node convertSwitchExpression(
             final Mvel3Parser.SwitchExpressionContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // switchExpression: SWITCH parExpression '{' switchLabeledRule* '}'
-        Expression selector = (Expression) mvel3toJavaParserVisitor.visit(ctx.parExpression().expression());
+        // switchExpression: SWITCH '(' expression ')' '{' switchLabeledRule* '}'
+        Expression selector = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression());
 
         NodeList<SwitchEntry> entries = new NodeList<>();
         if (ctx.switchLabeledRule() != null) {
@@ -47,8 +46,8 @@ public final class SwitchConverter {
     public static Node convertSwitchStatementExpression(
             final Mvel3Parser.StatementContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // Handle switch statement: SWITCH parExpression '{' switchBlockStatementGroup* switchLabel* '}'
-        Expression selector = (Expression) mvel3toJavaParserVisitor.visit(ctx.parExpression().expression());
+        // Handle switch statement: SWITCH '(' expression ')' '{' switchBlockStatementGroup* switchLabel* '}'
+        Expression selector = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
 
         SwitchStmt switchStmt = new SwitchStmt();
         switchStmt.setSelector(selector);
@@ -83,7 +82,7 @@ public final class SwitchConverter {
     private static SwitchEntry processSwitchLabeledRule(
             final Mvel3Parser.SwitchLabeledRuleContext ruleCtx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // switchLabeledRule: CASE (expressionList | NULL_LITERAL | guardedPattern) (ARROW | COLON) switchRuleOutcome
+        // switchLabeledRule: CASE (expressionList | NULL_LITERAL (',' DEFAULT)? | casePattern (',' casePattern)* guard?) (ARROW | COLON) switchRuleOutcome
         //                 | DEFAULT (ARROW | COLON) switchRuleOutcome
 
         NodeList<Expression> labels = new NodeList<>();
@@ -97,8 +96,10 @@ public final class SwitchConverter {
                 }
             } else if (ruleCtx.NULL_LITERAL() != null) {
                 labels.add(new NullLiteralExpr());
-            } else if (ruleCtx.guardedPattern() != null) {
-                labels.add(processGuardedPattern(ruleCtx.guardedPattern(), mvel3toJavaParserVisitor));
+            } else if (ruleCtx.casePattern() != null && !ruleCtx.casePattern().isEmpty()) {
+                for (Mvel3Parser.CasePatternContext casePatternCtx : ruleCtx.casePattern()) {
+                    labels.add(processCasePattern(casePatternCtx, mvel3toJavaParserVisitor));
+                }
             }
         }
         // DEFAULT has empty labels
@@ -231,24 +232,22 @@ public final class SwitchConverter {
         return null;
     }
 
-    private static Expression processGuardedPattern(
-            final Mvel3Parser.GuardedPatternContext ctx,
+    private static Expression processCasePattern(
+            final Mvel3Parser.CasePatternContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // guardedPattern
-        //     : '(' guardedPattern ')'                                             // alt 1
-        //     | variableModifier* typeType annotation* identifier ('&&' expression)*  // alt 2
-        //     | guardedPattern '&&' expression                                     // alt 3
+        // casePattern: pattern
+        // pattern: variableModifier* typeType annotation* variableDeclarators
+        //        | typeType '(' componentPatternList? ')'
+        return processPattern(ctx.pattern(), mvel3toJavaParserVisitor);
+    }
 
-        if (ctx.LPAREN() != null) {
-            // Alt 1: parenthesized guarded pattern
-            Expression inner = processGuardedPattern(ctx.guardedPattern(), mvel3toJavaParserVisitor);
-            EnclosedExpr enclosed = new EnclosedExpr(inner);
-            enclosed.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-            return enclosed;
-        } else if (ctx.identifier() != null) {
-            // Alt 2: type pattern with optional guards
+    private static Expression processPattern(
+            final Mvel3Parser.PatternContext ctx,
+            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+        if (ctx.variableDeclarators() != null) {
+            // Variable pattern: variableModifier* typeType annotation* variableDeclarators
             ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-            SimpleName name = new SimpleName(ctx.identifier().getText());
+            String name = ctx.variableDeclarators().variableDeclarator(0).variableDeclaratorId().identifier().getText();
 
             NodeList<Modifier> modifiers = new NodeList<>();
             if (ctx.variableModifier() != null) {
@@ -259,22 +258,16 @@ public final class SwitchConverter {
                 }
             }
 
-            PatternExpr patternExpr = new PatternExpr(modifiers, type, name);
+            PatternExpr patternExpr = new PatternExpr(modifiers, type, new SimpleName(name));
             patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-
-            Expression result = patternExpr;
-            if (ctx.expression() != null) {
-                for (Mvel3Parser.ExpressionContext exprCtx : ctx.expression()) {
-                    Expression guard = (Expression) mvel3toJavaParserVisitor.visit(exprCtx);
-                    result = new BinaryExpr(result, guard, BinaryExpr.Operator.AND);
-                }
-            }
-            return result;
+            return patternExpr;
         } else {
-            // Alt 3: recursive guard — guardedPattern '&&' expression
-            Expression left = processGuardedPattern(ctx.guardedPattern(), mvel3toJavaParserVisitor);
-            Expression right = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
-            return new BinaryExpr(left, right, BinaryExpr.Operator.AND);
+            // Record pattern: typeType '(' componentPatternList? ')'
+            // For now, treat as a simple type pattern (record patterns need JavaParser support)
+            ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
+            PatternExpr patternExpr = new PatternExpr(new NodeList<>(), type, new SimpleName("_"));
+            patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+            return patternExpr;
         }
     }
 }

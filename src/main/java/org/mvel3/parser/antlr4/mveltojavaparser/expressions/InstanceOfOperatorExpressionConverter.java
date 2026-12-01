@@ -25,25 +25,36 @@ public final class InstanceOfOperatorExpressionConverter {
 
         if (ctx.pattern() != null) {
             // Java 14+ pattern matching: expr instanceof Type varName
+            // pattern: variableModifier* typeType annotation* variableDeclarators
+            //        | typeType '(' componentPatternList? ')'
             Mvel3Parser.PatternContext patternCtx = ctx.pattern();
             ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(patternCtx.typeType(), mvel3toJavaParserVisitor);
-            SimpleName name = new SimpleName(patternCtx.identifier().getText());
 
-            NodeList<Modifier> modifiers = new NodeList<>();
-            if (patternCtx.variableModifier() != null) {
-                for (Mvel3Parser.VariableModifierContext modCtx : patternCtx.variableModifier()) {
-                    if (modCtx.FINAL() != null) {
-                        modifiers.add(Modifier.finalModifier());
+            if (patternCtx.variableDeclarators() != null) {
+                String varName = patternCtx.variableDeclarators().variableDeclarator(0).variableDeclaratorId().identifier().getText();
+                SimpleName name = new SimpleName(varName);
+
+                NodeList<Modifier> modifiers = new NodeList<>();
+                if (patternCtx.variableModifier() != null) {
+                    for (Mvel3Parser.VariableModifierContext modCtx : patternCtx.variableModifier()) {
+                        if (modCtx.FINAL() != null) {
+                            modifiers.add(Modifier.finalModifier());
+                        }
                     }
                 }
+
+                PatternExpr patternExpr = new PatternExpr(modifiers, type, name);
+                patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(patternCtx));
+
+                InstanceOfExpr instanceOfExpr = new InstanceOfExpr(expression, type, patternExpr);
+                instanceOfExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                return instanceOfExpr;
+            } else {
+                // Record pattern — treat as simple instanceof for now
+                InstanceOfExpr instanceOfExpr = new InstanceOfExpr(expression, type);
+                instanceOfExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                return instanceOfExpr;
             }
-
-            PatternExpr patternExpr = new PatternExpr(modifiers, type, name);
-            patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(patternCtx));
-
-            InstanceOfExpr instanceOfExpr = new InstanceOfExpr(expression, type, patternExpr);
-            instanceOfExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-            return instanceOfExpr;
         } else {
             // Classic instanceof: expr instanceof Type
             ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);

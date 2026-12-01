@@ -56,8 +56,8 @@ public final class StatementConverter {
             // Handle block statement
             return BlockConverter.convertBlock(ctx.blockLabel, mvel3toJavaParserVisitor);
         } else if (ctx.IF() != null) {
-            // Handle if statement: IF parExpression statement (ELSE statement)?
-            Expression condition = (Expression) mvel3toJavaParserVisitor.visit(ctx.parExpression().expression());
+            // Handle if statement: IF '(' expression ')' statement (ELSE statement)?
+            Expression condition = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
             Statement thenStmt = (Statement) convertStatement(ctx.statement(0), mvel3toJavaParserVisitor);
 
             IfStmt ifStmt = new IfStmt(condition, thenStmt, null);
@@ -71,16 +71,16 @@ public final class StatementConverter {
 
             return ifStmt;
         } else if (ctx.DO() != null) {
-            // Handle do-while statement: DO statement WHILE parExpression ';'
+            // Handle do-while statement: DO statement WHILE '(' expression ')' ';'
             Statement body = (Statement) convertStatement(ctx.statement(0), mvel3toJavaParserVisitor);
-            Expression condition = (Expression) mvel3toJavaParserVisitor.visit(ctx.parExpression().expression());
+            Expression condition = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
 
             DoStmt doStmt = new DoStmt(body, condition);
             doStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return doStmt;
         } else if (ctx.WHILE() != null) {
-            // Handle while statement: WHILE parExpression statement
-            Expression condition = (Expression) mvel3toJavaParserVisitor.visit(ctx.parExpression().expression());
+            // Handle while statement: WHILE '(' expression ')' statement
+            Expression condition = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
             Statement body = (Statement) convertStatement(ctx.statement(0), mvel3toJavaParserVisitor);
 
             WhileStmt whileStmt = new WhileStmt(condition, body);
@@ -151,8 +151,8 @@ public final class StatementConverter {
             continueStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return continueStmt;
         } else if (ctx.SYNCHRONIZED() != null) {
-            // Handle synchronized block: SYNCHRONIZED parExpression block
-            Expression expression = (Expression) mvel3toJavaParserVisitor.visit(ctx.parExpression().expression());
+            // Handle synchronized block: SYNCHRONIZED '(' expression ')' block
+            Expression expression = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
             BlockStmt body = (BlockStmt) BlockConverter.convertBlock(ctx.block(), mvel3toJavaParserVisitor);
             SynchronizedStmt synchronizedStmt = new SynchronizedStmt(expression, body);
             synchronizedStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));

@@ -6,6 +6,7 @@ import JavaParser; // Import Java parser for basic types and structures
 
 options {
     tokenVocab = Mvel3Lexer;
+    superClass = Mvel3ParserBase;
 }
 
 // Start rule for MVEL expressions
@@ -124,7 +125,7 @@ expression
     | expression ('<' '<' | '>' '>' '>' | '>' '>') expression #BinaryOperatorExpression
     // Level 9, Relational operators
     | expression bop = ('<=' | '>=' | '>' | '<') expression   #BinaryOperatorExpression
-    | expression bop = INSTANCEOF (typeType | pattern)        #InstanceOfOperatorExpression
+    | expression bop = INSTANCEOF (pattern | typeType)        #InstanceOfOperatorExpression
     // Level 8, Equality Operators
     | expression bop = ('==' | '!=') expression               #BinaryOperatorExpression
     // Level 7, Bitwise AND
@@ -159,18 +160,18 @@ expression
     | lambdaExpression                                        #ExpressionLambda
     ;
 
-// Override expression to add MVEL-specific modify statement
+// Override statement to add MVEL-specific modify/with statements
 statement
     : blockLabel = block
     | ASSERT expression (':' expression)? ';'
-    | IF parExpression statement (ELSE statement)?
+    | IF '(' expression ')' statement (ELSE statement)?
     | FOR '(' forControl ')' statement
-    | WHILE parExpression statement
-    | DO statement WHILE parExpression ';'
+    | WHILE '(' expression ')' statement
+    | DO statement WHILE '(' expression ')' ';'
     | TRY block (catchClause+ finallyBlock? | finallyBlock)
     | TRY resourceSpecification block catchClause* finallyBlock?
-    | SWITCH parExpression '{' switchBlockStatementGroup* switchLabel* '}'
-    | SYNCHRONIZED parExpression block
+    | SWITCH '(' expression ')' '{' switchBlockStatementGroup* switchLabel* '}'
+    | SYNCHRONIZED '(' expression ')' block
     | RETURN expression? ';'
     | THROW expression ';'
     | BREAK identifier? ';'
@@ -199,11 +200,11 @@ compactWithAssignment
     : identifier '=' expression
     ;
 
-// Override block without any changes. Just for ANTLR plugin conveinience. We may remove this later.
+// Override block without any changes. Just for ANTLR plugin convenience. We may remove this later.
 block
     : '{' blockStatement* '}'
     ;
 
 mvelCompilationUnit
-    : compilationUnit
+    : compilationunit
     ;
