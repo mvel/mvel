@@ -1,0 +1,34 @@
+#!/bin/bash
+# commit-msg hook: strip AI attribution and require issue reference.
+# Installed by issue-workflow when Work Tracking is enabled.
+
+# Strip Co-Authored-By, Generated-by, AI-assisted lines (case-insensitive)
+sed -i '' -E '/^[[:space:]]*(Co-Authored-By|Generated-by|AI-assisted):/Id' "$1"
+# Remove trailing blank lines left by stripping
+sed -i '' -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$1"
+
+MSG=$(cat "$1")
+
+# Allow: issue reference anywhere in the message
+if echo "$MSG" | grep -qE '(Refs|Closes|Fixes|Resolves) ([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#[0-9]+'; then
+  exit 0
+fi
+
+# Allow: explicit no-issue bypass
+if echo "$MSG" | grep -qi 'no-issue'; then
+  exit 0
+fi
+
+echo ""
+echo "  Commit blocked — no issue reference found."
+echo ""
+echo "  Add one of:"
+echo "    Refs #N    — work in progress on issue N"
+echo "    Closes #N  — completes issue N"
+echo "    no-issue   — intentionally unlinked (add a brief reason)"
+echo ""
+echo "  Examples:"
+echo "    fix(auth): correct token expiry  Refs #42"
+echo "    chore: update .gitignore  no-issue: tooling only"
+echo ""
+exit 1
