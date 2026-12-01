@@ -957,9 +957,7 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         n.getValue().accept(this, arg);
     }
 
-    private Optional<ConfigurationOption> getOption(ConfigOption cOption) {
-        return configuration.get(new DefaultConfigurationOption(cOption));
-    }
+
 
     protected void printOrphanCommentsBeforeThisChildNode(final Node node) {
         if (!getOption(ConfigOption.PRINT_COMMENTS).isPresent()) return;

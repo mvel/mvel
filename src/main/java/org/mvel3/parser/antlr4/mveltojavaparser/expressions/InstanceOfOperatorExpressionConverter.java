@@ -5,7 +5,7 @@ import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.InstanceOfExpr;
-import com.github.javaparser.ast.expr.PatternExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.type.ReferenceType;
 import org.mvel3.parser.antlr4.Mvel3Parser;
@@ -43,7 +43,7 @@ public final class InstanceOfOperatorExpressionConverter {
                     }
                 }
 
-                PatternExpr patternExpr = new PatternExpr(modifiers, type, name);
+                TypePatternExpr patternExpr = new TypePatternExpr(modifiers, type, name);
                 patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(patternCtx));
 
                 InstanceOfExpr instanceOfExpr = new InstanceOfExpr(expression, type, patternExpr);

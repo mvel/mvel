@@ -59,6 +59,7 @@ import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.PatternExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.expr.SwitchExpr;
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 import com.github.javaparser.ast.expr.UnaryExpr;
@@ -667,8 +668,8 @@ class Antlr4MvelParserJavaParserASTTest {
         SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
         assertThat(switchExpr.getEntries()).hasSize(2);
         Expression label = switchExpr.getEntry(0).getLabels().get(0);
-        assertThat(label).isInstanceOf(PatternExpr.class);
-        PatternExpr patternExpr = (PatternExpr) label;
+        assertThat(label).isInstanceOf(TypePatternExpr.class);
+        TypePatternExpr patternExpr = (TypePatternExpr) label;
         assertThat(patternExpr.getType().asString()).isEqualTo("String");
         assertThat(patternExpr.getName().asString()).isEqualTo("s");
     }
@@ -709,8 +710,8 @@ class Antlr4MvelParserJavaParserASTTest {
 
         SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
         Expression label = switchExpr.getEntry(0).getLabels().get(0);
-        assertThat(label).isInstanceOf(PatternExpr.class);
-        PatternExpr patternExpr = (PatternExpr) label;
+        assertThat(label).isInstanceOf(TypePatternExpr.class);
+        TypePatternExpr patternExpr = (TypePatternExpr) label;
         assertThat(patternExpr.getModifiers()).isNotEmpty();
         assertThat(patternExpr.getModifiers().get(0).getKeyword()).isEqualTo(Modifier.Keyword.FINAL);
     }
@@ -740,8 +741,8 @@ class Antlr4MvelParserJavaParserASTTest {
         SwitchStmt switchStmt = (SwitchStmt) result.getResult().get().getStatement(0);
         assertThat(switchStmt.getEntries()).hasSize(2);
         Expression label = switchStmt.getEntry(0).getLabels().get(0);
-        assertThat(label).isInstanceOf(PatternExpr.class);
-        PatternExpr patternExpr = (PatternExpr) label;
+        assertThat(label).isInstanceOf(TypePatternExpr.class);
+        TypePatternExpr patternExpr = (TypePatternExpr) label;
         assertThat(patternExpr.getType().asString()).isEqualTo("String");
         assertThat(patternExpr.getName().asString()).isEqualTo("s");
     }
@@ -756,8 +757,8 @@ class Antlr4MvelParserJavaParserASTTest {
 
         SwitchStmt switchStmt = (SwitchStmt) result.getResult().get().getStatement(0);
         Expression label = switchStmt.getEntry(0).getLabels().get(0);
-        assertThat(label).isInstanceOf(PatternExpr.class);
-        PatternExpr patternExpr = (PatternExpr) label;
+        assertThat(label).isInstanceOf(TypePatternExpr.class);
+        TypePatternExpr patternExpr = (TypePatternExpr) label;
         assertThat(patternExpr.getName().asString()).isEqualTo("i");
     }
 

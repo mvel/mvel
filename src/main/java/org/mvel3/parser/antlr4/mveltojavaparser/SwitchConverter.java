@@ -7,7 +7,7 @@ import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
-import com.github.javaparser.ast.expr.PatternExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.SwitchExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
@@ -213,7 +213,7 @@ public final class SwitchConverter {
                 // case typeType varName:
                 ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(labelCtx.typeType(), mvel3toJavaParserVisitor);
                 SimpleName name = new SimpleName(labelCtx.varName.getText());
-                PatternExpr patternExpr = new PatternExpr(new NodeList<>(), type, name);
+                TypePatternExpr patternExpr = new TypePatternExpr(new NodeList<>(), type, name);
                 patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(labelCtx));
                 labels.add(patternExpr);
             }
@@ -258,14 +258,14 @@ public final class SwitchConverter {
                 }
             }
 
-            PatternExpr patternExpr = new PatternExpr(modifiers, type, new SimpleName(name));
+            TypePatternExpr patternExpr = new TypePatternExpr(modifiers, type, new SimpleName(name));
             patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return patternExpr;
         } else {
             // Record pattern: typeType '(' componentPatternList? ')'
             // For now, treat as a simple type pattern (record patterns need JavaParser support)
             ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-            PatternExpr patternExpr = new PatternExpr(new NodeList<>(), type, new SimpleName("_"));
+            TypePatternExpr patternExpr = new TypePatternExpr(new NodeList<>(), type, new SimpleName("_"));
             patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return patternExpr;
         }
