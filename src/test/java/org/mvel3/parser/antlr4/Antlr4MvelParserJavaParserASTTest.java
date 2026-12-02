@@ -16,10 +16,9 @@
 
 package org.mvel3.parser.antlr4;
 
-import java.util.concurrent.TimeUnit;
-
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.AnnotationDeclaration;
@@ -29,59 +28,59 @@ import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.EnumConstantDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.ReceiverParameter;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.InitializerDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.body.ReceiverParameter;
 import com.github.javaparser.ast.body.RecordDeclaration;
+import com.github.javaparser.ast.expr.ArrayAccessExpr;
+import com.github.javaparser.ast.expr.ArrayCreationExpr;
+import com.github.javaparser.ast.expr.ArrayInitializerExpr;
+import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.BinaryExpr;
+import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.ClassExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.DoubleLiteralExpr;
 import com.github.javaparser.ast.expr.Expression;
-import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.InstanceOfExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
+import com.github.javaparser.ast.expr.MatchAllPatternExpr;
+import com.github.javaparser.ast.expr.RecordPatternExpr;
+import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.MethodReferenceExpr;
+import com.github.javaparser.ast.expr.ObjectCreationExpr;
+import com.github.javaparser.ast.expr.PatternExpr;
+import com.github.javaparser.ast.expr.SwitchExpr;
+import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
+import com.github.javaparser.ast.expr.UnaryExpr;
+import com.github.javaparser.ast.expr.VariableDeclarationExpr;
 import com.github.javaparser.ast.modules.ModuleDeclaration;
 import com.github.javaparser.ast.modules.ModuleExportsDirective;
 import com.github.javaparser.ast.modules.ModuleProvidesDirective;
 import com.github.javaparser.ast.modules.ModuleRequiresDirective;
 import com.github.javaparser.ast.modules.ModuleUsesDirective;
-import com.github.javaparser.ast.expr.ArrayAccessExpr;
-import com.github.javaparser.ast.expr.ArrayCreationExpr;
-import com.github.javaparser.ast.expr.ArrayInitializerExpr;
-import com.github.javaparser.ast.expr.AssignExpr;
-import com.github.javaparser.ast.expr.CastExpr;
-import com.github.javaparser.ast.expr.LambdaExpr;
-import com.github.javaparser.ast.expr.ObjectCreationExpr;
-import com.github.javaparser.ast.expr.PatternExpr;
-import com.github.javaparser.ast.expr.TypePatternExpr;
-import com.github.javaparser.ast.expr.SwitchExpr;
-import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
-import com.github.javaparser.ast.expr.UnaryExpr;
-import com.github.javaparser.ast.expr.VariableDeclarationExpr;
-import com.github.javaparser.ast.stmt.DoStmt;
 import com.github.javaparser.ast.stmt.AssertStmt;
-import com.github.javaparser.ast.stmt.LabeledStmt;
-import com.github.javaparser.ast.stmt.LocalClassDeclarationStmt;
-import com.github.javaparser.ast.stmt.LocalRecordDeclarationStmt;
-import com.github.javaparser.ast.stmt.ForEachStmt;
-import com.github.javaparser.ast.stmt.SwitchStmt;
-import com.github.javaparser.ast.stmt.SynchronizedStmt;
-import com.github.javaparser.ast.stmt.YieldStmt;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.BreakStmt;
 import com.github.javaparser.ast.stmt.ContinueStmt;
+import com.github.javaparser.ast.stmt.DoStmt;
 import com.github.javaparser.ast.stmt.EmptyStmt;
+import com.github.javaparser.ast.stmt.ForEachStmt;
+import com.github.javaparser.ast.stmt.LabeledStmt;
+import com.github.javaparser.ast.stmt.LocalClassDeclarationStmt;
+import com.github.javaparser.ast.stmt.LocalRecordDeclarationStmt;
 import com.github.javaparser.ast.stmt.SwitchEntry;
+import com.github.javaparser.ast.stmt.SwitchStmt;
+import com.github.javaparser.ast.stmt.SynchronizedStmt;
 import com.github.javaparser.ast.stmt.ThrowStmt;
 import com.github.javaparser.ast.stmt.TryStmt;
-import com.github.javaparser.ast.ImportDeclaration;
-import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.stmt.YieldStmt;
 import com.github.javaparser.ast.type.ArrayType;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.IntersectionType;
@@ -93,6 +92,8 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.parser.ast.expr.TemporalLiteralChunkExpr;
 import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
 import org.mvel3.parser.printer.PrintUtil;
+
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -2621,6 +2622,154 @@ class Antlr4MvelParserJavaParserASTTest {
         assertThat(methodRef.getTypeArguments().get()).hasSize(2);
         assertThat(methodRef.getTypeArguments().get().get(0).asString()).isEqualTo("String");
         assertThat(methodRef.getTypeArguments().get().get(1).asString()).isEqualTo("Integer");
+    }
+
+
+// ── JDK 21-23: Record patterns, unnamed patterns, annotations, super ──
+
+    @Test
+    void testSwitchRecordPattern() {
+        String                  expr   = "switch (obj) { case Point(int x, int y) -> x + y; default -> 0; }";
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression(expr);
+        assertThat(result.getResult()).isPresent();
+
+        SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
+        assertThat(switchExpr.getEntries()).hasSize(2);
+        Expression label = switchExpr.getEntry(0).getLabels().get(0);
+        assertThat(label).isInstanceOf(RecordPatternExpr.class);
+        RecordPatternExpr recordPattern = (RecordPatternExpr) label;
+        assertThat(recordPattern.getType().asString()).isEqualTo("Point");
+        assertThat(recordPattern.getPatternList()).hasSize(2);
+        assertThat(recordPattern.getPatternList().get(0)).isInstanceOf(TypePatternExpr.class);
+        assertThat(recordPattern.getPatternList().get(1)).isInstanceOf(TypePatternExpr.class);
+        TypePatternExpr firstComp = (TypePatternExpr) recordPattern.getPatternList().get(0);
+        assertThat(firstComp.getType().asString()).isEqualTo("int");
+        assertThat(firstComp.getName().asString()).isEqualTo("x");
+    }
+
+    @Test
+    void testInstanceOfRecordPattern() {
+        String                  expr   = "obj instanceof Point(int x, int y)";
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression(expr);
+        assertThat(result.getResult()).isPresent();
+
+        InstanceOfExpr instanceOfExpr = (InstanceOfExpr) result.getResult().get();
+        assertThat(toString(instanceOfExpr.getExpression())).isEqualTo("obj");
+        assertThat(instanceOfExpr.getPattern()).isPresent();
+        assertThat(instanceOfExpr.getPattern().get()).isInstanceOf(RecordPatternExpr.class);
+        RecordPatternExpr recordPattern = (RecordPatternExpr) instanceOfExpr.getPattern().get();
+        assertThat(recordPattern.getType().asString()).isEqualTo("Point");
+        assertThat(recordPattern.getPatternList()).hasSize(2);
+    }
+
+    @Test
+    void testSwitchNestedRecordPattern() {
+        String                  expr   = "switch (obj) { case Pair(Point(int x, int y), String s) -> x; default -> 0; }";
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression(expr);
+        assertThat(result.getResult()).isPresent();
+
+        SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
+        Expression label      = switchExpr.getEntry(0).getLabels().get(0);
+        assertThat(label).isInstanceOf(RecordPatternExpr.class);
+        RecordPatternExpr outerPattern = (RecordPatternExpr) label;
+        assertThat(outerPattern.getType().asString()).isEqualTo("Pair");
+        assertThat(outerPattern.getPatternList()).hasSize(2);
+        assertThat(outerPattern.getPatternList().get(0)).isInstanceOf(RecordPatternExpr.class);
+        RecordPatternExpr innerPattern = (RecordPatternExpr) outerPattern.getPatternList().get(0);
+        assertThat(innerPattern.getType().asString()).isEqualTo("Point");
+        assertThat(innerPattern.getPatternList()).hasSize(2);
+        assertThat(outerPattern.getPatternList().get(1)).isInstanceOf(TypePatternExpr.class);
+    }
+
+    @Test
+    void testSwitchUnnamedPattern() {
+        String                  expr   = "switch (obj) { case Point(int x, _) -> x; default -> 0; }";
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression(expr);
+        assertThat(result.getResult()).isPresent();
+
+        SwitchExpr switchExpr = (SwitchExpr) result.getResult().get();
+        Expression label      = switchExpr.getEntry(0).getLabels().get(0);
+        assertThat(label).isInstanceOf(RecordPatternExpr.class);
+        RecordPatternExpr recordPattern = (RecordPatternExpr) label;
+        assertThat(recordPattern.getPatternList()).hasSize(2);
+        assertThat(recordPattern.getPatternList().get(0)).isInstanceOf(TypePatternExpr.class);
+        assertThat(recordPattern.getPatternList().get(1)).isInstanceOf(MatchAllPatternExpr.class);
+    }
+
+    @Test
+    void testMarkdownDocComment() {
+        String code = "/// This is a markdown doc comment\n"
+                      + "/// with multiple lines\n"
+                      + "public class Foo { }";
+        Antlr4MvelParser             parser = new Antlr4MvelParser();
+        ParseResult<CompilationUnit> result = parser.parse(code);
+        assertThat(result.getResult()).isPresent();
+
+        CompilationUnit cu = result.getResult().get();
+        assertThat(cu.getTypes()).hasSize(1);
+        assertThat(cu.getType(0).getNameAsString()).isEqualTo("Foo");
+    }
+
+    @Test
+    void testInstanceOfPatternAnnotation() {
+        String                  expr   = "obj instanceof @NonNull String s";
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression(expr);
+        assertThat(result.getResult()).isPresent();
+
+        InstanceOfExpr instanceOfExpr = (InstanceOfExpr) result.getResult().get();
+        assertThat(instanceOfExpr.getPattern()).isPresent();
+        TypePatternExpr patternExpr = (TypePatternExpr) instanceOfExpr.getPattern().get();
+        assertThat(patternExpr.getName().asString()).isEqualTo("s");
+        assertThat(patternExpr.getType().getAnnotations()).hasSize(1);
+        assertThat(patternExpr.getType().getAnnotation(0).getNameAsString()).isEqualTo("NonNull");
+    }
+
+    @Test
+    void testClassTypeAnnotation() {
+        String code = "public class Foo {"
+                      + "  void test() { var x = (Outer.@NonNull Inner) obj; }"
+                      + "}";
+        Antlr4MvelParser             parser = new Antlr4MvelParser();
+        ParseResult<CompilationUnit> result = parser.parse(code);
+        assertThat(result.getResult()).isPresent();
+
+        ClassOrInterfaceDeclaration classDecl = (ClassOrInterfaceDeclaration) result.getResult().get().getType(0);
+        MethodDeclaration           method    = classDecl.getMethods().get(0);
+        BlockStmt                   body      = method.getBody().orElseThrow();
+        VariableDeclarationExpr     varDecl   = body.getStatement(0).asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        CastExpr                    castExpr  = varDecl.getVariable(0).getInitializer().get().asCastExpr();
+        ClassOrInterfaceType        castType  = castExpr.getType().asClassOrInterfaceType();
+        assertThat(castType.getNameAsString()).isEqualTo("Inner");
+        assertThat(castType.getAnnotations()).hasSize(1);
+        assertThat(castType.getAnnotation(0).getNameAsString()).isEqualTo("NonNull");
+    }
+
+    @Test
+    void testExplicitGenericSuperInvocation() {
+        String code = "public class Child extends Parent {"
+                      + "  Child() { <String>super(1); }"
+                      + "}";
+        Antlr4MvelParser             parser = new Antlr4MvelParser();
+        ParseResult<CompilationUnit> result = parser.parse(code);
+        assertThat(result.getResult()).isPresent();
+
+        ClassOrInterfaceDeclaration classDecl = (ClassOrInterfaceDeclaration) result.getResult().get().getType(0);
+        ConstructorDeclaration ctor = (ConstructorDeclaration) classDecl.getMembers().stream()
+                                                                        .filter(m -> m instanceof ConstructorDeclaration)
+                                                                        .findFirst().orElseThrow();
+        BlockStmt body = ctor.getBody();
+        assertThat(body.getStatements()).hasSize(1);
+        MethodCallExpr superCall = (MethodCallExpr) body.getStatement(0).asExpressionStmt().getExpression();
+        assertThat(superCall.getNameAsString()).isEqualTo("super");
+        assertThat(superCall.getTypeArguments()).isPresent();
+        assertThat(superCall.getTypeArguments().get()).hasSize(1);
+        assertThat(superCall.getTypeArguments().get().get(0).asString()).isEqualTo("String");
+        assertThat(superCall.getArguments()).hasSize(1);
     }
 
     private String toString(Node n) {

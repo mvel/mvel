@@ -681,7 +681,7 @@ expression
     ;
 
 pattern
-    : variableModifier* typeType annotation* variableDeclarators
+    : variableModifier* typeType annotation* variableDeclaratorId
     | typeType '(' componentPatternList? ')'
     ;
 

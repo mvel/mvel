@@ -10,6 +10,7 @@ import com.github.javaparser.ast.expr.RecordPatternExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.type.ReferenceType;
+import com.github.javaparser.ast.type.Type;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 
@@ -21,10 +22,10 @@ public final class PatternConverter {
     public static Expression convertPattern(
             final Mvel3Parser.PatternContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        if (ctx.variableDeclarators() != null) {
-            // Type pattern: variableModifier* typeType annotation* variableDeclarators
-            ReferenceType type = (ReferenceType) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-            String        name = ctx.variableDeclarators().variableDeclarator(0).variableDeclaratorId().identifier().getText();
+        if (ctx.variableDeclaratorId() != null) {
+            // Type pattern: variableModifier* typeType annotation* variableDeclaratorId
+            Type type = (Type) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
+            String name = ctx.variableDeclaratorId().identifier().getText();
 
             NodeList<Modifier>       modifiers   = new NodeList<>();
             NodeList<AnnotationExpr> annotations = new NodeList<>();
