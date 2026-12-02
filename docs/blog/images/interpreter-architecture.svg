@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">MVEL3 Dual Execution Architecture</text>
+
+  <!-- Expression input -->
+  <rect x="240" y="50" width="240" height="40" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="360" y="75" text-anchor="middle" font-size="13" fill="#334155">MVEL Expression String</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="90" x2="360" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ANTLR Parser (shared) -->
+  <rect x="220" y="120" width="280" height="44" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="360" y="140" text-anchor="middle" font-size="13" font-weight="600" fill="#92400e">ANTLR4 Parser</text>
+  <text x="360" y="156" text-anchor="middle" font-size="11" fill="#a16207">Mvel3Parser.g4 / Mvel3Lexer.g4 — SHARED</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="164" x2="360" y2="194" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Parse Tree -->
+  <rect x="250" y="194" width="220" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="360" y="217" text-anchor="middle" font-size="13" fill="#334155">ANTLR4 Parse Tree</text>
+
+  <!-- Fork arrows -->
+  <line x1="300" y1="230" x2="160" y2="270" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="420" y1="230" x2="560" y2="270" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- INTERPRETED path -->
+  <rect x="40" y="270" width="260" height="44" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="170" y="290" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">INTERPRETED</text>
+  <text x="170" y="306" text-anchor="middle" font-size="11" fill="#1d4ed8">Mvel3InterpreterVisitor</text>
+
+  <!-- Arrow down from interpreted -->
+  <line x1="170" y1="314" x2="170" y2="344" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+  <!-- Property Resolver -->
+  <rect x="60" y="344" width="220" height="36" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="170" y="367" text-anchor="middle" font-size="12" fill="#1e40af">PropertyResolver Chain</text>
+
+  <!-- Arrow down -->
+  <line x1="170" y1="380" x2="170" y2="405" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+  <!-- Result -->
+  <rect x="100" y="405" width="140" height="30" rx="15" fill="#2563eb" stroke="none"/>
+  <text x="170" y="425" text-anchor="middle" font-size="12" font-weight="600" fill="white">Object result</text>
+
+  <!-- COMPILED path -->
+  <rect x="420" y="270" width="260" height="44" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="550" y="290" text-anchor="middle" font-size="13" font-weight="600" fill="#166534">COMPILED</text>
+  <text x="550" y="306" text-anchor="middle" font-size="11" fill="#15803d">Mvel3ToJavaParserVisitor</text>
+
+  <!-- Arrow down from compiled -->
+  <line x1="550" y1="314" x2="550" y2="344" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+
+  <!-- JavaParser AST -->
+  <rect x="450" y="344" width="200" height="30" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="550" y="364" text-anchor="middle" font-size="12" fill="#166534">JavaParser AST → javac</text>
+
+  <!-- Arrow down -->
+  <line x1="550" y1="374" x2="550" y2="405" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+
+  <!-- Bytecode -->
+  <rect x="480" y="405" width="140" height="30" rx="15" fill="#16a34a" stroke="none"/>
+  <text x="550" y="425" text-anchor="middle" font-size="12" font-weight="600" fill="white">Bytecode</text>
+</svg>

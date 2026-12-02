@@ -137,9 +137,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     public Object visitBinaryOperatorExpression(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
         String op = ctx.bop != null ? ctx.bop.getText() : ctx.getChild(1).getText();
         try {
+            if ("=".equals(op)) {
+                return handleAssignment(ctx);
+            }
+
             Object left = visit(ctx.expression(0));
-            if ("&&".equals(op)) return toBoolean(left) && toBoolean(visit(ctx.expression(1)));
-            if ("||".equals(op)) return toBoolean(left) || toBoolean(visit(ctx.expression(1)));
+            if ("&&".equals(op)) {return toBoolean(left) && toBoolean(visit(ctx.expression(1)));}
+            if ("||".equals(op)) {return toBoolean(left) || toBoolean(visit(ctx.expression(1)));}
 
             Object right = visit(ctx.expression(1));
             return switch (op) {
@@ -162,6 +166,28 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw wrapException(e, ctx);
         }
     }
+
+    private Object handleAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
+        Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
+        String                        varName  = extractAssignmentTarget(leftExpr);
+        if (varName == null) {
+            throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
+        }
+        Object value = visit(ctx.expression(1));
+        evalContext.setVariable(varName, value);
+        return value;
+    }
+
+    private String extractAssignmentTarget(Mvel3Parser.ExpressionContext expr) {
+        if (expr instanceof Mvel3Parser.PrimaryExpressionContext primary) {
+            Mvel3Parser.PrimaryContext pc = primary.primary();
+            if (pc.identifier() != null) {
+                return pc.identifier().getText();
+            }
+        }
+        return null;
+    }
+
 
     static boolean toBoolean(Object val) {
         if (val instanceof Boolean b) return b;
@@ -254,6 +280,27 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         Object[] args = evaluateArguments(ctx.methodCall().arguments());
         throw createException("Standalone method calls not yet supported: " + methodName, ctx);
     }
+
+    @Override
+    public Object visitExpressionLambda(Mvel3Parser.ExpressionLambdaContext ctx) {
+        var lambdaCtx = ctx.lambdaExpression();
+        var paramsCtx = lambdaCtx.lambdaParameters();
+
+        java.util.List<String> paramNames = new java.util.ArrayList<>();
+        for (var id : paramsCtx.identifier()) {
+            paramNames.add(id.getText());
+        }
+
+        org.antlr.v4.runtime.tree.ParseTree body;
+        if (lambdaCtx.lambdaBody().expression() != null) {
+            body = lambdaCtx.lambdaBody().expression();
+        } else {
+            body = lambdaCtx.lambdaBody().block();
+        }
+
+        return new InterpretedLambda(paramNames, body, evalContext, expression);
+    }
+
 
     private Object resolveProperty(Object target, String name, ParserRuleContext ctx) {
         for (PropertyResolver resolver : evalContext.getResolvers()) {

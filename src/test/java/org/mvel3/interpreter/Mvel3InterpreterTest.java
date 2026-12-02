@@ -2,13 +2,16 @@ package org.mvel3.interpreter;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mvel3.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Bar;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
-import org.mvel3.parser.antlr4.Antlr4MvelParser;
-import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,31 +24,41 @@ class Mvel3InterpreterTest {
         MvelParser.Factory.USE_ANTLR = true;
     }
 
-    private Object evalInterpreted(String expr, Map<String, Object> vars) {
-        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST(expr);
-        EvalContext ctx = new EvalContext(vars);
-        return new Mvel3InterpreterVisitor(expr).evaluate(tree, ctx);
+    enum ExecutionMode {
+        COMPILED {
+            @Override
+            Object eval(String expr, Map<String, Object> vars) {
+                return MVEL.COMPILED.executeExpression(expr, getImports(), vars);
+            }
+        },
+        INTERPRETED {
+            @Override
+            Object eval(String expr, Map<String, Object> vars) {
+                return MVEL.INTERPRETED.executeExpression(expr, getImports(), vars);
+            }
+        };
+
+        abstract Object eval(String expr, Map<String, Object> vars);
     }
 
-    private Object evalCompiled(String expr, Map<String, Object> vars) {
-        MVEL mvel = new MVEL();
-        return mvel.executeExpression(expr, getImports(), vars);
+    private void assertEval(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
+        Object result = mode.eval(expr, new HashMap<>(vars));
+        assertThat(result)
+                .as("[%s] %s → expected %s but got %s", mode, expr, expected, result)
+                .isEqualTo(expected);
     }
 
-    private void assertParity(String expr) {
-        assertParity(expr, new HashMap<>());
+    private void assertEval(ExecutionMode mode, String expr, Object expected) {
+        assertEval(mode, expr, new HashMap<>(), expected);
     }
 
-    private void assertParity(String expr, Map<String, Object> vars) {
-        Object interpreted = evalInterpreted(expr, new HashMap<>(vars));
-        Object compiled = evalCompiled(expr, new HashMap<>(vars));
-        assertThat(interpreted)
-                .as("Parity check for: %s\n  interpreted=%s (%s)\n  compiled=%s (%s)",
-                        expr,
-                        interpreted, interpreted == null ? "null" : interpreted.getClass().getSimpleName(),
-                        compiled, compiled == null ? "null" : compiled.getClass().getSimpleName())
-                .isEqualTo(compiled);
+    // TODO: compiled path needs type hints for lambda params in map context (#481)
+    private void assertEvalLambda(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED,
+                                                     "Compiled path cannot resolve lambda param types in map context yet");
+        assertEval(mode, expr, vars, expected);
     }
+
 
     static Set<String> getImports() {
         Set<String> imports = new HashSet<>();
@@ -59,362 +72,478 @@ class Mvel3InterpreterTest {
         return imports;
     }
 
-    // --- Literals ---
+    // === Literals ===
 
-    @Test
-    void integerLiteral() {
-        assertParity("42");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void integerLiteral(ExecutionMode mode) {
+        assertEval(mode, "42", 42);
     }
 
-    @Test
-    void longLiteral() {
-        assertParity("42L");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void longLiteral(ExecutionMode mode) {
+        assertEval(mode, "42L", 42L);
     }
 
-    @Test
-    void doubleLiteral() {
-        assertParity("3.14");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void doubleLiteral(ExecutionMode mode) {
+        assertEval(mode, "3.14", 3.14);
     }
 
-    @Test
-    void floatLiteral() {
-        assertParity("3.14f");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void floatLiteral(ExecutionMode mode) {
+        assertEval(mode, "3.14f", 3.14f);
     }
 
-    @Test
-    void stringLiteral() {
-        assertParity("\"hello world\"");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringLiteral(ExecutionMode mode) {
+        assertEval(mode, "\"hello world\"", "hello world");
     }
 
-    @Test
-    void booleanLiterals() {
-        assertParity("true");
-        assertParity("false");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void booleanTrue(ExecutionMode mode) {
+        assertEval(mode, "true", true);
     }
 
-    @Test
-    void nullLiteral() {
-        assertParity("null");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void booleanFalse(ExecutionMode mode) {
+        assertEval(mode, "false", false);
     }
 
-    // --- Variable access ---
-
-    @Test
-    void variableAccess() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 42);
-        assertParity("x", vars);
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullLiteral(ExecutionMode mode) {
+        assertEval(mode, "null", null);
     }
 
-    @Test
-    void stringVariableAccess() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("name", "hello");
-        assertParity("name", vars);
+    // === Variable access ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intVariableAccess(ExecutionMode mode) {
+        assertEval(mode, "x", Map.of("x", 42), 42);
     }
 
-    // --- Arithmetic ---
-
-    @Test
-    void integerAddition() {
-        assertParity("1 + 2");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringVariableAccess(ExecutionMode mode) {
+        assertEval(mode, "name", Map.of("name", "hello"), "hello");
     }
 
-    @Test
-    void integerSubtraction() {
-        assertParity("10 - 3");
+    // === Arithmetic ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void integerAddition(ExecutionMode mode) {
+        assertEval(mode, "1 + 2", 3);
     }
 
-    @Test
-    void integerMultiplication() {
-        assertParity("4 * 5");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void integerSubtraction(ExecutionMode mode) {
+        assertEval(mode, "10 - 3", 7);
     }
 
-    @Test
-    void integerDivision() {
-        assertParity("10 / 3");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void integerMultiplication(ExecutionMode mode) {
+        assertEval(mode, "4 * 5", 20);
     }
 
-    @Test
-    void integerModulo() {
-        assertParity("10 % 3");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void integerDivision(ExecutionMode mode) {
+        assertEval(mode, "10 / 3", 3);
     }
 
-    @Test
-    void doubleArithmetic() {
-        assertParity("3.14 + 2.0");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void integerModulo(ExecutionMode mode) {
+        assertEval(mode, "10 % 3", 1);
     }
 
-    @Test
-    void mixedIntDoubleArithmetic() {
-        assertParity("10 + 3.5");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void doubleArithmetic(ExecutionMode mode) {
+        assertEval(mode, "3.14 + 2.0", 5.140000000000001);
     }
 
-    @Test
-    void parenthesisedArithmetic() {
-        assertParity("(2 + 3) * 4");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mixedIntDoubleArithmetic(ExecutionMode mode) {
+        assertEval(mode, "10 + 3.5", 13.5);
     }
 
-    @Test
-    void arithmeticWithVariables() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("a", 10);
-        vars.put("b", 3);
-        assertParity("a + b", vars);
-        assertParity("a * b", vars);
-        assertParity("a - b", vars);
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void parenthesisedArithmetic(ExecutionMode mode) {
+        assertEval(mode, "(2 + 3) * 4", 20);
     }
 
-    @Test
-    void complexArithmetic() {
-        assertParity("(10 * 5) * 2 / 3");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void arithmeticWithVariables(ExecutionMode mode) {
+        Map<String, Object> vars = Map.of("a", 10, "b", 3);
+        assertEval(mode, "a + b", vars, 13);
+        assertEval(mode, "a * b", vars, 30);
+        assertEval(mode, "a - b", vars, 7);
     }
 
-    // --- String concatenation ---
-
-    @Test
-    void stringConcatenation() {
-        assertParity("\"hello\" + \" \" + \"world\"");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void complexArithmetic(ExecutionMode mode) {
+        assertEval(mode, "(10 * 5) * 2 / 3", 33);
     }
 
-    @Test
-    void stringConcatWithVariable() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("name", "world");
-        assertParity("\"hello \" + name", vars);
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void arithmeticPrecedence(ExecutionMode mode) {
+        assertEval(mode, "2 + 3 * 4", 14);
+        assertEval(mode, "(2 + 3) * 4", 20);
+        assertEval(mode, "10 - 2 * 3 + 1", 5);
     }
 
-    @Test
-    void stringConcatWithNumber() {
-        assertParity("\"value: \" + 42");
+    // === String concatenation ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringConcatenation(ExecutionMode mode) {
+        assertEval(mode, "\"hello\" + \" \" + \"world\"", "hello world");
     }
 
-    // --- Comparison ---
-
-    @Test
-    void comparisonOperators() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("a", 10);
-        vars.put("b", 20);
-        assertParity("a == b", vars);
-        assertParity("a != b", vars);
-        assertParity("a < b", vars);
-        assertParity("a > b", vars);
-        assertParity("a <= b", vars);
-        assertParity("a >= b", vars);
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringConcatWithVariable(ExecutionMode mode) {
+        assertEval(mode, "\"hello \" + name", Map.of("name", "world"), "hello world");
     }
 
-    // --- Logical ---
-
-    @Test
-    void logicalOperators() {
-        assertParity("true && true");
-        assertParity("true && false");
-        assertParity("false || true");
-        assertParity("false || false");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringConcatWithNumber(ExecutionMode mode) {
+        assertEval(mode, "\"value: \" + 42", "value: 42");
     }
 
-    @Test
-    void nullComparison() {
+    // === Comparison ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void equalityOperators(ExecutionMode mode) {
+        Map<String, Object> vars = Map.of("a", 10, "b", 20);
+        assertEval(mode, "a == b", vars, false);
+        assertEval(mode, "a != b", vars, true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void relationalOperators(ExecutionMode mode) {
+        Map<String, Object> vars = Map.of("a", 10, "b", 20);
+        assertEval(mode, "a < b", vars, true);
+        assertEval(mode, "a > b", vars, false);
+        assertEval(mode, "a <= b", vars, true);
+        assertEval(mode, "a >= b", vars, false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullComparison(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", null);
-        assertParity("x == null", vars);
-        assertParity("x != null", vars);
+        assertEval(mode, "x == null", vars, true);
+        assertEval(mode, "x != null", vars, false);
     }
 
-    // --- Unary ---
+    // === Logical ===
 
-    @Test
-    void unaryNegation() {
-        assertParity("-5");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void logicalAnd(ExecutionMode mode) {
+        assertEval(mode, "true && true", true);
+        assertEval(mode, "true && false", false);
     }
 
-    @Test
-    void unaryNot() {
-        assertParity("!true");
-        assertParity("!false");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void logicalOr(ExecutionMode mode) {
+        assertEval(mode, "false || true", true);
+        assertEval(mode, "false || false", false);
     }
 
-    @Test
-    void unaryPlus() {
-        assertParity("+5");
-    }
-
-    @Test
-    void unaryNegationWithVariable() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void logicalShortCircuit(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 10);
-        assertParity("-x", vars);
+        vars.put("x", null);
+        assertEval(mode, "x == null || x.toString() != null", vars, true);
     }
 
-    // --- Ternary ---
+    // === Unary ===
 
-    @Test
-    void ternaryTrue() {
-        assertParity("true ? 1 : 2");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unaryNegation(ExecutionMode mode) {
+        assertEval(mode, "-5", -5);
     }
 
-    @Test
-    void ternaryFalse() {
-        assertParity("false ? 1 : 2");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unaryNot(ExecutionMode mode) {
+        assertEval(mode, "!true", false);
+        assertEval(mode, "!false", true);
     }
 
-    @Test
-    void ternaryWithExpression() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 10);
-        assertParity("x > 5 ? \"big\" : \"small\"", vars);
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unaryPlus(ExecutionMode mode) {
+        assertEval(mode, "+5", 5);
     }
 
-    @Test
-    void nestedTernary() {
-        assertParity("false ? true ? 9 : 5 : 1");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unaryNegationWithVariable(ExecutionMode mode) {
+        assertEval(mode, "-x", Map.of("x", 10), -10);
     }
 
-    // --- Property access ---
+    // === Ternary ===
 
-    @Test
-    void propertyAccessViaGetter() {
-        Map<String, Object> vars = new HashMap<>();
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void ternaryTrue(ExecutionMode mode) {
+        assertEval(mode, "true ? 1 : 2", 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void ternaryFalse(ExecutionMode mode) {
+        assertEval(mode, "false ? 1 : 2", 2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void ternaryWithExpression(ExecutionMode mode) {
+        assertEval(mode, "x > 5 ? \"big\" : \"small\"", Map.of("x", 10), "big");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedTernary(ExecutionMode mode) {
+        assertEval(mode, "false ? true ? 9 : 5 : 1", 1);
+    }
+
+    // === Property access ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void propertyAccessViaGetter(ExecutionMode mode) {
         Foo foo = new Foo();
         foo.setName("test");
-        vars.put("foo", foo);
-        assertParity("foo.name", vars);
+        assertEval(mode, "foo.name", Map.of("foo", foo), "test");
     }
 
-    @Test
-    void deepPropertyAccess() {
-        Map<String, Object> vars = new HashMap<>();
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void deepPropertyAccess(ExecutionMode mode) {
         Foo foo = new Foo();
-        vars.put("foo", foo);
-        assertParity("foo.bar.name", vars);
+        assertEval(mode, "foo.bar.name", Map.of("foo", foo), "dog");
     }
 
-    @Test
-    void booleanPropertyAccess() {
-        Map<String, Object> vars = new HashMap<>();
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void booleanPropertyAccess(ExecutionMode mode) {
         Foo foo = new Foo();
-        vars.put("foo", foo);
-        assertParity("foo.bar.woof", vars);
+        assertEval(mode, "foo.bar.woof", Map.of("foo", foo), true);
     }
 
-    // --- Method calls ---
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intPropertyAccess(ExecutionMode mode) {
+        Bar bar = new Bar();
+        assertEval(mode, "bar.age", Map.of("bar", bar), 14);
+    }
 
-    @Test
-    void methodCallOnObject() {
-        Map<String, Object> vars = new HashMap<>();
+    // === Method calls ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodCallNoArgs(ExecutionMode mode) {
         Foo foo = new Foo();
         foo.setName("test");
-        vars.put("foo", foo);
-        assertParity("foo.getName()", vars);
+        assertEval(mode, "foo.getName()", Map.of("foo", foo), "test");
     }
 
-    @Test
-    void methodCallWithArg() {
-        Map<String, Object> vars = new HashMap<>();
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodCallWithArg(ExecutionMode mode) {
         Foo foo = new Foo();
-        vars.put("foo", foo);
-        assertParity("foo.toUC(\"hello\")", vars);
+        assertEval(mode, "foo.toUC(\"hello\")", Map.of("foo", foo), "HELLO");
     }
 
-    @Test
-    void chainedMethodAndConcat() {
-        Map<String, Object> vars = new HashMap<>();
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void chainedMethodAndConcat(ExecutionMode mode) {
         Foo foo = new Foo();
         foo.setName("xxx");
-        vars.put("foo", foo);
         Bar bar = new Bar();
         bar.setName("yyy");
-        vars.put("bar", bar);
-        assertParity("foo.getName() + bar.getName()", vars);
+        assertEval(mode, "foo.getName() + bar.getName()", Map.of("foo", foo, "bar", bar), "xxxyyy");
     }
 
-    @Test
-    void methodCallOnString() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodOnStringVariable(ExecutionMode mode) {
+        assertEval(mode, "name.length()", Map.of("name", "hello"), 5);
+        assertEval(mode, "name.toUpperCase()", Map.of("name", "hello"), "HELLO");
+    }
+
+    // === Complex expressions ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void complexPropertyTernary(ExecutionMode mode) {
+        Foo foo = new Foo();
+        foo.setName("test");
         Map<String, Object> vars = new HashMap<>();
-        vars.put("name", "hello");
-        assertParity("name.length()", vars);
-        assertParity("name.toUpperCase()", vars);
+        vars.put("foo", foo);
+        vars.put("threshold", 3);
+        assertEval(mode, "foo.name.length() > threshold ? \"long\" : \"short\"", vars, "long");
     }
 
-    // --- Public API: MVEL.eval() ---
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mixedPropertyAndArithmetic(ExecutionMode mode) {
+        Bar bar = new Bar();
+        assertEval(mode, "bar.age + 1", Map.of("bar", bar), 15);
+        assertEval(mode, "bar.age * 2", Map.of("bar", bar), 28);
+    }
+
+    // === MVEL.eval() public API ===
 
     @Test
     void mvelEvalSimpleExpression() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 10);
-        vars.put("y", 20);
-        Object result = MVEL.eval("x + y", vars);
-        assertThat(result).isEqualTo(30);
+        assertThat(MVEL.eval("x + y", Map.of("x", 10, "y", 20))).isEqualTo(30);
     }
 
     @Test
     void mvelEvalPropertyAccess() {
-        Map<String, Object> vars = new HashMap<>();
         Foo foo = new Foo();
         foo.setName("test");
-        vars.put("foo", foo);
-        Object result = MVEL.eval("foo.name", vars);
-        assertThat(result).isEqualTo("test");
+        assertThat(MVEL.eval("foo.name", Map.of("foo", foo))).isEqualTo("test");
     }
 
     @Test
     void mvelEvalTernary() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 10);
-        Object result = MVEL.eval("x > 5 ? \"big\" : \"small\"", vars);
-        assertThat(result).isEqualTo("big");
+        assertThat(MVEL.eval("x > 5 ? \"big\" : \"small\"", Map.of("x", 10))).isEqualTo("big");
     }
 
     @Test
     void mvelEvalStringConcat() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("name", "world");
-        Object result = MVEL.eval("\"Hello \" + name", vars);
-        assertThat(result).isEqualTo("Hello world");
+        assertThat(MVEL.eval("\"Hello \" + name", Map.of("name", "world"))).isEqualTo("Hello world");
     }
-
-    // --- Comprehensive parity ---
+// === Variable assignment ===
 
     @Test
-    void logicalShortCircuit() {
+    void variableAssignmentReturnsValue() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", null);
-        Object result = evalInterpreted("x == null || x.toString() != null", vars);
-        assertThat(result).isEqualTo(true);
+        vars.put("x", 0);
+        Object result = ExecutionMode.INTERPRETED.eval("x = 5", vars);
+        assertThat(result).isEqualTo(5);
     }
 
     @Test
-    void complexExpression() {
+    void variableAssignmentMutatesMap() {
         Map<String, Object> vars = new HashMap<>();
-        Foo foo = new Foo();
-        foo.setName("test");
-        vars.put("foo", foo);
-        vars.put("threshold", 3);
-        assertParity("foo.name.length() > threshold ? \"long\" : \"short\"", vars);
+        vars.put("x", 0);
+        ExecutionMode.INTERPRETED.eval("x = 5", vars);
+        assertThat(vars.get("x")).isEqualTo(5);
     }
 
     @Test
-    void arithmeticPrecedence() {
-        assertParity("2 + 3 * 4");
-        assertParity("(2 + 3) * 4");
-        assertParity("10 - 2 * 3 + 1");
+    void variableAssignmentCreatesNewVariable() {
+        Map<String, Object> vars   = new HashMap<>();
+        Object              result = ExecutionMode.INTERPRETED.eval("x = 10", vars);
+        assertThat(result).isEqualTo(10);
+        assertThat(vars.get("x")).isEqualTo(10);
     }
 
     @Test
-    void mixedPropertyAndArithmetic() {
-        Map<String, Object> vars = new HashMap<>();
-        Bar bar = new Bar();
-        vars.put("bar", bar);
-        assertParity("bar.age + 1", vars);
-        assertParity("bar.age * 2", vars);
+    void variableAssignmentWithExpression() {
+        Map<String, Object> vars   = new HashMap<>(Map.of("a", 3, "b", 4));
+        Object              result = ExecutionMode.INTERPRETED.eval("x = a + b", vars);
+        assertThat(result).isEqualTo(7);
+        assertThat(vars.get("x")).isEqualTo(7);
+    }
+// === Lambda expressions ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaStreamMap(ExecutionMode mode) {
+        assertEvalLambda(mode, "list.stream().map(x -> x.toUpperCase()).toList()",
+                   Map.of("list", List.of("hello", "world")),
+                   List.of("HELLO", "WORLD"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaWithParenthesizedParam(ExecutionMode mode) {
+        assertEvalLambda(mode, "list.stream().map((x) -> x.toUpperCase()).toList()",
+                   Map.of("list", List.of("hello", "world")),
+                   List.of("HELLO", "WORLD"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaCapturingOuterVariable(ExecutionMode mode) {
+        assertEvalLambda(mode, "list.stream().map(x -> prefix + x).toList()",
+                   Map.of("list", List.of("a", "b", "c"), "prefix", "item_"),
+                   List.of("item_a", "item_b", "item_c"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaStreamFilter(ExecutionMode mode) {
+        assertEvalLambda(mode, "list.stream().filter(x -> x > 3).toList()",
+                   Map.of("list", List.of(1, 2, 3, 4, 5)),
+                   List.of(4, 5));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaStreamFilterAndMap(ExecutionMode mode) {
+        assertEvalLambda(mode, "names.stream().filter(n -> n.length() > 3).map(n -> n.toUpperCase()).toList()",
+                   Map.of("names", List.of("alice", "bob", "charlie")),
+                   List.of("ALICE", "CHARLIE"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaMultiParamReduce(ExecutionMode mode) {
+        assertEvalLambda(mode, "list.stream().reduce(0, (a, b) -> a + b)",
+                   Map.of("list", List.of(1, 2, 3, 4, 5)),
+                   15);
     }
 
     @Test
-    void integerAge() {
+    void lambdaForEachSideEffect() {
         Map<String, Object> vars = new HashMap<>();
-        Bar bar = new Bar();
-        vars.put("bar", bar);
-        assertParity("bar.age", vars);
+        vars.put("list", List.of("a", "b", "c"));
+        vars.put("result", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval(
+                "list.forEach(x -> result.add(x.toUpperCase()))", vars);
+        assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaShadowsOuterVariable(ExecutionMode mode) {
+        assertEvalLambda(mode, "list.stream().map(x -> x.toUpperCase()).toList()",
+                   Map.of("x", "outer", "list", List.of("inner")),
+                   List.of("INNER"));
+    }
+
+
 }

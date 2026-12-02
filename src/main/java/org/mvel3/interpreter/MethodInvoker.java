@@ -10,30 +10,160 @@ public class MethodInvoker {
         if (method == null) {
             throw new IllegalArgumentException(
                     "No method '" + name + "' on " + target.getClass().getName()
-                            + " with " + args.length + " argument(s)");
+                    + " with " + args.length + " argument(s)");
         }
+        method = findAccessibleMethod(method, target.getClass());
+        Object[] resolvedArgs = resolveLambdaArgs(method, args);
         try {
-            return method.invoke(target, args);
+            return method.invoke(target, resolvedArgs);
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke " + name + " on " + target.getClass().getName(), e);
         }
     }
 
-    private static Method findMethod(Class<?> clazz, String name, Object[] args) {
-        Class<?>[] argTypes = Arrays.stream(args)
-                .map(a -> a == null ? Object.class : a.getClass())
-                .toArray(Class<?>[]::new);
-        for (Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) continue;
-            if (m.getParameterCount() != argTypes.length) continue;
-            if (isAssignable(m.getParameterTypes(), argTypes)) return m;
+    private static Method findAccessibleMethod(Method method, Class<?> targetClass) {
+        if (java.lang.reflect.Modifier.isPublic(method.getDeclaringClass().getModifiers())) {
+            return method;
         }
-        for (Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) continue;
-            if (m.getParameterCount() != argTypes.length) continue;
-            if (isLooselyAssignable(m.getParameterTypes(), argTypes)) return m;
+        for (Class<?> iface : getAllInterfaces(targetClass)) {
+            try {
+                return iface.getMethod(method.getName(), method.getParameterTypes());
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        Class<?> superClass = targetClass.getSuperclass();
+        while (superClass != null) {
+            if (java.lang.reflect.Modifier.isPublic(superClass.getModifiers())) {
+                try {
+                    return superClass.getMethod(method.getName(), method.getParameterTypes());
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+            superClass = superClass.getSuperclass();
+        }
+        return method;
+    }
+
+    private static java.util.Set<Class<?>> getAllInterfaces(Class<?> clazz) {
+        java.util.Set<Class<?>>        result = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<Class<?>> queue  = new java.util.ArrayDeque<>();
+        queue.add(clazz);
+        while (!queue.isEmpty()) {
+            Class<?> c = queue.poll();
+            for (Class<?> iface : c.getInterfaces()) {
+                if (result.add(iface)) {
+                    queue.add(iface);
+                }
+            }
+            if (c.getSuperclass() != null) {
+                queue.add(c.getSuperclass());
+            }
+        }
+        return result;
+    }
+
+
+    private static Object[] resolveLambdaArgs(Method method, Object[] args) {
+        Class<?>[] paramTypes = method.getParameterTypes();
+        Object[]   resolved   = new Object[args.length];
+        for (int i = 0; i < args.length; i++) {
+            if (args[i] instanceof InterpretedLambda lambda && isFunctionalInterface(paramTypes[i])) {
+                resolved[i] = createSAMProxy(paramTypes[i], lambda);
+            } else {
+                resolved[i] = args[i];
+            }
+        }
+        return resolved;
+    }
+
+    static boolean isFunctionalInterface(Class<?> type) {
+        if (!type.isInterface()) {return false;}
+        int abstractCount = 0;
+        for (Method m : type.getMethods()) {
+            if (java.lang.reflect.Modifier.isAbstract(m.getModifiers())
+                && !isObjectMethod(m)) {
+                abstractCount++;
+            }
+        }
+        return abstractCount == 1;
+    }
+
+    private static boolean isObjectMethod(Method m) {
+        try {
+            Object.class.getMethod(m.getName(), m.getParameterTypes());
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    static Method findSAMMethod(Class<?> type) {
+        for (Method m : type.getMethods()) {
+            if (java.lang.reflect.Modifier.isAbstract(m.getModifiers())
+                && !isObjectMethod(m)) {
+                return m;
+            }
         }
         return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T createSAMProxy(Class<T> iface, InterpretedLambda lambda) {
+        Mvel3InterpreterVisitor visitor = new Mvel3InterpreterVisitor("");
+        return (T) java.lang.reflect.Proxy.newProxyInstance(
+                iface.getClassLoader(),
+                new Class<?>[]{iface},
+                (proxy, method, invokeArgs) -> {
+                    if ("toString".equals(method.getName()) && method.getParameterCount() == 0) {
+                        return "InterpretedLambda[" + lambda.getParameterNames() + "]";
+                    }
+                    if ("hashCode".equals(method.getName()) && method.getParameterCount() == 0) {
+                        return System.identityHashCode(proxy);
+                    }
+                    if ("equals".equals(method.getName()) && method.getParameterCount() == 1) {
+                        return proxy == invokeArgs[0];
+                    }
+                    Object[] args = invokeArgs != null ? invokeArgs : new Object[0];
+                    return lambda.invoke(visitor, args);
+                }
+                                                           );
+    }
+
+    private static Method findMethod(Class<?> clazz, String name, Object[] args) {
+        Class<?>[] argTypes = Arrays.stream(args)
+                                    .map(a -> a == null ? Object.class : a.getClass())
+                                    .toArray(Class<?>[]::new);
+        for (Method m : clazz.getMethods()) {
+            if (!m.getName().equals(name)) {continue;}
+            if (m.getParameterCount() != argTypes.length) {continue;}
+            if (isAssignable(m.getParameterTypes(), argTypes)) {return m;}
+        }
+        for (Method m : clazz.getMethods()) {
+            if (!m.getName().equals(name)) {continue;}
+            if (m.getParameterCount() != argTypes.length) {continue;}
+            if (isLooselyAssignable(m.getParameterTypes(), argTypes)) {return m;}
+        }
+        for (Method m : clazz.getMethods()) {
+            if (!m.getName().equals(name)) {continue;}
+            if (m.getParameterCount() != argTypes.length) {continue;}
+            if (hasLambdaArgs(m.getParameterTypes(), args)) {return m;}
+        }
+        return null;
+    }
+
+    private static boolean hasLambdaArgs(Class<?>[] params, Object[] args) {
+        for (int i = 0; i < params.length; i++) {
+            if (args[i] instanceof InterpretedLambda && isFunctionalInterface(params[i])) {
+                continue;
+            }
+            Class<?> argType = args[i] == null ? Object.class : args[i].getClass();
+            if (!boxType(params[i]).isAssignableFrom(boxType(argType))
+                && !(Number.class.isAssignableFrom(boxType(params[i]))
+                     && Number.class.isAssignableFrom(boxType(argType)))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isAssignable(Class<?>[] params, Class<?>[] args) {
@@ -50,7 +180,7 @@ public class MethodInvoker {
             Class<?> p = boxType(params[i]);
             Class<?> a = boxType(args[i]);
             if (!p.isAssignableFrom(a) &&
-                    !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
+                !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
                 return false;
             }
         }
@@ -58,14 +188,14 @@ public class MethodInvoker {
     }
 
     private static Class<?> boxType(Class<?> c) {
-        if (c == int.class) return Integer.class;
-        if (c == long.class) return Long.class;
-        if (c == double.class) return Double.class;
-        if (c == float.class) return Float.class;
-        if (c == boolean.class) return Boolean.class;
-        if (c == char.class) return Character.class;
-        if (c == byte.class) return Byte.class;
-        if (c == short.class) return Short.class;
+        if (c == int.class) {return Integer.class;}
+        if (c == long.class) {return Long.class;}
+        if (c == double.class) {return Double.class;}
+        if (c == float.class) {return Float.class;}
+        if (c == boolean.class) {return Boolean.class;}
+        if (c == char.class) {return Character.class;}
+        if (c == byte.class) {return Byte.class;}
+        if (c == short.class) {return Short.class;}
         return c;
     }
 }

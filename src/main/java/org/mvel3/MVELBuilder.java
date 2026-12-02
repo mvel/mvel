@@ -194,6 +194,8 @@ public class MVELBuilder<C, W, O> {
     private String generatedSuperName;
 
     private ClassFilter classFilter;
+    private boolean     interpreted = false;
+
 
     public static <C, W, O> MVELBuilder<C, W, O> create() {
         MVELBuilder builder = new MVELBuilder<>();
@@ -340,7 +342,16 @@ public class MVELBuilder<C, W, O> {
         return this;
     }
 
-    public Evaluator<C, W, O>  compile() {
+    public MVELBuilder<C, W, O> interpreted() {
+        this.interpreted = true;
+        return this;
+    }
+
+
+    public Evaluator<C, W, O> compile() {
+        if (interpreted) {
+            return new org.mvel3.interpreter.InterpretedEvaluator<>(content);
+        }
         return compile(build());
     }
 

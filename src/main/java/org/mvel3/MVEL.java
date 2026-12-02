@@ -23,39 +23,30 @@ import org.mvel3.MVELBuilder.ContentBuilder;
 import org.mvel3.MVELBuilder.TypesBuilderCollector;
 import org.mvel3.transpiler.context.Declaration;
 
-import org.antlr.v4.runtime.tree.ParseTree;
-import org.mvel3.interpreter.EvalContext;
-import org.mvel3.interpreter.Mvel3InterpreterVisitor;
-import org.mvel3.parser.antlr4.Antlr4MvelParser;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
-
-import static org.mvel3.MVELBuilder.WITH_NAME;
 
 public class MVEL {
 
-    public static MVEL EXPRESSION;
+    public static final MVEL COMPILED    = new MVEL(false);
+    public static final MVEL INTERPRETED = new MVEL(true);
 
-    public static MVEL BLOCK;
-
-    private static MVEL instance;
-
-    public static MVEL get() {
-        if (instance == null) {
-            instance = new MVEL();
-        }
-
-        return instance;
-    }
+    private final boolean interpreted;
 
     public MVEL() {
+        this(false);
     }
 
+    public MVEL(boolean interpreted) {
+        this.interpreted = interpreted;
+    }
+
+    public boolean isInterpreted() {
+        return interpreted;
+    }
 
     public <T, K, R> MVELBuilder<T, K, R> content(String content) {
         MVELBuilder<T, K, R> builder = new MVELBuilder<>();
@@ -95,7 +86,7 @@ public class MVEL {
     }
 
     public static <V> MVELBuilder.WithBuilder<V> pojo(Class cls, Declaration<?> type, Declaration<?>... types) {
-        Declaration<?>[] merged = new Declaration[types.length+1];
+        Declaration<?>[] merged = new Declaration[types.length + 1];
         merged[0] = type;
         System.arraycopy(types, 0, merged, 1, types.length);
         return new MVELBuilder.WithBuilder<>(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), merged);
@@ -106,30 +97,30 @@ public class MVEL {
     }
 
     public <C, W, O> Evaluator<C, W, O> compile(CompilerParameters<C, W, O> evalInfo) {
-        MVELCompiler compiler = new MVELCompiler();
-        Evaluator<C, W, O> eval = compiler.compile(evalInfo);
+        MVELCompiler       compiler = new MVELCompiler();
+        Evaluator<C, W, O> eval     = compiler.compile(evalInfo);
         return eval;
     }
 
-    public  <V, R> Evaluator<Map<String, V>, Void, R> compileMapBlock(final String content, final Class<R> outClass, final Set<String> imports, final Map<String, Type<?>> types) {
+    public <V, R> Evaluator<Map<String, V>, Void, R> compileMapBlock(final String content, final Class<R> outClass, final Set<String> imports, final Map<String, Type<?>> types) {
         return compileMapBlock(content, outClass, imports, types, new ClassManager(), ClassLoader.getSystemClassLoader());
     }
 
     public <V, R> Evaluator<Map<String, V>, Void, R> compileMapBlock(final String content, final Class<R> outClass, final Set<String> imports, final Map<String, Type<?>> types,
-                                                                          ClassManager clsManager, ClassLoader classLoader) {
+                                                                     ClassManager clsManager, ClassLoader classLoader) {
 
         Evaluator<Map<String, V>, Void, R> evaluator = MVEL.<V>map(Declaration.from(types))
-                .<R>out(outClass)
-                .block(content)
-                .imports(imports)
-                .classManager(clsManager)
-                .classLoader(classLoader)
-                .compile();
+                                                           .<R>out(outClass)
+                                                           .block(content)
+                                                           .imports(imports)
+                                                           .classManager(clsManager)
+                                                           .classLoader(classLoader)
+                                                           .compile();
 
-        return  evaluator;
+        return evaluator;
     }
 
-    public  <V, R> Evaluator<Map<String, V>, Void, R> compileMapExpression(final String content, final Class<R> outClass, final Set<String> imports, final Map<String, Type<?>> types) {
+    public <V, R> Evaluator<Map<String, V>, Void, R> compileMapExpression(final String content, final Class<R> outClass, final Set<String> imports, final Map<String, Type<?>> types) {
         return compileMapExpression(content, outClass, imports, types, new ClassManager(), ClassLoader.getSystemClassLoader());
     }
 
@@ -144,7 +135,7 @@ public class MVEL {
                                                            .classLoader(classLoader)
                                                            .compile();
 
-        return  evaluator;
+        return evaluator;
     }
 
     public <V, R> Evaluator<List<V>, Void, R> compileListBlock(final String content, Class<R> outClass, final Set<String> imports, final Declaration<V>[] types) {
@@ -155,23 +146,23 @@ public class MVEL {
                                                                ClassManager clsManager, ClassLoader classLoader) {
 
         Evaluator<List<V>, Void, R> evaluator = MVEL.<V>list(types)
-                                                     .<R>out(outClass)
-                                                     .block(content)
-                                                     .imports(imports)
-                                                     .classManager(clsManager)
-                                                     .classLoader(classLoader)
-                                                     .compile();
+                                                    .<R>out(outClass)
+                                                    .block(content)
+                                                    .imports(imports)
+                                                    .classManager(clsManager)
+                                                    .classLoader(classLoader)
+                                                    .compile();
 
-        return  evaluator;
+        return evaluator;
     }
 
 
-    public <V, R> Evaluator<List<V>, Void, R>  compileListExpression(final String content, Class<R> outClass, final Set<String> imports, final Declaration<V>[] types) {
+    public <V, R> Evaluator<List<V>, Void, R> compileListExpression(final String content, Class<R> outClass, final Set<String> imports, final Declaration<V>[] types) {
         return compileListExpression(content, outClass, imports, types, new ClassManager(), ClassLoader.getSystemClassLoader());
     }
 
     public <V, R> Evaluator<List<V>, Void, R> compileListExpression(final String content, Class outClass, final Set<String> imports, final Declaration<V>[] types,
-                                                               ClassManager clsManager, ClassLoader classLoader) {
+                                                                    ClassManager clsManager, ClassLoader classLoader) {
         Evaluator<List<V>, Void, R> evaluator = MVEL.<V>list(types)
                                                     .<R>out(outClass)
                                                     .expression(content)
@@ -180,26 +171,62 @@ public class MVEL {
                                                     .classLoader(classLoader)
                                                     .compile();
 
-        return  evaluator;
+        return evaluator;
     }
 
     public <T, K, R> Evaluator<T, K, R> compilePojoEvaluator(CompilerParameters<T, K, R> info) {
-        MVELCompiler compiler = new MVELCompiler();
+        MVELCompiler       compiler  = new MVELCompiler();
         Evaluator<T, K, R> evaluator = compiler.compile(info);
 
-        return  evaluator;
+        return evaluator;
+    }
+
+
+    @SuppressWarnings("unchecked")
+    public <R> Evaluator<Map<String, Object>, Void, R> compileExpression(final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
+        if (interpreted) {
+            return new org.mvel3.interpreter.InterpretedEvaluator<>(expr);
+        }
+        Map<String, Type<?>> types = getTypeMap(vars);
+        for (Map.Entry<String, Object> o : vars.entrySet()) {
+            if (types.containsKey(o.getKey())) {
+                Class type = o.getValue() == null ? Object.class : o.getValue().getClass();
+                types.put(o.getKey(), Type.type(type));
+            }
+        }
+        ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types))
+                                                                          .<R>out(outClass != null ? Type.type(outClass) : null);
+        MVELBuilder<Map<String, Object>, Void, R> mvelBuilder;
+        if (expr.indexOf(';') > 0) {
+            mvelBuilder = contentBuilder.block(expr);
+        } else {
+            mvelBuilder = contentBuilder.expression(expr);
+        }
+        return mvelBuilder.imports(imports)
+                          .classManager(new ClassManager())
+                          .classLoader(ClassLoader.getSystemClassLoader())
+                          .compile();
+    }
+
+    public Evaluator<Map<String, Object>, Void, Object> compileExpression(final String expr, Set<String> imports, final Map<String, Object> vars) {
+        return compileExpression(expr, imports, vars, Object.class);
+    }
+
+    public Evaluator<Map<String, Object>, Void, Object> compileExpression(final String expr) {
+        return compileExpression(expr, new HashSet<>(), new HashMap<>(), Object.class);
     }
 
     public Object executeExpression(final String content) {
-        return executeExpression(content, new HashSet<>(), new HashMap<>(), Object.class);
+        return compileExpression(content).eval(new HashMap<>());
     }
 
     public Object executeExpression(final String expression, Set<String> imports, final Map<String, Object> vars) {
-        return executeExpression(expression, imports, vars, Object.class);
+        return compileExpression(expression, imports, vars).eval(vars);
     }
 
-    public <R> R executeExpression(final String expr, Set<String> imports, final Map<String, Object> vars,  Class<R> outClass) {
-        return executeExpression(expr, imports, getTypeMap(vars), outClass != null ? Type.type(outClass) : null, vars);
+    @SuppressWarnings("unchecked")
+    public <R> R executeExpression(final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
+        return (R) compileExpression(expr, imports, vars, outClass).eval(vars);
     }
 
     public <R> R executeExpression(final String expr, Set<String> imports,
@@ -215,7 +242,7 @@ public class MVEL {
                                    final Map<String, Object> vars,
                                    ClassManager clsManager, ClassLoader classLoader) {
         for (Map.Entry<String, Object> o : vars.entrySet()) {
-            if ( types.keySet().contains(o.getKey())) {
+            if (types.keySet().contains(o.getKey())) {
                 Class type = o.getValue() == null ? Object.class : o.getValue().getClass();
                 types.put(o.getKey(), Type.type(type));
             }
@@ -231,17 +258,15 @@ public class MVEL {
         }
 
         Evaluator<Map<String, Object>, Void, R> evaluator = mvelBuilder.imports(imports)
-                   .classManager(clsManager)
-                   .classLoader(classLoader)
-                   .compile();
+                                                                       .classManager(clsManager)
+                                                                       .classLoader(classLoader)
+                                                                       .compile();
 
         return evaluator.eval(vars);
     }
 
     public static Object eval(String expression, Map<String, Object> vars) {
-        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST(expression);
-        EvalContext ctx = new EvalContext(vars);
-        return new Mvel3InterpreterVisitor(expression).evaluate(tree, ctx);
+        return INTERPRETED.executeExpression(expression, new HashSet<>(), vars);
     }
 
     public static Map<String, Type<?>> getTypeMap(Map<String, ?> vars) {
@@ -263,4 +288,5 @@ public class MVEL {
         list.set(index, v);
         return v;
     }
+
 }

@@ -1,0 +1,37 @@
+package org.mvel3.interpreter;
+
+import org.antlr.v4.runtime.tree.ParseTree;
+
+import java.util.List;
+
+public class InterpretedLambda {
+
+    private final List<String> parameterNames;
+    private final ParseTree body;
+    private final EvalContext capturedScope;
+    private final String expression;
+
+    public InterpretedLambda(List<String> parameterNames, ParseTree body,
+                             EvalContext capturedScope, String expression) {
+        this.parameterNames = parameterNames;
+        this.body = body;
+        this.capturedScope = capturedScope;
+        this.expression = expression;
+    }
+
+    public Object invoke(Mvel3InterpreterVisitor visitor, Object... args) {
+        EvalContext childScope = new EvalContext(capturedScope);
+        for (int i = 0; i < parameterNames.size() && i < args.length; i++) {
+            childScope.setVariable(parameterNames.get(i), args[i]);
+        }
+        return visitor.evaluate(body, childScope);
+    }
+
+    public List<String> getParameterNames() {
+        return parameterNames;
+    }
+
+    public int getArity() {
+        return parameterNames.size();
+    }
+}
