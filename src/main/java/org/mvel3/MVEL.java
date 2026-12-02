@@ -185,7 +185,7 @@ public class MVEL {
     @SuppressWarnings("unchecked")
     public <R> Evaluator<Map<String, Object>, Void, R> compileExpression(final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
         if (interpreted) {
-            return new org.mvel3.interpreter.InterpretedEvaluator<>(expr);
+            return new org.mvel3.interpreter.InterpretedEvaluator<>(expr, imports);
         }
         Map<String, Type<?>> types = getTypeMap(vars);
         for (Map.Entry<String, Object> o : vars.entrySet()) {

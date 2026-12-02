@@ -28,7 +28,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return visit(ctx.mvelExpression());
         }
         if (ctx.block() != null) {
-            return visit(ctx.block());
+            try {
+                return visit(ctx.block());
+            } catch (ReturnValue rv) {
+                return rv.getValue();
+            }
         }
         return null;
     }
@@ -299,6 +303,124 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
 
         return new InterpretedLambda(paramNames, body, evalContext, expression);
+    }
+
+    @Override
+    public Object visitMethodReferenceExpression(Mvel3Parser.MethodReferenceExpressionContext ctx) {
+        String methodName = ctx.identifier() != null ? ctx.identifier().getText() : null;
+
+        if (ctx.expression() != null) {
+            if (ctx.expression() instanceof Mvel3Parser.PrimaryExpressionContext pec
+                && pec.primary().identifier() != null) {
+                String name = pec.primary().identifier().getText();
+                if (evalContext.hasVariable(name)) {
+                    Object target = evalContext.getVariable(name);
+                    return new InterpretedMethodReference(target, methodName);
+                }
+                Class<?> type = evalContext.resolveClass(name);
+                return new InterpretedMethodReference(type, methodName);
+            }
+            Object target = visit(ctx.expression());
+            if (target == null) {
+                throw createException("Cannot create method reference on null", ctx);
+            }
+            return new InterpretedMethodReference(target, methodName);
+        }
+
+        if (ctx.typeType() != null) {
+            if (ctx.NEW() != null) {
+                throw createException("Constructor references not yet supported", ctx);
+            }
+            String   typeName = ctx.typeType().getText();
+            Class<?> type     = evalContext.resolveClass(typeName);
+            return new InterpretedMethodReference(type, methodName);
+        }
+
+        if (ctx.classType() != null) {
+            throw createException("Constructor references not yet supported", ctx);
+        }
+
+        throw createException("Unsupported method reference: " + ctx.getText(), ctx);
+    }
+
+
+    @Override
+    public Object visitBlock(Mvel3Parser.BlockContext ctx) {
+        Object result = null;
+        for (Mvel3Parser.BlockStatementContext bs : ctx.blockStatement()) {
+            result = visitBlockStatement(bs);
+        }
+        return result;
+    }
+
+    @Override
+    public Object visitBlockStatement(Mvel3Parser.BlockStatementContext ctx) {
+        if (ctx.localVariableDeclaration() != null) {
+            return visitLocalVariableDeclaration(ctx.localVariableDeclaration());
+        }
+        if (ctx.statement() != null) {
+            return visitStatement(ctx.statement());
+        }
+        return null;
+    }
+
+    @Override
+    public Object visitStatement(Mvel3Parser.StatementContext ctx) {
+        if (ctx.blockLabel != null) {
+            return visit(ctx.blockLabel);
+        }
+        if (ctx.IF() != null) {
+            return handleIfStatement(ctx);
+        }
+        if (ctx.RETURN() != null) {
+            Object value = ctx.expression().isEmpty() ? null : visit(ctx.expression(0));
+            throw new ReturnValue(value);
+        }
+        if (ctx.THROW() != null) {
+            Object thrown = visit(ctx.expression(0));
+            if (thrown instanceof RuntimeException re) {
+                throw re;
+            }
+            throw new RuntimeException(String.valueOf(thrown));
+        }
+        if (ctx.statementExpression != null) {
+            return visit(ctx.statementExpression);
+        }
+        throw createException("Unsupported statement: " + ctx.getText(), ctx);
+    }
+
+    private Object handleIfStatement(Mvel3Parser.StatementContext ctx) {
+        Object condition = visit(ctx.expression(0));
+        if (toBoolean(condition)) {
+            return visit(ctx.statement(0));
+        } else if (ctx.ELSE() != null) {
+            return visit(ctx.statement(1));
+        }
+        return null;
+    }
+
+    @Override
+    public Object visitLocalVariableDeclaration(Mvel3Parser.LocalVariableDeclarationContext ctx) {
+        if (ctx.VAR() != null) {
+            String name  = ctx.identifier().getText();
+            Object value = visit(ctx.expression());
+            evalContext.setVariable(name, value);
+            return value;
+        }
+        if (ctx.variableDeclarators() != null) {
+            Object lastValue = null;
+            for (Mvel3Parser.VariableDeclaratorContext decl : ctx.variableDeclarators().variableDeclarator()) {
+                String name  = decl.variableDeclaratorId().identifier().getText();
+                Object value = null;
+                if (decl.variableInitializer() != null && decl.variableInitializer().expression() != null) {
+                    value = visit(decl.variableInitializer().expression());
+                }
+                evalContext.setVariable(name, value);
+                lastValue = value;
+            }
+            return lastValue;
+        }
+        return null;
     }
 
 

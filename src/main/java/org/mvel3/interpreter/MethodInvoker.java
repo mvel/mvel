@@ -69,6 +69,8 @@ public class MethodInvoker {
         for (int i = 0; i < args.length; i++) {
             if (args[i] instanceof InterpretedLambda lambda && isFunctionalInterface(paramTypes[i])) {
                 resolved[i] = createSAMProxy(paramTypes[i], lambda);
+            } else if (args[i] instanceof InterpretedMethodReference ref && isFunctionalInterface(paramTypes[i])) {
+                resolved[i] = createMethodRefProxy(paramTypes[i], ref);
             } else {
                 resolved[i] = args[i];
             }
@@ -109,7 +111,6 @@ public class MethodInvoker {
 
     @SuppressWarnings("unchecked")
     private static <T> T createSAMProxy(Class<T> iface, InterpretedLambda lambda) {
-        Mvel3InterpreterVisitor visitor = new Mvel3InterpreterVisitor("");
         return (T) java.lang.reflect.Proxy.newProxyInstance(
                 iface.getClassLoader(),
                 new Class<?>[]{iface},
@@ -123,11 +124,55 @@ public class MethodInvoker {
                     if ("equals".equals(method.getName()) && method.getParameterCount() == 1) {
                         return proxy == invokeArgs[0];
                     }
-                    Object[] args = invokeArgs != null ? invokeArgs : new Object[0];
+                    Object[]                args    = invokeArgs != null ? invokeArgs : new Object[0];
+                    Mvel3InterpreterVisitor visitor = new Mvel3InterpreterVisitor("");
                     return lambda.invoke(visitor, args);
                 }
                                                            );
     }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T createMethodRefProxy(Class<T> iface, InterpretedMethodReference ref) {
+        return (T) java.lang.reflect.Proxy.newProxyInstance(
+                iface.getClassLoader(),
+                new Class<?>[]{iface},
+                (proxy, method, invokeArgs) -> {
+                    if ("toString".equals(method.getName()) && method.getParameterCount() == 0) {
+                        return "MethodRef[" + ref.getTargetType().getSimpleName() + "::" + ref.getMethodName() + "]";
+                    }
+                    if ("hashCode".equals(method.getName()) && method.getParameterCount() == 0) {
+                        return System.identityHashCode(proxy);
+                    }
+                    if ("equals".equals(method.getName()) && method.getParameterCount() == 1) {
+                        return proxy == invokeArgs[0];
+                    }
+                    Object[] args = invokeArgs != null ? invokeArgs : new Object[0];
+                    if (ref.getKind() == InterpretedMethodReference.Kind.BOUND) {
+                        return invoke(ref.getTarget(), ref.getMethodName(), args);
+                    }
+                    Method staticMethod = findStaticMethod(ref.getTargetType(), ref.getMethodName(), args.length);
+                    if (staticMethod != null) {
+                        staticMethod.setAccessible(true);
+                        return staticMethod.invoke(null, args);
+                    }
+                    Object   receiver = args[0];
+                    Object[] restArgs = Arrays.copyOfRange(args, 1, args.length);
+                    return invoke(receiver, ref.getMethodName(), restArgs);
+                }
+                                                           );
+    }
+
+    private static Method findStaticMethod(Class<?> clazz, String name, int argCount) {
+        for (Method m : clazz.getMethods()) {
+            if (m.getName().equals(name)
+                && m.getParameterCount() == argCount
+                && java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                return m;
+            }
+        }
+        return null;
+    }
+
 
     private static Method findMethod(Class<?> clazz, String name, Object[] args) {
         Class<?>[] argTypes = Arrays.stream(args)
@@ -154,6 +199,9 @@ public class MethodInvoker {
     private static boolean hasLambdaArgs(Class<?>[] params, Object[] args) {
         for (int i = 0; i < params.length; i++) {
             if (args[i] instanceof InterpretedLambda && isFunctionalInterface(params[i])) {
+                continue;
+            }
+            if (args[i] instanceof InterpretedMethodReference && isFunctionalInterface(params[i])) {
                 continue;
             }
             Class<?> argType = args[i] == null ? Object.class : args[i].getClass();

@@ -544,6 +544,342 @@ class Mvel3InterpreterTest {
                    Map.of("x", "outer", "list", List.of("inner")),
                    List.of("INNER"));
     }
+// === Block-body lambdas and control flow ===
+
+    @Test
+    void blockBodyLambdaWithReturn() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { return x + 1; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(2, 3, 4));
+    }
+
+    @Test
+    void blockBodyLambdaIfElseReturn() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { if (x > 0) { return x; } else { return -x; } }).toList()",
+                new HashMap<>(Map.of("list", List.of(-3, -1, 2, 5)))))
+                .isEqualTo(List.of(3, 1, 2, 5));
+    }
+
+    @Test
+    void blockBodyLambdaIfWithoutElseFallThrough() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { if (x > 0) { return x; } return -x; }).toList()",
+                new HashMap<>(Map.of("list", List.of(-3, 2)))))
+                .isEqualTo(List.of(3, 2));
+    }
+
+    @Test
+    void returnDoesNotLeakFromInnerLambda() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { return x * 2; }).map(x -> { return x + 1; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(3, 5, 7));
+    }
+
+    @Test
+    void blockBodyLambdaMultipleStatements() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { y = x * 2; return y + 1; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(3, 5, 7));
+    }
+
+    @Test
+    void blockBodyLambdaLocalVarDeclaration() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { int y = x * 2; return y + 1; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(3, 5, 7));
+    }
+
+    @Test
+    void blockBodyLambdaReturnVoid() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("a", "b", "c"));
+        vars.put("result", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval(
+                "list.forEach(x -> { result.add(x.toUpperCase()); return; })", vars);
+        assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
+    }
+
+    @Test
+    void blockBodyLambdaNestedIfReturn() {
+        Map<String, Object> vars1 = new HashMap<>(Map.of("a", true, "b", true));
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars1))
+                .isEqualTo(1);
+
+        Map<String, Object> vars2 = new HashMap<>(Map.of("a", true, "b", false));
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars2))
+                .isEqualTo(2);
+
+        Map<String, Object> vars3 = new HashMap<>(Map.of("a", false, "b", true));
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars3))
+                .isEqualTo(3);
+    }
+
+    @Test
+    void topLevelBlockCompletionValue() {
+        assertThat(ExecutionMode.INTERPRETED.eval("{ x = 1; x + 2; }", new HashMap<>()))
+                .isEqualTo(3);
+    }
+
+    @Test
+    void topLevelBlockWithLocalVar() {
+        assertThat(ExecutionMode.INTERPRETED.eval("{ int x = 5; x + 1; }", new HashMap<>()))
+                .isEqualTo(6);
+    }
+
+    @Test
+    void topLevelBlockWithReturn() {
+        assertThat(ExecutionMode.INTERPRETED.eval("{ return 42; }", new HashMap<>()))
+                .isEqualTo(42);
+    }
+
+    @Test
+    void topLevelBlockReturnShortCircuits() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("result", new java.util.ArrayList<>());
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ result.add(1); return 99; result.add(2); }", vars))
+                .isEqualTo(99);
+        assertThat(vars.get("result")).isEqualTo(List.of(1));
+    }
+
+    @Test
+    void blockBodyLambdaWithFilterAndReturn() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().filter(x -> { return x > 2; }).map(x -> { return x * 10; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3, 4)))))
+                .isEqualTo(List.of(30, 40));
+    }
+
+    @Test
+    void blockBodyLambdaMultiParamReduce() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().reduce(0, (a, b) -> { return a + b; })",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5)))))
+                .isEqualTo(15);
+    }
+
+    @Test
+    void blockBodyLambdaParamMutation() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { x = x + 10; return x; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(11, 12, 13));
+    }
+
+    @Test
+    void mixedExpressionAndBlockBodyLambdas() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().filter(x -> x > 1).map(x -> { return x * 10; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(20, 30));
+    }
+
+    @Test
+    void blockBodySideEffectsThenReturn() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("a", "b"));
+        vars.put("log", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval(
+                "list.forEach(x -> { log.add(x); log.add(x.toUpperCase()); })", vars);
+        assertThat(vars.get("log")).isEqualTo(List.of("a", "A", "b", "B"));
+    }
+
+    @Test
+    void varDeclarationInBlock() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ var x = 10; var y = 20; x + y; }", new HashMap<>()))
+                .isEqualTo(30);
+    }
+
+    @Test
+    void multipleVarDeclarationsInOneStatement() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ int x = 3, y = 4; x + y; }", new HashMap<>()))
+                .isEqualTo(7);
+    }
+// === Method references ===
+
+    @Test
+    void unboundMethodReference() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(String::toUpperCase).toList()",
+                new HashMap<>(Map.of("list", List.of("hello", "world")))))
+                .isEqualTo(List.of("HELLO", "WORLD"));
+    }
+
+    @Test
+    void boundMethodReference() {
+        Foo foo = new Foo();
+        foo.setName("test");
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("a", "b", "c"));
+        vars.put("foo", foo);
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(foo::toUC).toList()", vars))
+                .isEqualTo(List.of("A", "B", "C"));
+    }
+
+    @Test
+    void staticMethodReference() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(Integer::parseInt).toList()",
+                new HashMap<>(Map.of("list", List.of("1", "2", "3")))))
+                .isEqualTo(List.of(1, 2, 3));
+    }
+
+    @Test
+    void methodReferenceWithFilter() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("hello", "", "world", ""));
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().filter(s -> s.length() > 0).map(String::toUpperCase).toList()", vars))
+                .isEqualTo(List.of("HELLO", "WORLD"));
+    }
+
+    @Test
+    void methodReferenceChained() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(String::trim).map(String::toUpperCase).toList()",
+                new HashMap<>(Map.of("list", List.of(" hello ", " world ")))))
+                .isEqualTo(List.of("HELLO", "WORLD"));
+    }
+
+    @Test
+    void methodReferenceForEach() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("a", "b", "c"));
+        vars.put("result", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval("list.forEach(result::add)", vars);
+        assertThat(vars.get("result")).isEqualTo(List.of("a", "b", "c"));
+    }
+// === Edge cases: captures, scoping, nesting ===
+
+    @Test
+    void capturedVariableLiveReference() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("x", 10);
+        vars.put("list", List.of(1, 2, 3));
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(n -> n + x).toList()", vars))
+                .isEqualTo(List.of(11, 12, 13));
+    }
+
+    @Test
+    void nestedBlockLambdasWithCapture() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { int doubled = x * 2; return doubled + offset; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3), "offset", 100))))
+                .isEqualTo(List.of(102, 104, 106));
+    }
+
+    @Test
+    void blockBodyLambdaWithMethodRefInChain() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { return x + suffix; }).map(String::toUpperCase).toList()",
+                new HashMap<>(Map.of("list", List.of("hello", "world"), "suffix", "!"))))
+                .isEqualTo(List.of("HELLO!", "WORLD!"));
+    }
+
+    @Test
+    void deeplyNestedIfElseInLambda() {
+        Map<String, Object> vars = new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5, 6)));
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { " +
+                "  if (x < 2) { return \"tiny\"; } " +
+                "  else { if (x < 4) { return \"small\"; } " +
+                "  else { return \"big\"; } } " +
+                "}).toList()", vars))
+                .isEqualTo(List.of("tiny", "small", "small", "big", "big", "big"));
+    }
+
+    @Test
+    void blockBodyLambdaMultipleLocalVars() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map(x -> { int a = x + 1; int b = a * 2; return b; }).toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(4, 6, 8));
+    }
+
+    @Test
+    void returnFromOuterBlockDoesNotAffectLambda() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ result = list.stream().map(x -> { return x * 2; }).toList(); return result; }",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(List.of(2, 4, 6));
+    }
+
+    @Test
+    void emptyBlockReturnsNull() {
+        assertThat(ExecutionMode.INTERPRETED.eval("{ }", new HashMap<>()))
+                .isNull();
+    }
+
+    @Test
+    void blockWithOnlyLocalVarDeclaration() {
+        assertThat(ExecutionMode.INTERPRETED.eval("{ int x = 42; }", new HashMap<>()))
+                .isEqualTo(42);
+    }
+
+    @Test
+    void ifWithoutElseReturnsFalsePathNull() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ if (false) { return 42; } }", new HashMap<>()))
+                .isNull();
+    }
+// === Hardest edge cases: scope boundary integrity ===
+
+    @Test
+    void returnInFilterBlockDoesNotLeakToMap() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream()" +
+                "    .filter(x -> { if (x > 2) { return true; } return false; })" +
+                "    .map(x -> { return x * 10; })" +
+                "    .toList()",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5)))))
+                .isEqualTo(List.of(30, 40, 50));
+    }
+
+    @Test
+    void lambdaCaptureMutatedBySiblingLambda() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("a", "b", "c"));
+        vars.put("counter", new java.util.concurrent.atomic.AtomicInteger(0));
+        ExecutionMode.INTERPRETED.eval(
+                "list.forEach(x -> counter.incrementAndGet())", vars);
+        assertThat(((java.util.concurrent.atomic.AtomicInteger) vars.get("counter")).get())
+                .isEqualTo(3);
+    }
+
+    @Test
+    void methodReferenceAndBlockBodyMixed() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream()" +
+                "    .map(String::trim)" +
+                "    .filter(s -> { return s.length() > 0; })" +
+                "    .map(String::toUpperCase)" +
+                "    .toList()",
+                new HashMap<>(Map.of("list", List.of(" hello ", "  ", " world ", "")))))
+                .isEqualTo(List.of("HELLO", "WORLD"));
+    }
+
+    @Test
+    void blockBodyReduceWithAccumulator() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().reduce(\"\", (acc, x) -> { " +
+                "  if (acc.length() > 0) { return acc + \",\" + x; } " +
+                "  return x; " +
+                "})",
+                new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
+                .isEqualTo("a,b,c");
+    }
 
 
 }

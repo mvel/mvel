@@ -24,7 +24,11 @@ public class InterpretedLambda {
         for (int i = 0; i < parameterNames.size() && i < args.length; i++) {
             childScope.setVariable(parameterNames.get(i), args[i]);
         }
-        return visitor.evaluate(body, childScope);
+        try {
+            return visitor.evaluate(body, childScope);
+        } catch (ReturnValue rv) {
+            return rv.getValue();
+        }
     }
 
     public List<String> getParameterNames() {
