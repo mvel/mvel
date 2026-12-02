@@ -1,0 +1,26 @@
+# Work Plan — feat/interpreter-spike
+
+## State
+branch: feat/interpreter-spike
+state: scaffolded
+project-sha: c1ff6184a1db40b1b40b55f9172d12ea9a0b2d11
+date: 2026-12-02
+issue-repo: mvel/mvel
+covers: 481
+design-repo: project
+design-section-hashes: 
+flyway-next-v: unknown
+
+## Queue
+- [ ] mvel/mvel#481 — Issue #481 ← active
+  - [ ] Batch 1: Foundation
+    - [ ] Task 1: InterpreterException and EvalContext
+    - [ ] Task 2: PropertyResolver chain
+    - [ ] Task 3: Visitor skeleton with literals
+  - [ ] Batch 2: Arithmetic
+    - [ ] Task 4: Binary arithmetic operators
+    - [ ] Task 5: Unary and ternary
+  - [ ] Batch 3: Property access
+    - [ ] Task 6: Property access and method calls
+  - [ ] Batch 4: Public API
+    - [ ] Task 7: MVEL.eval entry point and parity tests

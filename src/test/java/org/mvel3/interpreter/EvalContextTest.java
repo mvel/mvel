@@ -1,0 +1,45 @@
+package org.mvel3.interpreter;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class EvalContextTest {
+
+    @Test
+    void interpreterExceptionCapturesSourceLocation() {
+        var ex = new InterpreterException("Cannot access property 'name' on null",
+                1, 7, "person.name", "person", null);
+        assertThat(ex.getMessage()).contains("line 1, column 7");
+        assertThat(ex.getMessage()).contains("person.name");
+        assertThat(ex.getLine()).isEqualTo(1);
+        assertThat(ex.getColumn()).isEqualTo(7);
+        assertThat(ex.getExpression()).isEqualTo("person.name");
+    }
+
+    @Test
+    void interpreterExceptionPreservsCause() {
+        var cause = new NullPointerException("oops");
+        var ex = new InterpreterException("fail", 1, 0, "expr", "expr", cause);
+        assertThat(ex.getCause()).isSameAs(cause);
+    }
+
+    @Test
+    void evalContextResolvesVariables() {
+        Map<String, Object> vars = Map.of("x", 42, "name", "hello");
+        var ctx = new EvalContext(vars);
+        assertThat(ctx.getVariable("x")).isEqualTo(42);
+        assertThat(ctx.getVariable("name")).isEqualTo("hello");
+        assertThat(ctx.hasVariable("x")).isTrue();
+        assertThat(ctx.hasVariable("missing")).isFalse();
+    }
+
+    @Test
+    void evalContextReturnsNullForMissingVariable() {
+        Map<String, Object> vars = Map.of("x", 42);
+        var ctx = new EvalContext(vars);
+        assertThat(ctx.getVariable("missing")).isNull();
+    }
+}

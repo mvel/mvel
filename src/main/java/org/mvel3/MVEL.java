@@ -23,6 +23,11 @@ import org.mvel3.MVELBuilder.ContentBuilder;
 import org.mvel3.MVELBuilder.TypesBuilderCollector;
 import org.mvel3.transpiler.context.Declaration;
 
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.mvel3.interpreter.EvalContext;
+import org.mvel3.interpreter.Mvel3InterpreterVisitor;
+import org.mvel3.parser.antlr4.Antlr4MvelParser;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -231,6 +236,12 @@ public class MVEL {
                    .compile();
 
         return evaluator.eval(vars);
+    }
+
+    public static Object eval(String expression, Map<String, Object> vars) {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST(expression);
+        EvalContext ctx = new EvalContext(vars);
+        return new Mvel3InterpreterVisitor(expression).evaluate(tree, ctx);
     }
 
     public static Map<String, Type<?>> getTypeMap(Map<String, ?> vars) {
