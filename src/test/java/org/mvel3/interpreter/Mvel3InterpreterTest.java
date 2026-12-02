@@ -880,6 +880,410 @@ class Mvel3InterpreterTest {
                 new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
                 .isEqualTo("a,b,c");
     }
+// === Compound assignment ===
+
+    @Test
+    void compoundAddAssignment() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
+        assertThat(ExecutionMode.INTERPRETED.eval("{ x += 5; x; }", vars)).isEqualTo(15);
+    }
+
+    @Test
+    void compoundSubtractAssignment() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
+        assertThat(ExecutionMode.INTERPRETED.eval("{ x -= 3; x; }", vars)).isEqualTo(7);
+    }
+
+    @Test
+    void compoundMultiplyAssignment() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 4));
+        assertThat(ExecutionMode.INTERPRETED.eval("{ x *= 3; x; }", vars)).isEqualTo(12);
+    }
+
+    @Test
+    void compoundStringConcatAssignment() {
+        Map<String, Object> vars = new HashMap<>(Map.of("s", "hello"));
+        assertThat(ExecutionMode.INTERPRETED.eval("{ s += \" world\"; s; }", vars)).isEqualTo("hello world");
+    }
+
+// === Pre/post increment/decrement ===
+
+    @Test
+    void preIncrement() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
+        assertThat(ExecutionMode.INTERPRETED.eval("++x", vars)).isEqualTo(6);
+        assertThat(vars.get("x")).isEqualTo(6);
+    }
+
+    @Test
+    void preDecrement() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
+        assertThat(ExecutionMode.INTERPRETED.eval("--x", vars)).isEqualTo(4);
+    }
+
+    @Test
+    void postIncrementReturnsOldValue() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
+        assertThat(ExecutionMode.INTERPRETED.eval("x++", vars)).isEqualTo(5);
+        assertThat(vars.get("x")).isEqualTo(6);
+    }
+
+    @Test
+    void postDecrementReturnsOldValue() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
+        assertThat(ExecutionMode.INTERPRETED.eval("x--", vars)).isEqualTo(5);
+        assertThat(vars.get("x")).isEqualTo(4);
+    }
+
+    @Test
+    void incrementInExpression() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
+        assertThat(ExecutionMode.INTERPRETED.eval("{ y = x++; y + x; }", vars)).isEqualTo(11);
+    }
+
+// === For loops ===
+
+    @Test
+    void classicForLoop() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval("{ for (int i = 0; i < 5; i++) { sum += i; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(10);
+    }
+
+    @Test
+    void forLoopWithBreak() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 100; i++) { if (i >= 5) { break; } sum += i; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(10);
+    }
+
+    @Test
+    void forLoopWithContinue() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 10; i++) { if (i % 2 == 0) { continue; } sum += i; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(25);
+    }
+
+    @Test
+    void enhancedForLoop() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of(1, 2, 3, 4, 5));
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval("{ for (int x : list) { sum += x; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(15);
+    }
+
+    @Test
+    void enhancedForWithBreak() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of(1, 2, 3, 4, 5));
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int x : list) { if (x > 3) { break; } sum += x; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(6);
+    }
+
+    @Test
+    void enhancedForWithVar() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of("a", "b", "c"));
+        vars.put("result", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (var x : list) { result.add(x.toUpperCase()); } }", vars);
+        assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
+    }
+
+    @Test
+    void nestedForLoops() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) { sum += 1; } } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(9);
+    }
+
+    @Test
+    void nestedForBreakOnlyInner() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("count", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 3; i++) { for (int j = 0; j < 10; j++) { if (j >= 2) { break; } count += 1; } } }", vars);
+        assertThat(vars.get("count")).isEqualTo(6);
+    }
+
+// === While loops ===
+
+    @Test
+    void whileLoop() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
+        ExecutionMode.INTERPRETED.eval("{ while (x < 5) { sum += x; x++; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(10);
+    }
+
+    @Test
+    void whileWithBreak() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
+        ExecutionMode.INTERPRETED.eval(
+                "{ while (true) { if (x >= 5) { break; } sum += x; x++; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(10);
+    }
+
+    @Test
+    void doWhileLoop() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
+        ExecutionMode.INTERPRETED.eval("{ do { sum += x; x++; } while (x < 5); }", vars);
+        assertThat(vars.get("sum")).isEqualTo(10);
+    }
+
+    @Test
+    void doWhileExecutesAtLeastOnce() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0));
+        ExecutionMode.INTERPRETED.eval("{ do { x = 42; } while (false); }", vars);
+        assertThat(vars.get("x")).isEqualTo(42);
+    }
+
+// === Object creation ===
+
+    @Test
+    void newArrayList() {
+        assertThat(ExecutionMode.INTERPRETED.eval("new ArrayList()", new HashMap<>()))
+                .isEqualTo(new java.util.ArrayList<>());
+    }
+
+    @Test
+    void newArrayListWithImport() {
+        assertThat(ExecutionMode.INTERPRETED.eval("new ArrayList()", new HashMap<>()))
+                .isInstanceOf(java.util.ArrayList.class);
+    }
+
+    @Test
+    void newHashMap() {
+        assertThat(ExecutionMode.INTERPRETED.eval("new HashMap()", new HashMap<>()))
+                .isInstanceOf(java.util.HashMap.class);
+    }
+
+    @Test
+    void newObjectCreationAndMethodCall() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval("{ list.add(new ArrayList()); list.add(new HashMap()); }", vars);
+        @SuppressWarnings("unchecked")
+        java.util.List<Object> list = (java.util.List<Object>) vars.get("list");
+        assertThat(list).hasSize(2);
+        assertThat(list.get(0)).isInstanceOf(java.util.ArrayList.class);
+        assertThat(list.get(1)).isInstanceOf(java.util.HashMap.class);
+    }
+
+    @Test
+    void newWithConstructorArgs() {
+        Foo                 foo  = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(ExecutionMode.INTERPRETED.eval("new String(\"hello\")", vars))
+                .isEqualTo("hello");
+    }
+
+// === Loops + lambdas combined ===
+
+    @Test
+    void forLoopBuildingListWithLambda() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("names", List.of("alice", "bob", "charlie"));
+        vars.put("result", new java.util.ArrayList<>());
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (var name : names) { " +
+                "    result.add(name.toUpperCase()); " +
+                "} }", vars);
+        assertThat(vars.get("result")).isEqualTo(List.of("ALICE", "BOB", "CHARLIE"));
+    }
+
+    @Test
+    void returnFromInsideForLoop() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 100; i++) { if (i == 42) { return i; } } return -1; }",
+                new HashMap<>()))
+                .isEqualTo(42);
+    }
+// === Array/List/Map indexing ===
+
+    @Test
+    void listIndexAccess() {
+        assertThat(ExecutionMode.INTERPRETED.eval("list[0]",
+                                                  new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
+                .isEqualTo("a");
+    }
+
+    @Test
+    void listIndexAccessLastElement() {
+        assertThat(ExecutionMode.INTERPRETED.eval("list[2]",
+                                                  new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
+                .isEqualTo("c");
+    }
+
+    @Test
+    void mapKeyAccess() {
+        assertThat(ExecutionMode.INTERPRETED.eval("map[\"key\"]",
+                                                  new HashMap<>(Map.of("map", Map.of("key", "value")))))
+                .isEqualTo("value");
+    }
+
+    @Test
+    void mapKeyAccessWithVariable() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("map", Map.of("name", "alice"));
+        vars.put("k", "name");
+        assertThat(ExecutionMode.INTERPRETED.eval("map[k]", vars))
+                .isEqualTo("alice");
+    }
+
+    @Test
+    void stringCharAccess() {
+        assertThat(ExecutionMode.INTERPRETED.eval("s[0]",
+                                                  new HashMap<>(Map.of("s", "hello"))))
+                .isEqualTo('h');
+    }
+
+    @Test
+    void arrayAccess() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("arr", new int[]{10, 20, 30});
+        assertThat(ExecutionMode.INTERPRETED.eval("arr[1]", vars))
+                .isEqualTo(20);
+    }
+
+    @Test
+    void nestedIndexAccess() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("matrix", List.of(List.of(1, 2), List.of(3, 4)));
+        assertThat(ExecutionMode.INTERPRETED.eval("matrix[1][0]", vars))
+                .isEqualTo(3);
+    }
+
+    @Test
+    void indexAccessInLoop() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("list", List.of(10, 20, 30));
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 3; i++) { sum += list[i]; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(60);
+    }
+
+// === instanceof ===
+
+    @Test
+    void instanceOfTrue() {
+        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof String",
+                                                  new HashMap<>(Map.of("x", "hello"))))
+                .isEqualTo(true);
+    }
+
+    @Test
+    void instanceOfFalse() {
+        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof String",
+                                                  new HashMap<>(Map.of("x", 42))))
+                .isEqualTo(false);
+    }
+
+    @Test
+    void instanceOfNull() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("x", null);
+        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof String", vars))
+                .isEqualTo(false);
+    }
+
+    @Test
+    void instanceOfImportedType() {
+        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof Integer",
+                                                  new HashMap<>(Map.of("x", 42))))
+                .isEqualTo(true);
+    }
+
+// === Cast ===
+
+    @Test
+    void castIntToDouble() {
+        assertThat(ExecutionMode.INTERPRETED.eval("(double) x",
+                                                  new HashMap<>(Map.of("x", 42))))
+                .isEqualTo(42.0);
+    }
+
+    @Test
+    void castDoubleToInt() {
+        assertThat(ExecutionMode.INTERPRETED.eval("(int) x",
+                                                  new HashMap<>(Map.of("x", 3.14))))
+                .isEqualTo(3);
+    }
+
+    @Test
+    void castToString() {
+        assertThat(ExecutionMode.INTERPRETED.eval("(String) x",
+                                                  new HashMap<>(Map.of("x", 42))))
+                .isEqualTo("42");
+    }
+// === Static method calls ===
+
+    @Test
+    void staticMethodCallListOf() {
+        assertThat(ExecutionMode.INTERPRETED.eval("List.of(1, 2, 3)", new HashMap<>()))
+                .isEqualTo(List.of(1, 2, 3));
+    }
+
+    @Test
+    void staticMethodCallMathMax() {
+        assertThat(ExecutionMode.INTERPRETED.eval("Math.max(a, b)",
+                                                  new HashMap<>(Map.of("a", 10, "b", 20))))
+                .isEqualTo(20);
+    }
+
+    @Test
+    void staticMethodCallMathMin() {
+        assertThat(ExecutionMode.INTERPRETED.eval("Math.min(3, 7)", new HashMap<>()))
+                .isEqualTo(3);
+    }
+
+    @Test
+    void staticMethodCallChained() {
+        assertThat(ExecutionMode.INTERPRETED.eval("String.valueOf(42).length()", new HashMap<>()))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void staticFieldAccess() {
+        assertThat(ExecutionMode.INTERPRETED.eval("Integer.MAX_VALUE", new HashMap<>()))
+                .isEqualTo(Integer.MAX_VALUE);
+    }
+
+// === Typed lambda parameters ===
+
+    @Test
+    void typedLambdaParameter() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map((String x) -> x.toUpperCase()).toList()",
+                new HashMap<>(Map.of("list", List.of("hello", "world")))))
+                .isEqualTo(List.of("HELLO", "WORLD"));
+    }
+
+    @Test
+    void typedLambdaMultipleParams() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().reduce(0, (Integer a, Integer b) -> a + b)",
+                new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
+                .isEqualTo(6);
+    }
+
+    @Test
+    void typedLambdaWithBlockBody() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "list.stream().map((String x) -> { return x.length(); }).toList()",
+                new HashMap<>(Map.of("list", List.of("hi", "hello", "!")))))
+                .isEqualTo(List.of(2, 5, 1));
+    }
 
 
 }

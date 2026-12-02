@@ -63,6 +63,8 @@ public class EvalContext {
     }
 
     public Class<?> resolveClass(String simpleName) {
+        Class<?> primitive = resolvePrimitive(simpleName);
+        if (primitive != null) {return primitive;}
         try {
             return Class.forName("java.lang." + simpleName);
         } catch (ClassNotFoundException ignored) {
@@ -81,4 +83,19 @@ public class EvalContext {
             throw new IllegalArgumentException("Cannot resolve type: " + simpleName);
         }
     }
+
+    private static Class<?> resolvePrimitive(String name) {
+        return switch (name) {
+            case "int" -> int.class;
+            case "long" -> long.class;
+            case "double" -> double.class;
+            case "float" -> float.class;
+            case "boolean" -> boolean.class;
+            case "char" -> char.class;
+            case "byte" -> byte.class;
+            case "short" -> short.class;
+            default -> null;
+        };
+    }
+
 }

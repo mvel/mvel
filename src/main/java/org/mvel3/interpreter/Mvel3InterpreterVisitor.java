@@ -144,6 +144,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if ("=".equals(op)) {
                 return handleAssignment(ctx);
             }
+            if (op.endsWith("=") && op.length() > 1 && !"==".equals(op) && !"!=".equals(op)
+                && !"<=".equals(op) && !">=".equals(op)) {
+                return handleCompoundAssignment(ctx, op);
+            }
 
             Object left = visit(ctx.expression(0));
             if ("&&".equals(op)) {return toBoolean(left) && toBoolean(visit(ctx.expression(1)));}
@@ -162,9 +166,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 case ">" -> compareNumbers(left, right) > 0;
                 case "<=" -> compareNumbers(left, right) <= 0;
                 case ">=" -> compareNumbers(left, right) >= 0;
+                case "&" -> bitwiseAnd(left, right);
+                case "|" -> bitwiseOr(left, right);
+                case "^" -> bitwiseXor(left, right);
                 default -> throw createException("Unsupported operator: " + op, ctx);
             };
         } catch (InterpreterException e) {
+            throw e;
+        } catch (ReturnValue | BreakSignal | ContinueSignal e) {
             throw e;
         } catch (Exception e) {
             throw wrapException(e, ctx);
@@ -181,6 +190,26 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         evalContext.setVariable(varName, value);
         return value;
     }
+
+    private Object handleCompoundAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx, String op) {
+        String varName = extractAssignmentTarget(ctx.expression(0));
+        if (varName == null) {
+            throw createException("Invalid compound assignment target: " + ctx.expression(0).getText(), ctx);
+        }
+        Object current = evalContext.getVariable(varName);
+        Object right   = visit(ctx.expression(1));
+        Object result = switch (op) {
+            case "+=" -> ArithmeticOps.add(current, right);
+            case "-=" -> ArithmeticOps.subtract(current, right);
+            case "*=" -> ArithmeticOps.multiply(current, right);
+            case "/=" -> ArithmeticOps.divide(current, right);
+            case "%=" -> ArithmeticOps.modulo(current, right);
+            default -> throw createException("Unsupported compound operator: " + op, ctx);
+        };
+        evalContext.setVariable(varName, result);
+        return result;
+    }
+
 
     private String extractAssignmentTarget(Mvel3Parser.ExpressionContext expr) {
         if (expr instanceof Mvel3Parser.PrimaryExpressionContext primary) {
@@ -220,9 +249,43 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 "Cannot compare " + ArithmeticOps.typeName(left) + " and " + ArithmeticOps.typeName(right));
     }
 
+    private static Object bitwiseAnd(Object left, Object right) {
+        if (left instanceof Long l || right instanceof Long r) {
+            return ((Number) left).longValue() & ((Number) right).longValue();
+        }
+        return ((Number) left).intValue() & ((Number) right).intValue();
+    }
+
+    private static Object bitwiseOr(Object left, Object right) {
+        if (left instanceof Long || right instanceof Long) {
+            return ((Number) left).longValue() | ((Number) right).longValue();
+        }
+        return ((Number) left).intValue() | ((Number) right).intValue();
+    }
+
+    private static Object bitwiseXor(Object left, Object right) {
+        if (left instanceof Long || right instanceof Long) {
+            return ((Number) left).longValue() ^ ((Number) right).longValue();
+        }
+        return ((Number) left).intValue() ^ ((Number) right).intValue();
+    }
+
+
     @Override
     public Object visitUnaryOperatorExpression(Mvel3Parser.UnaryOperatorExpressionContext ctx) {
         String op = ctx.prefix.getText();
+        if ("++".equals(op) || "--".equals(op)) {
+            String varName = extractAssignmentTarget(ctx.expression());
+            if (varName == null) {
+                throw createException("Invalid increment/decrement target", ctx);
+            }
+            Object current = evalContext.getVariable(varName);
+            Object result = "++".equals(op)
+                            ? ArithmeticOps.add(current, 1)
+                            : ArithmeticOps.subtract(current, 1);
+            evalContext.setVariable(varName, result);
+            return result;
+        }
         Object value = visit(ctx.expression());
         try {
             return switch (op) {
@@ -230,8 +293,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 case "+" -> value;
                 case "!" -> !toBoolean(value);
                 case "~" -> {
-                    if (value instanceof Integer i) yield ~i;
-                    if (value instanceof Long l) yield ~l;
+                    if (value instanceof Integer i) {yield ~i;}
+                    if (value instanceof Long l) {yield ~l;}
                     throw createException("Cannot bitwise complement: " + value, ctx);
                 }
                 default -> throw createException("Unsupported unary operator: " + op, ctx);
@@ -242,6 +305,70 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw wrapException(e, ctx);
         }
     }
+
+    @Override
+    public Object visitPostIncrementDecrementOperatorExpression(
+            Mvel3Parser.PostIncrementDecrementOperatorExpressionContext ctx) {
+        String varName = extractAssignmentTarget(ctx.expression());
+        if (varName == null) {
+            throw createException("Invalid increment/decrement target", ctx);
+        }
+        Object current = evalContext.getVariable(varName);
+        Object updated = ctx.postfix.getText().equals("++")
+                         ? ArithmeticOps.add(current, 1)
+                         : ArithmeticOps.subtract(current, 1);
+        evalContext.setVariable(varName, updated);
+        return current;
+    }
+
+    @Override
+    public Object visitSquareBracketExpression(Mvel3Parser.SquareBracketExpressionContext ctx) {
+        Object target = visit(ctx.expression(0));
+        Object index  = visit(ctx.expression(1));
+        if (target == null) {
+            throw createException("Cannot index into null", ctx);
+        }
+        if (target instanceof java.util.List<?> list) {
+            return list.get(((Number) index).intValue());
+        }
+        if (target instanceof java.util.Map<?, ?> map) {
+            return map.get(index);
+        }
+        if (target.getClass().isArray()) {
+            return java.lang.reflect.Array.get(target, ((Number) index).intValue());
+        }
+        if (target instanceof String s) {
+            return s.charAt(((Number) index).intValue());
+        }
+        throw createException("Cannot index " + target.getClass().getName(), ctx);
+    }
+
+    @Override
+    public Object visitInstanceOfOperatorExpression(Mvel3Parser.InstanceOfOperatorExpressionContext ctx) {
+        Object value = visit(ctx.expression());
+        if (value == null) {return false;}
+        if (ctx.typeType() != null) {
+            String   typeName = ctx.typeType().getText();
+            Class<?> type     = evalContext.resolveClass(typeName);
+            return type.isInstance(value);
+        }
+        throw createException("Pattern matching instanceof not yet supported", ctx);
+    }
+
+    @Override
+    public Object visitCastExpression(Mvel3Parser.CastExpressionContext ctx) {
+        Object   value    = visit(ctx.expression());
+        String   typeName = ctx.typeType(0).getText();
+        Class<?> type     = evalContext.resolveClass(typeName);
+        if (value == null) {return null;}
+        if (type == int.class || type == Integer.class) {return ((Number) value).intValue();}
+        if (type == long.class || type == Long.class) {return ((Number) value).longValue();}
+        if (type == double.class || type == Double.class) {return ((Number) value).doubleValue();}
+        if (type == float.class || type == Float.class) {return ((Number) value).floatValue();}
+        if (type == String.class) {return String.valueOf(value);}
+        return type.cast(value);
+    }
+
 
     @Override
     public Object visitTernaryExpression(Mvel3Parser.TernaryExpressionContext ctx) {
@@ -255,15 +382,37 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitMemberReferenceExpression(Mvel3Parser.MemberReferenceExpressionContext ctx) {
-        Object target = visit(ctx.expression());
-        if (target == null) {
+        Object   target;
+        Class<?> staticTarget = null;
+
+        if (ctx.expression() instanceof Mvel3Parser.PrimaryExpressionContext pec
+            && pec.primary().identifier() != null) {
+            String name = pec.primary().identifier().getText();
+            if (evalContext.hasVariable(name)) {
+                target = evalContext.getVariable(name);
+            } else {
+                try {
+                    staticTarget = evalContext.resolveClass(name);
+                    target       = null;
+                } catch (Exception e) {
+                    throw createException("Undefined variable: " + name, ctx);
+                }
+            }
+        } else {
+            target = visit(ctx.expression());
+        }
+
+        if (target == null && staticTarget == null) {
             throw createException("Cannot access member on null", ctx);
         }
 
         if (ctx.methodCall() != null) {
-            String methodName = ctx.methodCall().identifier().getText();
-            Object[] args = evaluateArguments(ctx.methodCall().arguments());
+            String   methodName = ctx.methodCall().identifier().getText();
+            Object[] args       = evaluateArguments(ctx.methodCall().arguments());
             try {
+                if (staticTarget != null) {
+                    return MethodInvoker.invokeStatic(staticTarget, methodName, args);
+                }
                 return MethodInvoker.invoke(target, methodName, args);
             } catch (Exception e) {
                 throw wrapException(e, ctx);
@@ -272,6 +421,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         if (ctx.identifier() != null) {
             String propName = ctx.identifier().getText();
+            if (staticTarget != null) {
+                try {
+                    java.lang.reflect.Field f = staticTarget.getField(propName);
+                    return f.get(null);
+                } catch (Exception e) {
+                    throw createException("Cannot resolve static field '" + propName + "' on " + staticTarget.getName(), ctx);
+                }
+            }
             return resolveProperty(target, propName, ctx);
         }
 
@@ -291,8 +448,19 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         var paramsCtx = lambdaCtx.lambdaParameters();
 
         java.util.List<String> paramNames = new java.util.ArrayList<>();
-        for (var id : paramsCtx.identifier()) {
-            paramNames.add(id.getText());
+
+        if (!paramsCtx.identifier().isEmpty()) {
+            for (var id : paramsCtx.identifier()) {
+                paramNames.add(id.getText());
+            }
+        } else if (paramsCtx.formalParameterList() != null) {
+            for (var fp : paramsCtx.formalParameterList().formalParameter()) {
+                paramNames.add(fp.variableDeclaratorId().identifier().getText());
+            }
+        } else if (paramsCtx.lambdaLVTIList() != null) {
+            for (var lvti : paramsCtx.lambdaLVTIList().lambdaLVTIParameter()) {
+                paramNames.add(lvti.identifier().getText());
+            }
         }
 
         org.antlr.v4.runtime.tree.ParseTree body;
@@ -343,6 +511,75 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         throw createException("Unsupported method reference: " + ctx.getText(), ctx);
     }
 
+    @Override
+    public Object visitObjectCreationExpression(Mvel3Parser.ObjectCreationExpressionContext ctx) {
+        Mvel3Parser.CreatorContext creator = ctx.creator();
+        if (creator.classCreatorRest() != null) {
+            String className = creator.createdName().getText();
+            int    diamond   = className.indexOf('<');
+            if (diamond > 0) {
+                className = className.substring(0, diamond);
+            }
+            Class<?> clazz = evalContext.resolveClass(className);
+            Object[] args  = evaluateArguments(creator.classCreatorRest().arguments());
+            return constructInstance(clazz, args, ctx);
+        }
+        throw createException("Array creation not yet supported", ctx);
+    }
+
+    private Object constructInstance(Class<?> clazz, Object[] args, org.antlr.v4.runtime.ParserRuleContext ctx) {
+        Class<?>[] argTypes = new Class<?>[args.length];
+        for (int i = 0; i < args.length; i++) {
+            argTypes[i] = args[i] == null ? Object.class : args[i].getClass();
+        }
+        for (java.lang.reflect.Constructor<?> c : clazz.getConstructors()) {
+            if (c.getParameterCount() != args.length) {continue;}
+            if (isConstructorAssignable(c.getParameterTypes(), argTypes)) {
+                try {
+                    return c.newInstance(args);
+                } catch (Exception e) {
+                    throw wrapException(e, ctx);
+                }
+            }
+        }
+        for (java.lang.reflect.Constructor<?> c : clazz.getConstructors()) {
+            if (c.getParameterCount() != args.length) {continue;}
+            try {
+                return c.newInstance(args);
+            } catch (IllegalArgumentException e) {
+                continue;
+            } catch (Exception e) {
+                throw wrapException(e, ctx);
+            }
+        }
+        throw createException("No matching constructor for " + clazz.getSimpleName()
+                              + " with " + args.length + " argument(s)", ctx);
+    }
+
+    private static boolean isConstructorAssignable(Class<?>[] params, Class<?>[] args) {
+        for (int i = 0; i < params.length; i++) {
+            Class<?> p = boxType(params[i]);
+            Class<?> a = boxType(args[i]);
+            if (!p.isAssignableFrom(a) &&
+                !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Class<?> boxType(Class<?> c) {
+        if (c == int.class) {return Integer.class;}
+        if (c == long.class) {return Long.class;}
+        if (c == double.class) {return Double.class;}
+        if (c == float.class) {return Float.class;}
+        if (c == boolean.class) {return Boolean.class;}
+        if (c == char.class) {return Character.class;}
+        if (c == byte.class) {return Byte.class;}
+        if (c == short.class) {return Short.class;}
+        return c;
+    }
+
 
     @Override
     public Object visitBlock(Mvel3Parser.BlockContext ctx) {
@@ -372,9 +609,24 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (ctx.IF() != null) {
             return handleIfStatement(ctx);
         }
+        if (ctx.FOR() != null) {
+            return handleForStatement(ctx);
+        }
+        if (ctx.WHILE() != null && ctx.DO() == null) {
+            return handleWhileStatement(ctx);
+        }
+        if (ctx.DO() != null) {
+            return handleDoWhileStatement(ctx);
+        }
         if (ctx.RETURN() != null) {
             Object value = ctx.expression().isEmpty() ? null : visit(ctx.expression(0));
             throw new ReturnValue(value);
+        }
+        if (ctx.BREAK() != null) {
+            throw new BreakSignal();
+        }
+        if (ctx.CONTINUE() != null) {
+            throw new ContinueSignal();
         }
         if (ctx.THROW() != null) {
             Object thrown = visit(ctx.expression(0));
@@ -398,6 +650,110 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         return null;
     }
+
+    private Object handleForStatement(Mvel3Parser.StatementContext ctx) {
+        Mvel3Parser.ForControlContext fc = ctx.forControl();
+        if (fc.enhancedForControl() != null) {
+            return handleEnhancedFor(fc.enhancedForControl(), ctx.statement(0));
+        }
+        if (fc.forInit() != null) {
+            if (fc.forInit().localVariableDeclaration() != null) {
+                visitLocalVariableDeclaration(fc.forInit().localVariableDeclaration());
+            } else if (fc.forInit().expressionList() != null) {
+                for (var expr : fc.forInit().expressionList().expression()) {
+                    visit(expr);
+                }
+            }
+        }
+        Object result = null;
+        while (true) {
+            if (fc.expression() != null) {
+                Object condition = visit(fc.expression());
+                if (!toBoolean(condition)) {break;}
+            }
+            try {
+                result = visit(ctx.statement(0));
+            } catch (BreakSignal e) {
+                break;
+            } catch (ContinueSignal e) {
+                // fall through to update
+            }
+            if (fc.forUpdate != null) {
+                for (var expr : fc.forUpdate.expression()) {
+                    visit(expr);
+                }
+            }
+        }
+        return result;
+    }
+
+    private Object handleEnhancedFor(Mvel3Parser.EnhancedForControlContext efc,
+                                     Mvel3Parser.StatementContext body) {
+        String varName;
+        if (efc.VAR() != null) {
+            varName = efc.variableDeclaratorId().identifier().getText();
+        } else {
+            varName = efc.variableDeclaratorId().identifier().getText();
+        }
+        Object iterable = visit(efc.expression());
+        Object result   = null;
+        if (iterable instanceof Iterable<?> iter) {
+            for (Object item : iter) {
+                evalContext.setVariable(varName, item);
+                try {
+                    result = visit(body);
+                } catch (BreakSignal e) {
+                    break;
+                } catch (ContinueSignal e) {
+                    // continue to next iteration
+                }
+            }
+        } else if (iterable instanceof Object[] arr) {
+            for (Object item : arr) {
+                evalContext.setVariable(varName, item);
+                try {
+                    result = visit(body);
+                } catch (BreakSignal e) {
+                    break;
+                } catch (ContinueSignal e) {
+                    // continue to next iteration
+                }
+            }
+        } else {
+            throw new InterpreterException("Cannot iterate over: " + iterable.getClass().getName(),
+                                           0, 0, expression, efc.getText(), null);
+        }
+        return result;
+    }
+
+    private Object handleWhileStatement(Mvel3Parser.StatementContext ctx) {
+        Object result = null;
+        while (toBoolean(visit(ctx.expression(0)))) {
+            try {
+                result = visit(ctx.statement(0));
+            } catch (BreakSignal e) {
+                break;
+            } catch (ContinueSignal e) {
+                // continue to next iteration
+            }
+        }
+        return result;
+    }
+
+    private Object handleDoWhileStatement(Mvel3Parser.StatementContext ctx) {
+        Object result = null;
+        do {
+            try {
+                result = visit(ctx.statement(0));
+            } catch (BreakSignal e) {
+                break;
+            } catch (ContinueSignal e) {
+                // continue to condition check
+            }
+        } while (toBoolean(visit(ctx.expression(0))));
+        return result;
+    }
+
 
     @Override
     public Object visitLocalVariableDeclaration(Mvel3Parser.LocalVariableDeclarationContext ctx) {

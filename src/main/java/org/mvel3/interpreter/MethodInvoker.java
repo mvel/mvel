@@ -21,6 +21,62 @@ public class MethodInvoker {
         }
     }
 
+    public static Object invokeStatic(Class<?> clazz, String name, Object[] args) {
+        for (java.lang.reflect.Method m : clazz.getMethods()) {
+            if (!m.getName().equals(name)) {continue;}
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
+            if (m.getParameterCount() != args.length) {continue;}
+            if (m.isVarArgs() || isAssignableOrAutobox(m.getParameterTypes(), args)) {
+                try {
+                    return m.invoke(null, args);
+                } catch (Exception e) {
+                    throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
+                }
+            }
+        }
+        for (java.lang.reflect.Method m : clazz.getMethods()) {
+            if (!m.getName().equals(name)) {continue;}
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
+            if (m.isVarArgs() && m.getParameterCount() <= args.length + 1) {
+                try {
+                    Object[] coerced = coerceVarArgs(m, args);
+                    return m.invoke(null, coerced);
+                } catch (Exception e) {
+                    continue;
+                }
+            }
+        }
+        throw new IllegalArgumentException(
+                "No static method '" + name + "' on " + clazz.getName()
+                + " with " + args.length + " argument(s)");
+    }
+
+    private static boolean isAssignableOrAutobox(Class<?>[] params, Object[] args) {
+        for (int i = 0; i < params.length; i++) {
+            Class<?> p = boxType(params[i]);
+            Class<?> a = args[i] == null ? Object.class : boxType(args[i].getClass());
+            if (!p.isAssignableFrom(a) && !p.equals(Object.class)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Object[] coerceVarArgs(java.lang.reflect.Method m, Object[] args) {
+        Class<?>[] paramTypes = m.getParameterTypes();
+        int        fixedCount = paramTypes.length - 1;
+        Object[]   result     = new Object[paramTypes.length];
+        System.arraycopy(args, 0, result, 0, fixedCount);
+        Class<?> varArgType  = paramTypes[fixedCount].getComponentType();
+        Object   varArgArray = java.lang.reflect.Array.newInstance(varArgType, args.length - fixedCount);
+        for (int i = fixedCount; i < args.length; i++) {
+            java.lang.reflect.Array.set(varArgArray, i - fixedCount, args[i]);
+        }
+        result[fixedCount] = varArgArray;
+        return result;
+    }
+
+
     private static Method findAccessibleMethod(Method method, Class<?> targetClass) {
         if (java.lang.reflect.Modifier.isPublic(method.getDeclaringClass().getModifiers())) {
             return method;
