@@ -1177,6 +1177,42 @@ class Mvel3InterpreterTest {
                 .isEqualTo("hello");
     }
 
+// === MVEL-specific syntax ===
+
+    @Test
+    void compactWithExpression() {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        Object result = ExecutionMode.INTERPRETED.eval("foo{name = \"alice\"}", vars);
+        assertThat(result).isSameAs(foo);
+        assertThat(foo.getName()).isEqualTo("alice");
+    }
+
+    @Test
+    void compactWithMultipleAssignments() {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        ExecutionMode.INTERPRETED.eval("foo{name = \"bob\", countTest = 42}", vars);
+        assertThat(foo.getName()).isEqualTo("bob");
+        assertThat(foo.getCountTest()).isEqualTo(42);
+    }
+
+    @Test
+    void modifyStatement() {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        ExecutionMode.INTERPRETED.eval("{ modify (foo) { foo.setName(\"carol\"); } }", vars);
+        assertThat(foo.getName()).isEqualTo("carol");
+    }
+
+    @Test
+    void withStatement() {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        ExecutionMode.INTERPRETED.eval("{ with (foo) { foo.setName(\"dave\"); } }", vars);
+        assertThat(foo.getName()).isEqualTo("dave");
+    }
+
 // === Multi-dot type resolution ===
 
     @Test

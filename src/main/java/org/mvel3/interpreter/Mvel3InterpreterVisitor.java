@@ -526,6 +526,42 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return resolveProperty(target, memberName, ctx);
     }
 
+    @Override
+    public Object visitCompactWithExpression(Mvel3Parser.CompactWithExpressionContext ctx) {
+        String name   = ctx.identifier().getText();
+        Object target = evalContext.getVariable(name);
+        if (target == null) {
+            throw createException("Cannot apply compact-with on null: " + name, ctx);
+        }
+        for (Mvel3Parser.CompactWithAssignmentContext assignment : ctx.compactWithAssignment()) {
+            String propName   = assignment.identifier().getText();
+            Object value      = visit(assignment.expression());
+            String setterName = "set" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
+            try {
+                MethodInvoker.invoke(target, setterName, new Object[]{value});
+            } catch (Exception e) {
+                throw wrapException(e, ctx);
+            }
+        }
+        return target;
+    }
+
+    @Override
+    public Object visitModifyStatement(Mvel3Parser.ModifyStatementContext ctx) {
+        for (Mvel3Parser.StatementContext stmt : ctx.statement()) {
+            visitStatement(stmt);
+        }
+        return null;
+    }
+
+    @Override
+    public Object visitWithStatement(Mvel3Parser.WithStatementContext ctx) {
+        for (Mvel3Parser.StatementContext stmt : ctx.statement()) {
+            visitStatement(stmt);
+        }
+        return null;
+    }
+
 
     @Override
     public Object visitMethodCallExpression(Mvel3Parser.MethodCallExpressionContext ctx) {
@@ -766,6 +802,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         if (ctx.SWITCH() != null) {
             return handleSwitchStatement(ctx);
+        }
+        if (ctx.modifyStatement() != null) {
+            return visitModifyStatement(ctx.modifyStatement());
+        }
+        if (ctx.withStatement() != null) {
+            return visitWithStatement(ctx.withStatement());
         }
         if (ctx.statementExpression != null) {
             return visit(ctx.statementExpression);
