@@ -10,6 +10,7 @@ covers:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
+status: drained
 
 ## Queue
-- [ ] mvel/mvel#492 — Issue #492 ← done on issue-492-interpreter-feature-completeness
+- [x] mvel/mvel#492 — Issue #492
