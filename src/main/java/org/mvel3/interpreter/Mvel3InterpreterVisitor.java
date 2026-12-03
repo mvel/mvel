@@ -778,6 +778,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (thrown instanceof RuntimeException re) {
                 throw re;
             }
+            // Intentionally raw RuntimeException: MVEL's throw/catch expects getMessage() to return the thrown value
             throw new RuntimeException(String.valueOf(thrown));
         }
         if (ctx.TRY() != null) {

@@ -1,19 +1,19 @@
 # Work Plan — issue-499-parameterize-tests
 
 ## State
-branch: issue-502-error-detection-hardening
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#502
+covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#499 — Issue #499 ← done on issue-499-parameterize-tests
-- [ ] mvel/mvel#502 — issue 502 ← active
+- [ ] mvel/mvel#502 — issue 502 ← done on issue-502-error-detection-hardening
   - [x] Batch 1: Exception Hierarchy
     - [x] Task 1: Create MVELException and MVELParseException
     - [x] Task 2: Re-parent existing exceptions

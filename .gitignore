@@ -27,3 +27,7 @@ gen/
 src/main/antlr4/org/mvel3/parser/antlr4/*.tokens
 
 HANDOFF.md
+
+# Editor swap files
+*.swp
+*.swo

@@ -21,6 +21,7 @@ package org.mvel3;
 
 import org.mvel3.MVELBuilder.ContentBuilder;
 import org.mvel3.MVELBuilder.TypesBuilderCollector;
+import org.mvel3.parser.antlr4.MvelValidation;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.HashMap;
@@ -184,7 +185,7 @@ public class MVEL {
 
     @SuppressWarnings("unchecked")
     public <R> Evaluator<Map<String, Object>, Void, R> compileExpression(final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
-        org.mvel3.parser.antlr4.MvelValidation.validateNotEmpty(expr);
+        MvelValidation.validateNotEmpty(expr);
         if (interpreted) {
             return new org.mvel3.interpreter.InterpretedEvaluator<>(expr, imports);
         }
@@ -242,7 +243,7 @@ public class MVEL {
                                    Type outType,
                                    final Map<String, Object> vars,
                                    ClassManager clsManager, ClassLoader classLoader) {
-        org.mvel3.parser.antlr4.MvelValidation.validateNotEmpty(expr);
+        MvelValidation.validateNotEmpty(expr);
         for (Map.Entry<String, Object> o : vars.entrySet()) {
             if (types.keySet().contains(o.getKey())) {
                 Class type = o.getValue() == null ? Object.class : o.getValue().getClass();
@@ -306,6 +307,26 @@ public class MVEL {
         return v;
     }
 
+    public static double postIncrementMap(Map map, String key, double v) {
+        map.put(key, v + 1);
+        return v;
+    }
+
+    public static double postDecrementMap(Map map, String key, double v) {
+        map.put(key, v - 1);
+        return v;
+    }
+
+    public static float postIncrementMap(Map map, String key, float v) {
+        map.put(key, v + 1);
+        return v;
+    }
+
+    public static float postDecrementMap(Map map, String key, float v) {
+        map.put(key, v - 1);
+        return v;
+    }
+
     public static int postIncrementList(List list, int index, int v) {
         list.set(index, v + 1);
         return v;
@@ -322,6 +343,26 @@ public class MVEL {
     }
 
     public static long postDecrementList(List list, int index, long v) {
+        list.set(index, v - 1);
+        return v;
+    }
+
+    public static double postIncrementList(List list, int index, double v) {
+        list.set(index, v + 1);
+        return v;
+    }
+
+    public static double postDecrementList(List list, int index, double v) {
+        list.set(index, v - 1);
+        return v;
+    }
+
+    public static float postIncrementList(List list, int index, float v) {
+        list.set(index, v + 1);
+        return v;
+    }
+
+    public static float postDecrementList(List list, int index, float v) {
         list.set(index, v - 1);
         return v;
     }
