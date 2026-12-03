@@ -1473,6 +1473,51 @@ class Mvel3InterpreterTest {
         assertThat(vars.get("sum").getClass()).isEqualTo(Integer.class);
     }
 
+// === Null-safe navigation ===
+
+    @Test
+    void nullSafePropertyOnNull() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", null);
+        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar", vars)).isNull();
+    }
+
+    @Test
+    void nullSafePropertyOnNonNull() {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(ExecutionMode.INTERPRETED.eval("foo!.name", vars)).isEqualTo("dog");
+    }
+
+    @Test
+    void nullSafeMethodOnNull() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("str", null);
+        assertThat(ExecutionMode.INTERPRETED.eval("str!.length()", vars)).isNull();
+    }
+
+    @Test
+    void nullSafeMethodOnNonNull() {
+        Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
+        assertThat(ExecutionMode.INTERPRETED.eval("str!.length()", vars)).isEqualTo(5);
+    }
+
+    @Test
+    void chainedNullSafeAllNull() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", null);
+        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isNull();
+    }
+
+    @Test
+    void chainedNullSafeFirstNonNull() {
+        Foo foo = new Foo();
+        foo.setBar(null);
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isNull();
+    }
+
     @Test
     void intComparisonDoesNotWidenToDouble() {
         Object result = ExecutionMode.INTERPRETED.eval("a < b", new HashMap<>(Map.of("a", 3, "b", 5)));

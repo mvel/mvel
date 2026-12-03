@@ -446,6 +446,25 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     @Override
+    public Object visitNullSafeExpression(Mvel3Parser.NullSafeExpressionContext ctx) {
+        Object target = visit(ctx.expression());
+        if (target == null) {
+            return null;
+        }
+        String memberName = ctx.identifier().getText();
+        if (ctx.arguments() != null) {
+            Object[] args = evaluateArguments(ctx.arguments());
+            try {
+                return MethodInvoker.invoke(target, memberName, args);
+            } catch (Exception e) {
+                throw wrapException(e, ctx);
+            }
+        }
+        return resolveProperty(target, memberName, ctx);
+    }
+
+
+    @Override
     public Object visitMethodCallExpression(Mvel3Parser.MethodCallExpressionContext ctx) {
         String methodName = ctx.methodCall().identifier().getText();
         Object[] args = evaluateArguments(ctx.methodCall().arguments());
