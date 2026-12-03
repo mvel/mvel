@@ -36,6 +36,7 @@ import com.github.javaparser.resolution.MethodUsage;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.javacompiler.KieMemoryCompiler;
+import org.mvel3.javacompiler.KieMemoryCompilerException;
 import org.mvel3.lambdaextractor.LambdaCatalog;
 import org.mvel3.lambdaextractor.LambdaKey;
 import org.mvel3.lambdaextractor.ArtifactRef;
@@ -85,9 +86,14 @@ public class MVELCompiler {
 
     public <T, K, R> Evaluator<T, K, R> compile(CompilerParameters<T, K, R> info) {
         CompilationUnit unit = compileNoLoad(info);
-        Evaluator<T, K, R> evaluator = compileEvaluator(unit, info);
-
-        return evaluator;
+        try {
+            return compileEvaluator(unit, info);
+        } catch (KieMemoryCompilerException e) {
+            String expression = info.expression() != null ? info.expression() : "";
+            throw new MVELCompilationException(
+                    "Compilation failed: " + e.getMessage(),
+                    expression, 0, 0, e.getMessage(), e);
+        }
     }
 
     public <T, K, R> TranspiledSource transpileToSource(CompilerParameters<T, K, R> info) {

@@ -1,14 +1,24 @@
 package org.mvel3;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mvel3.interpreter.InterpreterException;
+import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.MVELTranspilerException;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MVELExceptionHierarchyTest {
+
+    @BeforeAll
+    static void enableAntlrParser() {
+        MvelParser.Factory.USE_ANTLR = true;
+    }
 
     @Test
     void mvelExceptionCarriesExpressionAndPosition() {
@@ -57,5 +67,20 @@ class MVELExceptionHierarchyTest {
         var violation = new ClassFilterException.Violation("java.lang.Runtime", 1, 10, "blocked");
         ClassFilterException ex = new ClassFilterException(List.of(violation));
         assertThat(ex).isInstanceOf(MVELException.class);
+    }
+
+    @Test
+    void compilationExceptionExtendsMvelException() {
+        MVELCompilationException ex = new MVELCompilationException(
+                "javac failed", "bad expression", 1, 0, "generated:5:3 missing ;");
+        assertThat(ex).isInstanceOf(MVELException.class);
+        assertThat(ex.getJavacErrors()).isEqualTo("generated:5:3 missing ;");
+    }
+
+    @Test
+    void compiledPathWrapsJavacErrorInMVELCompilationException() {
+        assertThatThrownBy(() ->
+                MVEL.COMPILED.executeExpression("undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
+                .isInstanceOf(MVELCompilationException.class);
     }
 }

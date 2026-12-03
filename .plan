@@ -16,7 +16,7 @@ flyway-next-v: unknown
 - [ ] mvel/mvel#502 — issue 502 ← active
   - [ ] Batch 1: Exception Hierarchy
     - [x] Task 1: Create MVELException and MVELParseException
-    - [ ] Task 2: Re-parent existing exceptions
+    - [x] Task 2: Re-parent existing exceptions
     - [ ] Task 3: Create MVELCompilationException
   - [ ] Batch 2: ANTLR Integration
     - [ ] Task 4: Antlr4MvelParser throws MVELParseException
