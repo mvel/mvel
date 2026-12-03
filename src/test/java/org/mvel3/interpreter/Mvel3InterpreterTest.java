@@ -337,6 +337,71 @@ class Mvel3InterpreterTest {
         assertEval(mode, "\"value: \" + 42", "value: 42");
     }
 
+    // === Bitwise operators ===
+
+    @Test
+    void bitwiseAndInt() {
+        Object result = ExecutionMode.INTERPRETED.eval("a & b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
+        assertThat(result).isEqualTo(0x0F);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void bitwiseOrInt() {
+        Object result = ExecutionMode.INTERPRETED.eval("a | b", new HashMap<>(Map.of("a", 0xF0, "b", 0x0F)));
+        assertThat(result).isEqualTo(0xFF);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void bitwiseXorInt() {
+        Object result = ExecutionMode.INTERPRETED.eval("a ^ b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
+        assertThat(result).isEqualTo(0xF0);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void bitwiseAndLongWidens() {
+        Object result = ExecutionMode.INTERPRETED.eval("a & b", new HashMap<>(Map.of("a", 0xFFL, "b", 0x0F)));
+        assertThat(result).isEqualTo(0x0FL);
+        assertThat(result.getClass()).isEqualTo(Long.class);
+    }
+
+    // === Division by zero ===
+
+    @Test
+    void intDivisionByZeroThrows() {
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(
+                () -> ExecutionMode.INTERPRETED.eval("10 / 0", new HashMap<>())))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    // === String escape sequences ===
+
+    @Test
+    void stringLiteralWithNewline() {
+        Object result = ExecutionMode.INTERPRETED.eval("\"hello\\nworld\"", new HashMap<>());
+        assertThat(result).isEqualTo("hello\nworld");
+    }
+
+    @Test
+    void stringLiteralWithTab() {
+        Object result = ExecutionMode.INTERPRETED.eval("\"a\\tb\"", new HashMap<>());
+        assertThat(result).isEqualTo("a\tb");
+    }
+
+    @Test
+    void stringLiteralWithEscapedQuote() {
+        Object result = ExecutionMode.INTERPRETED.eval("\"say \\\"hi\\\"\"", new HashMap<>());
+        assertThat(result).isEqualTo("say \"hi\"");
+    }
+
+    @Test
+    void stringLiteralWithBackslash() {
+        Object result = ExecutionMode.INTERPRETED.eval("\"a\\\\b\"", new HashMap<>());
+        assertThat(result).isEqualTo("a\\b");
+    }
+
     // === Comparison ===
 
     @ParameterizedTest
@@ -1027,6 +1092,7 @@ class Mvel3InterpreterTest {
     void preDecrement() {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
         assertThat(ExecutionMode.INTERPRETED.eval("--x", vars)).isEqualTo(4);
+        assertThat(vars.get("x")).isEqualTo(4);
     }
 
     @Test
@@ -1107,6 +1173,16 @@ class Mvel3InterpreterTest {
     }
 
     @Test
+    void enhancedForOverPrimitiveArray() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("arr", new int[]{10, 20, 30});
+        vars.put("sum", 0);
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int x : arr) { sum += x; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(60);
+    }
+
+    @Test
     void nestedForLoops() {
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
@@ -1159,14 +1235,9 @@ class Mvel3InterpreterTest {
 
     @Test
     void newArrayList() {
-        assertThat(ExecutionMode.INTERPRETED.eval("new ArrayList()", new HashMap<>()))
-                .isEqualTo(new java.util.ArrayList<>());
-    }
-
-    @Test
-    void newArrayListWithImport() {
-        assertThat(ExecutionMode.INTERPRETED.eval("new ArrayList()", new HashMap<>()))
-                .isInstanceOf(java.util.ArrayList.class);
+        Object result = ExecutionMode.INTERPRETED.eval("new ArrayList()", new HashMap<>());
+        assertThat(result).isInstanceOf(java.util.ArrayList.class);
+        assertThat(result).isEqualTo(new java.util.ArrayList<>());
     }
 
     @Test

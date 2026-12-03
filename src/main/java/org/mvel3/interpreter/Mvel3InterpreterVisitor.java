@@ -23,7 +23,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         this.evalContext = ctx;
         Object result = visit(tree);
         if (result instanceof PackagePrefix pp) {
-            throw new InterpreterException("Cannot resolve type: " + pp.prefix(), 0, 0, expression, pp.prefix(), null);
+            String msg = pp.prefix().contains(".")
+                         ? "Cannot resolve type: " + pp.prefix()
+                         : "Undefined variable or type: " + pp.prefix();
+            throw new InterpreterException(msg, 0, 0, expression, pp.prefix(), null);
         }
         return result;
     }
@@ -117,12 +120,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         if (ctx.STRING_LITERAL() != null) {
             String text = ctx.getText();
-            return text.substring(1, text.length() - 1);
+            return unescapeJavaString(text.substring(1, text.length() - 1));
         }
 
         if (ctx.CHAR_LITERAL() != null) {
             String text = ctx.getText();
-            return text.charAt(1);
+            String unescaped = unescapeJavaString(text.substring(1, text.length() - 1));
+            return unescaped.charAt(0);
         }
 
         if (ctx.DECIMAL_LITERAL() != null) {
@@ -274,7 +278,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private static Object bitwiseAnd(Object left, Object right) {
-        if (left instanceof Long l || right instanceof Long r) {
+        if (left instanceof Long || right instanceof Long) {
             return ((Number) left).longValue() & ((Number) right).longValue();
         }
         return ((Number) left).intValue() & ((Number) right).intValue();
@@ -555,7 +559,6 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitMethodCallExpression(Mvel3Parser.MethodCallExpressionContext ctx) {
         String methodName = ctx.methodCall().identifier().getText();
-        Object[] args = evaluateArguments(ctx.methodCall().arguments());
         throw createException("Standalone method calls not yet supported: " + methodName, ctx);
     }
 
@@ -720,15 +723,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private static Class<?> boxType(Class<?> c) {
-        if (c == int.class) {return Integer.class;}
-        if (c == long.class) {return Long.class;}
-        if (c == double.class) {return Double.class;}
-        if (c == float.class) {return Float.class;}
-        if (c == boolean.class) {return Boolean.class;}
-        if (c == char.class) {return Character.class;}
-        if (c == byte.class) {return Byte.class;}
-        if (c == short.class) {return Short.class;}
-        return c;
+        return MethodInvoker.boxType(c);
     }
 
 
@@ -852,12 +847,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private Object handleEnhancedFor(Mvel3Parser.EnhancedForControlContext efc,
                                      Mvel3Parser.StatementContext body) {
-        String varName;
-        if (efc.VAR() != null) {
-            varName = efc.variableDeclaratorId().identifier().getText();
-        } else {
-            varName = efc.variableDeclaratorId().identifier().getText();
-        }
+        String varName  = efc.variableDeclaratorId().identifier().getText();
         Object iterable = visit(efc.expression());
         Object result   = null;
         if (iterable instanceof Iterable<?> iter) {
@@ -871,9 +861,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     // continue to next iteration
                 }
             }
-        } else if (iterable instanceof Object[] arr) {
-            for (Object item : arr) {
-                evalContext.setVariable(varName, item);
+        } else if (iterable != null && iterable.getClass().isArray()) {
+            int len = java.lang.reflect.Array.getLength(iterable);
+            for (int i = 0; i < len; i++) {
+                evalContext.setVariable(varName, java.lang.reflect.Array.get(iterable, i));
                 try {
                     result = visit(body);
                 } catch (BreakSignal e) {
@@ -883,7 +874,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 }
             }
         } else {
-            throw new InterpreterException("Cannot iterate over: " + iterable.getClass().getName(),
+            throw new InterpreterException("Cannot iterate over: " + (iterable == null ? "null" : iterable.getClass().getName()),
                                            0, 0, expression, efc.getText(), null);
         }
         return result;
@@ -1058,5 +1049,33 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         int line = ctx.getStart().getLine();
         int column = ctx.getStart().getCharPositionInLine();
         return new InterpreterException(e.getMessage(), line, column, expression, ctx.getText(), e);
+    }
+
+    private static String unescapeJavaString(String s) {
+        if (s.indexOf('\\') < 0) {return s;}
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' && i + 1 < s.length()) {
+                char next = s.charAt(++i);
+                switch (next) {
+                    case 'n' -> sb.append('\n');
+                    case 't' -> sb.append('\t');
+                    case 'r' -> sb.append('\r');
+                    case 'b' -> sb.append('\b');
+                    case 'f' -> sb.append('\f');
+                    case '\\' -> sb.append('\\');
+                    case '\'' -> sb.append('\'');
+                    case '"' -> sb.append('"');
+                    default -> {
+                        sb.append('\\');
+                        sb.append(next);
+                    }
+                }
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 }

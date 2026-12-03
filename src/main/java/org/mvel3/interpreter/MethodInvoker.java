@@ -291,7 +291,7 @@ public class MethodInvoker {
         return true;
     }
 
-    private static Class<?> boxType(Class<?> c) {
+    static Class<?> boxType(Class<?> c) {
         if (c == int.class) {return Integer.class;}
         if (c == long.class) {return Long.class;}
         if (c == double.class) {return Double.class;}
