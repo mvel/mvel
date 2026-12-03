@@ -285,10 +285,8 @@ class MVELCompilerTest {
                 mvel.compileMapBlock("return count++;", Integer.class, getImports(), types);
         int result = evaluator.eval(vars);
 
-        // Postfix is converted to prefix for correct map write-back,
-        // so both return value and map get the new value
-        assertThat(result).isEqualTo(1);
-        assertThat(vars.get("count")).isEqualTo(1);
+        assertThat(result).as("postfix return value should be old value").isEqualTo(0);
+        assertThat(vars.get("count")).as("map should have new value").isEqualTo(1);
     }
 
     @Test

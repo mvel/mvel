@@ -1202,7 +1202,6 @@ class Mvel3InterpreterTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void postIncrementReturnsOldValue(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "post-increment returns new value instead of old (bug)");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
         assertThat(mode.eval("x++", vars)).isEqualTo(5);
         assertThat(vars.get("x")).isEqualTo(6);
@@ -1211,7 +1210,6 @@ class Mvel3InterpreterTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void postDecrementReturnsOldValue(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "post-decrement returns new value instead of old (bug)");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
         assertThat(mode.eval("x--", vars)).isEqualTo(5);
         assertThat(vars.get("x")).isEqualTo(4);

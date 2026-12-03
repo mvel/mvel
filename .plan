@@ -18,9 +18,9 @@ flyway-next-v: unknown
     - [x] Task 1: Create MVELException and MVELParseException
     - [x] Task 2: Re-parent existing exceptions
     - [x] Task 3: Create MVELCompilationException
-  - [ ] Batch 2: ANTLR Integration
+  - [x] Batch 2: ANTLR Integration
     - [x] Task 4: Antlr4MvelParser throws MVELParseException
-    - [ ] Task 5: Unify interpreter error reporting
+    - [x] Task 5: Unify interpreter error reporting
   - [ ] Batch 3: Bug Fixes
     - [ ] Task 6: Fix post-increment/decrement
     - [ ] Task 7: Fix lambda corruption recovery

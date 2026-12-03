@@ -284,6 +284,46 @@ public class MVEL {
         return v;
     }
 
+    public static int postIncrementMap(Map map, String key, int v) {
+        map.put(key, v + 1);
+        return v;
+    }
+
+    public static long postIncrementMap(Map map, String key, long v) {
+        map.put(key, v + 1);
+        return v;
+    }
+
+    public static int postDecrementMap(Map map, String key, int v) {
+        map.put(key, v - 1);
+        return v;
+    }
+
+    public static long postDecrementMap(Map map, String key, long v) {
+        map.put(key, v - 1);
+        return v;
+    }
+
+    public static int postIncrementList(List list, int index, int v) {
+        list.set(index, v + 1);
+        return v;
+    }
+
+    public static long postIncrementList(List list, int index, long v) {
+        list.set(index, v + 1);
+        return v;
+    }
+
+    public static int postDecrementList(List list, int index, int v) {
+        list.set(index, v - 1);
+        return v;
+    }
+
+    public static long postDecrementList(List list, int index, long v) {
+        list.set(index, v - 1);
+        return v;
+    }
+
     public static <T> T setList(List list, int index, T v) {
         list.set(index, v);
         return v;

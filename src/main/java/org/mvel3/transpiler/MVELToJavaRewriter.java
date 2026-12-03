@@ -1086,17 +1086,28 @@ public class MVELToJavaRewriter {
         Declaration<?> ctxDeclr = context.getEvaluatorInfo().contextDeclaration();
         Class<?> ctxClass = ctxDeclr.type().getClazz();
 
-        // Postfix returns the OLD value, so context.put("x", x++) would write the
-        // pre-increment value.  Convert to the equivalent prefix form so the NEW
-        // value is what gets written back to the context.
-        ensurePrefixForm(unaryExpr);
+        boolean isPostfix = unaryExpr.getOperator() == UnaryExpr.Operator.POSTFIX_INCREMENT
+                         || unaryExpr.getOperator() == UnaryExpr.Operator.POSTFIX_DECREMENT;
+        boolean isIncrement = unaryExpr.getOperator() == UnaryExpr.Operator.POSTFIX_INCREMENT
+                           || unaryExpr.getOperator() == UnaryExpr.Operator.PREFIX_INCREMENT;
 
         if (ctxClass.isAssignableFrom(Map.class)) {
             if (unaryExpr.getParentNode().get() instanceof ExpressionStmt) {
+                ensurePrefixForm(unaryExpr);
                 MethodCallExpr putMethod = new MethodCallExpr(new NameExpr(new SimpleName(ctxDeclr.name())), "put");
                 unaryExpr.replace(putMethod);
                 putMethod.setArguments(NodeList.nodeList(new StringLiteralExpr(name), unaryExpr));
+            } else if (isPostfix) {
+                Expression varRef = unaryExpr.getExpression().clone();
+                Expression scope = handleParserResult(context.getParser().parseExpression(MVEL.class.getCanonicalName()));
+                String helperName = isIncrement ? "postIncrementMap" : "postDecrementMap";
+                MethodCallExpr helper = new MethodCallExpr(scope, helperName);
+                unaryExpr.replace(helper);
+                helper.addArgument(new NameExpr(context.getEvaluatorInfo().contextDeclaration().name()));
+                helper.addArgument(new StringLiteralExpr(name));
+                helper.addArgument(varRef);
             } else {
+                ensurePrefixForm(unaryExpr);
                 Expression scope = handleParserResult(context.getParser().parseExpression(MVEL.class.getCanonicalName()));
                 MethodCallExpr putMethod = new MethodCallExpr(scope, "putMap");
                 unaryExpr.replace(putMethod);
@@ -1106,11 +1117,22 @@ public class MVELToJavaRewriter {
             }
         } else if (ctxClass.isAssignableFrom(List.class)) {
             if (unaryExpr.getParentNode().get() instanceof ExpressionStmt) {
+                ensurePrefixForm(unaryExpr);
                 MethodCallExpr setMethod = new MethodCallExpr(new NameExpr(new SimpleName(ctxDeclr.name())), "set");
                 unaryExpr.replace(setMethod);
                 setMethod.setArguments(NodeList.nodeList(new IntegerLiteralExpr(context.getEvaluatorInfo().indexOf(name)),
                                                          unaryExpr));
+            } else if (isPostfix) {
+                Expression varRef = unaryExpr.getExpression().clone();
+                Expression scope = handleParserResult(context.getParser().parseExpression(MVEL.class.getCanonicalName()));
+                String helperName = isIncrement ? "postIncrementList" : "postDecrementList";
+                MethodCallExpr helper = new MethodCallExpr(scope, helperName);
+                unaryExpr.replace(helper);
+                helper.addArgument(MVELBuilder.CONTEXT_NAME);
+                helper.addArgument(new IntegerLiteralExpr(context.getEvaluatorInfo().indexOf(name)));
+                helper.addArgument(varRef);
             } else {
+                ensurePrefixForm(unaryExpr);
                 Expression scope = handleParserResult(context.getParser().parseExpression(MVEL.class.getCanonicalName()));
                 MethodCallExpr setMethod = new MethodCallExpr(scope, "setList");
                 unaryExpr.replace(setMethod);
