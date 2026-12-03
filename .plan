@@ -1,15 +1,15 @@
 # Work Plan — issue-492-interpreter-feature-completeness
 
 ## State
-branch: issue-492-interpreter-feature-completeness
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#492
+covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#492 — Issue #492 ← active
+- [ ] mvel/mvel#492 — Issue #492 ← done on issue-492-interpreter-feature-completeness
