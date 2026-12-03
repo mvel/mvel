@@ -1,16 +1,15 @@
-# Work Plan — feat/interpreter-spike
+# Work Plan — issue-492-interpreter-feature-completeness
 
 ## State
-branch: feat/interpreter-spike
+branch: issue-492-interpreter-feature-completeness
 state: scaffolded
-project-sha: c1ff6184a1db40b1b40b55f9172d12ea9a0b2d11
-date: 2026-12-02
+project-sha: 
+date: 
 issue-repo: mvel/mvel
-covers: 481
+covers: mvel/mvel#492
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#481 — Issue #481
+- [ ] mvel/mvel#492 — Issue #492 ← active
