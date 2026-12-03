@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .header { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #333; }
+    .compiled { fill: #e8f5e9; stroke: #4caf50; stroke-width: 1; }
+    .interpreted { fill: #e3f2fd; stroke: #2196f3; stroke-width: 1; }
+    .both { fill: #f3e5f5; stroke: #9c27b0; stroke-width: 1; }
+    .new-tag { font-size: 9px; fill: #fff; font-weight: 600; }
+    .fix-tag { font-size: 9px; fill: #fff; font-weight: 600; }
+    .dim { font-size: 11px; fill: #666; }
+    .title { font-size: 16px; font-weight: 700; fill: #1a1a2e; }
+    .subtitle { font-size: 11px; fill: #666; }
+  </style>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" class="title">Interpreter Feature Matrix — Before &amp; After</text>
+  <text x="360" y="48" text-anchor="middle" class="subtitle">Shaded = supported. Purple = both paths. Blue = interpreter only.</text>
+
+  <!-- Legend -->
+  <rect x="180" y="58" width="12" height="12" class="both" rx="2"/>
+  <text x="196" y="69" class="dim">Both paths</text>
+  <rect x="290" y="58" width="12" height="12" class="interpreted" rx="2"/>
+  <text x="306" y="69" class="dim">Interpreter only</text>
+  <rect x="420" y="58" width="12" height="12" class="compiled" rx="2"/>
+  <text x="436" y="69" class="dim">Compiled only</text>
+
+  <!-- Column headers -->
+  <text x="240" y="100" text-anchor="middle" class="header">Before (spike)</text>
+  <text x="540" y="100" text-anchor="middle" class="header">After (epic #492)</text>
+
+  <!-- Features - each row -->
+  <!-- Row 1: Literals -->
+  <text x="20" y="130" class="label">Literals (int, string, bool)</text>
+  <rect x="160" y="116" width="160" height="22" class="both" rx="4"/>
+  <text x="240" y="131" text-anchor="middle" class="dim">✓</text>
+  <rect x="460" y="116" width="160" height="22" class="both" rx="4"/>
+  <text x="540" y="131" text-anchor="middle" class="dim">✓</text>
+
+  <!-- Row 2: Arithmetic -->
+  <text x="20" y="158" class="label">Arithmetic &amp; comparison</text>
+  <rect x="160" y="144" width="160" height="22" class="both" rx="4"/>
+  <text x="240" y="159" text-anchor="middle" class="dim">✓</text>
+  <rect x="460" y="144" width="160" height="22" class="both" rx="4"/>
+  <text x="540" y="159" text-anchor="middle" class="dim">✓</text>
+
+  <!-- Row 3: Lambdas -->
+  <text x="20" y="186" class="label">Lambdas + method refs</text>
+  <rect x="160" y="172" width="160" height="22" class="both" rx="4"/>
+  <text x="240" y="187" text-anchor="middle" class="dim">✓</text>
+  <rect x="460" y="172" width="160" height="22" class="both" rx="4"/>
+  <text x="540" y="187" text-anchor="middle" class="dim">✓</text>
+
+  <!-- Row 4: Control flow -->
+  <text x="20" y="214" class="label">Control flow (if/for/while)</text>
+  <rect x="160" y="200" width="160" height="22" class="both" rx="4"/>
+  <text x="240" y="215" text-anchor="middle" class="dim">✓</text>
+  <rect x="460" y="200" width="160" height="22" class="both" rx="4"/>
+  <text x="540" y="215" text-anchor="middle" class="dim">✓</text>
+
+  <!-- Row 5: List literals - NEW -->
+  <text x="20" y="242" class="label">List literals [1, 2, 3]</text>
+  <rect x="160" y="228" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="243" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="228" width="160" height="22" class="both" rx="4"/>
+  <text x="540" y="243" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="230" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="241" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 6: Map literals - NEW -->
+  <text x="20" y="270" class="label">Map literals ["a": 1]</text>
+  <rect x="160" y="256" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="271" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="256" width="160" height="22" class="both" rx="4"/>
+  <text x="540" y="271" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="258" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="269" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 7: Null-safe - NEW -->
+  <text x="20" y="298" class="label">Null-safe foo!.bar</text>
+  <rect x="160" y="284" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="299" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="284" width="160" height="22" class="interpreted" rx="4"/>
+  <text x="540" y="299" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="286" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="297" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 8: Try/catch - NEW -->
+  <text x="20" y="326" class="label">try/catch/finally</text>
+  <rect x="160" y="312" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="327" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="312" width="160" height="22" class="interpreted" rx="4"/>
+  <text x="540" y="327" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="314" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="325" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 9: Switch - NEW -->
+  <text x="20" y="354" class="label">switch/case</text>
+  <rect x="160" y="340" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="355" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="340" width="160" height="22" class="interpreted" rx="4"/>
+  <text x="540" y="355" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="342" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="353" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 10: Array creation - NEW -->
+  <text x="20" y="382" class="label">Array creation new int[5]</text>
+  <rect x="160" y="368" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="383" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="368" width="160" height="22" class="interpreted" rx="4"/>
+  <text x="540" y="383" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="370" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="381" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 11: FQCN - NEW -->
+  <text x="20" y="410" class="label">FQCN java.util.List.of()</text>
+  <rect x="160" y="396" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="411" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="396" width="160" height="22" class="interpreted" rx="4"/>
+  <text x="540" y="411" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="398" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="409" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 12: MVEL syntax - NEW -->
+  <text x="20" y="438" class="label">compact with / modify / with</text>
+  <rect x="160" y="424" width="160" height="22" rx="4" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="240" y="439" text-anchor="middle" class="dim" fill="#bbb">—</text>
+  <rect x="460" y="424" width="160" height="22" class="interpreted" rx="4"/>
+  <text x="540" y="439" text-anchor="middle" class="dim">✓</text>
+  <rect x="624" y="426" width="30" height="16" rx="8" fill="#2196f3"/><text x="639" y="437" text-anchor="middle" class="new-tag">NEW</text>
+
+  <!-- Row 13: Bug fixes -->
+  <text x="20" y="466" class="label">String escapes, semicolons, finally</text>
+  <rect x="460" y="452" width="160" height="22" rx="4" fill="#fff3e0" stroke="#ff9800" stroke-width="1"/>
+  <text x="540" y="467" text-anchor="middle" class="dim">fixed</text>
+  <rect x="624" y="454" width="26" height="16" rx="8" fill="#ff9800"/><text x="637" y="465" text-anchor="middle" class="fix-tag">FIX</text>
+</svg>
