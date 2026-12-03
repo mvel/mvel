@@ -713,6 +713,16 @@ class TypesAndInferenceTest {
         assertThat(executeExpression("a == 0", vars)).isEqualTo(true);
     }
 
+    @Test
+    void testBoxedNumericEqualityComparesValues() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("a", 1000);
+        vars.put("b", 1000);
+
+        assertThat(executeExpression("a == b", vars)).isEqualTo(true);
+        assertThat(executeExpression("a != b", vars)).isEqualTo(false);
+    }
+
     // ========================================================================
     // Expression metadata tests (using ExpressionAnalyzer)
     // These port mvel2 tests that introspected ParserContext after compilation.
