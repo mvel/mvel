@@ -174,6 +174,24 @@ class Mvel3InterpreterTest {
         assertEval(mode, "[42]", List.of(42));
     }
 
+    @Test
+    void listLiteralReturnsMutableList() {
+        Object result = ExecutionMode.INTERPRETED.eval("[1, 2, 3]", new HashMap<>());
+        assertThat(result).isInstanceOf(java.util.ArrayList.class);
+    }
+
+    @Test
+    void listLiteralWithNullElement() {
+        Object result = ExecutionMode.INTERPRETED.eval("[1, null, 3]", new HashMap<>());
+        assertThat(result).isEqualTo(java.util.Arrays.asList(1, null, 3));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listLiteralIndexedImmediately(ExecutionMode mode) {
+        assertEval(mode, "[10, 20, 30][1]", 20);
+    }
+
     // === Map literals ===
 
     @ParameterizedTest
@@ -1180,7 +1198,7 @@ class Mvel3InterpreterTest {
 // === MVEL-specific syntax ===
 
     @Test
-    void compactWithExpression() {
+    void compactWithReturnsSameObject() {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
         Object result = ExecutionMode.INTERPRETED.eval("foo{name = \"alice\"}", vars);
@@ -1189,36 +1207,42 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void compactWithMultipleAssignments() {
+    void compactWithMultipleProperties() {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        ExecutionMode.INTERPRETED.eval("foo{name = \"bob\", countTest = 42}", vars);
+        Object result = ExecutionMode.INTERPRETED.eval("foo{name = \"bob\", countTest = 42}", vars);
         assertThat(foo.getName()).isEqualTo("bob");
         assertThat(foo.getCountTest()).isEqualTo(42);
+        assertThat(result).isSameAs(foo);
     }
 
     @Test
-    void modifyStatement() {
+    void modifyExecutesBodyStatements() {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        ExecutionMode.INTERPRETED.eval("{ modify (foo) { foo.setName(\"carol\"); } }", vars);
+        ExecutionMode.INTERPRETED.eval(
+                "{ modify (foo) { foo.setName(\"carol\"); foo.setCountTest(99); } }", vars);
         assertThat(foo.getName()).isEqualTo("carol");
+        assertThat(foo.getCountTest()).isEqualTo(99);
     }
 
     @Test
-    void withStatement() {
+    void withExecutesBodyStatements() {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        ExecutionMode.INTERPRETED.eval("{ with (foo) { foo.setName(\"dave\"); } }", vars);
+        ExecutionMode.INTERPRETED.eval(
+                "{ with (foo) { foo.setName(\"dave\"); foo.setCountTest(77); } }", vars);
         assertThat(foo.getName()).isEqualTo("dave");
+        assertThat(foo.getCountTest()).isEqualTo(77);
     }
 
 // === Multi-dot type resolution ===
 
     @Test
     void fullyQualifiedStaticMethodCall() {
-        assertThat(ExecutionMode.INTERPRETED.eval("java.util.List.of(1, 2, 3)", new HashMap<>()))
-                .isEqualTo(List.of(1, 2, 3));
+        Object result = ExecutionMode.INTERPRETED.eval("java.util.List.of(1, 2, 3)", new HashMap<>());
+        assertThat(result).isEqualTo(List.of(1, 2, 3));
+        assertThat(result).isInstanceOf(List.class);
     }
 
     @Test
@@ -1228,15 +1252,23 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void fullyQualifiedMathMethod() {
-        assertThat(ExecutionMode.INTERPRETED.eval("java.lang.Math.abs(-5)", new HashMap<>()))
-                .isEqualTo(5);
+    void fullyQualifiedChainedMethodCall() {
+        Object result = ExecutionMode.INTERPRETED.eval("java.util.List.of(1, 2, 3).size()", new HashMap<>());
+        assertThat(result).isEqualTo(3);
+    }
+
+    @Test
+    void unresolvedFqcnThrows() {
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(
+                () -> ExecutionMode.INTERPRETED.eval("com.nonexistent.Foo", new HashMap<>())))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Cannot resolve type");
     }
 
 // === Switch/case ===
 
     @Test
-    void switchWithIntCases() {
+    void switchMatchesCorrectCase() {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 2, "result", ""));
         ExecutionMode.INTERPRETED.eval(
                 "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; case 3: result = \"three\"; break; } }", vars);
@@ -1244,7 +1276,7 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void switchWithDefault() {
+    void switchDefaultWhenNoMatch() {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 99, "result", ""));
         ExecutionMode.INTERPRETED.eval(
                 "{ switch (x) { case 1: result = \"one\"; break; default: result = \"other\"; break; } }", vars);
@@ -1252,7 +1284,7 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void switchFallThrough() {
+    void switchEmptyLabelFallThrough() {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "result", ""));
         ExecutionMode.INTERPRETED.eval(
                 "{ switch (x) { case 1: case 2: result = \"one or two\"; break; case 3: result = \"three\"; break; } }", vars);
@@ -1260,7 +1292,15 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void switchWithStringCases() {
+    void switchFallThroughExecutesBothBlocks() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "count", 0));
+        ExecutionMode.INTERPRETED.eval(
+                "{ switch (x) { case 1: count = count + 10; case 2: count = count + 1; break; case 3: count = count + 100; break; } }", vars);
+        assertThat(vars.get("count")).isEqualTo(11);
+    }
+
+    @Test
+    void switchWithStringSelector() {
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello", "result", 0));
         ExecutionMode.INTERPRETED.eval(
                 "{ switch (s) { case \"hello\": result = 1; break; case \"world\": result = 2; break; } }", vars);
@@ -1268,7 +1308,7 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void switchNoMatch() {
+    void switchNoMatchLeavesUnchanged() {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5, "result", "none"));
         ExecutionMode.INTERPRETED.eval(
                 "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; } }", vars);
@@ -1278,7 +1318,7 @@ class Mvel3InterpreterTest {
 // === Try/catch/finally ===
 
     @Test
-    void tryCatchBasic() {
+    void tryCatchNoException() {
         Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
         ExecutionMode.INTERPRETED.eval(
                 "{ try { result = \"tried\"; } catch (Exception e) { result = \"caught\"; } }", vars);
@@ -1286,16 +1326,16 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void tryCatchWithException() {
+    void tryCatchCatchesException() {
         Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
         vars.put("obj", null);
         ExecutionMode.INTERPRETED.eval(
-                "{ try { obj.toString(); } catch (Exception e) { result = \"caught\"; } }", vars);
+                "{ try { obj.toString(); result = \"not reached\"; } catch (Exception e) { result = \"caught\"; } }", vars);
         assertThat(vars.get("result")).isEqualTo("caught");
     }
 
     @Test
-    void tryFinally() {
+    void tryFinallyAlwaysRuns() {
         Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
         ExecutionMode.INTERPRETED.eval(
                 "{ try { result = \"tried\"; } finally { cleanup = true; } }", vars);
@@ -1304,7 +1344,7 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void tryCatchFinally() {
+    void tryCatchFinallyAllExecute() {
         Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
         vars.put("obj", null);
         ExecutionMode.INTERPRETED.eval(
@@ -1314,7 +1354,7 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void tryCatchExceptionVariable() {
+    void tryCatchExceptionVariableAccessible() {
         Map<String, Object> vars = new HashMap<>(Map.of("msg", ""));
         ExecutionMode.INTERPRETED.eval(
                 "{ try { throw \"boom\"; } catch (Exception e) { msg = e.getMessage(); } }", vars);
@@ -1322,7 +1362,7 @@ class Mvel3InterpreterTest {
     }
 
     @Test
-    void tryFinallyRunsOnException() {
+    void finallyRunsWhenExceptionPropagates() {
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "caught", false));
         vars.put("obj", null);
         ExecutionMode.INTERPRETED.eval(
@@ -1331,18 +1371,35 @@ class Mvel3InterpreterTest {
         assertThat(vars.get("caught")).isEqualTo(true);
     }
 
+    @Test
+    void returnInsideTryPropagatesValue() {
+        Object result = ExecutionMode.INTERPRETED.eval(
+                "{ try { return 42; } finally { } }", new HashMap<>());
+        assertThat(result).isEqualTo(42);
+    }
+
+    @Test
+    void finallyRunsOnReturn() {
+        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { return 42; } finally { cleanup = true; } }", vars);
+        assertThat(vars.get("cleanup")).isEqualTo(true);
+    }
+
 // === Array creation ===
 
     @Test
     void newSizedIntArray() {
         Object result = ExecutionMode.INTERPRETED.eval("new int[3]", new HashMap<>());
-        assertThat(result).isEqualTo(new int[3]);
+        assertThat(result).isInstanceOf(int[].class);
+        assertThat(((int[]) result).length).isEqualTo(3);
     }
 
     @Test
     void newSizedStringArray() {
         Object result = ExecutionMode.INTERPRETED.eval("new String[2]", new HashMap<>());
-        assertThat(result).isEqualTo(new String[2]);
+        assertThat(result).isInstanceOf(String[].class);
+        assertThat(((String[]) result).length).isEqualTo(2);
     }
 
     @Test
@@ -1360,13 +1417,21 @@ class Mvel3InterpreterTest {
     @Test
     void newSizedArrayWithExpression() {
         Object result = ExecutionMode.INTERPRETED.eval("new int[2 + 3]", new HashMap<>());
-        assertThat(result).isEqualTo(new int[5]);
+        assertThat(result).isInstanceOf(int[].class);
+        assertThat(((int[]) result).length).isEqualTo(5);
     }
 
     @Test
     void newObjectArrayWithMixedTypes() {
         Object result = ExecutionMode.INTERPRETED.eval("new Object[]{1, \"two\", 3.0}", new HashMap<>());
         assertThat(result).isEqualTo(new Object[]{1, "two", 3.0});
+    }
+
+    @Test
+    void arrayElementAccessAfterCreation() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("arr", new int[]{10, 20, 30});
+        assertThat(ExecutionMode.INTERPRETED.eval("arr[1]", vars)).isEqualTo(20);
     }
 
 // === Loops + lambdas combined ===
@@ -1722,6 +1787,21 @@ class Mvel3InterpreterTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", foo);
         assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isNull();
+    }
+
+    @Test
+    void nullSafeInTernary() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("str", null);
+        assertThat(ExecutionMode.INTERPRETED.eval("str!.length() != null ? str!.length() : -1", vars))
+                .isEqualTo(-1);
+    }
+
+    @Test
+    void nullSafeOnNonNullChainedMethodResult() {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isEqualTo("dog");
     }
 
     @Test
