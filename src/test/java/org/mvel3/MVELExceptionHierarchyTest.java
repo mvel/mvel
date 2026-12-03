@@ -6,6 +6,8 @@ import org.mvel3.interpreter.InterpreterException;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.MVELTranspilerException;
 
+import java.util.Map;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -96,5 +98,20 @@ class MVELExceptionHierarchyTest {
         assertThatThrownBy(() ->
                 MVEL.INTERPRETED.executeExpression("(((", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(MVELParseException.class);
+    }
+
+    @Test
+    void interpretedPathThrowsInterpreterExceptionForUndefinedVar() {
+        assertThatThrownBy(() ->
+                MVEL.INTERPRETED.executeExpression("undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
+                .isInstanceOf(InterpreterException.class)
+                .hasMessageContaining("undefinedVar123xyz");
+    }
+
+    @Test
+    void interpretedPathErrorsAreMvelExceptions() {
+        assertThatThrownBy(() ->
+                MVEL.INTERPRETED.executeExpression("1 / 0", new HashSet<>(), new HashMap<>()))
+                .isInstanceOf(MVELException.class);
     }
 }

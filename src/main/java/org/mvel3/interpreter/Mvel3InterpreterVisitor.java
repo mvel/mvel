@@ -274,7 +274,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     static boolean toBoolean(Object val) {
         if (val instanceof Boolean b) return b;
         if (val == null) return false;
-        throw new IllegalArgumentException("Cannot convert to boolean: " + val);
+        throw new InterpreterException("Cannot convert to boolean: " + val, 0, 0, String.valueOf(val), null, null);
     }
 
     private static Object bitwiseAnd(Object left, Object right) {
