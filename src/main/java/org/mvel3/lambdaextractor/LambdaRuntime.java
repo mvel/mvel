@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.logging.Logger;
 
 /**
  * Composition root for MVEL3 lambda persistence. Lazy-initialised via
@@ -16,6 +17,7 @@ import java.nio.file.Path;
  */
 public final class LambdaRuntime {
 
+    private static final Logger log = Logger.getLogger(LambdaRuntime.class.getName());
     private static volatile LambdaRuntime instance;
 
     private final RuntimeConfig config;
@@ -98,7 +100,11 @@ public final class LambdaRuntime {
                 catalog.applySnapshot(snapshot.catalog());
                 persistenceManager.applyArtifacts(snapshot.artifacts());
             } catch (IOException e) {
-                throw new UncheckedIOException("Failed to load lambda registry", e);
+                log.warning("Failed to load lambda registry, resetting: " + e.getMessage());
+                resetAndRemoveAllPersistedFiles();
+            } catch (RuntimeException e) {
+                log.warning("Corrupt lambda registry detected, resetting: " + e.getMessage());
+                resetAndRemoveAllPersistedFiles();
             }
         }
     }

@@ -22,7 +22,7 @@ flyway-next-v: unknown
     - [x] Task 4: Antlr4MvelParser throws MVELParseException
     - [x] Task 5: Unify interpreter error reporting
   - [ ] Batch 3: Bug Fixes
-    - [ ] Task 6: Fix post-increment/decrement
+    - [x] Task 6: Fix post-increment/decrement
     - [ ] Task 7: Fix lambda corruption recovery
   - [ ] Batch 4: Validation and Mapping
     - [ ] Task 8: Create MvelValidation utility

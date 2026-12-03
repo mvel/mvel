@@ -86,6 +86,40 @@ class LambdaRuntimeTest {
         }
     }
 
+    @Test
+    void corruptRegistryIsDeletedAndRuntimeInitializesCleanly(@TempDir Path tmp) throws IOException {
+        String prevPath = System.getProperty("mvel3.compiler.lambda.persistence.path");
+        String prevReg = System.getProperty("mvel3.compiler.lambda.registry.file");
+        String prevReset = System.getProperty("mvel3.compiler.lambda.resetOnTestStartup");
+        Path registryFile = tmp.resolve("lambda-registry.dat");
+        System.setProperty("mvel3.compiler.lambda.persistence.path", tmp.toString());
+        System.setProperty("mvel3.compiler.lambda.registry.file", registryFile.toString());
+        System.setProperty("mvel3.compiler.lambda.resetOnTestStartup", "false");
+        LambdaRuntime.resetSingletonForTests();
+
+        try {
+            Files.writeString(registryFile,
+                    "format.version=3\n" +
+                    "catalog.nextPhysicalId=1\n" +
+                    "catalog.nextLogicalId=1\n" +
+                    "catalog.entry.count=1\n" +
+                    "catalog.entry.0.physicalId=0\n" +
+                    "catalog.entry.0.methodSignature=CORRUPT INVALID {{{{ SYNTAX\n" +
+                    "catalog.entry.0.normalizedBody=also corrupt\n" +
+                    "catalog.entry.0.imports=\n" +
+                    "artifact.count=0\n");
+
+            LambdaRuntime rt = LambdaRuntime.getInstance();
+            assertThat(rt).isNotNull();
+            assertThat(registryFile).doesNotExist();
+        } finally {
+            restoreProp("mvel3.compiler.lambda.persistence.path", prevPath);
+            restoreProp("mvel3.compiler.lambda.registry.file", prevReg);
+            restoreProp("mvel3.compiler.lambda.resetOnTestStartup", prevReset);
+            LambdaRuntime.resetSingletonForTests();
+        }
+    }
+
     private static void restoreProp(String key, String prev) {
         if (prev == null) System.clearProperty(key);
         else System.setProperty(key, prev);
