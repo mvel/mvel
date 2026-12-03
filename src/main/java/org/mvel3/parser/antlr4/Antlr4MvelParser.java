@@ -60,6 +60,7 @@ import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.mvel3.MVELParseException;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.parser.Provider;
 import org.mvel3.util.ProviderUtils;
@@ -106,13 +107,17 @@ public class Antlr4MvelParser implements MvelParser {
             ParseTree tree = parser.mvelStart();
             
             if (!errors.isEmpty()) {
-                throw new RuntimeException("Parse errors: " + String.join(", ", errors));
+                String firstError = errors.get(0);
+                throw new MVELParseException("Parse errors: " + String.join(", ", errors),
+                        expression, extractLine(firstError), extractColumn(firstError));
             }
             
             return tree;
             
+        } catch (MVELParseException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Parse error: " + e.getMessage(), e);
+            throw new MVELParseException("Parse error: " + e.getMessage(), expression, 0, 0, e);
         }
     }
 
@@ -127,8 +132,9 @@ public class Antlr4MvelParser implements MvelParser {
 
     // The main parse method
     public ParseResult parse(Antlr4ParseStart start, final Provider provider) {
+        String input = null;
         try {
-            String input = ProviderUtils.readAll(provider);
+            input = ProviderUtils.readAll(provider);
             logger.trace("Parsing with input: {}", input);
             
             // Collect lexer and parser errors; the lexer otherwise drops unrecognized characters silently
@@ -164,7 +170,9 @@ public class Antlr4MvelParser implements MvelParser {
 
             // Reject before visiting: the visitor cannot handle the incomplete tree left by error recovery
             if (!errors.isEmpty()) {
-                throw new RuntimeException("Parse errors: " + String.join(", ", errors));
+                String firstError = errors.get(0);
+                throw new MVELParseException("Parse errors: " + String.join(", ", errors),
+                        input, extractLine(firstError), extractColumn(firstError));
             }
 
             Mvel3ToJavaParserVisitor visitor = new Mvel3ToJavaParserVisitor();
@@ -173,8 +181,10 @@ public class Antlr4MvelParser implements MvelParser {
 
             return new ParseResult<>(result, Collections.emptyList(), new CommentsCollection());
 
+        } catch (MVELParseException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Parse error: " + e.getMessage(), e);
+            throw new MVELParseException("Parse error: " + e.getMessage(), input != null ? input : "", 0, 0, e);
         }
     }
 
@@ -590,5 +600,26 @@ public class Antlr4MvelParser implements MvelParser {
     @Override
     public ParseResult<MethodDeclaration> parseMethodDeclaration(String methodDeclaration) {
         throw new UnsupportedOperationException();
+    }
+
+    private static int extractLine(String error) {
+        if (error.startsWith("line ")) {
+            int colon = error.indexOf(':');
+            if (colon > 5) {
+                try { return Integer.parseInt(error.substring(5, colon)); } catch (NumberFormatException e) { return 0; }
+            }
+        }
+        return 0;
+    }
+
+    private static int extractColumn(String error) {
+        if (error.startsWith("line ")) {
+            int colon = error.indexOf(':');
+            int space = error.indexOf(' ', colon + 1);
+            if (colon > 0 && space > colon) {
+                try { return Integer.parseInt(error.substring(colon + 1, space)); } catch (NumberFormatException e) { return 0; }
+            }
+        }
+        return 0;
     }
 }

@@ -83,4 +83,18 @@ class MVELExceptionHierarchyTest {
                 MVEL.COMPILED.executeExpression("undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(MVELCompilationException.class);
     }
+
+    @Test
+    void compiledPathThrowsMvelParseExceptionForInvalidSyntax() {
+        assertThatThrownBy(() ->
+                MVEL.COMPILED.executeExpression("(((", new HashSet<>(), new HashMap<>()))
+                .isInstanceOf(MVELParseException.class);
+    }
+
+    @Test
+    void interpretedPathThrowsMvelParseExceptionForInvalidSyntax() {
+        assertThatThrownBy(() ->
+                MVEL.INTERPRETED.executeExpression("(((", new HashSet<>(), new HashMap<>()))
+                .isInstanceOf(MVELParseException.class);
+    }
 }
