@@ -30,5 +30,5 @@ flyway-next-v: unknown
   - [x] Batch 5: Cross-Path Testing
     - [x] Task 10: Arithmetic and type coercion
     - [x] Task 11: Null unicode syntax nesting
-  - [ ] Batch 6: Final
-    - [ ] Task 12: Full verification and cleanup
+  - [x] Batch 6: Final
+    - [x] Task 12: Full verification and cleanup
