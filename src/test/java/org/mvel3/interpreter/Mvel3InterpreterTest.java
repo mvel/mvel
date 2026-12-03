@@ -1473,6 +1473,20 @@ class Mvel3InterpreterTest {
         assertThat(vars.get("sum").getClass()).isEqualTo(Integer.class);
     }
 
+// === Semicolon in string literal (not a block) ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void semicolonInStringLiteralIsNotBlock(ExecutionMode mode) {
+        assertEval(mode, "\"hello; world\"", "hello; world");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void semicolonInStringConcatenation(ExecutionMode mode) {
+        assertEval(mode, "\"a; b\" + \"c; d\"", "a; bc; d");
+    }
+
 // === Null-safe navigation ===
 
     @Test

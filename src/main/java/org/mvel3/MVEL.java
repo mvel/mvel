@@ -197,7 +197,7 @@ public class MVEL {
         ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types))
                                                                           .<R>out(outClass != null ? Type.type(outClass) : null);
         MVELBuilder<Map<String, Object>, Void, R> mvelBuilder;
-        if (expr.indexOf(';') > 0) {
+        if (containsBlockSemicolon(expr)) {
             mvelBuilder = contentBuilder.block(expr);
         } else {
             mvelBuilder = contentBuilder.expression(expr);
@@ -251,7 +251,7 @@ public class MVEL {
         ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types)).<R>out(outType);
 
         MVELBuilder<Map<String, Object>, Void, R> mvelBuilder;
-        if (expr.indexOf(';') > 0) {
+        if (containsBlockSemicolon(expr)) {
             mvelBuilder = contentBuilder.block(expr);
         } else {
             mvelBuilder = contentBuilder.expression(expr);
@@ -289,4 +289,25 @@ public class MVEL {
         return v;
     }
 
+
+    static boolean containsBlockSemicolon(String expr) {
+        boolean inString = false;
+        char    quote    = 0;
+        for (int i = 0; i < expr.length(); i++) {
+            char c = expr.charAt(i);
+            if (inString) {
+                if (c == '\\') {
+                    i++;
+                    continue;
+                }
+                if (c == quote) {inString = false;}
+            } else {
+                if (c == '"' || c == '\'') {
+                    inString = true;
+                    quote    = c;
+                } else if (c == ';') {return true;}
+            }
+        }
+        return false;
+    }
 }
