@@ -1391,7 +1391,11 @@ public class MVELToJavaRewriter {
             return null;
         }
 
-        if (isNumericType(leftType) || isNumericType(rightType)) {
+        // Keep == when Java applies numeric promotion (e.g. Long == int). That needs both sides numeric
+        // and at least one primitive; otherwise == is a reference comparison (Integer == Integer)
+        // or does not compile (Object == char).
+        if (isNumericType(leftType) && isNumericType(rightType)
+                && (leftType.isPrimitive() || rightType.isPrimitive())) {
             return null;
         }
 
