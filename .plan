@@ -1,16 +1,15 @@
-# Work Plan — issue-492-interpreter-feature-completeness
+# Work Plan — issue-499-parameterize-tests
 
 ## State
-branch: 
+branch: issue-499-parameterize-tests
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: 
+covers: mvel/mvel#499
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#492 — Issue #492
+- [ ] mvel/mvel#499 — Issue #499 ← active
