@@ -25,7 +25,7 @@ flyway-next-v: unknown
     - [x] Task 6: Fix post-increment/decrement
     - [x] Task 7: Fix lambda corruption recovery
   - [ ] Batch 4: Validation and Mapping
-    - [ ] Task 8: Create MvelValidation utility
+    - [x] Task 8: Create MvelValidation utility
     - [ ] Task 9: Add SourcePositionMap
   - [ ] Batch 5: Cross-Path Testing
     - [ ] Task 10: Arithmetic and type coercion

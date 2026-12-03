@@ -83,7 +83,8 @@ class MVELExceptionHierarchyTest {
     void compiledPathWrapsJavacErrorInMVELCompilationException() {
         assertThatThrownBy(() ->
                 MVEL.COMPILED.executeExpression("undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
-                .isInstanceOf(MVELCompilationException.class);
+                .isInstanceOf(MVELCompilationException.class)
+                .hasMessageNotContaining("GeneratorEvaluator__");
     }
 
     @Test

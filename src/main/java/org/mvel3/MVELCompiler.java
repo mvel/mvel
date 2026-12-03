@@ -90,8 +90,9 @@ public class MVELCompiler {
             return compileEvaluator(unit, info);
         } catch (KieMemoryCompilerException e) {
             String expression = info.expression() != null ? info.expression() : "";
+            String cleaned = org.mvel3.transpiler.SourcePositionMap.cleanJavacErrors(e.getMessage());
             throw new MVELCompilationException(
-                    "Compilation failed: " + e.getMessage(),
+                    "Compilation failed: " + cleaned,
                     expression, 0, 0, e.getMessage(), e);
         }
     }
