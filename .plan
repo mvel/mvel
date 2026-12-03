@@ -10,18 +10,7 @@ covers: 481
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
+status: drained
 
 ## Queue
-- [ ] mvel/mvel#481 — Issue #481 ← active
-  - [ ] Batch 1: Foundation
-    - [ ] Task 1: InterpreterException and EvalContext
-    - [ ] Task 2: PropertyResolver chain
-    - [ ] Task 3: Visitor skeleton with literals
-  - [ ] Batch 2: Arithmetic
-    - [ ] Task 4: Binary arithmetic operators
-    - [ ] Task 5: Unary and ternary
-  - [ ] Batch 3: Property access
-    - [ ] Task 6: Property access and method calls
-  - [ ] Batch 4: Public API
-    - [ ] Task 7: MVEL.eval entry point and parity tests
+- [x] mvel/mvel#481 — Issue #481
