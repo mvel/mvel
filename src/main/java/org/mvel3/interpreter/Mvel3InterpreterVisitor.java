@@ -451,7 +451,6 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
         }
         if (ctx.methodCall() != null) {
-            String methodName = ctx.methodCall().identifier().getText();
             try {
                 Class<?> cls = evalContext.resolveClass(pp.prefix());
                 return dispatchStatic(cls, ctx);
@@ -909,34 +908,36 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private Object handleTryStatement(Mvel3Parser.StatementContext ctx) {
-        Object result = null;
+        Object           result  = null;
+        RuntimeException pending = null;
         try {
             result = visit(ctx.block());
         } catch (ReturnValue | BreakSignal | ContinueSignal e) {
-            if (ctx.finallyBlock() != null) {
-                visit(ctx.finallyBlock().block());
-            }
-            throw e;
+            pending = e;
         } catch (Exception e) {
-            boolean   caught = false;
             Throwable actual = (e instanceof InterpreterException ie && ie.getCause() != null) ? ie.getCause() : e;
+            boolean   caught = false;
             for (Mvel3Parser.CatchClauseContext cc : ctx.catchClause()) {
                 if (matchesCatchType(cc.catchType(), actual)) {
                     evalContext.setVariable(cc.identifier().getText(), actual);
-                    result = visit(cc.block());
+                    try {
+                        result = visit(cc.block());
+                    } catch (RuntimeException catchEx) {
+                        pending = catchEx;
+                    }
                     caught = true;
                     break;
                 }
             }
             if (!caught) {
-                if (ctx.finallyBlock() != null) {
-                    visit(ctx.finallyBlock().block());
-                }
-                throw e;
+                pending = e instanceof RuntimeException re ? re : new RuntimeException(e);
             }
         }
         if (ctx.finallyBlock() != null) {
             visit(ctx.finallyBlock().block());
+        }
+        if (pending != null) {
+            throw pending;
         }
         return result;
     }

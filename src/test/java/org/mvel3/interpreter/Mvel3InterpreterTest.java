@@ -1443,6 +1443,26 @@ class Mvel3InterpreterTest {
     }
 
     @Test
+    void finallyRunsWhenCatchBodyReturns() {
+        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
+        vars.put("obj", null);
+        Object result = ExecutionMode.INTERPRETED.eval(
+                "{ try { obj.toString(); } catch (Exception e) { cleanup = true; return 42; } finally { cleanup = cleanup; } }", vars);
+        assertThat(result).isEqualTo(42);
+        assertThat(vars.get("cleanup")).isEqualTo(true);
+    }
+
+    @Test
+    void finallyRunsWhenCatchBodyThrows() {
+        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "outerCaught", false));
+        vars.put("obj", null);
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { try { obj.toString(); } catch (Exception e) { throw \"rethrown\"; } finally { cleanup = true; } } catch (Exception e) { outerCaught = true; } }", vars);
+        assertThat(vars.get("cleanup")).isEqualTo(true);
+        assertThat(vars.get("outerCaught")).isEqualTo(true);
+    }
+
+    @Test
     void returnInsideTryPropagatesValue() {
         Object result = ExecutionMode.INTERPRETED.eval(
                 "{ try { return 42; } finally { } }", new HashMap<>());
