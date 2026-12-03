@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" font-family="system-ui, -apple-system, sans-serif" font-size="12">
+  <style>
+    .stage { fill: #f8f9fa; stroke: #343a40; stroke-width: 1.5; rx: 6; }
+    .error { fill: #fff3f3; stroke: #c92a2a; stroke-width: 1.5; rx: 6; }
+    .fixed { fill: #ebfbee; stroke: #2b8a3e; stroke-width: 1.5; rx: 6; }
+    .label { fill: #212529; font-weight: 600; text-anchor: middle; dominant-baseline: central; font-size: 13; }
+    .detail { fill: #495057; font-size: 11; text-anchor: middle; dominant-baseline: central; }
+    .err-label { fill: #c92a2a; font-size: 11; text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+    .fix-label { fill: #2b8a3e; font-size: 11; text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+    .flow { stroke: #868e96; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .err-flow { stroke: #c92a2a; stroke-width: 1.5; fill: none; stroke-dasharray: 5,3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#868e96"/>
+    </marker>
+  </defs>
+
+  <!-- Pipeline stages -->
+  <rect x="10" y="30" width="120" height="44" class="stage"/>
+  <text x="70" y="45" class="label">Validation</text>
+  <text x="70" y="60" class="detail">MvelValidation</text>
+
+  <rect x="160" y="30" width="120" height="44" class="stage"/>
+  <text x="220" y="45" class="label">ANTLR Parse</text>
+  <text x="220" y="60" class="detail">Antlr4MvelParser</text>
+
+  <rect x="310" y="30" width="120" height="44" class="stage"/>
+  <text x="370" y="45" class="label">Visitor</text>
+  <text x="370" y="60" class="detail">AST conversion</text>
+
+  <rect x="460" y="30" width="120" height="44" class="stage"/>
+  <text x="520" y="45" class="label">Rewriter</text>
+  <text x="520" y="60" class="detail">MVELToJavaRewriter</text>
+
+  <rect x="610" y="30" width="100" height="44" class="stage"/>
+  <text x="660" y="45" class="label">javac</text>
+  <text x="660" y="60" class="detail">KieMemoryCompiler</text>
+
+  <!-- Flow arrows -->
+  <line x1="130" y1="52" x2="160" y2="52" class="flow"/>
+  <line x1="280" y1="52" x2="310" y2="52" class="flow"/>
+  <line x1="430" y1="52" x2="460" y2="52" class="flow"/>
+  <line x1="580" y1="52" x2="610" y2="52" class="flow"/>
+
+  <!-- Error outputs - BEFORE -->
+  <text x="360" y="110" class="label" style="fill:#868e96">Before #502</text>
+
+  <rect x="10" y="125" width="120" height="30" class="error"/>
+  <text x="70" y="140" class="err-label">no validation</text>
+
+  <rect x="160" y="125" width="120" height="30" class="error"/>
+  <text x="220" y="140" class="err-label">RuntimeException</text>
+
+  <rect x="460" y="125" width="120" height="30" class="error"/>
+  <text x="520" y="140" class="err-label">RuntimeException</text>
+
+  <rect x="610" y="125" width="100" height="30" class="error"/>
+  <text x="660" y="140" class="err-label">KieMemory...Ex</text>
+
+  <!-- Error outputs - AFTER -->
+  <text x="360" y="190" class="label" style="fill:#868e96">After #502</text>
+
+  <rect x="10" y="205" width="120" height="30" class="fixed"/>
+  <text x="70" y="220" class="fix-label">MVELParseException</text>
+
+  <rect x="160" y="205" width="120" height="30" class="fixed"/>
+  <text x="220" y="220" class="fix-label">MVELParseException</text>
+
+  <rect x="460" y="205" width="120" height="30" class="fixed"/>
+  <text x="520" y="220" class="fix-label">MVELTranspilerEx</text>
+
+  <rect x="610" y="205" width="100" height="30" class="fixed"/>
+  <text x="660" y="220" class="fix-label">MVELCompilationEx</text>
+
+  <!-- Common base annotation -->
+  <rect x="200" y="250" width="320" height="24" rx="4" fill="none" stroke="#2b8a3e" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="360" y="262" class="fix-label">all extend MVELException — expression + position context</text>
+</svg>
