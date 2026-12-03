@@ -58,6 +58,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li><b>static-member-unqualified</b>: {@code new Status( START )} is written {@code Status.START}.</li>
  *   <li><b>undeclared-input-variable</b>: {@code bar} is declared as an input.</li>
  *   <li><b>empty-operator</b>: {@code list == empty} is written {@code list.isEmpty()}.</li>
+ *   <li><b>same-package-shadowing</b>: the generated evaluator is in package {@code org.mvel3}, so a
+ *       class in {@code org.mvel3} (e.g. the test class {@code org.mvel3.Cheese}) shadows a class of
+ *       the same simple name from a wildcard import. A single-type import cannot be combined with the
+ *       wildcard import of the same package (JavaParser {@code CompilationUnit.addImport} merges them
+ *       into the wildcard), so {@code testDynamicImportsOnNestedExpressions} imports each class by
+ *       name instead of {@code res.*}.</li>
  *   <li>Fixtures are public static nested classes, because the generated evaluator must be able
  *       to access them.</li>
  * </ul>
@@ -186,8 +192,9 @@ public class CoreImportsAdaptedTest {
     @Test
     public void testDynamicImportsOnNestedExpressions() {
         final Cheesery p1 = new Cheesery("bobbo", new Cheese("cheddar", 15));
+        // Imported by class name instead of res.*: see same-package-shadowing in the class javadoc
         final Cheesery p2 = (Cheesery) run("new Cheesery(\"bobbo\", new Cheese(\"cheddar\", 15))",
-                imports("org.mvel3.compat.mvel2.res.*"), new HashMap<>());
+                imports("org.mvel3.compat.mvel2.res.Cheesery", "org.mvel3.compat.mvel2.res.Cheese"), new HashMap<>());
 
         assertThat(p2).isEqualTo(p1);
     }
