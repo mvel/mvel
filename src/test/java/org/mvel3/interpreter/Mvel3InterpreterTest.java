@@ -1735,6 +1735,7 @@ class Mvel3InterpreterTest {
     @Test
     void intPlusLongWidensToLong() {
         Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4L)));
+        assertThat(result).isEqualTo(7L);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
 
