@@ -25,7 +25,7 @@ import java.util.List;
  * a single compile are batched into a single exception so the author can see
  * every problem at once rather than fixing them one at a time.
  */
-public class ClassFilterException extends RuntimeException {
+public class ClassFilterException extends MVELException {
 
     /**
      * One blocked class reference, with enough context for an error message.
@@ -53,7 +53,9 @@ public class ClassFilterException extends RuntimeException {
     private final List<Violation> violations;
 
     public ClassFilterException(List<Violation> violations) {
-        super(buildMessage(violations));
+        super(buildMessage(violations), "",
+              violations.isEmpty() ? 0 : violations.get(0).line(),
+              violations.isEmpty() ? 0 : violations.get(0).column());
         this.violations = List.copyOf(violations);
     }
 

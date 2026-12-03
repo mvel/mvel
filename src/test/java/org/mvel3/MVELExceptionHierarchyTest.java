@@ -1,6 +1,10 @@
 package org.mvel3;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.interpreter.InterpreterException;
+import org.mvel3.transpiler.MVELTranspilerException;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,5 +33,29 @@ class MVELExceptionHierarchyTest {
         assertThat(ex).isInstanceOf(MVELException.class);
         assertThat(ex).isInstanceOf(RuntimeException.class);
         assertThat(ex.getExpression()).isEqualTo("foo(");
+    }
+
+    @Test
+    void transpilerExceptionExtendsMvelException() {
+        MVELTranspilerException ex = new MVELTranspilerException("rewrite failed", "x !. y", 1, 3);
+        assertThat(ex).isInstanceOf(MVELException.class);
+        assertThat(ex.getExpression()).isEqualTo("x !. y");
+    }
+
+    @Test
+    void interpreterExceptionExtendsMvelException() {
+        InterpreterException ex = new InterpreterException("eval failed", 1, 5, "x + y", "x", null);
+        assertThat(ex).isInstanceOf(MVELException.class);
+        assertThat(ex.getExpression()).isEqualTo("x + y");
+        assertThat(ex.getLine()).isEqualTo(1);
+        assertThat(ex.getColumn()).isEqualTo(5);
+        assertThat(ex.getSubExpression()).isEqualTo("x");
+    }
+
+    @Test
+    void classFilterExceptionExtendsMvelException() {
+        var violation = new ClassFilterException.Violation("java.lang.Runtime", 1, 10, "blocked");
+        ClassFilterException ex = new ClassFilterException(List.of(violation));
+        assertThat(ex).isInstanceOf(MVELException.class);
     }
 }

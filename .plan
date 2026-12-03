@@ -15,7 +15,7 @@ flyway-next-v: unknown
 - [ ] mvel/mvel#499 — Issue #499 ← done on issue-499-parameterize-tests
 - [ ] mvel/mvel#502 — issue 502 ← active
   - [ ] Batch 1: Exception Hierarchy
-    - [ ] Task 1: Create MVELException and MVELParseException
+    - [x] Task 1: Create MVELException and MVELParseException
     - [ ] Task 2: Re-parent existing exceptions
     - [ ] Task 3: Create MVELCompilationException
   - [ ] Batch 2: ANTLR Integration

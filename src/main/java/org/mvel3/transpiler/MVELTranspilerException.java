@@ -16,13 +16,15 @@
 
 package org.mvel3.transpiler;
 
-public class MVELTranspilerException extends RuntimeException {
+import org.mvel3.MVELException;
 
-    public MVELTranspilerException(String message) {
-        super(message);
+public class MVELTranspilerException extends MVELException {
+
+    public MVELTranspilerException(String message, String expression, int line, int column) {
+        super(message, expression, line, column);
     }
 
-    public MVELTranspilerException(ClassNotFoundException e) {
-        super(e);
+    public MVELTranspilerException(String message, String expression, int line, int column, Throwable cause) {
+        super(message, expression, line, column, cause);
     }
 }
