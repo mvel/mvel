@@ -174,4 +174,94 @@ class CrossPathConsistencyTest {
     void invalidSyntaxBothThrow(String expr) {
         assertCrossPathConsistency(expr);
     }
+
+    // === Variable-based tests ===
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "x + 1",
+            "x * 2",
+            "x == 5",
+            "x > 3",
+            "x != 0",
+    })
+    void intVariableArithmetic(String expr) {
+        assertCrossPathConsistency(expr, new HashMap<>(Map.of("x", 5)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "s.length()",
+            "s.toUpperCase()",
+            "s + \" world\"",
+    })
+    void stringVariableMethods(String expr) {
+        assertCrossPathConsistency(expr, new HashMap<>(Map.of("s", "hello")));
+    }
+
+    // === Collection operations ===
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "list.size()",
+            "list.isEmpty()",
+            "list.get(0)",
+            "list.contains(1)",
+    })
+    void listOperations(String expr) {
+        java.util.ArrayList<Integer> list = new java.util.ArrayList<>(java.util.List.of(1, 2, 3));
+        assertCrossPathConsistency(expr, new HashMap<>(Map.of("list", list)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "map.size()",
+            "map.isEmpty()",
+            "map.get(\"a\")",
+            "map.containsKey(\"a\")",
+    })
+    void mapOperations(String expr) {
+        java.util.HashMap<String, Integer> innerMap = new java.util.HashMap<>(Map.of("a", 1, "b", 2));
+        assertCrossPathConsistency(expr, new HashMap<>(Map.of("map", innerMap)));
+    }
+
+    // === Comparison operators ===
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "1 < 2",
+            "2 > 1",
+            "1 <= 1",
+            "1 >= 1",
+            "1 < 1",
+            "1 > 1",
+    })
+    void comparisonOperators(String expr) {
+        assertCrossPathConsistency(expr);
+    }
+
+    // === Bitwise operators ===
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "5 & 3",
+            "5 | 3",
+            "5 ^ 3",
+            "~5",
+    })
+    void bitwiseOperators(String expr) {
+        assertCrossPathConsistency(expr);
+    }
+
+    // === Chained method calls ===
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "\"hello\".toUpperCase().toLowerCase()",
+            "\"hello world\".substring(0, 5).trim()",
+    })
+    void chainedMethodCalls(String expr) {
+        assertCrossPathConsistency(expr);
+    }
+
 }

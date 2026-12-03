@@ -28,7 +28,7 @@ flyway-next-v: unknown
     - [x] Task 8: Create MvelValidation utility
     - [x] Task 9: Add SourcePositionMap
   - [ ] Batch 5: Cross-Path Testing
-    - [ ] Task 10: Arithmetic and type coercion
+    - [x] Task 10: Arithmetic and type coercion
     - [ ] Task 11: Null unicode syntax nesting
   - [ ] Batch 6: Final
     - [ ] Task 12: Full verification and cleanup
