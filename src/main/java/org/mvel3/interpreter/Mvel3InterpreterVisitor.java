@@ -698,6 +698,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
             throw new RuntimeException(String.valueOf(thrown));
         }
+        if (ctx.TRY() != null) {
+            return handleTryStatement(ctx);
+        }
         if (ctx.statementExpression != null) {
             return visit(ctx.statementExpression);
         }
@@ -815,6 +818,53 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
         } while (toBoolean(visit(ctx.expression(0))));
         return result;
+    }
+
+    private Object handleTryStatement(Mvel3Parser.StatementContext ctx) {
+        Object result = null;
+        try {
+            result = visit(ctx.block());
+        } catch (ReturnValue | BreakSignal | ContinueSignal e) {
+            if (ctx.finallyBlock() != null) {
+                visit(ctx.finallyBlock().block());
+            }
+            throw e;
+        } catch (Exception e) {
+            boolean   caught = false;
+            Throwable actual = (e instanceof InterpreterException ie && ie.getCause() != null) ? ie.getCause() : e;
+            for (Mvel3Parser.CatchClauseContext cc : ctx.catchClause()) {
+                if (matchesCatchType(cc.catchType(), actual)) {
+                    evalContext.setVariable(cc.identifier().getText(), actual);
+                    result = visit(cc.block());
+                    caught = true;
+                    break;
+                }
+            }
+            if (!caught) {
+                if (ctx.finallyBlock() != null) {
+                    visit(ctx.finallyBlock().block());
+                }
+                throw e;
+            }
+        }
+        if (ctx.finallyBlock() != null) {
+            visit(ctx.finallyBlock().block());
+        }
+        return result;
+    }
+
+    private boolean matchesCatchType(Mvel3Parser.CatchTypeContext catchType, Throwable actual) {
+        for (Mvel3Parser.QualifiedNameContext qn : catchType.qualifiedName()) {
+            String typeName = qn.getText();
+            try {
+                Class<?> exType = evalContext.resolveClass(typeName);
+                if (exType.isInstance(actual)) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
     }
 
 

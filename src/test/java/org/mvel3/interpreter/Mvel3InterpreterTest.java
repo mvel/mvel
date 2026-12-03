@@ -1177,6 +1177,62 @@ class Mvel3InterpreterTest {
                 .isEqualTo("hello");
     }
 
+// === Try/catch/finally ===
+
+    @Test
+    void tryCatchBasic() {
+        Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { result = \"tried\"; } catch (Exception e) { result = \"caught\"; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("tried");
+    }
+
+    @Test
+    void tryCatchWithException() {
+        Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
+        vars.put("obj", null);
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { obj.toString(); } catch (Exception e) { result = \"caught\"; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("caught");
+    }
+
+    @Test
+    void tryFinally() {
+        Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { result = \"tried\"; } finally { cleanup = true; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("tried");
+        assertThat(vars.get("cleanup")).isEqualTo(true);
+    }
+
+    @Test
+    void tryCatchFinally() {
+        Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
+        vars.put("obj", null);
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { obj.toString(); } catch (Exception e) { result = \"caught\"; } finally { cleanup = true; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("caught");
+        assertThat(vars.get("cleanup")).isEqualTo(true);
+    }
+
+    @Test
+    void tryCatchExceptionVariable() {
+        Map<String, Object> vars = new HashMap<>(Map.of("msg", ""));
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { throw \"boom\"; } catch (Exception e) { msg = e.getMessage(); } }", vars);
+        assertThat(vars.get("msg")).isEqualTo("boom");
+    }
+
+    @Test
+    void tryFinallyRunsOnException() {
+        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "caught", false));
+        vars.put("obj", null);
+        ExecutionMode.INTERPRETED.eval(
+                "{ try { try { obj.toString(); } finally { cleanup = true; } } catch (Exception e) { caught = true; } }", vars);
+        assertThat(vars.get("cleanup")).isEqualTo(true);
+        assertThat(vars.get("caught")).isEqualTo(true);
+    }
+
 // === Array creation ===
 
     @Test
