@@ -1177,6 +1177,44 @@ class Mvel3InterpreterTest {
                 .isEqualTo("hello");
     }
 
+// === Array creation ===
+
+    @Test
+    void newSizedIntArray() {
+        Object result = ExecutionMode.INTERPRETED.eval("new int[3]", new HashMap<>());
+        assertThat(result).isEqualTo(new int[3]);
+    }
+
+    @Test
+    void newSizedStringArray() {
+        Object result = ExecutionMode.INTERPRETED.eval("new String[2]", new HashMap<>());
+        assertThat(result).isEqualTo(new String[2]);
+    }
+
+    @Test
+    void newInitializedStringArray() {
+        Object result = ExecutionMode.INTERPRETED.eval("new String[]{\"a\", \"b\", \"c\"}", new HashMap<>());
+        assertThat(result).isEqualTo(new String[]{"a", "b", "c"});
+    }
+
+    @Test
+    void newInitializedIntArray() {
+        Object result = ExecutionMode.INTERPRETED.eval("new int[]{1, 2, 3}", new HashMap<>());
+        assertThat(result).isEqualTo(new int[]{1, 2, 3});
+    }
+
+    @Test
+    void newSizedArrayWithExpression() {
+        Object result = ExecutionMode.INTERPRETED.eval("new int[2 + 3]", new HashMap<>());
+        assertThat(result).isEqualTo(new int[5]);
+    }
+
+    @Test
+    void newObjectArrayWithMixedTypes() {
+        Object result = ExecutionMode.INTERPRETED.eval("new Object[]{1, \"two\", 3.0}", new HashMap<>());
+        assertThat(result).isEqualTo(new Object[]{1, "two", 3.0});
+    }
+
 // === Loops + lambdas combined ===
 
     @Test

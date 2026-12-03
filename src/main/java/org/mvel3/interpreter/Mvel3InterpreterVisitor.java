@@ -553,8 +553,42 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             Object[] args  = evaluateArguments(creator.classCreatorRest().arguments());
             return constructInstance(clazz, args, ctx);
         }
-        throw createException("Array creation not yet supported", ctx);
+        if (creator.arrayCreatorRest() != null) {
+            String                              typeName      = creator.createdName().getText();
+            Class<?>                            componentType = evalContext.resolveClass(typeName);
+            Mvel3Parser.ArrayCreatorRestContext acr           = creator.arrayCreatorRest();
+            if (acr.arrayInitializer() != null) {
+                java.util.List<Object> values = new java.util.ArrayList<>();
+                for (Mvel3Parser.VariableInitializerContext vi : acr.arrayInitializer().variableInitializer()) {
+                    values.add(visit(vi.expression()));
+                }
+                Object array = java.lang.reflect.Array.newInstance(componentType, values.size());
+                for (int i = 0; i < values.size(); i++) {
+                    java.lang.reflect.Array.set(array, i, coerceArrayElement(componentType, values.get(i)));
+                }
+                return array;
+            }
+            if (!acr.expression().isEmpty()) {
+                int size = ((Number) visit(acr.expression(0))).intValue();
+                return java.lang.reflect.Array.newInstance(componentType, size);
+            }
+        }
+        throw createException("Unsupported object creation: " + ctx.getText(), ctx);
     }
+
+    private static Object coerceArrayElement(Class<?> componentType, Object value) {
+        if (value == null || !componentType.isPrimitive()) {return value;}
+        if (componentType == int.class) {return ((Number) value).intValue();}
+        if (componentType == long.class) {return ((Number) value).longValue();}
+        if (componentType == double.class) {return ((Number) value).doubleValue();}
+        if (componentType == float.class) {return ((Number) value).floatValue();}
+        if (componentType == byte.class) {return ((Number) value).byteValue();}
+        if (componentType == short.class) {return ((Number) value).shortValue();}
+        if (componentType == char.class) {return (char) ((Number) value).intValue();}
+        if (componentType == boolean.class) {return value;}
+        return value;
+    }
+
 
     private Object constructInstance(Class<?> clazz, Object[] args, org.antlr.v4.runtime.ParserRuleContext ctx) {
         Class<?>[] argTypes = new Class<?>[args.length];
