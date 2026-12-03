@@ -174,15 +174,18 @@ class Mvel3InterpreterTest {
         assertEval(mode, "[42]", List.of(42));
     }
 
-    @Test
-    void listLiteralReturnsMutableList() {
-        Object result = ExecutionMode.INTERPRETED.eval("[1, 2, 3]", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listLiteralReturnsMutableList(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "list literal returns Arrays.ArrayList instead of ArrayList");
+        Object result = mode.eval("[1, 2, 3]", new HashMap<>());
         assertThat(result).isInstanceOf(java.util.ArrayList.class);
     }
 
-    @Test
-    void listLiteralWithNullElement() {
-        Object result = ExecutionMode.INTERPRETED.eval("[1, null, 3]", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listLiteralWithNullElement(ExecutionMode mode) {
+        Object result = mode.eval("[1, null, 3]", new HashMap<>());
         assertThat(result).isEqualTo(java.util.Arrays.asList(1, null, 3));
     }
 
@@ -339,66 +342,75 @@ class Mvel3InterpreterTest {
 
     // === Bitwise operators ===
 
-    @Test
-    void bitwiseAndInt() {
-        Object result = ExecutionMode.INTERPRETED.eval("a & b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bitwiseAndInt(ExecutionMode mode) {
+        Object result = mode.eval("a & b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
         assertThat(result).isEqualTo(0x0F);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void bitwiseOrInt() {
-        Object result = ExecutionMode.INTERPRETED.eval("a | b", new HashMap<>(Map.of("a", 0xF0, "b", 0x0F)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bitwiseOrInt(ExecutionMode mode) {
+        Object result = mode.eval("a | b", new HashMap<>(Map.of("a", 0xF0, "b", 0x0F)));
         assertThat(result).isEqualTo(0xFF);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void bitwiseXorInt() {
-        Object result = ExecutionMode.INTERPRETED.eval("a ^ b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bitwiseXorInt(ExecutionMode mode) {
+        Object result = mode.eval("a ^ b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
         assertThat(result).isEqualTo(0xF0);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void bitwiseAndLongWidens() {
-        Object result = ExecutionMode.INTERPRETED.eval("a & b", new HashMap<>(Map.of("a", 0xFFL, "b", 0x0F)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bitwiseAndLongWidens(ExecutionMode mode) {
+        Object result = mode.eval("a & b", new HashMap<>(Map.of("a", 0xFFL, "b", 0x0F)));
         assertThat(result).isEqualTo(0x0FL);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
 
     // === Division by zero ===
 
-    @Test
-    void intDivisionByZeroThrows() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intDivisionByZeroThrows(ExecutionMode mode) {
         assertThat(org.assertj.core.api.Assertions.catchThrowable(
-                () -> ExecutionMode.INTERPRETED.eval("10 / 0", new HashMap<>())))
+                () -> mode.eval("10 / 0", new HashMap<>())))
                 .isInstanceOf(RuntimeException.class);
     }
 
     // === String escape sequences ===
 
-    @Test
-    void stringLiteralWithNewline() {
-        Object result = ExecutionMode.INTERPRETED.eval("\"hello\\nworld\"", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringLiteralWithNewline(ExecutionMode mode) {
+        Object result = mode.eval("\"hello\\nworld\"", new HashMap<>());
         assertThat(result).isEqualTo("hello\nworld");
     }
 
-    @Test
-    void stringLiteralWithTab() {
-        Object result = ExecutionMode.INTERPRETED.eval("\"a\\tb\"", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringLiteralWithTab(ExecutionMode mode) {
+        Object result = mode.eval("\"a\\tb\"", new HashMap<>());
         assertThat(result).isEqualTo("a\tb");
     }
 
-    @Test
-    void stringLiteralWithEscapedQuote() {
-        Object result = ExecutionMode.INTERPRETED.eval("\"say \\\"hi\\\"\"", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringLiteralWithEscapedQuote(ExecutionMode mode) {
+        Object result = mode.eval("\"say \\\"hi\\\"\"", new HashMap<>());
         assertThat(result).isEqualTo("say \"hi\"");
     }
 
-    @Test
-    void stringLiteralWithBackslash() {
-        Object result = ExecutionMode.INTERPRETED.eval("\"a\\\\b\"", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringLiteralWithBackslash(ExecutionMode mode) {
+        Object result = mode.eval("\"a\\\\b\"", new HashMap<>());
         assertThat(result).isEqualTo("a\\b");
     }
 
@@ -619,34 +631,40 @@ class Mvel3InterpreterTest {
     }
 // === Variable assignment ===
 
-    @Test
-    void variableAssignmentReturnsValue() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void variableAssignmentReturnsValue(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 0);
-        Object result = ExecutionMode.INTERPRETED.eval("x = 5", vars);
+        Object result = mode.eval("x = 5", vars);
         assertThat(result).isEqualTo(5);
     }
 
-    @Test
-    void variableAssignmentMutatesMap() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void variableAssignmentMutatesMap(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 0);
-        ExecutionMode.INTERPRETED.eval("x = 5", vars);
+        mode.eval("x = 5", vars);
         assertThat(vars.get("x")).isEqualTo(5);
     }
 
-    @Test
-    void variableAssignmentCreatesNewVariable() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void variableAssignmentCreatesNewVariable(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "in-expression variable assignment");
         Map<String, Object> vars   = new HashMap<>();
-        Object              result = ExecutionMode.INTERPRETED.eval("x = 10", vars);
+        Object              result = mode.eval("x = 10", vars);
         assertThat(result).isEqualTo(10);
         assertThat(vars.get("x")).isEqualTo(10);
     }
 
-    @Test
-    void variableAssignmentWithExpression() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void variableAssignmentWithExpression(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "in-expression variable assignment");
         Map<String, Object> vars   = new HashMap<>(Map.of("a", 3, "b", 4));
-        Object              result = ExecutionMode.INTERPRETED.eval("x = a + b", vars);
+        Object              result = mode.eval("x = a + b", vars);
         assertThat(result).isEqualTo(7);
         assertThat(vars.get("x")).isEqualTo(7);
     }
@@ -700,12 +718,14 @@ class Mvel3InterpreterTest {
                    15);
     }
 
-    @Test
-    void lambdaForEachSideEffect() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaForEachSideEffect(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "list.forEach(x -> result.add(x.toUpperCase()))", vars);
         assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
     }
@@ -719,252 +739,308 @@ class Mvel3InterpreterTest {
     }
 // === Block-body lambdas and control flow ===
 
-    @Test
-    void blockBodyLambdaWithReturn() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaWithReturn(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { return x + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(2, 3, 4));
     }
 
-    @Test
-    void blockBodyLambdaIfElseReturn() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaIfElseReturn(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { if (x > 0) { return x; } else { return -x; } }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, -1, 2, 5)))))
                 .isEqualTo(List.of(3, 1, 2, 5));
     }
 
-    @Test
-    void blockBodyLambdaIfWithoutElseFallThrough() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaIfWithoutElseFallThrough(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { if (x > 0) { return x; } return -x; }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, 2)))))
                 .isEqualTo(List.of(3, 2));
     }
 
-    @Test
-    void returnDoesNotLeakFromInnerLambda() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void returnDoesNotLeakFromInnerLambda(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { return x * 2; }).map(x -> { return x + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(3, 5, 7));
     }
 
-    @Test
-    void blockBodyLambdaMultipleStatements() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaMultipleStatements(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { y = x * 2; return y + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(3, 5, 7));
     }
 
-    @Test
-    void blockBodyLambdaLocalVarDeclaration() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaLocalVarDeclaration(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { int y = x * 2; return y + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(3, 5, 7));
     }
 
-    @Test
-    void blockBodyLambdaReturnVoid() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaReturnVoid(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "list.forEach(x -> { result.add(x.toUpperCase()); return; })", vars);
         assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
     }
 
-    @Test
-    void blockBodyLambdaNestedIfReturn() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaNestedIfReturn(ExecutionMode mode) {
         Map<String, Object> vars1 = new HashMap<>(Map.of("a", true, "b", true));
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars1))
                 .isEqualTo(1);
 
         Map<String, Object> vars2 = new HashMap<>(Map.of("a", true, "b", false));
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars2))
                 .isEqualTo(2);
 
         Map<String, Object> vars3 = new HashMap<>(Map.of("a", false, "b", true));
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars3))
                 .isEqualTo(3);
     }
 
-    @Test
-    void topLevelBlockCompletionValue() {
-        assertThat(ExecutionMode.INTERPRETED.eval("{ x = 1; x + 2; }", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void topLevelBlockCompletionValue(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval("{ x = 1; x + 2; }", new HashMap<>()))
                 .isEqualTo(3);
     }
 
-    @Test
-    void topLevelBlockWithLocalVar() {
-        assertThat(ExecutionMode.INTERPRETED.eval("{ int x = 5; x + 1; }", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void topLevelBlockWithLocalVar(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval("{ int x = 5; x + 1; }", new HashMap<>()))
                 .isEqualTo(6);
     }
 
-    @Test
-    void topLevelBlockWithReturn() {
-        assertThat(ExecutionMode.INTERPRETED.eval("{ return 42; }", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void topLevelBlockWithReturn(ExecutionMode mode) {
+        assertThat(mode.eval("{ return 42; }", new HashMap<>()))
                 .isEqualTo(42);
     }
 
-    @Test
-    void topLevelBlockReturnShortCircuits() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void topLevelBlockReturnShortCircuits(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("result", new java.util.ArrayList<>());
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "{ result.add(1); return 99; result.add(2); }", vars))
                 .isEqualTo(99);
         assertThat(vars.get("result")).isEqualTo(List.of(1));
     }
 
-    @Test
-    void blockBodyLambdaWithFilterAndReturn() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaWithFilterAndReturn(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().filter(x -> { return x > 2; }).map(x -> { return x * 10; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3, 4)))))
                 .isEqualTo(List.of(30, 40));
     }
 
-    @Test
-    void blockBodyLambdaMultiParamReduce() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaMultiParamReduce(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().reduce(0, (a, b) -> { return a + b; })",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5)))))
                 .isEqualTo(15);
     }
 
-    @Test
-    void blockBodyLambdaParamMutation() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaParamMutation(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { x = x + 10; return x; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(11, 12, 13));
     }
 
-    @Test
-    void mixedExpressionAndBlockBodyLambdas() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mixedExpressionAndBlockBodyLambdas(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().filter(x -> x > 1).map(x -> { return x * 10; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(20, 30));
     }
 
-    @Test
-    void blockBodySideEffectsThenReturn() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodySideEffectsThenReturn(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b"));
         vars.put("log", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "list.forEach(x -> { log.add(x); log.add(x.toUpperCase()); })", vars);
         assertThat(vars.get("log")).isEqualTo(List.of("a", "A", "b", "B"));
     }
 
-    @Test
-    void varDeclarationInBlock() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void varDeclarationInBlock(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval(
                 "{ var x = 10; var y = 20; x + y; }", new HashMap<>()))
                 .isEqualTo(30);
     }
 
-    @Test
-    void multipleVarDeclarationsInOneStatement() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void multipleVarDeclarationsInOneStatement(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval(
                 "{ int x = 3, y = 4; x + y; }", new HashMap<>()))
                 .isEqualTo(7);
     }
 // === Method references ===
 
-    @Test
-    void unboundMethodReference() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unboundMethodReference(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        assertThat(mode.eval(
                 "list.stream().map(String::toUpperCase).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world")))))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
 
-    @Test
-    void boundMethodReference() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void boundMethodReference(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
         Foo foo = new Foo();
         foo.setName("test");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("foo", foo);
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "list.stream().map(foo::toUC).toList()", vars))
                 .isEqualTo(List.of("A", "B", "C"));
     }
 
-    @Test
-    void staticMethodReference() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void staticMethodReference(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        assertThat(mode.eval(
                 "list.stream().map(Integer::parseInt).toList()",
                 new HashMap<>(Map.of("list", List.of("1", "2", "3")))))
                 .isEqualTo(List.of(1, 2, 3));
     }
 
-    @Test
-    void methodReferenceWithFilter() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodReferenceWithFilter(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("hello", "", "world", ""));
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "list.stream().filter(s -> s.length() > 0).map(String::toUpperCase).toList()", vars))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
 
-    @Test
-    void methodReferenceChained() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodReferenceChained(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        assertThat(mode.eval(
                 "list.stream().map(String::trim).map(String::toUpperCase).toList()",
                 new HashMap<>(Map.of("list", List.of(" hello ", " world ")))))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
 
-    @Test
-    void methodReferenceForEach() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodReferenceForEach(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval("list.forEach(result::add)", vars);
+        mode.eval("list.forEach(result::add)", vars);
         assertThat(vars.get("result")).isEqualTo(List.of("a", "b", "c"));
     }
 // === Edge cases: captures, scoping, nesting ===
 
-    @Test
-    void capturedVariableLiveReference() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void capturedVariableLiveReference(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 10);
         vars.put("list", List.of(1, 2, 3));
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "list.stream().map(n -> n + x).toList()", vars))
                 .isEqualTo(List.of(11, 12, 13));
     }
 
-    @Test
-    void nestedBlockLambdasWithCapture() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedBlockLambdasWithCapture(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { int doubled = x * 2; return doubled + offset; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3), "offset", 100))))
                 .isEqualTo(List.of(102, 104, 106));
     }
 
-    @Test
-    void blockBodyLambdaWithMethodRefInChain() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaWithMethodRefInChain(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { return x + suffix; }).map(String::toUpperCase).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world"), "suffix", "!"))))
                 .isEqualTo(List.of("HELLO!", "WORLD!"));
     }
 
-    @Test
-    void deeplyNestedIfElseInLambda() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void deeplyNestedIfElseInLambda(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
         Map<String, Object> vars = new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5, 6)));
-        assertThat(ExecutionMode.INTERPRETED.eval(
+        assertThat(mode.eval(
                 "list.stream().map(x -> { " +
                 "  if (x < 2) { return \"tiny\"; } " +
                 "  else { if (x < 4) { return \"small\"; } " +
@@ -973,45 +1049,57 @@ class Mvel3InterpreterTest {
                 .isEqualTo(List.of("tiny", "small", "small", "big", "big", "big"));
     }
 
-    @Test
-    void blockBodyLambdaMultipleLocalVars() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyLambdaMultipleLocalVars(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map(x -> { int a = x + 1; int b = a * 2; return b; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(4, 6, 8));
     }
 
-    @Test
-    void returnFromOuterBlockDoesNotAffectLambda() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void returnFromOuterBlockDoesNotAffectLambda(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval(
                 "{ result = list.stream().map(x -> { return x * 2; }).toList(); return result; }",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(List.of(2, 4, 6));
     }
 
-    @Test
-    void emptyBlockReturnsNull() {
-        assertThat(ExecutionMode.INTERPRETED.eval("{ }", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyBlockReturnsNull(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval("{ }", new HashMap<>()))
                 .isNull();
     }
 
-    @Test
-    void blockWithOnlyLocalVarDeclaration() {
-        assertThat(ExecutionMode.INTERPRETED.eval("{ int x = 42; }", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockWithOnlyLocalVarDeclaration(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval("{ int x = 42; }", new HashMap<>()))
                 .isEqualTo(42);
     }
 
-    @Test
-    void ifWithoutElseReturnsFalsePathNull() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void ifWithoutElseReturnsFalsePathNull(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        assertThat(mode.eval(
                 "{ if (false) { return 42; } }", new HashMap<>()))
                 .isNull();
     }
 // === Hardest edge cases: scope boundary integrity ===
 
-    @Test
-    void returnInFilterBlockDoesNotLeakToMap() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void returnInFilterBlockDoesNotLeakToMap(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream()" +
                 "    .filter(x -> { if (x > 2) { return true; } return false; })" +
                 "    .map(x -> { return x * 10; })" +
@@ -1020,20 +1108,24 @@ class Mvel3InterpreterTest {
                 .isEqualTo(List.of(30, 40, 50));
     }
 
-    @Test
-    void lambdaCaptureMutatedBySiblingLambda() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lambdaCaptureMutatedBySiblingLambda(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("counter", new java.util.concurrent.atomic.AtomicInteger(0));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "list.forEach(x -> counter.incrementAndGet())", vars);
         assertThat(((java.util.concurrent.atomic.AtomicInteger) vars.get("counter")).get())
                 .isEqualTo(3);
     }
 
-    @Test
-    void methodReferenceAndBlockBodyMixed() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodReferenceAndBlockBodyMixed(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream()" +
                 "    .map(String::trim)" +
                 "    .filter(s -> { return s.length() > 0; })" +
@@ -1043,9 +1135,11 @@ class Mvel3InterpreterTest {
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
 
-    @Test
-    void blockBodyReduceWithAccumulator() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void blockBodyReduceWithAccumulator(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().reduce(\"\", (acc, x) -> { " +
                 "  if (acc.length() > 0) { return acc + \",\" + x; } " +
                 "  return x; " +
@@ -1055,202 +1149,248 @@ class Mvel3InterpreterTest {
     }
 // === Compound assignment ===
 
-    @Test
-    void compoundAddAssignment() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundAddAssignment(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        assertThat(ExecutionMode.INTERPRETED.eval("{ x += 5; x; }", vars)).isEqualTo(15);
+        assertThat(mode.eval("{ x += 5; x; }", vars)).isEqualTo(15);
     }
 
-    @Test
-    void compoundSubtractAssignment() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundSubtractAssignment(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        assertThat(ExecutionMode.INTERPRETED.eval("{ x -= 3; x; }", vars)).isEqualTo(7);
+        assertThat(mode.eval("{ x -= 3; x; }", vars)).isEqualTo(7);
     }
 
-    @Test
-    void compoundMultiplyAssignment() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundMultiplyAssignment(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 4));
-        assertThat(ExecutionMode.INTERPRETED.eval("{ x *= 3; x; }", vars)).isEqualTo(12);
+        assertThat(mode.eval("{ x *= 3; x; }", vars)).isEqualTo(12);
     }
 
-    @Test
-    void compoundStringConcatAssignment() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundStringConcatAssignment(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello"));
-        assertThat(ExecutionMode.INTERPRETED.eval("{ s += \" world\"; s; }", vars)).isEqualTo("hello world");
+        assertThat(mode.eval("{ s += \" world\"; s; }", vars)).isEqualTo("hello world");
     }
 
 // === Pre/post increment/decrement ===
 
-    @Test
-    void preIncrement() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void preIncrement(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(ExecutionMode.INTERPRETED.eval("++x", vars)).isEqualTo(6);
+        assertThat(mode.eval("++x", vars)).isEqualTo(6);
         assertThat(vars.get("x")).isEqualTo(6);
     }
 
-    @Test
-    void preDecrement() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void preDecrement(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(ExecutionMode.INTERPRETED.eval("--x", vars)).isEqualTo(4);
+        assertThat(mode.eval("--x", vars)).isEqualTo(4);
         assertThat(vars.get("x")).isEqualTo(4);
     }
 
-    @Test
-    void postIncrementReturnsOldValue() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void postIncrementReturnsOldValue(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "post-increment returns new value instead of old (bug)");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(ExecutionMode.INTERPRETED.eval("x++", vars)).isEqualTo(5);
+        assertThat(mode.eval("x++", vars)).isEqualTo(5);
         assertThat(vars.get("x")).isEqualTo(6);
     }
 
-    @Test
-    void postDecrementReturnsOldValue() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void postDecrementReturnsOldValue(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "post-decrement returns new value instead of old (bug)");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(ExecutionMode.INTERPRETED.eval("x--", vars)).isEqualTo(5);
+        assertThat(mode.eval("x--", vars)).isEqualTo(5);
         assertThat(vars.get("x")).isEqualTo(4);
     }
 
-    @Test
-    void incrementInExpression() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementInExpression(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(ExecutionMode.INTERPRETED.eval("{ y = x++; y + x; }", vars)).isEqualTo(11);
+        assertThat(mode.eval("{ y = x++; y + x; }", vars)).isEqualTo(11);
     }
 
 // === For loops ===
 
-    @Test
-    void classicForLoop() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void classicForLoop(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval("{ for (int i = 0; i < 5; i++) { sum += i; } }", vars);
+        mode.eval("{ for (int i = 0; i < 5; i++) { sum += i; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
     }
 
-    @Test
-    void forLoopWithBreak() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forLoopWithBreak(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int i = 0; i < 100; i++) { if (i >= 5) { break; } sum += i; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
     }
 
-    @Test
-    void forLoopWithContinue() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forLoopWithContinue(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int i = 0; i < 10; i++) { if (i % 2 == 0) { continue; } sum += i; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(25);
     }
 
-    @Test
-    void enhancedForLoop() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void enhancedForLoop(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(1, 2, 3, 4, 5));
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval("{ for (int x : list) { sum += x; } }", vars);
+        mode.eval("{ for (int x : list) { sum += x; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(15);
     }
 
-    @Test
-    void enhancedForWithBreak() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void enhancedForWithBreak(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(1, 2, 3, 4, 5));
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int x : list) { if (x > 3) { break; } sum += x; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(6);
     }
 
-    @Test
-    void enhancedForWithVar() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void enhancedForWithVar(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (var x : list) { result.add(x.toUpperCase()); } }", vars);
         assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
     }
 
-    @Test
-    void enhancedForOverPrimitiveArray() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void enhancedForOverPrimitiveArray(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("arr", new int[]{10, 20, 30});
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int x : arr) { sum += x; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(60);
     }
 
-    @Test
-    void nestedForLoops() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedForLoops(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) { sum += 1; } } }", vars);
         assertThat(vars.get("sum")).isEqualTo(9);
     }
 
-    @Test
-    void nestedForBreakOnlyInner() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedForBreakOnlyInner(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("count", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int i = 0; i < 3; i++) { for (int j = 0; j < 10; j++) { if (j >= 2) { break; } count += 1; } } }", vars);
         assertThat(vars.get("count")).isEqualTo(6);
     }
 
 // === While loops ===
 
-    @Test
-    void whileLoop() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void whileLoop(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
-        ExecutionMode.INTERPRETED.eval("{ while (x < 5) { sum += x; x++; } }", vars);
+        mode.eval("{ while (x < 5) { sum += x; x++; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
     }
 
-    @Test
-    void whileWithBreak() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void whileWithBreak(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ while (true) { if (x >= 5) { break; } sum += x; x++; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
     }
 
-    @Test
-    void doWhileLoop() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void doWhileLoop(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
-        ExecutionMode.INTERPRETED.eval("{ do { sum += x; x++; } while (x < 5); }", vars);
+        mode.eval("{ do { sum += x; x++; } while (x < 5); }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
     }
 
-    @Test
-    void doWhileExecutesAtLeastOnce() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void doWhileExecutesAtLeastOnce(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0));
-        ExecutionMode.INTERPRETED.eval("{ do { x = 42; } while (false); }", vars);
+        mode.eval("{ do { x = 42; } while (false); }", vars);
         assertThat(vars.get("x")).isEqualTo(42);
     }
 
 // === Object creation ===
 
-    @Test
-    void newArrayList() {
-        Object result = ExecutionMode.INTERPRETED.eval("new ArrayList()", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newArrayList(ExecutionMode mode) {
+        Object result = mode.eval("new ArrayList()", new HashMap<>());
         assertThat(result).isInstanceOf(java.util.ArrayList.class);
         assertThat(result).isEqualTo(new java.util.ArrayList<>());
     }
 
-    @Test
-    void newHashMap() {
-        assertThat(ExecutionMode.INTERPRETED.eval("new HashMap()", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newHashMap(ExecutionMode mode) {
+        assertThat(mode.eval("new HashMap()", new HashMap<>()))
                 .isInstanceOf(java.util.HashMap.class);
     }
 
-    @Test
-    void newObjectCreationAndMethodCall() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newObjectCreationAndMethodCall(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval("{ list.add(new ArrayList()); list.add(new HashMap()); }", vars);
+        mode.eval("{ list.add(new ArrayList()); list.add(new HashMap()); }", vars);
         @SuppressWarnings("unchecked")
         java.util.List<Object> list = (java.util.List<Object>) vars.get("list");
         assertThat(list).hasSize(2);
@@ -1258,50 +1398,59 @@ class Mvel3InterpreterTest {
         assertThat(list.get(1)).isInstanceOf(java.util.HashMap.class);
     }
 
-    @Test
-    void newWithConstructorArgs() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newWithConstructorArgs(ExecutionMode mode) {
         Foo                 foo  = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        assertThat(ExecutionMode.INTERPRETED.eval("new String(\"hello\")", vars))
+        assertThat(mode.eval("new String(\"hello\")", vars))
                 .isEqualTo("hello");
     }
 
 // === MVEL-specific syntax ===
 
-    @Test
-    void compactWithReturnsSameObject() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compactWithReturnsSameObject(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "MVEL compact-with/modify/with syntax");
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        Object result = ExecutionMode.INTERPRETED.eval("foo{name = \"alice\"}", vars);
+        Object result = mode.eval("foo{name = \"alice\"}", vars);
         assertThat(result).isSameAs(foo);
         assertThat(foo.getName()).isEqualTo("alice");
     }
 
-    @Test
-    void compactWithMultipleProperties() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compactWithMultipleProperties(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "MVEL compact-with/modify/with syntax");
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        Object result = ExecutionMode.INTERPRETED.eval("foo{name = \"bob\", countTest = 42}", vars);
+        Object result = mode.eval("foo{name = \"bob\", countTest = 42}", vars);
         assertThat(foo.getName()).isEqualTo("bob");
         assertThat(foo.getCountTest()).isEqualTo(42);
         assertThat(result).isSameAs(foo);
     }
 
-    @Test
-    void modifyExecutesBodyStatements() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void modifyExecutesBodyStatements(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "MVEL compact-with/modify/with syntax");
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ modify (foo) { foo.setName(\"carol\"); foo.setCountTest(99); } }", vars);
         assertThat(foo.getName()).isEqualTo("carol");
         assertThat(foo.getCountTest()).isEqualTo(99);
     }
 
-    @Test
-    void withExecutesBodyStatements() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withExecutesBodyStatements(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ with (foo) { foo.setName(\"dave\"); foo.setCountTest(77); } }", vars);
         assertThat(foo.getName()).isEqualTo("dave");
         assertThat(foo.getCountTest()).isEqualTo(77);
@@ -1309,514 +1458,610 @@ class Mvel3InterpreterTest {
 
 // === Multi-dot type resolution ===
 
-    @Test
-    void fullyQualifiedStaticMethodCall() {
-        Object result = ExecutionMode.INTERPRETED.eval("java.util.List.of(1, 2, 3)", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void fullyQualifiedStaticMethodCall(ExecutionMode mode) {
+        Object result = mode.eval("java.util.List.of(1, 2, 3)", new HashMap<>());
         assertThat(result).isEqualTo(List.of(1, 2, 3));
         assertThat(result).isInstanceOf(List.class);
     }
 
-    @Test
-    void fullyQualifiedStaticField() {
-        assertThat(ExecutionMode.INTERPRETED.eval("java.lang.Integer.MAX_VALUE", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void fullyQualifiedStaticField(ExecutionMode mode) {
+        assertThat(mode.eval("java.lang.Integer.MAX_VALUE", new HashMap<>()))
                 .isEqualTo(Integer.MAX_VALUE);
     }
 
-    @Test
-    void fullyQualifiedChainedMethodCall() {
-        Object result = ExecutionMode.INTERPRETED.eval("java.util.List.of(1, 2, 3).size()", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void fullyQualifiedChainedMethodCall(ExecutionMode mode) {
+        Object result = mode.eval("java.util.List.of(1, 2, 3).size()", new HashMap<>());
         assertThat(result).isEqualTo(3);
     }
 
-    @Test
-    void unresolvedFqcnThrows() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unresolvedFqcnThrows(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "different error message for unresolved FQCN");
         assertThat(org.assertj.core.api.Assertions.catchThrowable(
-                () -> ExecutionMode.INTERPRETED.eval("com.nonexistent.Foo", new HashMap<>())))
+                () -> mode.eval("com.nonexistent.Foo", new HashMap<>())))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Cannot resolve type");
     }
 
 // === Switch/case ===
 
-    @Test
-    void switchMatchesCorrectCase() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchMatchesCorrectCase(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 2, "result", ""));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; case 3: result = \"three\"; break; } }", vars);
         assertThat(vars.get("result")).isEqualTo("two");
     }
 
-    @Test
-    void switchDefaultWhenNoMatch() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchDefaultWhenNoMatch(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 99, "result", ""));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ switch (x) { case 1: result = \"one\"; break; default: result = \"other\"; break; } }", vars);
         assertThat(vars.get("result")).isEqualTo("other");
     }
 
-    @Test
-    void switchEmptyLabelFallThrough() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchEmptyLabelFallThrough(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "result", ""));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ switch (x) { case 1: case 2: result = \"one or two\"; break; case 3: result = \"three\"; break; } }", vars);
         assertThat(vars.get("result")).isEqualTo("one or two");
     }
 
-    @Test
-    void switchFallThroughExecutesBothBlocks() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchFallThroughExecutesBothBlocks(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "count", 0));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ switch (x) { case 1: count = count + 10; case 2: count = count + 1; break; case 3: count = count + 100; break; } }", vars);
         assertThat(vars.get("count")).isEqualTo(11);
     }
 
-    @Test
-    void switchWithStringSelector() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchWithStringSelector(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello", "result", 0));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ switch (s) { case \"hello\": result = 1; break; case \"world\": result = 2; break; } }", vars);
         assertThat(vars.get("result")).isEqualTo(1);
     }
 
-    @Test
-    void switchNoMatchLeavesUnchanged() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchNoMatchLeavesUnchanged(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5, "result", "none"));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; } }", vars);
         assertThat(vars.get("result")).isEqualTo("none");
     }
 
 // === Try/catch/finally ===
 
-    @Test
-    void tryCatchNoException() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryCatchNoException(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { result = \"tried\"; } catch (Exception e) { result = \"caught\"; } }", vars);
         assertThat(vars.get("result")).isEqualTo("tried");
     }
 
-    @Test
-    void tryCatchCatchesException() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryCatchCatchesException(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
         vars.put("obj", null);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { obj.toString(); result = \"not reached\"; } catch (Exception e) { result = \"caught\"; } }", vars);
         assertThat(vars.get("result")).isEqualTo("caught");
     }
 
-    @Test
-    void tryFinallyAlwaysRuns() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryFinallyAlwaysRuns(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { result = \"tried\"; } finally { cleanup = true; } }", vars);
         assertThat(vars.get("result")).isEqualTo("tried");
         assertThat(vars.get("cleanup")).isEqualTo(true);
     }
 
-    @Test
-    void tryCatchFinallyAllExecute() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryCatchFinallyAllExecute(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
         vars.put("obj", null);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { obj.toString(); } catch (Exception e) { result = \"caught\"; } finally { cleanup = true; } }", vars);
         assertThat(vars.get("result")).isEqualTo("caught");
         assertThat(vars.get("cleanup")).isEqualTo(true);
     }
 
-    @Test
-    void tryCatchExceptionVariableAccessible() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryCatchExceptionVariableAccessible(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("msg", ""));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { throw \"boom\"; } catch (Exception e) { msg = e.getMessage(); } }", vars);
         assertThat(vars.get("msg")).isEqualTo("boom");
     }
 
-    @Test
-    void finallyRunsWhenExceptionPropagates() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void finallyRunsWhenExceptionPropagates(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "caught", false));
         vars.put("obj", null);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { try { obj.toString(); } finally { cleanup = true; } } catch (Exception e) { caught = true; } }", vars);
         assertThat(vars.get("cleanup")).isEqualTo(true);
         assertThat(vars.get("caught")).isEqualTo(true);
     }
 
-    @Test
-    void finallyRunsWhenCatchBodyReturns() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void finallyRunsWhenCatchBodyReturns(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
         vars.put("obj", null);
-        Object result = ExecutionMode.INTERPRETED.eval(
+        Object result = mode.eval(
                 "{ try { obj.toString(); } catch (Exception e) { cleanup = true; return 42; } finally { cleanup = cleanup; } }", vars);
         assertThat(result).isEqualTo(42);
         assertThat(vars.get("cleanup")).isEqualTo(true);
     }
 
-    @Test
-    void finallyRunsWhenCatchBodyThrows() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void finallyRunsWhenCatchBodyThrows(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "outerCaught", false));
         vars.put("obj", null);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { try { obj.toString(); } catch (Exception e) { throw \"rethrown\"; } finally { cleanup = true; } } catch (Exception e) { outerCaught = true; } }", vars);
         assertThat(vars.get("cleanup")).isEqualTo(true);
         assertThat(vars.get("outerCaught")).isEqualTo(true);
     }
 
-    @Test
-    void returnInsideTryPropagatesValue() {
-        Object result = ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void returnInsideTryPropagatesValue(ExecutionMode mode) {
+        Object result = mode.eval(
                 "{ try { return 42; } finally { } }", new HashMap<>());
         assertThat(result).isEqualTo(42);
     }
 
-    @Test
-    void finallyRunsOnReturn() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void finallyRunsOnReturn(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ try { return 42; } finally { cleanup = true; } }", vars);
         assertThat(vars.get("cleanup")).isEqualTo(true);
     }
 
 // === Array creation ===
 
-    @Test
-    void newSizedIntArray() {
-        Object result = ExecutionMode.INTERPRETED.eval("new int[3]", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newSizedIntArray(ExecutionMode mode) {
+        Object result = mode.eval("new int[3]", new HashMap<>());
         assertThat(result).isInstanceOf(int[].class);
         assertThat(((int[]) result).length).isEqualTo(3);
     }
 
-    @Test
-    void newSizedStringArray() {
-        Object result = ExecutionMode.INTERPRETED.eval("new String[2]", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newSizedStringArray(ExecutionMode mode) {
+        Object result = mode.eval("new String[2]", new HashMap<>());
         assertThat(result).isInstanceOf(String[].class);
         assertThat(((String[]) result).length).isEqualTo(2);
     }
 
-    @Test
-    void newInitializedStringArray() {
-        Object result = ExecutionMode.INTERPRETED.eval("new String[]{\"a\", \"b\", \"c\"}", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newInitializedStringArray(ExecutionMode mode) {
+        Object result = mode.eval("new String[]{\"a\", \"b\", \"c\"}", new HashMap<>());
         assertThat(result).isEqualTo(new String[]{"a", "b", "c"});
     }
 
-    @Test
-    void newInitializedIntArray() {
-        Object result = ExecutionMode.INTERPRETED.eval("new int[]{1, 2, 3}", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newInitializedIntArray(ExecutionMode mode) {
+        Object result = mode.eval("new int[]{1, 2, 3}", new HashMap<>());
         assertThat(result).isEqualTo(new int[]{1, 2, 3});
     }
 
-    @Test
-    void newSizedArrayWithExpression() {
-        Object result = ExecutionMode.INTERPRETED.eval("new int[2 + 3]", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newSizedArrayWithExpression(ExecutionMode mode) {
+        Object result = mode.eval("new int[2 + 3]", new HashMap<>());
         assertThat(result).isInstanceOf(int[].class);
         assertThat(((int[]) result).length).isEqualTo(5);
     }
 
-    @Test
-    void newObjectArrayWithMixedTypes() {
-        Object result = ExecutionMode.INTERPRETED.eval("new Object[]{1, \"two\", 3.0}", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void newObjectArrayWithMixedTypes(ExecutionMode mode) {
+        Object result = mode.eval("new Object[]{1, \"two\", 3.0}", new HashMap<>());
         assertThat(result).isEqualTo(new Object[]{1, "two", 3.0});
     }
 
-    @Test
-    void arrayElementAccessAfterCreation() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void arrayElementAccessAfterCreation(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("arr", new int[]{10, 20, 30});
-        assertThat(ExecutionMode.INTERPRETED.eval("arr[1]", vars)).isEqualTo(20);
+        assertThat(mode.eval("arr[1]", vars)).isEqualTo(20);
     }
 
 // === Loops + lambdas combined ===
 
-    @Test
-    void forLoopBuildingListWithLambda() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forLoopBuildingListWithLambda(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("names", List.of("alice", "bob", "charlie"));
         vars.put("result", new java.util.ArrayList<>());
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (var name : names) { " +
                 "    result.add(name.toUpperCase()); " +
                 "} }", vars);
         assertThat(vars.get("result")).isEqualTo(List.of("ALICE", "BOB", "CHARLIE"));
     }
 
-    @Test
-    void returnFromInsideForLoop() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void returnFromInsideForLoop(ExecutionMode mode) {
+        assertThat(mode.eval(
                 "{ for (int i = 0; i < 100; i++) { if (i == 42) { return i; } } return -1; }",
                 new HashMap<>()))
                 .isEqualTo(42);
     }
 // === Array/List/Map indexing ===
 
-    @Test
-    void listIndexAccess() {
-        assertThat(ExecutionMode.INTERPRETED.eval("list[0]",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listIndexAccess(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        assertThat(mode.eval("list[0]",
                                                   new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
                 .isEqualTo("a");
     }
 
-    @Test
-    void listIndexAccessLastElement() {
-        assertThat(ExecutionMode.INTERPRETED.eval("list[2]",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listIndexAccessLastElement(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        assertThat(mode.eval("list[2]",
                                                   new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
                 .isEqualTo("c");
     }
 
-    @Test
-    void mapKeyAccess() {
-        assertThat(ExecutionMode.INTERPRETED.eval("map[\"key\"]",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mapKeyAccess(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        assertThat(mode.eval("map[\"key\"]",
                                                   new HashMap<>(Map.of("map", Map.of("key", "value")))))
                 .isEqualTo("value");
     }
 
-    @Test
-    void mapKeyAccessWithVariable() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mapKeyAccessWithVariable(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
         Map<String, Object> vars = new HashMap<>();
         vars.put("map", Map.of("name", "alice"));
         vars.put("k", "name");
-        assertThat(ExecutionMode.INTERPRETED.eval("map[k]", vars))
+        assertThat(mode.eval("map[k]", vars))
                 .isEqualTo("alice");
     }
 
-    @Test
-    void stringCharAccess() {
-        assertThat(ExecutionMode.INTERPRETED.eval("s[0]",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringCharAccess(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "string indexing via []");
+        assertThat(mode.eval("s[0]",
                                                   new HashMap<>(Map.of("s", "hello"))))
                 .isEqualTo('h');
     }
 
-    @Test
-    void arrayAccess() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void arrayAccess(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("arr", new int[]{10, 20, 30});
-        assertThat(ExecutionMode.INTERPRETED.eval("arr[1]", vars))
+        assertThat(mode.eval("arr[1]", vars))
                 .isEqualTo(20);
     }
 
-    @Test
-    void nestedIndexAccess() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedIndexAccess(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
         Map<String, Object> vars = new HashMap<>();
         vars.put("matrix", List.of(List.of(1, 2), List.of(3, 4)));
-        assertThat(ExecutionMode.INTERPRETED.eval("matrix[1][0]", vars))
+        assertThat(mode.eval("matrix[1][0]", vars))
                 .isEqualTo(3);
     }
 
-    @Test
-    void indexAccessInLoop() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void indexAccessInLoop(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(10, 20, 30));
         vars.put("sum", 0);
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int i = 0; i < 3; i++) { sum += list[i]; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(60);
     }
 
 // === instanceof ===
 
-    @Test
-    void instanceOfTrue() {
-        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof String",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceOfTrue(ExecutionMode mode) {
+        assertThat(mode.eval("x instanceof String",
                                                   new HashMap<>(Map.of("x", "hello"))))
                 .isEqualTo(true);
     }
 
-    @Test
-    void instanceOfFalse() {
-        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof String",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceOfFalse(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "instanceof type checking");
+        assertThat(mode.eval("x instanceof String",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo(false);
     }
 
-    @Test
-    void instanceOfNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceOfNull(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", null);
-        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof String", vars))
+        assertThat(mode.eval("x instanceof String", vars))
                 .isEqualTo(false);
     }
 
-    @Test
-    void instanceOfImportedType() {
-        assertThat(ExecutionMode.INTERPRETED.eval("x instanceof Integer",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceOfImportedType(ExecutionMode mode) {
+        assertThat(mode.eval("x instanceof Integer",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo(true);
     }
 
 // === Cast ===
 
-    @Test
-    void castIntToDouble() {
-        assertThat(ExecutionMode.INTERPRETED.eval("(double) x",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void castIntToDouble(ExecutionMode mode) {
+        assertThat(mode.eval("(double) x",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo(42.0);
     }
 
-    @Test
-    void castDoubleToInt() {
-        assertThat(ExecutionMode.INTERPRETED.eval("(int) x",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void castDoubleToInt(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "cast conversions");
+        assertThat(mode.eval("(int) x",
                                                   new HashMap<>(Map.of("x", 3.14))))
                 .isEqualTo(3);
     }
 
-    @Test
-    void castToString() {
-        assertThat(ExecutionMode.INTERPRETED.eval("(String) x",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void castToString(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "cast conversions");
+        assertThat(mode.eval("(String) x",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo("42");
     }
 // === Static method calls ===
 
-    @Test
-    void staticMethodCallListOf() {
-        assertThat(ExecutionMode.INTERPRETED.eval("List.of(1, 2, 3)", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void staticMethodCallListOf(ExecutionMode mode) {
+        assertThat(mode.eval("List.of(1, 2, 3)", new HashMap<>()))
                 .isEqualTo(List.of(1, 2, 3));
     }
 
-    @Test
-    void staticMethodCallMathMax() {
-        assertThat(ExecutionMode.INTERPRETED.eval("Math.max(a, b)",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void staticMethodCallMathMax(ExecutionMode mode) {
+        assertThat(mode.eval("Math.max(a, b)",
                                                   new HashMap<>(Map.of("a", 10, "b", 20))))
                 .isEqualTo(20);
     }
 
-    @Test
-    void staticMethodCallMathMin() {
-        assertThat(ExecutionMode.INTERPRETED.eval("Math.min(3, 7)", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void staticMethodCallMathMin(ExecutionMode mode) {
+        assertThat(mode.eval("Math.min(3, 7)", new HashMap<>()))
                 .isEqualTo(3);
     }
 
-    @Test
-    void staticMethodCallChained() {
-        assertThat(ExecutionMode.INTERPRETED.eval("String.valueOf(42).length()", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void staticMethodCallChained(ExecutionMode mode) {
+        assertThat(mode.eval("String.valueOf(42).length()", new HashMap<>()))
                 .isEqualTo(2);
     }
 
-    @Test
-    void staticFieldAccess() {
-        assertThat(ExecutionMode.INTERPRETED.eval("Integer.MAX_VALUE", new HashMap<>()))
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void staticFieldAccess(ExecutionMode mode) {
+        assertThat(mode.eval("Integer.MAX_VALUE", new HashMap<>()))
                 .isEqualTo(Integer.MAX_VALUE);
     }
 
 // === Typed lambda parameters ===
 
-    @Test
-    void typedLambdaParameter() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void typedLambdaParameter(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        assertThat(mode.eval(
                 "list.stream().map((String x) -> x.toUpperCase()).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world")))))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
 
-    @Test
-    void typedLambdaMultipleParams() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void typedLambdaMultipleParams(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        assertThat(mode.eval(
                 "list.stream().reduce(0, (Integer a, Integer b) -> a + b)",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
                 .isEqualTo(6);
     }
 
-    @Test
-    void typedLambdaWithBlockBody() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void typedLambdaWithBlockBody(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        assertThat(mode.eval(
                 "list.stream().map((String x) -> { return x.length(); }).toList()",
                 new HashMap<>(Map.of("list", List.of("hi", "hello", "!")))))
                 .isEqualTo(List.of(2, 5, 1));
     }
 // === Type parity — arithmetic must preserve types ===
 
-    @Test
-    void intPlusIntStaysInt() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intPlusIntStaysInt(ExecutionMode mode) {
+        Object result = mode.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4)));
         assertThat(result).isEqualTo(7);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void longPlusLongStaysLong() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3L, "b", 4L)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void longPlusLongStaysLong(ExecutionMode mode) {
+        Object result = mode.eval("a + b", new HashMap<>(Map.of("a", 3L, "b", 4L)));
         assertThat(result).isEqualTo(7L);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
 
-    @Test
-    void doublePlusDoubleStaysDouble() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3.0, "b", 4.0)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void doublePlusDoubleStaysDouble(ExecutionMode mode) {
+        Object result = mode.eval("a + b", new HashMap<>(Map.of("a", 3.0, "b", 4.0)));
         assertThat(result).isEqualTo(7.0);
         assertThat(result.getClass()).isEqualTo(Double.class);
     }
 
-    @Test
-    void intPlusDoubleWidensToDouble() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4.0)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intPlusDoubleWidensToDouble(ExecutionMode mode) {
+        Object result = mode.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4.0)));
         assertThat(result).isEqualTo(7.0);
         assertThat(result.getClass()).isEqualTo(Double.class);
     }
 
-    @Test
-    void intPlusLongWidensToLong() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4L)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intPlusLongWidensToLong(ExecutionMode mode) {
+        Object result = mode.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4L)));
         assertThat(result).isEqualTo(7L);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
 
-    @Test
-    void intTimesIntStaysInt() {
-        Object result = ExecutionMode.INTERPRETED.eval("a * b", new HashMap<>(Map.of("a", 3, "b", 4)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intTimesIntStaysInt(ExecutionMode mode) {
+        Object result = mode.eval("a * b", new HashMap<>(Map.of("a", 3, "b", 4)));
         assertThat(result).isEqualTo(12);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void intDivIntStaysInt() {
-        Object result = ExecutionMode.INTERPRETED.eval("10 / 3", new HashMap<>());
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intDivIntStaysInt(ExecutionMode mode) {
+        Object result = mode.eval("10 / 3", new HashMap<>());
         assertThat(result).isEqualTo(3);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void incrementPreservesIntType() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementPreservesIntType(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        ExecutionMode.INTERPRETED.eval("x++", vars);
+        mode.eval("x++", vars);
         assertThat(vars.get("x")).isEqualTo(6);
         assertThat(vars.get("x").getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void incrementPreservesLongType() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementPreservesLongType(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5L));
-        ExecutionMode.INTERPRETED.eval("x++", vars);
+        mode.eval("x++", vars);
         assertThat(vars.get("x")).isEqualTo(6L);
         assertThat(vars.get("x").getClass()).isEqualTo(Long.class);
     }
 
-    @Test
-    void compoundAddPreservesIntType() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundAddPreservesIntType(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        ExecutionMode.INTERPRETED.eval("{ x += 5; }", vars);
+        mode.eval("{ x += 5; }", vars);
         assertThat(vars.get("x")).isEqualTo(15);
         assertThat(vars.get("x").getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void bigDecimalNotCreatedFromIntArithmetic() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b * c",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bigDecimalNotCreatedFromIntArithmetic(ExecutionMode mode) {
+        Object result = mode.eval("a + b * c",
                                                        new HashMap<>(Map.of("a", 10, "b", 20, "c", 30)));
         assertThat(result).isEqualTo(610);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
 
-    @Test
-    void bigDecimalPreservedWhenInputIsBigDecimal() {
-        Object result = ExecutionMode.INTERPRETED.eval("a + b",
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bigDecimalPreservedWhenInputIsBigDecimal(ExecutionMode mode) {
+        Object result = mode.eval("a + b",
                                                        new HashMap<>(Map.of("a", new java.math.BigDecimal("1.5"), "b", new java.math.BigDecimal("2.5"))));
         assertThat(result).isEqualTo(new java.math.BigDecimal("4.0"));
         assertThat(result.getClass()).isEqualTo(java.math.BigDecimal.class);
     }
 
-    @Test
-    void forLoopIncrementStaysInt() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forLoopIncrementStaysInt(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("sum", 0));
-        ExecutionMode.INTERPRETED.eval(
+        mode.eval(
                 "{ for (int i = 0; i < 100; i++) { sum += i; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(4950);
         assertThat(vars.get("sum").getClass()).isEqualTo(Integer.class);
@@ -1838,67 +2083,80 @@ class Mvel3InterpreterTest {
 
 // === Null-safe navigation ===
 
-    @Test
-    void nullSafePropertyOnNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafePropertyOnNull(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", null);
-        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar", vars)).isNull();
+        assertThat(mode.eval("foo!.bar", vars)).isNull();
     }
 
-    @Test
-    void nullSafePropertyOnNonNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafePropertyOnNonNull(ExecutionMode mode) {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        assertThat(ExecutionMode.INTERPRETED.eval("foo!.name", vars)).isEqualTo("dog");
+        assertThat(mode.eval("foo!.name", vars)).isEqualTo("dog");
     }
 
-    @Test
-    void nullSafeMethodOnNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafeMethodOnNull(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("str", null);
-        assertThat(ExecutionMode.INTERPRETED.eval("str!.length()", vars)).isNull();
+        assertThat(mode.eval("str!.length()", vars)).isNull();
     }
 
-    @Test
-    void nullSafeMethodOnNonNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafeMethodOnNonNull(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
-        assertThat(ExecutionMode.INTERPRETED.eval("str!.length()", vars)).isEqualTo(5);
+        assertThat(mode.eval("str!.length()", vars)).isEqualTo(5);
     }
 
-    @Test
-    void chainedNullSafeAllNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void chainedNullSafeAllNull(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", null);
-        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isNull();
+        assertThat(mode.eval("foo!.bar!.name", vars)).isNull();
     }
 
-    @Test
-    void chainedNullSafeFirstNonNull() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void chainedNullSafeFirstNonNull(ExecutionMode mode) {
         Foo foo = new Foo();
         foo.setBar(null);
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", foo);
-        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isNull();
+        assertThat(mode.eval("foo!.bar!.name", vars)).isNull();
     }
 
-    @Test
-    void nullSafeInTernary() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafeInTernary(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("str", null);
-        assertThat(ExecutionMode.INTERPRETED.eval("str!.length() != null ? str!.length() : -1", vars))
+        assertThat(mode.eval("str!.length() != null ? str!.length() : -1", vars))
                 .isEqualTo(-1);
     }
 
-    @Test
-    void nullSafeOnNonNullChainedMethodResult() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafeOnNonNullChainedMethodResult(ExecutionMode mode) {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        assertThat(ExecutionMode.INTERPRETED.eval("foo!.bar!.name", vars)).isEqualTo("dog");
+        assertThat(mode.eval("foo!.bar!.name", vars)).isEqualTo("dog");
     }
 
-    @Test
-    void intComparisonDoesNotWidenToDouble() {
-        Object result = ExecutionMode.INTERPRETED.eval("a < b", new HashMap<>(Map.of("a", 3, "b", 5)));
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intComparisonDoesNotWidenToDouble(ExecutionMode mode) {
+        Object result = mode.eval("a < b", new HashMap<>(Map.of("a", 3, "b", 5)));
         assertThat(result).isEqualTo(true);
         assertThat(result.getClass()).isEqualTo(Boolean.class);
     }
