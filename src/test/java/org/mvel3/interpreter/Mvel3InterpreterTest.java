@@ -1177,6 +1177,26 @@ class Mvel3InterpreterTest {
                 .isEqualTo("hello");
     }
 
+// === Multi-dot type resolution ===
+
+    @Test
+    void fullyQualifiedStaticMethodCall() {
+        assertThat(ExecutionMode.INTERPRETED.eval("java.util.List.of(1, 2, 3)", new HashMap<>()))
+                .isEqualTo(List.of(1, 2, 3));
+    }
+
+    @Test
+    void fullyQualifiedStaticField() {
+        assertThat(ExecutionMode.INTERPRETED.eval("java.lang.Integer.MAX_VALUE", new HashMap<>()))
+                .isEqualTo(Integer.MAX_VALUE);
+    }
+
+    @Test
+    void fullyQualifiedMathMethod() {
+        assertThat(ExecutionMode.INTERPRETED.eval("java.lang.Math.abs(-5)", new HashMap<>()))
+                .isEqualTo(5);
+    }
+
 // === Switch/case ===
 
     @Test

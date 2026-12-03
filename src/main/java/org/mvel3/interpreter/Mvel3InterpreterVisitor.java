@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 
 public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
+    private record PackagePrefix(String prefix) {}
+
 
     private final String expression;
     private EvalContext evalContext;
@@ -54,10 +56,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         if (ctx.identifier() != null) {
             String name = ctx.identifier().getText();
-            if (!evalContext.hasVariable(name)) {
-                throw createException("Undefined variable: " + name, ctx);
+            if (evalContext.hasVariable(name)) {
+                return evalContext.getVariable(name);
             }
-            return evalContext.getVariable(name);
+            try {
+                return evalContext.resolveClass(name);
+            } catch (Exception ignored) {
+            }
+            if (ctx.getParent() instanceof Mvel3Parser.PrimaryExpressionContext pec
+                && pec.getParent() instanceof Mvel3Parser.MemberReferenceExpressionContext) {
+                return new PackagePrefix(name);
+            }
+            throw createException("Undefined variable: " + name, ctx);
         }
         if (ctx.LPAREN() != null) {
             return visit(ctx.expression());
@@ -405,24 +415,62 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     staticTarget = evalContext.resolveClass(name);
                     target       = null;
                 } catch (Exception e) {
+                    String memberName = ctx.identifier() != null ? ctx.identifier().getText() : null;
+                    if (memberName != null) {
+                        String fqcn = name + "." + memberName;
+                        try {
+                            return evalContext.resolveClass(fqcn);
+                        } catch (Exception ignored) {
+                            return new PackagePrefix(fqcn);
+                        }
+                    }
                     throw createException("Undefined variable: " + name, ctx);
                 }
             }
         } else {
             target = visit(ctx.expression());
+            if (target instanceof PackagePrefix pp) {
+                String memberName = ctx.identifier() != null ? ctx.identifier().getText() : null;
+                if (memberName != null) {
+                    String fqcn = pp.prefix() + "." + memberName;
+                    try {
+                        return evalContext.resolveClass(fqcn);
+                    } catch (Exception e) {
+                        return new PackagePrefix(fqcn);
+                    }
+                }
+                if (ctx.methodCall() != null) {
+                    String methodName = ctx.methodCall().identifier().getText();
+                    try {
+                        staticTarget = evalContext.resolveClass(pp.prefix());
+                    } catch (Exception e) {
+                        throw createException("Cannot resolve type: " + pp.prefix(), ctx);
+                    }
+                    Object[] args = evaluateArguments(ctx.methodCall().arguments());
+                    try {
+                        return MethodInvoker.invokeStatic(staticTarget, methodName, args);
+                    } catch (Exception e) {
+                        throw wrapException(e, ctx);
+                    }
+                }
+            } else if (target instanceof Class<?> cls) {
+                staticTarget = cls;
+                target       = null;
+            }
         }
 
         if (target == null && staticTarget == null) {
             throw createException("Cannot access member on null", ctx);
         }
 
+        if (staticTarget != null) {
+            return handleStaticTarget(staticTarget, ctx);
+        }
+
         if (ctx.methodCall() != null) {
             String   methodName = ctx.methodCall().identifier().getText();
             Object[] args       = evaluateArguments(ctx.methodCall().arguments());
             try {
-                if (staticTarget != null) {
-                    return MethodInvoker.invokeStatic(staticTarget, methodName, args);
-                }
                 return MethodInvoker.invoke(target, methodName, args);
             } catch (Exception e) {
                 throw wrapException(e, ctx);
@@ -431,19 +479,34 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         if (ctx.identifier() != null) {
             String propName = ctx.identifier().getText();
-            if (staticTarget != null) {
-                try {
-                    java.lang.reflect.Field f = staticTarget.getField(propName);
-                    return f.get(null);
-                } catch (Exception e) {
-                    throw createException("Cannot resolve static field '" + propName + "' on " + staticTarget.getName(), ctx);
-                }
-            }
             return resolveProperty(target, propName, ctx);
         }
 
         throw createException("Unsupported member reference: " + ctx.getText(), ctx);
     }
+
+    private Object handleStaticTarget(Class<?> staticTarget, Mvel3Parser.MemberReferenceExpressionContext ctx) {
+        if (ctx.methodCall() != null) {
+            String   methodName = ctx.methodCall().identifier().getText();
+            Object[] args       = evaluateArguments(ctx.methodCall().arguments());
+            try {
+                return MethodInvoker.invokeStatic(staticTarget, methodName, args);
+            } catch (Exception e) {
+                throw wrapException(e, ctx);
+            }
+        }
+        if (ctx.identifier() != null) {
+            String propName = ctx.identifier().getText();
+            try {
+                java.lang.reflect.Field f = staticTarget.getField(propName);
+                return f.get(null);
+            } catch (Exception e) {
+                throw createException("Cannot resolve static field '" + propName + "' on " + staticTarget.getName(), ctx);
+            }
+        }
+        return staticTarget;
+    }
+
 
     @Override
     public Object visitNullSafeExpression(Mvel3Parser.NullSafeExpressionContext ctx) {
