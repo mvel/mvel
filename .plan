@@ -1,15 +1,16 @@
 # Work Plan — issue-499-parameterize-tests
 
 ## State
-branch: issue-499-parameterize-tests
+branch: issue-502-error-detection-hardening
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#499
+covers: mvel/mvel#502
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#499 — Issue #499 ← active
+- [ ] mvel/mvel#499 — Issue #499 ← done on issue-499-parameterize-tests
+- [ ] mvel/mvel#502 — issue 502 ← active
