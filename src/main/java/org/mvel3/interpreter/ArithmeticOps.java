@@ -7,44 +7,113 @@ import java.math.MathContext;
 public class ArithmeticOps {
 
     public static Object add(Object left, Object right) {
+        if (left instanceof Integer li && right instanceof Integer ri) {return li + ri;}
         if (left instanceof String || right instanceof String) {
             return String.valueOf(left) + String.valueOf(right);
         }
-        return numericOp(left, right, Op.ADD);
+        if (left instanceof Double ld && right instanceof Double rd) {return ld + rd;}
+        if (left instanceof Long ll && right instanceof Long rl) {return ll + rl;}
+        return numericOpSlow(left, right, Op.ADD);
     }
 
     public static Object subtract(Object left, Object right) {
-        return numericOp(left, right, Op.SUBTRACT);
+        if (left instanceof Integer li && right instanceof Integer ri) {return li - ri;}
+        if (left instanceof Double ld && right instanceof Double rd) {return ld - rd;}
+        if (left instanceof Long ll && right instanceof Long rl) {return ll - rl;}
+        return numericOpSlow(left, right, Op.SUBTRACT);
     }
 
     public static Object multiply(Object left, Object right) {
-        return numericOp(left, right, Op.MULTIPLY);
+        if (left instanceof Integer li && right instanceof Integer ri) {return li * ri;}
+        if (left instanceof Double ld && right instanceof Double rd) {return ld * rd;}
+        if (left instanceof Long ll && right instanceof Long rl) {return ll * rl;}
+        return numericOpSlow(left, right, Op.MULTIPLY);
     }
 
     public static Object divide(Object left, Object right) {
-        return numericOp(left, right, Op.DIVIDE);
+        if (left instanceof Integer li && right instanceof Integer ri) {return li / ri;}
+        if (left instanceof Double ld && right instanceof Double rd) {return ld / rd;}
+        if (left instanceof Long ll && right instanceof Long rl) {return ll / rl;}
+        return numericOpSlow(left, right, Op.DIVIDE);
     }
 
     public static Object modulo(Object left, Object right) {
-        return numericOp(left, right, Op.MODULO);
+        if (left instanceof Integer li && right instanceof Integer ri) {return li % ri;}
+        if (left instanceof Double ld && right instanceof Double rd) {return ld % rd;}
+        if (left instanceof Long ll && right instanceof Long rl) {return ll % rl;}
+        return numericOpSlow(left, right, Op.MODULO);
+    }
+
+    public static Object increment(Object val) {
+        if (val instanceof Integer i) {return i + 1;}
+        if (val instanceof Long l) {return l + 1L;}
+        if (val instanceof Double d) {return d + 1.0;}
+        if (val instanceof Float f) {return f + 1.0f;}
+        return add(val, 1);
+    }
+
+    public static Object decrement(Object val) {
+        if (val instanceof Integer i) {return i - 1;}
+        if (val instanceof Long l) {return l - 1L;}
+        if (val instanceof Double d) {return d - 1.0;}
+        if (val instanceof Float f) {return f - 1.0f;}
+        return subtract(val, 1);
     }
 
     public static Object negate(Object val) {
-        if (val instanceof Integer i) return -i;
-        if (val instanceof Long l) return -l;
-        if (val instanceof Double d) return -d;
-        if (val instanceof Float f) return -f;
-        if (val instanceof BigDecimal bd) return bd.negate();
-        if (val instanceof BigInteger bi) return bi.negate();
+        if (val instanceof Integer i) {return -i;}
+        if (val instanceof Long l) {return -l;}
+        if (val instanceof Double d) {return -d;}
+        if (val instanceof Float f) {return -f;}
+        if (val instanceof BigDecimal bd) {return bd.negate();}
+        if (val instanceof BigInteger bi) {return bi.negate();}
         throw new ArithmeticException("Cannot negate: " + val);
     }
 
-    private enum Op { ADD, SUBTRACT, MULTIPLY, DIVIDE, MODULO }
+    static boolean intEquals(Object left, Object right) {
+        if (left instanceof Integer li && right instanceof Integer ri) {return li.intValue() == ri.intValue();}
+        if (left == right) {return true;}
+        if (left == null || right == null) {return false;}
+        if (left instanceof Number l && right instanceof Number r) {
+            if (l instanceof Long ll && r instanceof Long rl) {return ll.longValue() == rl.longValue();}
+            return Double.compare(l.doubleValue(), r.doubleValue()) == 0;
+        }
+        return left.equals(right);
+    }
 
-    private static Object numericOp(Object left, Object right, Op op) {
+    static int intCompare(Object left, Object right) {
+        if (left instanceof Integer li && right instanceof Integer ri) {return Integer.compare(li, ri);}
+        if (left instanceof Long ll && right instanceof Long rl) {return Long.compare(ll, rl);}
+        if (left instanceof Number nl && right instanceof Number nr) {
+            return Double.compare(nl.doubleValue(), nr.doubleValue());
+        }
+        if (left instanceof Comparable l && right instanceof Comparable r) {
+            @SuppressWarnings("unchecked")
+            int result = l.compareTo(r);
+            return result;
+        }
+        throw new IllegalArgumentException(
+                "Cannot compare " + typeName(left) + " and " + typeName(right));
+    }
+
+    private enum Op {ADD, SUBTRACT, MULTIPLY, DIVIDE, MODULO}
+
+    private static Object numericOpSlow(Object left, Object right, Op op) {
         if (!(left instanceof Number l) || !(right instanceof Number r)) {
             throw new ArithmeticException(
                     "Cannot perform arithmetic on " + typeName(left) + " and " + typeName(right));
+        }
+        if (isIntWidth(l) && isIntWidth(r)) {
+            int il = l.intValue();
+            int ir = r.intValue();
+            return intOp(il, ir, op);
+        }
+        if (l instanceof Double || r instanceof Double
+            || l instanceof Float || r instanceof Float) {
+            return doubleOp(l.doubleValue(), r.doubleValue(), op);
+        }
+        if (l instanceof Long || r instanceof Long) {
+            return longOp(l.longValue(), r.longValue(), op);
         }
         if (l instanceof BigDecimal || r instanceof BigDecimal) {
             BigDecimal bl = toBigDecimal(l);
@@ -68,49 +137,52 @@ public class ArithmeticOps {
                 case MODULO -> bl.remainder(br);
             };
         }
-        if (l instanceof Double || r instanceof Double ||
-                l instanceof Float || r instanceof Float) {
-            double dl = l.doubleValue();
-            double dr = r.doubleValue();
-            return switch (op) {
-                case ADD -> dl + dr;
-                case SUBTRACT -> dl - dr;
-                case MULTIPLY -> dl * dr;
-                case DIVIDE -> dl / dr;
-                case MODULO -> dl % dr;
-            };
-        }
-        if (l instanceof Long || r instanceof Long) {
-            long ll = l.longValue();
-            long lr = r.longValue();
-            return switch (op) {
-                case ADD -> ll + lr;
-                case SUBTRACT -> ll - lr;
-                case MULTIPLY -> ll * lr;
-                case DIVIDE -> ll / lr;
-                case MODULO -> ll % lr;
-            };
-        }
-        int il = l.intValue();
-        int ir = r.intValue();
+        return intOp(l.intValue(), r.intValue(), op);
+    }
+
+    private static Object intOp(int l, int r, Op op) {
         return switch (op) {
-            case ADD -> il + ir;
-            case SUBTRACT -> il - ir;
-            case MULTIPLY -> il * ir;
-            case DIVIDE -> il / ir;
-            case MODULO -> il % ir;
+            case ADD -> l + r;
+            case SUBTRACT -> l - r;
+            case MULTIPLY -> l * r;
+            case DIVIDE -> l / r;
+            case MODULO -> l % r;
         };
     }
 
+    private static Object doubleOp(double l, double r, Op op) {
+        return switch (op) {
+            case ADD -> l + r;
+            case SUBTRACT -> l - r;
+            case MULTIPLY -> l * r;
+            case DIVIDE -> l / r;
+            case MODULO -> l % r;
+        };
+    }
+
+    private static Object longOp(long l, long r, Op op) {
+        return switch (op) {
+            case ADD -> l + r;
+            case SUBTRACT -> l - r;
+            case MULTIPLY -> l * r;
+            case DIVIDE -> l / r;
+            case MODULO -> l % r;
+        };
+    }
+
+    private static boolean isIntWidth(Number n) {
+        return n instanceof Integer || n instanceof Short || n instanceof Byte;
+    }
+
     private static BigDecimal toBigDecimal(Number n) {
-        if (n instanceof BigDecimal bd) return bd;
-        if (n instanceof BigInteger bi) return new BigDecimal(bi);
-        if (n instanceof Double || n instanceof Float) return BigDecimal.valueOf(n.doubleValue());
+        if (n instanceof BigDecimal bd) {return bd;}
+        if (n instanceof BigInteger bi) {return new BigDecimal(bi);}
+        if (n instanceof Double || n instanceof Float) {return BigDecimal.valueOf(n.doubleValue());}
         return BigDecimal.valueOf(n.longValue());
     }
 
     private static BigInteger toBigInteger(Number n) {
-        if (n instanceof BigInteger bi) return bi;
+        if (n instanceof BigInteger bi) {return bi;}
         return BigInteger.valueOf(n.longValue());
     }
 

@@ -1284,6 +1284,111 @@ class Mvel3InterpreterTest {
                 new HashMap<>(Map.of("list", List.of("hi", "hello", "!")))))
                 .isEqualTo(List.of(2, 5, 1));
     }
+// === Type parity — arithmetic must preserve types ===
+
+    @Test
+    void intPlusIntStaysInt() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4)));
+        assertThat(result).isEqualTo(7);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void longPlusLongStaysLong() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3L, "b", 4L)));
+        assertThat(result).isEqualTo(7L);
+        assertThat(result.getClass()).isEqualTo(Long.class);
+    }
+
+    @Test
+    void doublePlusDoubleStaysDouble() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3.0, "b", 4.0)));
+        assertThat(result).isEqualTo(7.0);
+        assertThat(result.getClass()).isEqualTo(Double.class);
+    }
+
+    @Test
+    void intPlusDoubleWidensToDouble() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4.0)));
+        assertThat(result).isEqualTo(7.0);
+        assertThat(result.getClass()).isEqualTo(Double.class);
+    }
+
+    @Test
+    void intPlusLongWidensToLong() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b", new HashMap<>(Map.of("a", 3, "b", 4L)));
+        assertThat(result.getClass()).isEqualTo(Long.class);
+    }
+
+    @Test
+    void intTimesIntStaysInt() {
+        Object result = ExecutionMode.INTERPRETED.eval("a * b", new HashMap<>(Map.of("a", 3, "b", 4)));
+        assertThat(result).isEqualTo(12);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void intDivIntStaysInt() {
+        Object result = ExecutionMode.INTERPRETED.eval("10 / 3", new HashMap<>());
+        assertThat(result).isEqualTo(3);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void incrementPreservesIntType() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
+        ExecutionMode.INTERPRETED.eval("x++", vars);
+        assertThat(vars.get("x")).isEqualTo(6);
+        assertThat(vars.get("x").getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void incrementPreservesLongType() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5L));
+        ExecutionMode.INTERPRETED.eval("x++", vars);
+        assertThat(vars.get("x")).isEqualTo(6L);
+        assertThat(vars.get("x").getClass()).isEqualTo(Long.class);
+    }
+
+    @Test
+    void compoundAddPreservesIntType() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
+        ExecutionMode.INTERPRETED.eval("{ x += 5; }", vars);
+        assertThat(vars.get("x")).isEqualTo(15);
+        assertThat(vars.get("x").getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void bigDecimalNotCreatedFromIntArithmetic() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b * c",
+                                                       new HashMap<>(Map.of("a", 10, "b", 20, "c", 30)));
+        assertThat(result).isEqualTo(610);
+        assertThat(result.getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void bigDecimalPreservedWhenInputIsBigDecimal() {
+        Object result = ExecutionMode.INTERPRETED.eval("a + b",
+                                                       new HashMap<>(Map.of("a", new java.math.BigDecimal("1.5"), "b", new java.math.BigDecimal("2.5"))));
+        assertThat(result).isEqualTo(new java.math.BigDecimal("4.0"));
+        assertThat(result.getClass()).isEqualTo(java.math.BigDecimal.class);
+    }
+
+    @Test
+    void forLoopIncrementStaysInt() {
+        Map<String, Object> vars = new HashMap<>(Map.of("sum", 0));
+        ExecutionMode.INTERPRETED.eval(
+                "{ for (int i = 0; i < 100; i++) { sum += i; } }", vars);
+        assertThat(vars.get("sum")).isEqualTo(4950);
+        assertThat(vars.get("sum").getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void intComparisonDoesNotWidenToDouble() {
+        Object result = ExecutionMode.INTERPRETED.eval("a < b", new HashMap<>(Map.of("a", 3, "b", 5)));
+        assertThat(result).isEqualTo(true);
+        assertThat(result.getClass()).isEqualTo(Boolean.class);
+    }
 
 
 }

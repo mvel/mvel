@@ -160,12 +160,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 case "*" -> ArithmeticOps.multiply(left, right);
                 case "/" -> ArithmeticOps.divide(left, right);
                 case "%" -> ArithmeticOps.modulo(left, right);
-                case "==" -> objectEquals(left, right);
-                case "!=" -> !objectEquals(left, right);
-                case "<" -> compareNumbers(left, right) < 0;
-                case ">" -> compareNumbers(left, right) > 0;
-                case "<=" -> compareNumbers(left, right) <= 0;
-                case ">=" -> compareNumbers(left, right) >= 0;
+                case "==" -> ArithmeticOps.intEquals(left, right);
+                case "!=" -> !ArithmeticOps.intEquals(left, right);
+                case "<" -> ArithmeticOps.intCompare(left, right) < 0;
+                case ">" -> ArithmeticOps.intCompare(left, right) > 0;
+                case "<=" -> ArithmeticOps.intCompare(left, right) <= 0;
+                case ">=" -> ArithmeticOps.intCompare(left, right) >= 0;
                 case "&" -> bitwiseAnd(left, right);
                 case "|" -> bitwiseOr(left, right);
                 case "^" -> bitwiseXor(left, right);
@@ -228,27 +228,6 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         throw new IllegalArgumentException("Cannot convert to boolean: " + val);
     }
 
-    private static boolean objectEquals(Object left, Object right) {
-        if (left == null) return right == null;
-        if (right == null) return false;
-        if (left instanceof Number l && right instanceof Number r) {
-            return Double.compare(l.doubleValue(), r.doubleValue()) == 0;
-        }
-        return left.equals(right);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static int compareNumbers(Object left, Object right) {
-        if (left instanceof Number nl && right instanceof Number nr) {
-            return Double.compare(nl.doubleValue(), nr.doubleValue());
-        }
-        if (left instanceof Comparable l && right instanceof Comparable r) {
-            return l.compareTo(r);
-        }
-        throw new IllegalArgumentException(
-                "Cannot compare " + ArithmeticOps.typeName(left) + " and " + ArithmeticOps.typeName(right));
-    }
-
     private static Object bitwiseAnd(Object left, Object right) {
         if (left instanceof Long l || right instanceof Long r) {
             return ((Number) left).longValue() & ((Number) right).longValue();
@@ -281,8 +260,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
             Object current = evalContext.getVariable(varName);
             Object result = "++".equals(op)
-                            ? ArithmeticOps.add(current, 1)
-                            : ArithmeticOps.subtract(current, 1);
+                            ? ArithmeticOps.increment(current)
+                            : ArithmeticOps.decrement(current);
             evalContext.setVariable(varName, result);
             return result;
         }
@@ -315,8 +294,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         Object current = evalContext.getVariable(varName);
         Object updated = ctx.postfix.getText().equals("++")
-                         ? ArithmeticOps.add(current, 1)
-                         : ArithmeticOps.subtract(current, 1);
+                         ? ArithmeticOps.increment(current)
+                         : ArithmeticOps.decrement(current);
         evalContext.setVariable(varName, updated);
         return current;
     }
