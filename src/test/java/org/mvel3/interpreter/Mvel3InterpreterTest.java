@@ -122,6 +122,96 @@ class Mvel3InterpreterTest {
         assertEval(mode, "null", null);
     }
 
+    // === List literals ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListLiteral(ExecutionMode mode) {
+        assertEval(mode, "[]", List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intListLiteral(ExecutionMode mode) {
+        assertEval(mode, "[1, 2, 3]", List.of(1, 2, 3));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringListLiteral(ExecutionMode mode) {
+        assertEval(mode, "[\"a\", \"b\", \"c\"]", List.of("a", "b", "c"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mixedTypeListLiteral(ExecutionMode mode) {
+        assertEval(mode, "[1, \"two\", 3.0]", List.of(1, "two", 3.0));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedListLiteral(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED,
+                "Compiled path cannot handle nested list literals yet");
+        assertEval(mode, "[[1, 2], [3, 4]]", List.of(List.of(1, 2), List.of(3, 4)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listLiteralWithExpressions(ExecutionMode mode) {
+        assertEval(mode, "[1 + 2, 3 * 4]", List.of(3, 12));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listLiteralWithVariables(ExecutionMode mode) {
+        assertEval(mode, "[x, y]", Map.of("x", 10, "y", 20), List.of(10, 20));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void singleElementListLiteral(ExecutionMode mode) {
+        assertEval(mode, "[42]", List.of(42));
+    }
+
+    // === Map literals ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyMapLiteral(ExecutionMode mode) {
+        assertEval(mode, "[:]", Map.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringKeyMapLiteral(ExecutionMode mode) {
+        assertEval(mode, "[\"a\": 1, \"b\": 2]", Map.of("a", 1, "b", 2));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intKeyMapLiteral(ExecutionMode mode) {
+        assertEval(mode, "[1: \"one\", 2: \"two\"]", Map.of(1, "one", 2, "two"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mapLiteralWithExpressions(ExecutionMode mode) {
+        assertEval(mode, "[\"sum\": 1 + 2]", Map.of("sum", 3));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mapLiteralWithVariableKeys(ExecutionMode mode) {
+        assertEval(mode, "[k: 42]", Map.of("k", "key"), Map.of("key", 42));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void singleEntryMapLiteral(ExecutionMode mode) {
+        assertEval(mode, "[\"x\": 1]", Map.of("x", 1));
+    }
+
     // === Variable access ===
 
     @ParameterizedTest

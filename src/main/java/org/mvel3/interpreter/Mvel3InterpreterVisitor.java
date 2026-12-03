@@ -66,6 +66,37 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     @Override
+    public Object visitListCreationLiteralExpression(Mvel3Parser.ListCreationLiteralExpressionContext ctx) {
+        return visit(ctx.listCreationLiteral());
+    }
+
+    @Override
+    public Object visitListCreationLiteral(Mvel3Parser.ListCreationLiteralContext ctx) {
+        java.util.List<Object> list = new java.util.ArrayList<>();
+        for (Mvel3Parser.ListElementContext elem : ctx.listElement()) {
+            list.add(visit(elem.expression()));
+        }
+        return list;
+    }
+
+    @Override
+    public Object visitMapCreationLiteralExpression(Mvel3Parser.MapCreationLiteralExpressionContext ctx) {
+        return visit(ctx.mapCreationLiteral());
+    }
+
+    @Override
+    public Object visitMapCreationLiteral(Mvel3Parser.MapCreationLiteralContext ctx) {
+        java.util.Map<Object, Object> map = new java.util.LinkedHashMap<>();
+        for (Mvel3Parser.MapEntryContext entry : ctx.mapEntry()) {
+            Object key   = visit(entry.expression(0));
+            Object value = visit(entry.expression(1));
+            map.put(key, value);
+        }
+        return map;
+    }
+
+
+    @Override
     public Object visitLiteral(Mvel3Parser.LiteralContext ctx) {
         if (ctx.NULL_LITERAL() != null) return null;
         if (ctx.BOOL_LITERAL() != null) return Boolean.parseBoolean(ctx.getText());
