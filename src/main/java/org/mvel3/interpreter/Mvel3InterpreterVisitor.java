@@ -701,6 +701,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (ctx.TRY() != null) {
             return handleTryStatement(ctx);
         }
+        if (ctx.SWITCH() != null) {
+            return handleSwitchStatement(ctx);
+        }
         if (ctx.statementExpression != null) {
             return visit(ctx.statementExpression);
         }
@@ -852,6 +855,40 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         return result;
     }
+
+    private Object handleSwitchStatement(Mvel3Parser.StatementContext ctx) {
+        Object  selector = visit(ctx.expression(0));
+        Object  result   = null;
+        boolean matched  = false;
+        try {
+            for (Mvel3Parser.SwitchBlockStatementGroupContext group : ctx.switchBlockStatementGroup()) {
+                if (!matched) {
+                    for (Mvel3Parser.SwitchLabelContext label : group.switchLabel()) {
+                        if (label.DEFAULT() != null) {
+                            matched = true;
+                            break;
+                        }
+                        if (label.constantExpression != null) {
+                            Object caseVal = visit(label.constantExpression);
+                            if (ArithmeticOps.intEquals(selector, caseVal)) {
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (matched) {
+                    for (Mvel3Parser.BlockStatementContext bs : group.blockStatement()) {
+                        result = visitBlockStatement(bs);
+                    }
+                }
+            }
+        } catch (BreakSignal e) {
+            // break exits the switch
+        }
+        return result;
+    }
+
 
     private boolean matchesCatchType(Mvel3Parser.CatchTypeContext catchType, Throwable actual) {
         for (Mvel3Parser.QualifiedNameContext qn : catchType.qualifiedName()) {

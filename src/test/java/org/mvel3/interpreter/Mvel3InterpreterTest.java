@@ -1177,6 +1177,48 @@ class Mvel3InterpreterTest {
                 .isEqualTo("hello");
     }
 
+// === Switch/case ===
+
+    @Test
+    void switchWithIntCases() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 2, "result", ""));
+        ExecutionMode.INTERPRETED.eval(
+                "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; case 3: result = \"three\"; break; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("two");
+    }
+
+    @Test
+    void switchWithDefault() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 99, "result", ""));
+        ExecutionMode.INTERPRETED.eval(
+                "{ switch (x) { case 1: result = \"one\"; break; default: result = \"other\"; break; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("other");
+    }
+
+    @Test
+    void switchFallThrough() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "result", ""));
+        ExecutionMode.INTERPRETED.eval(
+                "{ switch (x) { case 1: case 2: result = \"one or two\"; break; case 3: result = \"three\"; break; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("one or two");
+    }
+
+    @Test
+    void switchWithStringCases() {
+        Map<String, Object> vars = new HashMap<>(Map.of("s", "hello", "result", 0));
+        ExecutionMode.INTERPRETED.eval(
+                "{ switch (s) { case \"hello\": result = 1; break; case \"world\": result = 2; break; } }", vars);
+        assertThat(vars.get("result")).isEqualTo(1);
+    }
+
+    @Test
+    void switchNoMatch() {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 5, "result", "none"));
+        ExecutionMode.INTERPRETED.eval(
+                "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; } }", vars);
+        assertThat(vars.get("result")).isEqualTo("none");
+    }
+
 // === Try/catch/finally ===
 
     @Test
