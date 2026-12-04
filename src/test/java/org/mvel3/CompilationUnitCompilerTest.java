@@ -186,6 +186,8 @@ class CompilationUnitCompilerTest {
                 "Generated__",
                 "eval",
                 null,
+                null,
+                Set.of(),
                 null
         );
 

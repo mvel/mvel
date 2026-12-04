@@ -194,6 +194,8 @@ public class MVELBuilder<C, W, O> {
     private String generatedSuperName;
 
     private ClassFilter classFilter;
+    private Set<Class<?>> operatorClasses;
+    private org.mvel3.operator.OperatorRegistry operatorRegistry;
     private boolean     interpreted = false;
 
 
@@ -342,6 +344,19 @@ public class MVELBuilder<C, W, O> {
         return this;
     }
 
+    public MVELBuilder<C, W, O> addOperator(Class<?> operatorClass) {
+        if (operatorClasses == null) {
+            operatorClasses = new java.util.LinkedHashSet<>();
+        }
+        operatorClasses.add(operatorClass);
+        return this;
+    }
+
+    public MVELBuilder<C, W, O> operatorRegistry(org.mvel3.operator.OperatorRegistry operatorRegistry) {
+        this.operatorRegistry = operatorRegistry;
+        return this;
+    }
+
     public MVELBuilder<C, W, O> interpreted() {
         this.interpreted = true;
         return this;
@@ -381,7 +396,9 @@ public class MVELBuilder<C, W, O> {
 
         CompilerParameters<C, W, O> info = new CompilerParameters<>(contextType, classLoader, classManager, imports, staticImports, outType,
                                                                     contextDeclaration, variableDeclarations, withDeclaration, contentType, content,
-                                                                    generatedClassName, generatedMethodName, generatedSuperName, classFilter);
+                                                                    generatedClassName, generatedMethodName, generatedSuperName, classFilter,
+                                                                    operatorClasses != null ? operatorClasses : Set.of(),
+                                                                    operatorRegistry);
 
         return info;
     }

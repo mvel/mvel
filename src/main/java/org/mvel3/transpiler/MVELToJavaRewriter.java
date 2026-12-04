@@ -62,8 +62,11 @@ import org.mvel3.parser.ast.expr.TemporalChunkExpr;
 import org.mvel3.parser.ast.expr.TemporalLiteralChunkExpr;
 import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpressionKeyValuePair;
+import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr;
 import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
+import org.mvel3.operator.OperatorDescriptor;
+import org.mvel3.operator.OperatorRegistry;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
 
@@ -549,6 +552,14 @@ public class MVELToJavaRewriter {
             case "ArrayAccessExpr":
                 rewriteArrayAccessExpr((ArrayAccessExpr) node);
                 break;
+            case "InfixOperatorExpr": {
+                InfixOperatorExpr infixExpr = (InfixOperatorExpr) node;
+                rewriteNode(infixExpr.getLeft());
+                rewriteNode(infixExpr.getRight());
+                infixExpr.getArguments().forEach(this::rewriteNode);
+                rewriteInfixOperator(infixExpr);
+                break;
+            }
             case "BinaryExpr":
                 binExpr = (BinaryExpr) node;
                 if (rootBinaryExpr == null) {
@@ -1805,5 +1816,123 @@ public class MVELToJavaRewriter {
             }
         }
         return handleParserResult(context.getParser().parseClassOrInterfaceType(resolved.describe()));
+    }
+
+    private void rewriteInfixOperator(InfixOperatorExpr infixExpr) {
+        String operatorName = infixExpr.getOperator().getIdentifier();
+        OperatorRegistry registry = context.getOperatorRegistry();
+
+        OperatorDescriptor desc;
+        if (infixExpr.isImperfect()) {
+            desc = registry.getImperfect(operatorName);
+            if (desc == null) {
+                throw new IllegalStateException(
+                        "Unknown imperfect operator '~" + operatorName
+                        + "'. Register an imperfect variant via MVELBuilder.addOperator().");
+            }
+        } else {
+            desc = registry.get(operatorName);
+            if (desc == null) {
+                throw new IllegalStateException(
+                        "Unknown operator '" + operatorName
+                        + "'. Register it via MVELBuilder.addOperator().");
+            }
+        }
+
+        NodeList<Expression> inlineArgs = infixExpr.getArguments();
+
+        if (desc.lifecycle() == org.mvel3.operator.Lifecycle.MANAGED) {
+            rewriteManagedInfixOperator(infixExpr, desc, inlineArgs);
+        } else if (desc.isInstance()) {
+            rewriteInstanceInfixOperator(infixExpr, desc, inlineArgs);
+        } else {
+            rewriteStaticInfixOperator(infixExpr, desc, inlineArgs);
+        }
+    }
+
+    private void rewriteStaticInfixOperator(InfixOperatorExpr infixExpr, OperatorDescriptor desc, NodeList<Expression> inlineArgs) {
+        Expression[] args = new Expression[desc.totalParams()];
+        args[desc.leftParamIndex()] = infixExpr.getLeft();
+        args[desc.rightParamIndex()] = infixExpr.getRight();
+        int[] argIndices = desc.argParamIndices();
+        for (int i = 0; i < argIndices.length; i++) {
+            args[argIndices[i]] = inlineArgs.get(i);
+        }
+
+        NodeList<Expression> methodArgs = new NodeList<>();
+        for (Expression arg : args) {
+            methodArgs.add(arg);
+        }
+
+        MethodCallExpr methodCall = new MethodCallExpr(
+                infixExpr.getTokenRange().orElse(null),
+                new NameExpr(desc.declaringClass().getSimpleName()),
+                null,
+                new SimpleName(desc.methodName()),
+                methodArgs);
+
+        infixExpr.replace(methodCall);
+    }
+
+    private void rewriteManagedInfixOperator(InfixOperatorExpr infixExpr, OperatorDescriptor desc, NodeList<Expression> inlineArgs) {
+        NodeList<Expression> getInstanceArgs = new NodeList<>();
+        getInstanceArgs.add(new StringLiteralExpr(desc.name()));
+        MethodCallExpr getInstanceCall = new MethodCallExpr(
+                new NameExpr("__operators"), "getInstance", getInstanceArgs);
+        CastExpr castExpr = new CastExpr(
+                new ClassOrInterfaceType(desc.declaringClass().getSimpleName()),
+                new EnclosedExpr(getInstanceCall));
+
+        Expression[] evalArgs = new Expression[desc.totalParams()];
+        evalArgs[desc.leftParamIndex()] = infixExpr.getLeft();
+        evalArgs[desc.rightParamIndex()] = infixExpr.getRight();
+        int[] argIndices = desc.argParamIndices();
+        for (int i = 0; i < argIndices.length; i++) {
+            evalArgs[argIndices[i]] = inlineArgs.get(i);
+        }
+
+        NodeList<Expression> methodArgs = new NodeList<>();
+        for (Expression arg : evalArgs) {
+            methodArgs.add(arg);
+        }
+
+        MethodCallExpr methodCall = new MethodCallExpr(
+                infixExpr.getTokenRange().orElse(null),
+                new EnclosedExpr(castExpr),
+                null,
+                new SimpleName(desc.methodName()),
+                methodArgs);
+
+        infixExpr.replace(methodCall);
+    }
+
+    private void rewriteInstanceInfixOperator(InfixOperatorExpr infixExpr, OperatorDescriptor desc, NodeList<Expression> inlineArgs) {
+        NodeList<Expression> constructorArgs = new NodeList<>();
+        int[] ctorArgIndices = desc.constructorArgIndices();
+        for (int i = 0; i < ctorArgIndices.length; i++) {
+            constructorArgs.add(inlineArgs.get(i));
+        }
+
+        ObjectCreationExpr newExpr = new ObjectCreationExpr(
+                null, new ClassOrInterfaceType(desc.declaringClass().getSimpleName()),
+                constructorArgs);
+
+        Expression[] evalArgs = new Expression[desc.totalParams()];
+        evalArgs[desc.leftParamIndex()] = infixExpr.getLeft();
+        evalArgs[desc.rightParamIndex()] = infixExpr.getRight();
+
+        NodeList<Expression> methodArgs = new NodeList<>();
+        for (Expression arg : evalArgs) {
+            methodArgs.add(arg);
+        }
+
+        MethodCallExpr methodCall = new MethodCallExpr(
+                infixExpr.getTokenRange().orElse(null),
+                newExpr,
+                null,
+                new SimpleName(desc.methodName()),
+                methodArgs);
+
+        infixExpr.replace(methodCall);
     }
 }

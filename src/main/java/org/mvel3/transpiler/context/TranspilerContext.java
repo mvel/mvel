@@ -64,6 +64,8 @@ public class TranspilerContext<T, K, R> {
 
     private Map<String, Set<ResolvedMethodDeclaration>> resolvedStaticMethods;
 
+    private org.mvel3.operator.OperatorRegistry operatorRegistry;
+
     public TranspilerContext(MvelParser parser, TypeSolver typeSolver, CompilerParameters<T, K, R> evaluatorInfo) {
         this.parser = parser;
         this.typeSolver = typeSolver;
@@ -74,6 +76,14 @@ public class TranspilerContext<T, K, R> {
         this.overloader = new OverloadRewriter(this);
         this.evaluatorInfo = evaluatorInfo;
         this.inputs = new HashSet<>();
+        if (evaluatorInfo.operatorRegistry() != null) {
+            this.operatorRegistry = evaluatorInfo.operatorRegistry();
+        } else {
+            this.operatorRegistry = new org.mvel3.operator.OperatorRegistry();
+            if (evaluatorInfo.operatorClasses() != null) {
+                evaluatorInfo.operatorClasses().forEach(operatorRegistry::register);
+            }
+        }
     }
 
     public CompilerParameters<T, K, R> getEvaluatorInfo() {
@@ -169,6 +179,10 @@ public class TranspilerContext<T, K, R> {
         }
 
         return resolvedStaticMethods;
+    }
+
+    public org.mvel3.operator.OperatorRegistry getOperatorRegistry() {
+        return operatorRegistry;
     }
 
     public String getGeneratedPackageName() {

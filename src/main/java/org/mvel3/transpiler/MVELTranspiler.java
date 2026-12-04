@@ -136,6 +136,11 @@ public class MVELTranspiler {
 
         evalInfo.staticImports().stream().forEach(s -> unit.addImport(s, true, false));
 
+        evalInfo.operatorClasses().stream().forEach(c -> unit.addImport(c.getCanonicalName()));
+        if (evalInfo.operatorRegistry() != null) {
+            context.getOperatorRegistry().allDescriptors().forEach(d -> unit.addImport(d.declaringClass().getCanonicalName()));
+        }
+
         ClassOrInterfaceDeclaration classDeclaration = unit.addClass(context.getEvaluatorInfo().generatedClassName());
 
         if (context.getEvaluatorInfo().generatedSuperName() != null) {
@@ -143,6 +148,20 @@ public class MVELTranspiler {
         }
 
         context.setClassDeclaration(classDeclaration);
+
+        if (context.getOperatorRegistry().hasManagedOperators()) {
+            unit.addImport(org.mvel3.operator.OperatorRegistry.class.getCanonicalName());
+            classDeclaration.addField("OperatorRegistry", "__operators",
+                    com.github.javaparser.ast.Modifier.Keyword.PRIVATE,
+                    com.github.javaparser.ast.Modifier.Keyword.FINAL);
+            com.github.javaparser.ast.body.ConstructorDeclaration ctor = classDeclaration.addConstructor(com.github.javaparser.ast.Modifier.Keyword.PUBLIC);
+            ctor.addParameter("OperatorRegistry", "__operators");
+            ctor.getBody().addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(
+                    new com.github.javaparser.ast.expr.AssignExpr(
+                            new com.github.javaparser.ast.expr.FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__operators"),
+                            new com.github.javaparser.ast.expr.NameExpr("__operators"),
+                            com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN)));
+        }
 
         String implementedType = org.mvel3.Evaluator.class.getCanonicalName() + "<" +
                                  evalInfo.contextDeclaration().type().getCanonicalGenericsName() + ", " +

@@ -1,0 +1,21 @@
+package org.mvel3.operator;
+
+@InfixOperator(value = "msim", lifecycle = Lifecycle.MANAGED)
+public class TestManagedStrsimOperator {
+
+    private final String algorithm;
+
+    public TestManagedStrsimOperator(String algorithm) {
+        this.algorithm = algorithm;
+    }
+
+    public double eval(@Left String a, @Right String b, @Arg double threshold) {
+        double similarity;
+        if ("exact".equals(algorithm)) {
+            similarity = a.equals(b) ? 1.0 : 0.0;
+        } else {
+            similarity = a.equalsIgnoreCase(b) ? 1.0 : 0.0;
+        }
+        return similarity >= threshold ? similarity : 0.0;
+    }
+}

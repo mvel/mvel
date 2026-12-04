@@ -233,7 +233,12 @@ public class MVELCompiler {
 
         Class<Evaluator<C, W, O>> evaluatorDefinition = clsManager.getClass(javaFQN);
 
-        Evaluator<C, W, O> evaluator = createEvaluatorInstance(evaluatorDefinition);
+        Evaluator<C, W, O> evaluator;
+        if (info.operatorRegistry() != null && info.operatorRegistry().hasManagedOperators()) {
+            evaluator = createEvaluatorInstance(evaluatorDefinition, info.operatorRegistry());
+        } else {
+            evaluator = createEvaluatorInstance(evaluatorDefinition);
+        }
 
         return evaluator;
     }
@@ -271,6 +276,7 @@ public class MVELCompiler {
         String newClassName = oldClassName + "_" + physicalId;
         ClassOrInterfaceDeclaration classOrInterfaceDeclaration = unit.findFirst(ClassOrInterfaceDeclaration.class).orElseThrow();
         classOrInterfaceDeclaration.setName(newClassName);
+        classOrInterfaceDeclaration.getConstructors().forEach(c -> c.setName(newClassName));
         String newFqn = currentFqn.substring(0, currentFqn.lastIndexOf('.') + 1) + newClassName;
         return new LambdaRegistration(physicalId, newFqn);
     }
@@ -290,6 +296,16 @@ public class MVELCompiler {
         T evaluator;
         try {
             evaluator = (T) evaluatorDefinition.getConstructor().newInstance();
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+        return evaluator;
+    }
+
+    private <T> T createEvaluatorInstance(Class<T> evaluatorDefinition, org.mvel3.operator.OperatorRegistry registry) {
+        T evaluator;
+        try {
+            evaluator = (T) evaluatorDefinition.getConstructor(org.mvel3.operator.OperatorRegistry.class).newInstance(registry);
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
             throw new RuntimeException(e);
         }

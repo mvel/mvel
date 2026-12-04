@@ -559,6 +559,176 @@ class MVELCompilerTest {
         assertThat(evaluator.eval(Map.of("names", List.of("Bob", "Charlie")))).isEqualTo("missing");
     }
 
+    @Test
+    void testInfixContainsOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("list", Type.type(List.class, "<String>"));
+        types.put("item", Type.type(String.class));
+
+        MVEL mvel = new MVEL();
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("list contains item")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestContainsOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isTrue();
+        assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "z"))).isFalse();
+    }
+
+    @Test
+    void testUnregisteredOperatorError() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+
+        try {
+            MVEL.<Object>map(Declaration.from(types))
+                .<Boolean>out(Boolean.class)
+                .expression("a foo b")
+                .imports(getImports())
+                .compile();
+            org.assertj.core.api.Assertions.fail("Expected exception for unregistered operator");
+        } catch (Exception e) {
+            assertThat(e.getMessage()).contains("Unknown operator 'foo'");
+        }
+    }
+
+    @Test
+    void testParameterizedInfixOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("a strsim(0.5) b")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestStrsimOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "world"))).isEqualTo(0.0);
+    }
+
+    @Test
+    void testMultiArgInfixOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("a multisim(0.5, \"exact\") b")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestMultiArgStrsimOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(0.0);
+    }
+
+    @Test
+    void testInstanceOperatorPerCall() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("a isim(0.5) b")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestInstanceStrsimOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "world"))).isEqualTo(0.0);
+    }
+
+    @Test
+    void testInstanceOperatorWithVariableArg() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+        types.put("threshold", Type.type(double.class));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("a isim(threshold) b")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestInstanceStrsimOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO", "threshold", 0.5))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "world", "threshold", 0.5))).isEqualTo(0.0);
+    }
+
+    @Test
+    void testImperfectNamedOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("list", Type.type(List.class, "<String>"));
+        types.put("item", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("list ~contains item")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestContainsOperator.class)
+                    .addOperator(org.mvel3.operator.TestFuzzyContainsOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "z"))).isEqualTo(0.0);
+    }
+
+    @Test
+    void testImperfectSymbolicOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("a ~==(0.5) b")
+                    .imports(getImports())
+                    .addOperator(org.mvel3.operator.TestFuzzyEqualsOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "world"))).isEqualTo(0.0);
+    }
+
+    @Test
+    void testManagedOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(String.class));
+        types.put("b", Type.type(String.class));
+
+        org.mvel3.operator.OperatorRegistry registry = new org.mvel3.operator.OperatorRegistry();
+        registry.register(org.mvel3.operator.TestManagedStrsimOperator.class);
+        registry.registerInstance("msim", new org.mvel3.operator.TestManagedStrsimOperator("exact"));
+
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Double>out(Double.class)
+                    .expression("a msim(0.5) b")
+                    .imports(getImports())
+                    .operatorRegistry(registry)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(0.0);
+    }
+
     public static Set<String> getImports() {
 
         Set<String> imports = new HashSet<>();

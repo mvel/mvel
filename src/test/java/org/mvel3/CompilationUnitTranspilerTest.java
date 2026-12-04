@@ -148,6 +148,8 @@ class CompilationUnitTranspilerTest {
                 "Generated__",
                 "eval",
                 null,
+                null,
+                Set.of(),
                 null
         );
 

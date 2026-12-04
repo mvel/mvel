@@ -23,7 +23,9 @@ public record CompilerParameters<T, K, R>(ContextType contextType,
                                           String generatedClassName,
                                           String generatedMethodName,
                                           String generatedSuperName,
-                                          ClassFilter classFilter) {
+                                          ClassFilter classFilter,
+                                          Set<Class<?>> operatorClasses,
+                                          org.mvel3.operator.OperatorRegistry operatorRegistry) {
 
     public Map<String, Declaration> allVars() {
         if (variableDeclarations.isEmpty()) {

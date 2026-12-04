@@ -14,7 +14,5 @@ status: active
 
 ## Queue
 - [ ] mvel/mvel#505 — Issue #505 ← active
-  - [ ] Batch 1: Imperfect Reasoning
-    - [ ] Task 1: ~ symbolic operators
-  - [ ] Batch 2: Managed Strategy
-    - [ ] Task 2: Externally provided operators
+  - [ ] Batch 1: Batch 1
+    - [ ] Task 1: Imperfect Reasoning:Task 1: ~ symbolic operators
