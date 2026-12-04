@@ -10,6 +10,7 @@ covers:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
+status: drained
 
 ## Queue
-- [ ] mvel/mvel#471 — Issue #471 ← done on issue-471-review-migrated-tests
+- [x] mvel/mvel#471 — Issue #471
