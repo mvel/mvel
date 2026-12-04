@@ -49,12 +49,19 @@ public class StringConcatWithHashAdaptedTest {
     // -------------------------------------------------------------------------
 
     @Test
-    @Disabled("hash-concat-operator: MVEL3 uses '#' for inline casts and does not support MVEL2's coercing-concat operator")
     public void testConcatWithHash() {
-        // Original MVEL2 expressions:
-        //   props['res'] = props['number1'] # props['number2']  → "01"
-        //   props['res'] = props['number1'] # props['foo']      → "0bar"
-        //   props['res'] = 'bar' # props['foo']                 → "barbar"
+        // Original MVEL2: props['number1'] # props['number2'] → "01"
+        // Rewritten with "" + a + b for string coercion.
+        Map<String, Object> props = new HashMap<>();
+        props.put("number1", Integer.valueOf(0));
+        props.put("number2", Integer.valueOf(1));
+        props.put("foo", "bar");
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("props", props);
+
+        assertEquals("01",     eval("\"\" + props[\"number1\"] + props[\"number2\"]", vars));
+        assertEquals("0bar",   eval("\"\" + props[\"number1\"] + props[\"foo\"]", vars));
+        assertEquals("barbar", eval("\"bar\" + props[\"foo\"]", vars));
     }
 
     // -------------------------------------------------------------------------

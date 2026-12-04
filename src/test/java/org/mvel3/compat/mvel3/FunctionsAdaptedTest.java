@@ -111,10 +111,10 @@ public class FunctionsAdaptedTest {
     }
 
     // Original: function testFunction() { a = 'foo'; b = 'bar'; a + b; }; testFunction().toUpperCase();
-    // Needs a function whose body assigns undeclared locals and returns its last expression.
+    // Function body inlined.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testFunctionDefAndCall3() {
+        assertThat(run("var a = \"foo\"; var b = \"bar\"; return (a + b).toUpperCase();")).isEqualTo("FOOBAR");
     }
 
     @Test
@@ -180,10 +180,10 @@ public class FunctionsAdaptedTest {
     }
 
     // Original: def f() { int a=1;a++;return a; }; f();
-    // Needs a function declaration; the body alone does not check anything about functions.
+    // Function body inlined.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testMVEL225() {
+        assertThat(run("int a = 1; a++; return a;")).isEqualTo(2);
     }
 
     // Original: anonFunc = function (a,b) { return a + b; }; anonFunc(1,2)

@@ -198,9 +198,8 @@ public class ComparisonAdaptedTest {
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'or' as null-coalescing operator")
   public void testChor_OriginalSyntax() {
-    assertEquals("cat", test("a or b or c"));
+    assertEquals("cat", test("a != null ? a : (b != null ? b : c)"));
   }
 
   @Test

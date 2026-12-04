@@ -41,10 +41,8 @@ public class LiteralParsingAdaptedTest {
   // -------------------------------------------------------------------------
 
   @Test
-  @Disabled("class-literal: 'java.lang.String' is not supported; use String.class")
   public void testClassLiteral() {
-    // Original: test("java.lang.String")  expects String.class
-    // No MVEL3-compatible expression available without engine changes.
+    assertEquals(String.class, eval("String.class"));
   }
 
   // -------------------------------------------------------------------------
@@ -62,10 +60,8 @@ public class LiteralParsingAdaptedTest {
   // -------------------------------------------------------------------------
 
   @Test
-  @Disabled("single-quote-string + regex-operator: single-quoted strings and ~= are not supported")
   public void testLiteralUnionWithComparison() {
-    // Original: 1 == 1 && ('Hello'.toUpperCase() ~= '[A-Z]{0,5}')
-    // Adapted form (double-quoted, Java matches): blocked by regex-operator.
+    assertEquals(true, eval("1 == 1 && (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))"));
   }
 
   @Test

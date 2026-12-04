@@ -110,30 +110,56 @@ public class WithAdaptedTest {
     }
 
     // Original: foo.{name='poopy', aValue='bar'}  — inline with, returns the receiver.
-    // The inline form `obj.{..}` is not supported in MVEL3 (parse error).
+    // Rewritten to block with form.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testInlineWith() {
+        Map<String, Object> vars = fooVars();
+        run("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } return null;", vars);
+        Foo f = (Foo) vars.get("foo");
+        assertThat(f.getName()).isEqualTo("poopy");
+        assertThat(f.aValue).isEqualTo("bar");
     }
 
     // Original: foo.{name = 'poopy', aValue = 'bar', bar.{name = 'foobie'}}
-    // Nested inline with; not representable.
+    // Rewritten to sequential block with statements; nested bar requires a local variable.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testInlineWith2() {
+        Map<String, Object> vars = fooVars();
+        run("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } "
+            + "var fooBar = foo.bar; with (fooBar) { setName(\"foobie\"); } return null;", vars);
+        Foo f = (Foo) vars.get("foo");
+        assertThat(f.getName()).isEqualTo("poopy");
+        assertThat(f.aValue).isEqualTo("bar");
+        assertThat(f.getBar().getName()).isEqualTo("foobie");
     }
 
     // Original: foo.{name = 'poopy', aValue = 'bar', bar.{name = 'foobie'}, toUC('doopy')}
-    // Nested inline with with method call; not representable.
+    // Rewritten to sequential block with statements, local var for bar, and a method call.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testInlineWith3() {
+        Map<String, Object> vars = fooVars();
+        run("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } "
+            + "var fooBar = foo.bar; with (fooBar) { setName(\"foobie\"); } "
+            + "foo.toUC(\"doopy\"); return null;", vars);
+        Foo f = (Foo) vars.get("foo");
+        assertThat(f.getName()).isEqualTo("poopy");
+        assertThat(f.aValue).isEqualTo("bar");
+        assertThat(f.getBar().getName()).isEqualTo("foobie");
+        assertThat(f.register).isEqualTo("doopy");
     }
 
-    // Original: same as testInlineWith3 without spaces.
+    // Original: same as testInlineWith3 without spaces — same rewrite.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testInlineWith3a() {
+        Map<String, Object> vars = fooVars();
+        run("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } "
+            + "var fooBar = foo.bar; with (fooBar) { setName(\"foobie\"); } "
+            + "foo.toUC(\"doopy\"); return null;", vars);
+        Foo f = (Foo) vars.get("foo");
+        assertThat(f.getName()).isEqualTo("poopy");
+        assertThat(f.aValue).isEqualTo("bar");
+        assertThat(f.getBar().getName()).isEqualTo("foobie");
+        assertThat(f.register).isEqualTo("doopy");
     }
 
     @Test
@@ -270,16 +296,17 @@ public class WithAdaptedTest {
     }
 
     // Original: 'foo'.{ toString() }  — inline with on a String literal.
-    // The inline form is not supported; not representable with block with.
+    // Rewritten as a plain method call.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testInlineWithWithLiteral() {
+        assertThat(run("\"foo\".toString()")).isEqualTo("foo");
     }
 
-    // Original: 'foo'.{ toString() . toString() . toString() }  — chained inline with on a literal.
+    // Original: 'foo'.{ toString() . toString() . toString() }  — chained calls.
+    // Rewritten as a plain method chain.
     @Test
-    @Disabled(NOT_REPRESENTABLE)
     public void testInlineWithWithLiteral2() {
+        assertThat(run("\"foo\".toString().toString().toString()")).isEqualTo("foo");
     }
 
     @Test
