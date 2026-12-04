@@ -23,13 +23,13 @@
 **Exploration:** quick
 **Status:** captured
 
-## D3: InfixOperatorExpr inclusion
+## D3: Missing node inclusion (InfixOperatorExpr + CompactWithExpression)
 
-**Choice:** Add InfixOperatorExpr to MVEL_NODE_CLASSES — full generator treatment (metamodel, visitors, type casting)
+**Choice:** Add InfixOperatorExpr and CompactWithExpression to MVEL_NODE_CLASSES — full generator treatment (metamodel, visitors, type casting)
 **Alternatives:**
 - Leave as hand-coded — but inconsistency with other nodes creates maintenance burden and missing generated code (clone, equals, hashCode)
-**Rationale:** It's an MVEL node that was added to visitors manually in #510 without going through the generator pipeline. Current state is an oversight, not a design choice.
+**Rationale:** Both are MVEL nodes that were added outside the generator pipeline. InfixOperatorExpr was added to visitors manually in #510. CompactWithExpression exists as a node with a MetaModel but was never added to any node list. Both are oversights, not design choices.
 **Trade-offs:** None significant — this is a correctness fix
-**Sources:** GenericVisitor.java (manual default method), CoreGenerator.java (absent from MVEL_NODE_NAMES)
+**Sources:** GenericVisitor.java (manual InfixOperatorExpr default method), CompactWithExpressionMetaModel.java (exists but unregistered)
 **Exploration:** quick
 **Status:** captured

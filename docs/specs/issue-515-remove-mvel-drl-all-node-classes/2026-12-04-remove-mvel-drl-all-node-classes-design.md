@@ -15,7 +15,9 @@ MVEL and DRL nodes are in BOTH `ALL_NODE_CLASSES` (base generator processing) AN
 - Base `JavaParserMetaModel` still registers MVEL/DRL nodes
 - The fork diff for base JavaParser files remains large
 
-Additionally, `InfixOperatorExpr` was added manually to GenericVisitor/VoidVisitor in #510 but never added to `ALL_NODE_CLASSES` or `MVEL_NODE_CLASSES` — it has no MetaModel, no generated clone/equals/hashCode, and no type casting methods.
+Additionally, two nodes were added manually but never entered the generator pipeline:
+- `InfixOperatorExpr` — added to GenericVisitor/VoidVisitor in #510 but missing from `ALL_NODE_CLASSES` and `MVEL_NODE_CLASSES`
+- `CompactWithExpression` — exists as a node class with a MetaModel but missing from `MVEL_NODE_CLASSES`
 
 ## Goal
 
@@ -28,7 +30,7 @@ Remove all MVEL+DRL nodes from `ALL_NODE_CLASSES`. After this change:
 - `DrlMetaModel extends MvelMetaModel` registers DRL nodes (new)
 - `MvelExpressions`/`DrlExpressions` utility classes replace instance `isX()/asX()` (new)
 - Extension visitors continue to work, resolved from extension metamodels
-- `InfixOperatorExpr` joins the full generator pipeline
+- `InfixOperatorExpr` and `CompactWithExpression` join the full generator pipeline
 
 ## Changes Span Two Repos
 
@@ -175,9 +177,10 @@ After this change, `MVEL_NODE_CLASSES` contains:
 | TemporalLiteralChunkExpr | Expression |
 | TemporalLiteralExpr | Expression |
 | TemporalLiteralInfiniteChunkExpr | Expression |
-| AbstractContextStatement | Expression |
-| ModifyStatement | Expression |
-| WithStatement | Expression |
+| AbstractContextStatement | Statement |
+| ModifyStatement | Statement |
+| WithStatement | Statement |
+| CompactWithExpression | Expression |
 | OOPathChunk | Expression |
 | OOPathExpr | Expression |
 
