@@ -241,6 +241,8 @@ Refs mvel/mvel#515"
 
 ### Task 3: Create ExtensionTypeCastingGenerator and Wire into CoreGenerator
 
+**ORDERING DEPENDENCY:** Steps 2-4 of this task (CoreGenerator wiring) reference `MvelMetaModel`/`DrlMetaModel` which only exist after the metamodel generator runs (Task 4). Execute this task in two phases: Step 1 (create ExtensionTypeCastingGenerator) before Task 4, Steps 2-5 after Task 4.
+
 **Files:**
 - Create: `javaparser-core-generators/src/main/java/com/github/javaparser/generator/core/node/ExtensionTypeCastingGenerator.java`
 - Modify: `javaparser-core-generators/src/main/java/com/github/javaparser/generator/core/CoreGenerator.java`
@@ -423,7 +425,9 @@ utility classes for type casting.
 Refs mvel/mvel#515"
 ```
 
-## Batch 2: Run Generators and Verify (javaparser-mvel)
+## Batch 2: Run MetaModel Generator (javaparser-mvel)
+
+**Note:** This batch MUST run before Task 3 (CoreGenerator wiring) because CoreGenerator imports `MvelMetaModel`/`DrlMetaModel` which only exist after the metamodel generator runs. The sequence is: generate metamodels → compile → wire CoreGenerator → run core generators.
 
 ### Task 4: Run MetaModel Generator
 
