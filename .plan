@@ -1,18 +1,13 @@
 # Work Plan — issue-505-pluggable-infix-operators
 
 ## State
-branch: issue-505-pluggable-infix-operators
 state: scaffolded
 project-sha: 
 date: 
-issue-repo: mvel/mvel
-covers: mvel/mvel#505
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
+status: drained
 
 ## Queue
-- [ ] mvel/mvel#505 — Issue #505 ← active
-  - [ ] Batch 1: Batch 1
-    - [ ] Task 1: Imperfect Reasoning:Task 1: ~ symbolic operators
+- [x] mvel/mvel#505 — Issue #505
