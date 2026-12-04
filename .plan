@@ -1,17 +1,15 @@
-# Work Plan — issue-499-parameterize-tests
+# Work Plan — issue-471-review-migrated-tests
 
 ## State
-branch: 
+branch: issue-471-review-migrated-tests
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: 
+covers: mvel/mvel#471
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#499 — Issue #499
-- [x] mvel/mvel#502 — issue 502
+- [ ] mvel/mvel#471 — Issue #471 ← active
