@@ -26,8 +26,8 @@ Remove all MVEL+DRL nodes from `ALL_NODE_CLASSES`. After this change:
 - `JavaParserMetaModel` registers only standard Java nodes
 - Base visitors have zero MVEL/DRL methods
 - Base `Expression.java`, `Statement.java` have zero MVEL/DRL `isX()/asX()`
-- `MvelMetaModel extends JavaParserMetaModel` registers MVEL nodes (new)
-- `DrlMetaModel extends MvelMetaModel` registers DRL nodes (new)
+- `MvelMetaModel` (standalone static registry, same pattern as JavaParserMetaModel) registers MVEL nodes (new)
+- `DrlMetaModel` (standalone static registry) registers DRL nodes (new)
 - `MvelExpressions`/`DrlExpressions` utility classes replace instance `isX()/asX()` (new)
 - Extension visitors continue to work, resolved from extension metamodels
 - `InfixOperatorExpr` and `CompactWithExpression` join the full generator pipeline
@@ -43,25 +43,27 @@ Remove all MVEL+DRL nodes from `ALL_NODE_CLASSES`. After this change:
 
 Delete lines 199-231 from `MetaModelGenerator.java` — the 30 `org.mvel3` entries.
 
-### Add InfixOperatorExpr to MVEL_NODE_CLASSES
+### Add Missing Nodes to MVEL_NODE_CLASSES
 
-Add `org.mvel3.parser.ast.expr.InfixOperatorExpr.class` to `MVEL_NODE_CLASSES`. It was omitted from the generator pipeline in #510.
+Add `InfixOperatorExpr` and `CompactWithExpression` to `MVEL_NODE_CLASSES`. Both were omitted from the generator pipeline.
 
 ### Generate Extension MetaModels
 
 Add `generateExtensionMetaModel(ExtensionConfig config)` method:
 
-- Generates `MvelMetaModel.java` extending `JavaParserMetaModel` with its own:
+- Generates `MvelMetaModel.java` as a standalone static registry class (same pattern as `JavaParserMetaModel`, which is `final` with `private` constructor and cannot be extended) with its own:
+  - `nodeMetaModels` list
   - `initializeNodeMetaModels()` — registers MVEL per-node MetaModel instances
   - `initializePropertyMetaModels()` — MVEL node property metadata
   - `initializeConstructorParameters()` — MVEL node constructor params
-- Generates `DrlMetaModel.java` extending `MvelMetaModel` for DRL nodes
+  - `getNodeMetaModels()` — returns MVEL nodes only
+- Generates `DrlMetaModel.java` — same standalone pattern for DRL nodes
 - Uses `NodeMetaModelGenerator` unchanged — per-node `*MetaModel.java` files are standalone classes that don't reference their parent metamodel directly
 
 `main()` calls `generate()` (base only), then `generateExtensionMetaModel()` for each layer:
 ```
-generateExtensionMetaModel(new ExtensionConfig("Mvel", MVEL_NODE_CLASSES, "JavaParserMetaModel", METAMODEL_PACKAGE));
-generateExtensionMetaModel(new ExtensionConfig("Drl", DRL_NODE_CLASSES, "MvelMetaModel", METAMODEL_PACKAGE));
+generateExtensionMetaModel(new ExtensionConfig("Mvel", MVEL_NODE_CLASSES, METAMODEL_PACKAGE));
+generateExtensionMetaModel(new ExtensionConfig("Drl", DRL_NODE_CLASSES, METAMODEL_PACKAGE));
 ```
 
 ### Output Location
