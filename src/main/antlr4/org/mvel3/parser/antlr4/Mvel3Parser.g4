@@ -205,6 +205,35 @@ block
     : '{' blockStatement* '}'
     ;
 
+// Override identifier to allow MVEL keyword tokens as method names.
+// Mvel3Lexer defines CONTAINS, MATCHES, SOUNDSLIKE, STRSIM, FOREACH and IN
+// as dedicated tokens. Without this override, a method call like
+// list.contains("x") fails because the lexer emits CONTAINS instead of
+// IDENTIFIER and the base identifier rule does not accept it.
+identifier
+    : IDENTIFIER
+    | MODULE
+    | OPEN
+    | REQUIRES
+    | EXPORTS
+    | OPENS
+    | TO
+    | USES
+    | PROVIDES
+    | WHEN
+    | WITH
+    | TRANSITIVE
+    | YIELD
+    | SEALED
+    | PERMITS
+    | RECORD
+    | VAR
+    | CONTAINS
+    | MATCHES
+    | SOUNDSLIKE
+    | STRSIM
+    ;
+
 mvelCompilationUnit
     : compilationunit
     ;

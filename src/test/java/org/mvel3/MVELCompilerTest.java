@@ -1,9 +1,7 @@
 package org.mvel3;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.context.Declaration;
 
@@ -518,6 +516,47 @@ class MVELCompilerTest {
 //        assertThat(context.getB()).isEqualTo(2); // not updated
 //        assertThat(context.getC()).isEqualTo(3); // not updated
 //        assertThat(context.getD()).isEqualTo(15); // updated
+    }
+
+
+    @Test
+    void testListContainsMethodCall() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("list", Type.type(List.class, "<String>"));
+
+        MVEL mvel = new MVEL();
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator = mvel.compileMapExpression(
+                "list.contains(\"hello\")", Boolean.class, getImports(), types);
+
+        assertThat(evaluator.eval(Map.of("list", List.of("hello", "world")))).isTrue();
+        assertThat(evaluator.eval(Map.of("list", List.of("foo", "bar")))).isFalse();
+    }
+
+    @Test
+    void testStringMatchesMethodCall() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("s", Type.type(String.class));
+
+        MVEL mvel = new MVEL();
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator = mvel.compileMapExpression(
+                "s.matches(\"[a-z]+\")", Boolean.class, getImports(), types);
+
+        assertThat(evaluator.eval(Map.of("s", "hello"))).isTrue();
+        assertThat(evaluator.eval(Map.of("s", "HELLO"))).isFalse();
+    }
+
+    @Test
+    void testContainsInBlockStatement() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("names", Type.type(List.class, "<String>"));
+
+        MVEL mvel = new MVEL();
+        Evaluator<Map<String, Object>, Void, String> evaluator = mvel.compileMapBlock(
+                "if (names.contains(\"Alice\")) { return \"found\"; } else { return \"missing\"; }",
+                String.class, getImports(), types);
+
+        assertThat(evaluator.eval(Map.of("names", List.of("Alice", "Bob")))).isEqualTo("found");
+        assertThat(evaluator.eval(Map.of("names", List.of("Bob", "Charlie")))).isEqualTo("missing");
     }
 
     public static Set<String> getImports() {

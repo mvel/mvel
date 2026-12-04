@@ -46,8 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       {@code for} header ({@code (List<Thing>) things}); a loop or lambda variable over a raw
  *       {@code List} input cannot be resolved.</li>
  *   <li><b>contains-operator</b>: the infix {@code contains} is replaced by
- *       {@code indexOf(..) >= 0}; {@code res.contains(..)} on a local variable fails with
- *       a parse error.</li>
+ *       {@code .contains(..)} method calls.</li>
  *   <li><b>single-quote-string</b>: string literals use double quotes.</li>
  *   <li><b>this-reference</b>: the {@code Base} root object is not used; {@code things} is passed
  *       as a variable.</li>
@@ -99,12 +98,12 @@ public class ProjectionsAdaptedTest {
 
     @Test
     public void testProjectionSupport() {
-        assertThat(run(NAMES_OF_THINGS + "return res.indexOf(\"Bob\") >= 0;", thingsVars())).isEqualTo(true);
+        assertThat(run(NAMES_OF_THINGS + "return res.contains(\"Bob\");", thingsVars())).isEqualTo(true);
     }
 
     @Test
     public void testProjectionSupport1() {
-        assertThat(run(NAMES_OF_THINGS + "return res.indexOf(\"Bob\") >= 0;", thingsVars())).isEqualTo(true);
+        assertThat(run(NAMES_OF_THINGS + "return res.contains(\"Bob\");", thingsVars())).isEqualTo(true);
     }
 
     @Test
@@ -133,7 +132,7 @@ public class ProjectionsAdaptedTest {
 
     @Test
     public void testProjectionSupport6() {
-        assertThat(run(NAMES_OF_THINGS + "return res.indexOf(\"Bob\") >= 0;", thingsVars())).isEqualTo(true);
+        assertThat(run(NAMES_OF_THINGS + "return res.contains(\"Bob\");", thingsVars())).isEqualTo(true);
     }
 
     @Test

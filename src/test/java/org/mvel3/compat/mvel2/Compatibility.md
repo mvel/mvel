@@ -654,29 +654,21 @@ No test in `compat.mvel2` is annotated with this category yet: the seven affecte
 
 > `@KnownCompatibility("reserved-method-name")`
 
-> **IMPORTANT: to be addressed with priority.** `contains` is a very common `java.util` method name,
-> so many MVEL2 expressions are affected.
+> **FIXED.** The `identifier` rule in `Mvel3Parser.g4` now includes `CONTAINS`,
+> `MATCHES`, `SOUNDSLIKE` and `STRSIM`, so method calls like `list.contains("x")`
+> and `s.matches("[a-z]+")` work correctly.
+>
+> The infix operator form (`list contains "x"`) remains unsupported — that is a
+> deliberate MVEL2/MVEL3 design difference (see `contains-operator`).
 
-A method call named `contains` or `matches` fails on any receiver (input variable, local variable,
-`String`, `List.of(..)`) with a parse error:
+Previously, `Mvel3Lexer.g4` defined `CONTAINS` and `MATCHES` as dedicated tokens,
+but the `identifier` rule did not include them. A method call like `list.contains("x")`
+failed because the lexer produced a `CONTAINS` token instead of `IDENTIFIER`, and the
+parser could not match it in `expression '.' (identifier | methodCall | ...)`.
 
-```
-mismatched input 'contains' expecting ...
-```
-
-Cause (from reading the grammar, not changed or fixed here): `Mvel3Lexer.g4` defines the tokens
-`CONTAINS : 'contains'` and `MATCHES : 'matches'` (operators). The `identifier` rule in `JavaParser.g4`
-does not include them, so `expression '.' (identifier | methodCall | ...)` does not match.
-
-In expression mode (no `return`), `l.contains("Y")` fails at the `.` instead
-(`extraneous input '.' expecting <EOF>`).
-
-Workarounds: `indexOf(..) >= 0`, `containsKey`, `containsAll`, `isEmpty`.
-
-A possible production fix is to allow `CONTAINS` / `MATCHES` after `.` (e.g. in `identifier`).
-
-No test in `compat.mvel2` is annotated with this category yet. Tests annotated `contains-operator`
-or `regex-operator`-style categories were not re-tested for this cause.
+The fix overrides the `identifier` rule in `Mvel3Parser.g4` to accept these tokens as
+valid identifiers in method-call position, while keeping them available as operator tokens
+for any future use.
 
 ---
 

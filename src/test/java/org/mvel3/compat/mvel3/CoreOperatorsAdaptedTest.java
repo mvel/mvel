@@ -43,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li><b>empty-operator</b>: {@code == empty} is rewritten using {@code .isEmpty()}, null checks, or zero/blank checks.</li>
  *   <li><b>is-operator</b>: {@code is} is rewritten using {@code instanceof}.</li>
  *   <li><b>isdef-operator</b>: {@code isdef} is rewritten using map {@code containsKey}.</li>
- *   <li><b>contains-operator / reserved-method-name</b>: {@code list contains x} / {@code list.contains(x)} is rewritten using {@code indexOf(x) >= 0}.</li>
+ *   <li><b>contains-operator</b>: the infix {@code list contains x} is rewritten using {@code list.contains(x)} method call.</li>
  *   <li><b>this-reference</b>: methods and properties of the root context are accessed via named variables (e.g. {@code base.equalityCheck(..)}).</li>
  *   <li><b>post-increment-expression</b>: post-increment in expressions is decoupled from the boolean comparison.</li>
  * </ul>
@@ -260,7 +260,7 @@ public class CoreOperatorsAdaptedTest {
   @Test
   public void testOperatorPrecedence() {
     Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
-        "var list = [1, 2, 3]; var x = 10; return list.indexOf(x) >= 0 || x == 20;",
+        "var list = [1, 2, 3]; var x = 10; return list.contains(x) || x == 20;",
         Boolean.class, Set.of(), Map.of());
     assertThat(eval.eval(Map.of())).isFalse();
   }

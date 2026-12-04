@@ -42,9 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li><b>nested-inline-collection</b>: a list or map literal cannot be nested inside another
  *       list or map literal ("illegal start of expression" from javac). The inner collection
  *       is declared first and referenced by name, or built with {@code List.of(..)}.</li>
- *   <li><b>contains-operator</b>: the infix {@code contains} is replaced by {@code indexOf(..) >= 0}
- *       or {@code containsKey(..)}; {@code list.contains(..)} on a local variable fails with
- *       a parse error.</li>
+ *   <li><b>contains-operator</b>: the infix {@code contains} is replaced by {@code .contains(..)}
+ *       method calls or {@code containsKey(..)}.</li>
  *   <li><b>list-concat-operator</b>: {@code list + list} / {@code list + element} do not compile;
  *       {@code addAll} / {@code add} are used.</li>
  *   <li><b>this-reference</b>: methods of the MVEL2 root object ({@code funMethod}, {@code sum})
@@ -288,7 +287,7 @@ public class InlineCollectionsAdaptedTest {
 
     @Test
     public void testParsingStability3() {
-        assertThat(run("List<String> l = [\"X\", \"Y\"]; return !(l.indexOf(\"Y\") >= 0);")).isEqualTo(false);
+        assertThat(run("List<String> l = [\"X\", \"Y\"]; return !(l.contains(\"Y\"));")).isEqualTo(false);
     }
 
     @Test
