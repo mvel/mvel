@@ -1,0 +1,14 @@
+format_version: 1
+state: DECISION_CAPTURE
+entered: 2026-12-04T12:00:00Z
+decision_count: 3
+dimensions_completed: 0
+dimensions_total: 0
+ordered: false
+dimensions_done:
+current_dimension:
+workspace_structure:
+workspace_coherence:
+workspace_robustness:
+workspace_crosscutting:
+workspace_decision:
