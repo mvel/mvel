@@ -55,6 +55,7 @@ import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
 import org.mvel3.parser.DrlxParser;
 import org.mvel3.parser.ast.expr.PointFreeExpr;
 import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
+import org.mvel3.parser.ast.visitor.MvelExpressions;
 import org.mvel3.parser.ast.expr.WithStatement;
 import org.mvel3.transpiler.MVELTranspiler;
 import org.mvel3.transpiler.TranspiledResult;
@@ -159,8 +160,8 @@ class TypeResolveTest {
         BlockStmt body = getFirstMethodBody(unit);
 
         // "l#ArrayList#"
-        InlineCastExpr inlineCastExpr = body.getStatement(1).asBlockStmt().getStatement(0).asExpressionStmt().getExpression()
-                .asMethodCallExpr().getScope().get().asInlineCastExpr();
+        InlineCastExpr inlineCastExpr = MvelExpressions.asInlineCastExpr(body.getStatement(1).asBlockStmt().getStatement(0).asExpressionStmt().getExpression()
+                .asMethodCallExpr().getScope().get());
 
         ResolvedType resolvedType = inlineCastExpr.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo("java.util.ArrayList");
@@ -192,8 +193,8 @@ class TypeResolveTest {
 
         ReturnStmt returnStmt = body.findFirst(ReturnStmt.class)
                 .orElseThrow(() -> new AssertionError("Missing return statement"));
-        BigDecimalLiteralExpr bigDecimalLiteral = returnStmt.getExpression()
-                .orElseThrow(() -> new AssertionError("Return without expression")).asBigDecimalLiteralExpr();
+        BigDecimalLiteralExpr bigDecimalLiteral = MvelExpressions.asBigDecimalLiteralExpr(returnStmt.getExpression()
+                .orElseThrow(() -> new AssertionError("Return without expression")));
 
         ResolvedType resolvedType = bigDecimalLiteral.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo("java.math.BigDecimal");
@@ -206,8 +207,8 @@ class TypeResolveTest {
 
         ReturnStmt returnStmt = body.findFirst(ReturnStmt.class)
                 .orElseThrow(() -> new AssertionError("Missing return statement"));
-        BigIntegerLiteralExpr bigIntegerLiteral = returnStmt.getExpression()
-                .orElseThrow(() -> new AssertionError("Return without expression")).asBigIntegerLiteralExpr();
+        BigIntegerLiteralExpr bigIntegerLiteral = MvelExpressions.asBigIntegerLiteralExpr(returnStmt.getExpression()
+                .orElseThrow(() -> new AssertionError("Return without expression")));
 
         ResolvedType resolvedType = bigIntegerLiteral.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo("java.math.BigInteger");
@@ -252,8 +253,7 @@ class TypeResolveTest {
 
         ListCreationLiteralExpression listLiteral = body.findFirst(ListCreationLiteralExpression.class)
                 .orElseThrow(() -> new AssertionError("Missing ListCreationLiteralExpression"));
-        ListCreationLiteralExpressionElement element = listLiteral.getExpressions().get(0)
-                .asListCreationLiteralExpressionElement();
+        ListCreationLiteralExpressionElement element = MvelExpressions.asListCreationLiteralExpressionElement(listLiteral.getExpressions().get(0));
 
         ResolvedType resolvedType = element.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo("java.lang.String");
@@ -279,8 +279,7 @@ class TypeResolveTest {
 
         MapCreationLiteralExpression mapLiteral = body.findFirst(MapCreationLiteralExpression.class)
                 .orElseThrow(() -> new AssertionError("Missing MapCreationLiteralExpression"));
-        MapCreationLiteralExpressionKeyValuePair entry = mapLiteral.getExpressions().get(0)
-                .asMapCreationLiteralExpressionKeyValuePair();
+        MapCreationLiteralExpressionKeyValuePair entry = MvelExpressions.asMapCreationLiteralExpressionKeyValuePair(mapLiteral.getExpressions().get(0));
 
         ResolvedType resolvedType = entry.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo("java.util.Map.Entry<K, V>");
