@@ -119,4 +119,4 @@ model is in place.
 
 The design doc identifies eight follow-up items, from fixing `InfixOperatorExpr`
 generation to proposing the extension mechanism upstream. The generator
-infrastructure change is the linchpin — everything else follows from it.
+infrastructure change is the linchpin — everything else follows from 

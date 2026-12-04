@@ -1,19 +1,21 @@
-# Work Plan — issue-507-antlr4-javaparser-ast
+# Work Plan — issue-511-generator-extension-mode
 
 ## State
+branch: issue-511-generator-extension-mode
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#511
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
 
 ## Queue
-- [x] mvel/mvel#507 — Issue #507
-- [ ] mvel/mvel#510 — Fix ← active
-- [ ] mvel/mvel#511 — Generator extension mode
-- [ ] mvel/mvel#512 — Remove dead JavaCC code
-
-## Deferred
-- [ ] Fix (S / Low) []
+- [x] mvel/mvel#511 — Issue #511
+- [ ] mvel/mvel#515 — Remove MVEL/DRL from ALL_NODE_CLASSES
+- [ ] mvel/mvel#514 — MvelExpressions utility
+- [ ] mvel/mvel#510 — InfixOperatorExpr registration
+- [ ] mvel/mvel#516 — CompactWithExpression registration
+- [ ] mvel/mvel#512 — Remove dead JavaCC parser code

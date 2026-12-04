@@ -2,148 +2,98 @@
 
 ## Last Session
 
+#511 — Generator extension mode. Branch: `issue-511-generator-extension-mode` (mvel) + `spike/511-extension-mode` (javaparser-mvel).
+
+**What was done:**
+
+1. **Fixed #513 — all 3 base generator bugs:**
+   - **TypeCastingGenerator missing imports** — added `baseCu.addImport()` for node types in different packages. MVEL nodes in `org.mvel3.*` now get imported into `Statement.java`/`Expression.java`.
+   - **BaseNodeMetaModel.getTypeNameGenerified() wrong wildcard count** — now derives actual type parameter count from `type.getTypeParameters().length`. `AbstractContextStatement<T,R>` correctly produces `<?, ?>` instead of `<?>`.
+   - **NameExpr constructor contamination (Bug 3) — ROOT CAUSE FOUND AND FIXED.** Non-abstract metamodel classes (like NameExprMetaModel) only had a package-private constructor that hardcoded the type info (NameExpr.class, "NameExpr", "com.github.javaparser.ast.expr"). When DrlNameExprMetaModel extended NameExprMetaModel, `super()` passed through NameExpr's type info, so `drlNameExprMetaModel.getTypeName()` returned "NameExpr" — causing all generators to target NameExpr.java. Fix: NodeMetaModelGenerator now generates a protected constructor on ALL metamodel classes (not just abstract ones), allowing subclasses to pass their own type info.
+
+2. **Fixed extension generator bugs:**
+   - **EqualsVisitor generation** — was using `nodeEquals` for NodeList properties; fixed to use `nodesEquals` (matching base EqualsVisitorGenerator).
+   - **ModifierVisitor generation** — missing imports for property types used in casts (Expression, SimpleName, Comment, Type). Added `addPropertyTypeImports()` helper.
+   - **Base visitor visibility** — changed `private` → `protected` on: EqualsVisitor constructor + helpers (`nodeEquals`, `nodesEquals`, `objEquals`, `commonNodeEquality`), HashCodeVisitor constructor, CloneVisitor's `cloneList`/`copyData`, ModifierVisitor's `modifyList`.
+
+3. **Completed Task 6 — round-trip generator run with clean compile:**
+   - Ran full generator pipeline (base + extension) on `spike/511-extension-mode`
+   - Generated MVEL extension visitors: MvelCloneVisitor, MvelEqualsVisitor, MvelModifierVisitor (3 files, correctly extending base visitors)
+   - Generated DRL interfaces: DrlGenericVisitor (extends MvelGenericVisitor), DrlVoidVisitor (extends MvelVoidVisitor) — only DRL node visit methods
+   - Generated DRL implementations: DrlEqualsVisitor, DrlCloneVisitor, DrlGenericVisitorAdapter, DrlHashCodeVisitor, DrlModifierVisitor, DrlGenericVisitorWithDefaults
+   - Kept hand-written DrlVoidVisitorAdapter (has delegation constructor used by RuleDeclaration)
+   - Full `mvn clean install -DskipTests` passes on javaparser-mvel fork
+
+4. **Verified MVEL3 build (Task 10):**
+   - `mvn compile -DskipTests` passes on MVEL3 against updated fork
+   - All pre-existing test failures are InfixOperatorExpr-related (#510) — no new failures from generator changes
+
+**Remaining work:**
+- Task 7: MvelExpressions static utility class (TypeCasting extension)
+- Task 8: DRL extension layer verification (partially done — DRL interfaces regenerated)
+- Task 9: Remove remaining hand-written Drl visitors (DrlCloneVisitor, DrlGenericVisitorWithDefaults can be replaced; DrlVoidVisitorAdapter needs delegation constructor preserved)
+- DrlVoidVisitorAdapter needs delegation constructor preserved (hand-written version kept)
+- Task 7 (MvelExpressions) deferred — MVEL nodes still in ALL_NODE_CLASSES for metamodel registration
+
+## Previous Sessions
+
+### Session 2
+
+#511 — Generator extension mode. Tasks 1-5 completed, #513 filed.
+
+**What was done:**
+
+1. **Full brainstorming** — 9 design decisions captured, spike-validated the accept() dispatch approach using default methods on base visitor interfaces.
+
+2. **Design spec** — `docs/specs/issue-511-generator-extension-mode/2026-12-04-generator-extension-mode-design.md`. Three-layer architecture: Base JavaParser → MVEL → DRL. Visitors extend, don't wrap.
+
+3. **Implementation plan** — `docs/plans/2026-12-04-generator-extension-mode.md`. 7 batches, 10 tasks.
+
+4. **Generator infrastructure built (Tasks 1-5):**
+   - `ExtensionConfig` record in `javaparser-core-metamodel-generator`
+   - `MVEL_NODE_CLASSES` (~24 nodes) and `DRL_NODE_CLASSES` (~6 nodes) split from `ALL_NODE_CLASSES`
+   - `ExtensionDefaultMethodGenerator` — converts visit methods to defaults on GenericVisitor/VoidVisitor
+   - `ExtensionVisitorClassGenerator` — produces extension visitor classes (MvelGenericVisitor, MvelCloneVisitor, etc.) with `parentPrefix` for chaining
+   - `CoreGenerator` wired to run extension generators after base generators
+
+### Session 1
+
 Investigation #507 — ANTLR4/JavaParser AST strategy. Branch: `issue-507-antlr4-javaparser-ast`.
-
-**What was done:**
-
-1. **Validated ANTLR4 over JavaCC** — ANTLR4 wins on LSP, error recovery, grammar modularity, parsing algorithm. Decision is settled.
-
-2. **Mapped the generation pipeline** — MetaModelGenerator + CoreGenerator is parser-agnostic, reads Java class files not grammar. Currently injects MVEL methods into 15 base JavaParser files, causing painful rebases.
-
-3. **Designed extension model** — MVEL nodes become an extension module with generated extension visitors (MvelGenericVisitor extends GenericVisitor, etc.) instead of modifying base files. Fork diff shrinks to generator infrastructure only.
-
-4. **Filed follow-up issues:**
-   - mvel/mvel#510 — Fix InfixOperatorExpr generator registration
-   - mvel/mvel#511 — Generator extension mode for MVEL visitors/metamodel
-   - mvel/mvel#512 — Remove dead JavaCC parser code from MVEL3
-
-5. **Design doc:** `docs/specs/issue-507-antlr4-javaparser-ast/2026-12-04-antlr4-javaparser-ast-investigation-design.md`
-
-**Key finding:** InfixOperatorExpr was hand-written without going through the generator pipeline. Every other MVEL node used the pipeline properly. Needs fixing (#510).
-
-## Previous Session
-
-Working on #509 — Add InfixOperatorExpr to base visitor interfaces. Branch: `issue-509-infix-operator-visitor-interfaces`.
-
-**What was done:**
-
-1. **Fix complete in javaparser-mvel fork** — added default `visit(InfixOperatorExpr)` methods to base `GenericVisitor` and `VoidVisitor` interfaces. Removed instanceof guard from `InfixOperatorExpr.accept()`. Commit `de6771ec9` in javaparser-mvel.
-
-## Previous Session
-
-#505 — Pluggable infix operators (CLOSED). Branch landed on main.
-
-**What was done:**
-
-1. **Deep research** — 9 languages surveyed (Kotlin, Scala, Groovy, Haskell, Swift, Rust, Raku, Ceylon, Drools DRL), Google Scholar papers on grammar extensibility, context-free parsing, and type-directed disambiguation. Full report: `docs/specs/issue-505-pluggable-infix-operators/research-prior-art.md`
-
-2. **Comprehensive design spec** — 9 design decisions captured with rationale, alternatives, trade-offs. Full spec: `docs/specs/issue-505-pluggable-infix-operators/2026-12-04-pluggable-infix-operators-design.md`
-
-3. **Implementation plan** — 6 batches, 9 tasks. `docs/plans/2026-12-04-pluggable-infix-operators.md`
-
-4. **Batch 1 complete — Parsing Foundation:**
-   - Created `InfixOperatorExpr` AST node in javaparser-mvel fork (6 visitor files updated)
-   - Added grammar alternatives to `Mvel3Parser.g4`, converters, visitor methods, print visitor
-   - Issues filed: #507, #508, #509
-
-5. **Batch 2 complete — Static Operator Pipeline:**
-   - Created `@InfixOperator`, `@Left`, `@Right`, `@Arg` annotations in `org.mvel3.operator`
-   - Created `Lifecycle` enum, `OperatorDescriptor` record, `OperatorRegistry`
-   - 8 unit tests for registry (crisp/imperfect variants, @Arg mapping, error cases)
-   - Added `operatorClasses` to `CompilerParameters`, `addOperator()` to `MVELBuilder`
-   - Added `OperatorRegistry` to `TranspilerContext` (populated from operator classes)
-   - Added `InfixOperatorExpr` case + `rewriteInfixOperator()` to `MVELToJavaRewriter`
-   - Added operator class auto-import in `MVELTranspiler`
-   - End-to-end test: `list contains item` → `TestContainsOperator.contains(list, item)` compiles and executes
-   - Unregistered operator error test: clear error message
-
-6. **Batch 3 complete — Parameterized Operators:**
-   - `a strsim(0.8) b` → `TestStrsimOperator.strsim(a, b, 0.8)` — @Arg mapping verified
-   - Multi-arg: `a multisim(0.5, "exact") b` → positional mapping across multiple @Arg params
-
-7. **Batch 4 complete — Instance Strategies:**
-   - Instance operators: constructor(@Arg) + eval(@Left, @Right)
-   - Per-call: `new TestInstanceStrsimOperator(0.8).eval(a, b)`
-   - Variable args: `new TestInstanceStrsimOperator(threshold).eval(a, b)`
-   - Extended `OperatorDescriptor` with `constructorArgIndices` for constructor-based args
-
-8. **Batch 5 complete — Imperfect Reasoning:**
-   - Named: `a ~contains b` → `TestFuzzyContainsOperator.contains(list, item)` via `getImperfect()`
-   - Symbolic: `a ~==(0.5) b` → `TestFuzzyEqualsOperator.fuzzyEquals(a, b, 0.5)` via ImperfectOperatorExpression grammar
-   - Combined with args: imperfect + parameterized works together
-
-9. **Batch 6 complete — Managed Strategy:**
-   - `Lifecycle.MANAGED` operators injected via `OperatorRegistry` at evaluator construction
-   - Generated evaluator gets `OperatorRegistry __operators` field + constructor
-   - Code: `((ManagedOp) (__operators.getInstance("name"))).eval(left, right, args)`
-   - `MVELCompiler.registerAndRename` fixed to rename constructors alongside class (bug found during implementation)
-   - `MVELBuilder.operatorRegistry(OperatorRegistry)` for passing pre-built registry with managed instances
-
-**Test counts:** 2298 total (18 new), 0 failures, 4 errors (pre-existing), 266 skipped.
-
-## What's Next
-
-**All 6 implementation batches are complete.** The pluggable infix operator system is feature-complete:
-- Parsing (grammar, converters, visitor)
-- Annotation SPI (@InfixOperator, @Left, @Right, @Arg)
-- Three execution strategies (static, instance, managed)
-- Imperfect reasoning (~prefix) for named and symbolic operators
-- Parameterized operators with @Arg positional mapping
-
-Remaining work for a future session:
-- Squash/clean commit history before merging
-- Drools DRL integration (accumulate functions using same SPI)
-- Grammar refinement (#508) to reduce over-permissive parsing
 
 ## Things to Watch Out For
 
-**javaparser-mvel fork must be built first.** The fork at `/Users/mdproctor/dev/javaparser-mvel` has the `InfixOperatorExpr` node. Run `mvn clean install -DskipTests` there before building MVEL3.
+**javaparser-mvel fork branch:** Work is on `spike/511-extension-mode`. The fork is at `/Users/mdproctor/dev/javaparser-mvel`.
 
-**Grammar change made parser more permissive.** `expression identifier expression` matches any bare identifier between two expressions. `x + 1 garbage here` now parses (infix with operator `garbage`). This is by design — semantic validation rejects unknown operators. The test `testTrailingInputAfterExpressionIsRejected` was updated. #508 tracks grammar hierarchy improvement.
+**NameExpr.java contamination — FIXED.** Root cause was non-abstract metamodel classes lacking a protected constructor for subclass extension. Fixed in NodeMetaModelGenerator. No manual revert needed after generator runs.
 
-**`InfixOperatorExpr.accept()` uses instanceof guard.** The `accept` method checks `instanceof DrlVoidVisitor` before dispatching because the base visitor interfaces don't have the visit method. This means `CloneVisitor`, `HashCodeVisitor`, etc. silently skip this node. #509 tracks the proper fix.
+**DrlVoidVisitorAdapter has a delegation constructor** that RuleDeclaration uses (`new DrlVoidVisitorAdapter<>(v)`). The generated version doesn't have this. Keep the hand-written version or add a delegation constructor to the generator.
 
-**Pre-existing test failures (not ours):** `testDeepProperty`, `testDeepProperty2`, `testMapAccess`, `testMapAccessWithMethodCall` — all fail because variable names (`map`, `funMap`) are parsed as infix operators due to the permissive grammar. Same 4 tests as before Batch 2; error message changed from "type resolution null" to "Unknown operator" because the rewriter now catches the ambiguous parse earlier.
+**InfixOperatorExpr and CompactWithExpression** are NOT in MVEL_NODE_CLASSES or DRL_NODE_CLASSES. Their visit methods in GenericVisitor/VoidVisitor are hand-written defaults (throwing). DefaultPrettyPrinterVisitor doesn't implement them, so MVEL3 tests that exercise InfixOperatorExpr fail. This is #510, not #511.
 
-## Key Design Decisions
-
-1. Context-free grammar — no `isPointFreeOperator()` during parsing
-2. Open extensibility — any identifier can be infix when imported
-3. Caller imports via `MVELBuilder.addOperator()`
-4. `()` for operator arguments (not `[]`)
-5. `~` prefix for imperfect reasoning — no grammar ambiguity (ANTLR4 base vs suffix alternatives)
-6. Annotation-based SPI — `@Left`, `@Right`, `@Arg` for parameter mapping
-7. Four execution strategies — static, reusable instance, per-call, managed
-8. Imperfect symbolic operators — `~==`, `~>` etc. with optional args
-9. New `InfixOperatorExpr` node — clean break from legacy `PointFreeExpr`
+**MVEL+DRL nodes stay in ALL_NODE_CLASSES.** They were NOT removed — they need metamodel registration. The separate `MVEL_NODE_CLASSES` and `DRL_NODE_CLASSES` lists (and `MVEL_NODE_NAMES`/`DRL_NODE_NAMES` sets in CoreGenerator) control which nodes get extension treatment.
 
 ## Key Files
 
-Grammar:
-- `src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` — InfixOperatorExpression + ImperfectOperatorExpression alternatives
-
-Converters:
-- `src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/expressions/InfixOperatorExpressionConverter.java`
-- `src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/expressions/ImperfectOperatorExpressionConverter.java`
-
 Design:
-- `docs/specs/issue-505-pluggable-infix-operators/2026-12-04-pluggable-infix-operators-design.md`
-- `docs/specs/issue-505-pluggable-infix-operators/decisions.md`
-- `docs/plans/2026-12-04-pluggable-infix-operators.md`
+- `docs/specs/issue-511-generator-extension-mode/2026-12-04-generator-extension-mode-design.md`
+- `docs/specs/issue-511-generator-extension-mode/decisions.md`
+- `docs/plans/2026-12-04-generator-extension-mode.md`
 
-Operator SPI:
-- `src/main/java/org/mvel3/operator/InfixOperator.java` — class-level annotation
-- `src/main/java/org/mvel3/operator/Left.java`, `Right.java`, `Arg.java` — parameter annotations
-- `src/main/java/org/mvel3/operator/OperatorDescriptor.java` — resolved metadata record
-- `src/main/java/org/mvel3/operator/OperatorRegistry.java` — crisp + imperfect maps
+Generator infrastructure (in javaparser-mvel fork):
+- `javaparser-core-metamodel-generator/.../ExtensionConfig.java`
+- `javaparser-core-metamodel-generator/.../MetaModelGenerator.java` (MVEL/DRL node lists)
+- `javaparser-core-generators/.../visitor/ExtensionDefaultMethodGenerator.java`
+- `javaparser-core-generators/.../visitor/ExtensionVisitorClassGenerator.java`
+- `javaparser-core-generators/.../CoreGenerator.java` (extension wiring)
 
-Pipeline integration:
-- `src/main/java/org/mvel3/CompilerParameters.java` — `operatorClasses` + `operatorRegistry` fields
-- `src/main/java/org/mvel3/MVELBuilder.java` — `addOperator()` + `operatorRegistry()` methods
-- `src/main/java/org/mvel3/MVELCompiler.java` — constructor injection for managed operators
-- `src/main/java/org/mvel3/transpiler/context/TranspilerContext.java` — `OperatorRegistry` field
-- `src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` — `rewriteInfixOperator()` method
-- `src/main/java/org/mvel3/transpiler/MVELTranspiler.java` — operator class auto-import
+Bug fixes (in javaparser-mvel fork):
+- `javaparser-core-generators/.../node/TypeCastingGenerator.java` (import fix)
+- `javaparser-core/src/.../metamodel/BaseNodeMetaModel.java` (multi-type-param wildcard fix)
+- `javaparser-core/src/.../visitor/EqualsVisitor.java` (visibility: private → protected)
+- `javaparser-core/src/.../visitor/HashCodeVisitor.java` (visibility)
+- `javaparser-core/src/.../visitor/CloneVisitor.java` (visibility)
+- `javaparser-core/src/.../visitor/ModifierVisitor.java` (visibility)
 
-AST node (in javaparser-mvel fork):
-- `/Users/mdproctor/dev/javaparser-mvel/javaparser-core/src/main/java/org/mvel3/parser/ast/expr/InfixOperatorExpr.java`
+Generated extension visitors (in javaparser-mvel fork):
+- `javaparser-core/src/main/java/org/mvel3/parser/ast/visitor/Mvel*.java` (3 files currently: MvelCloneVisitor, MvelEqualsVisitor, MvelModifierVisitor)
+- `javaparser-core/src/main/java/org/mvel3/parser/ast/visitor/Drl*.java` (generated interfaces + implementations, plus hand-written DrlVoidVisitorAdapter)
