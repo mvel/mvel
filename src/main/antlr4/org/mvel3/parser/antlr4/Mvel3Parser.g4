@@ -126,6 +126,10 @@ expression
     // Level 9, Relational operators
     | expression bop = ('<=' | '>=' | '>' | '<') expression   #BinaryOperatorExpression
     | expression bop = INSTANCEOF (pattern | typeType)        #InstanceOfOperatorExpression
+    // Level 8.5, Named infix operators (crisp and imperfect)
+    | expression '~'? identifier ('(' expressionList? ')')? expression  #InfixOperatorExpression
+    // Level 8.5, Imperfect symbolic operators
+    | expression '~' bop = ('==' | '!=' | '<=' | '>=' | '>' | '<') ('(' expressionList? ')')? expression  #ImperfectOperatorExpression
     // Level 8, Equality Operators
     | expression bop = ('==' | '!=') expression               #BinaryOperatorExpression
     // Level 7, Bitwise AND

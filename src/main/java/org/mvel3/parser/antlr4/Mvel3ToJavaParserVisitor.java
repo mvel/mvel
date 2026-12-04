@@ -47,6 +47,8 @@ import org.mvel3.parser.antlr4.mveltojavaparser.SwitchConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.TypeConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.VariableConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BinaryOperatorExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ImperfectOperatorExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InfixOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.CastExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InlineCastExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InstanceOfOperatorExpressionConverter;
@@ -199,6 +201,16 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     @Override
     public Node visitPowerExpression(Mvel3Parser.PowerExpressionContext ctx) {
         return PowerExpressionConverter.convertPowerExpression(ctx, this);
+    }
+
+    @Override
+    public Node visitInfixOperatorExpression(Mvel3Parser.InfixOperatorExpressionContext ctx) {
+        return InfixOperatorExpressionConverter.convert(ctx, this);
+    }
+
+    @Override
+    public Node visitImperfectOperatorExpression(Mvel3Parser.ImperfectOperatorExpressionContext ctx) {
+        return ImperfectOperatorExpressionConverter.convert(ctx, this);
     }
 
     @Override

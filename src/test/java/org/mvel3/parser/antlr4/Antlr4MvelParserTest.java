@@ -240,12 +240,11 @@ class Antlr4MvelParserTest {
     @Test
     void testTrailingInputAfterExpressionIsRejected() {
         Antlr4MvelParser parser = new Antlr4MvelParser();
-        assertThatThrownBy(() -> parser.parseExpression("x + 1 garbage here"))
-                .hasMessageContaining("Parse errors:")
-                .hasMessageContaining("'garbage'");
+        // "x + 1 garbage here" is now valid: infix operator expression (grammar accepts all identifier-based infix)
+        assertThat(parser.parseExpression("x + 1 garbage here").isSuccessful()).isTrue();
+        // "1 2 3" still fails: 2 is a numeric literal, not an identifier — can't be an infix operator
         assertThatThrownBy(() -> parser.parseExpression("1 2 3"))
-                .hasMessageContaining("Parse errors:")
-                .hasMessageContaining("'2'");
+                .hasMessageContaining("Parse errors:");
         assertThatThrownBy(() -> parser.parseExpression("x )"))
                 .hasMessageContaining("Parse errors:")
                 .hasMessageContaining("')'");

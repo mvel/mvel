@@ -59,6 +59,7 @@ import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.expr.DrlxExpression;
+import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.FullyQualifiedInlineCastExpr;
 import org.mvel3.parser.ast.expr.HalfBinaryExpr;
 import org.mvel3.parser.ast.expr.HalfPointFreeExpr;
@@ -462,6 +463,24 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
 //        }
 //        printer.print(")");
 //    }
+
+    @Override
+    public void visit(InfixOperatorExpr n, Void arg) {
+        n.getLeft().accept(this, arg);
+        printer.print(" ");
+        if (n.isImperfect()) printer.print("~");
+        printer.print(n.getOperator().asString());
+        if (!n.getArguments().isEmpty()) {
+            printer.print("(");
+            for (int i = 0; i < n.getArguments().size(); i++) {
+                if (i > 0) printer.print(", ");
+                n.getArguments().get(i).accept(this, arg);
+            }
+            printer.print(")");
+        }
+        printer.print(" ");
+        n.getRight().accept(this, arg);
+    }
 
     @Override
     public void visit(DrlNameExpr n, Void arg) {

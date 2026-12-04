@@ -1,16 +1,20 @@
-# Work Plan — issue-471-review-migrated-tests
+# Work Plan — issue-505-pluggable-infix-operators
 
 ## State
-branch: 
+branch: issue-505-pluggable-infix-operators
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: 
+covers: mvel/mvel#505
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
 
 ## Queue
-- [x] mvel/mvel#471 — Issue #471
+- [ ] mvel/mvel#505 — Issue #505 ← active
+  - [ ] Batch 1: Imperfect Reasoning
+    - [ ] Task 1: ~ symbolic operators
+  - [ ] Batch 2: Managed Strategy
+    - [ ] Task 2: Externally provided operators

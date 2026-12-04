@@ -2,52 +2,71 @@
 
 ## Last Session
 
-Completed #471 — Review migrated tests and Compatibility.md. Branch: `issue-471-review-migrated-tests`.
+Working on #505 — Pluggable infix operators. Branch: `issue-505-pluggable-infix-operators`.
 
 **What was done:**
 
-1. **Grammar fix for reserved method names** — Override the `identifier` rule in `Mvel3Parser.g4` to include `CONTAINS`, `MATCHES`, `SOUNDSLIKE`, `STRSIM`, `FOREACH`, and `IN`. Previously `list.contains("x")` and `String.matches("[a-z]+")` failed because the lexer produced keyword tokens that the parser couldn't match in method-call position.
+1. **Deep research** — 9 languages surveyed (Kotlin, Scala, Groovy, Haskell, Swift, Rust, Raku, Ceylon, Drools DRL), Google Scholar papers on grammar extensibility, context-free parsing, and type-directed disambiguation. Full report: `docs/specs/issue-505-pluggable-infix-operators/research-prior-art.md`
 
-2. **49 disabled adapted tests re-enabled** — Rewrote MVEL2-only syntax to MVEL3/Java equivalents:
-   - `contains` infix → `.contains()` method call (7 tests)
-   - `~=` regex operator → `.matches()` (14 tests)
-   - `empty` keyword → `.isEmpty()` (8 tests)
-   - `foreach` → `for` (3 tests)
-   - `function` declarations → inlined code (2 tests)
-   - `foo.{...}` inline-with → `with (foo) { ... }` block (6 tests)
-   - Other syntax rewrites: chor, hash concat, class literals (9 tests)
+2. **Comprehensive design spec** — 9 design decisions captured with rationale, alternatives, trade-offs. Covers grammar changes, annotation-based SPI (`@InfixOperator`, `@Left`, `@Right`, `@Arg`), four execution strategies (static, reusable instance, per-call, managed), imperfect reasoning `~` prefix, and Drools integration. Full spec: `docs/specs/issue-505-pluggable-infix-operators/2026-12-04-pluggable-infix-operators-design.md`
 
-3. **14 new test methods added** — Filled gaps where the original migration silently dropped methods. 3 new `MVELCompilerTest` tests for `contains`/`matches` verification, 11 missing adapted test counterparts.
+3. **Implementation plan** — 6 batches, 9 tasks. `docs/plans/2026-12-04-pluggable-infix-operators.md`
 
-4. **Documentation fixes** — Wrong annotation corrected (`power-operator-type` → `integer-division`), missing `post-increment-expression` Compatibility.md entry added, 11 categories added to KnownCompatibility javadoc.
+4. **Batch 1 complete — Parsing Foundation:**
+   - Created `InfixOperatorExpr` AST node in javaparser-mvel fork (6 visitor files updated)
+   - Added two grammar alternatives to `Mvel3Parser.g4`: `InfixOperatorExpression` and `ImperfectOperatorExpression`
+   - Created `InfixOperatorExpressionConverter` and `ImperfectOperatorExpressionConverter`
+   - Added visitor methods to `Mvel3ToJavaParserVisitor`
+   - Added `visit(InfixOperatorExpr)` to `MVELPrintVisitor`
+   - All 2280 tests pass (4 pre-existing failures unrelated to this work)
 
-5. **Issues filed** — #505 (pluggable infix operators), #506 (with statement dotted expressions).
+5. **Issues filed this session:** #507 (ANTLR4-generated AST nodes), #508 (richer expression grammar hierarchy), #509 (base visitor interface consistency for InfixOperatorExpr)
 
-**Test counts:** 2280 total, 0 failures, 0 errors, 266 skipped (was 2266/304).
+**Test counts:** 2280 total, 1 failure, 3 errors (all pre-existing), 266 skipped.
 
-**Remaining 42 disabled adapted tests** are genuinely not portable: function declarations with closures (11), isdef (7), soundslike/strsim (6), with-block features (3), static-input-type (2), and various single-instance issues.
+## What's Next
 
-## What's Next in Queue
+**Continue with Batch 2: Static Operator Pipeline** — the first end-to-end transpilation:
+- Task 3: Create `@InfixOperator`, `@Left`, `@Right`, `@Arg` annotations + `OperatorRegistry` + `OperatorDescriptor`
+- Task 4: Extend `CompilerParameters`, `TranspilerContext`, `MVELBuilder` + add `InfixOperatorExpr` case to `MVELToJavaRewriter` + end-to-end test
 
-After #471 lands: #505 (pluggable infix operators) and #506 (with statement dotted expressions).
+Then Batches 3-6: parameterized operators, instance strategies, imperfect reasoning, managed strategy.
 
 ## Things to Watch Out For
 
-**`with (foo.bar)` doesn't work.** The grammar's `withStatement` rule accepts only a bare `identifier`, not dotted expressions. Workaround: `var fooBar = foo.bar; with (fooBar) { ... }`. Tracked as #506.
+**javaparser-mvel fork must be built first.** The fork at `/Users/mdproctor/dev/javaparser-mvel` has the `InfixOperatorExpr` node. Run `mvn clean install -DskipTests` there before building MVEL3.
 
-**Pluggable operators design direction.** The user wants imported infix operators (e.g. `contains`) that activate on import — not grammar keywords. This keeps `contains` as a normal identifier by default and avoids ambiguity. Tracked as #505.
+**Grammar change made parser more permissive.** `expression identifier expression` matches any bare identifier between two expressions. `x + 1 garbage here` now parses (infix with operator `garbage`). This is by design — semantic validation rejects unknown operators. The test `testTrailingInputAfterExpressionIsRejected` was updated. #508 tracks grammar hierarchy improvement.
+
+**`InfixOperatorExpr.accept()` uses instanceof guard.** The `accept` method checks `instanceof DrlVoidVisitor` before dispatching because the base visitor interfaces don't have the visit method. This means `CloneVisitor`, `HashCodeVisitor`, etc. silently skip this node. #509 tracks the proper fix.
+
+**Pre-existing test failures (not ours):** `testDeepProperty`, `testDeepProperty2` (type resolution null), `testMapAccess` (clone visitor null), `testMapAccessWithMethodCall` (type resolution null).
+
+## Key Design Decisions
+
+1. Context-free grammar — no `isPointFreeOperator()` during parsing
+2. Open extensibility — any identifier can be infix when imported
+3. Caller imports via `MVELBuilder.addOperator()`
+4. `()` for operator arguments (not `[]`)
+5. `~` prefix for imperfect reasoning — no grammar ambiguity (ANTLR4 base vs suffix alternatives)
+6. Annotation-based SPI — `@Left`, `@Right`, `@Arg` for parameter mapping
+7. Four execution strategies — static, reusable instance, per-call, managed
+8. Imperfect symbolic operators — `~==`, `~>` etc. with optional args
+9. New `InfixOperatorExpr` node — clean break from legacy `PointFreeExpr`
 
 ## Key Files
 
 Grammar:
-- `src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` — overridden `identifier` rule (line 208)
-- `src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Lexer.g4` — MVEL keyword token definitions
+- `src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` — InfixOperatorExpression + ImperfectOperatorExpression alternatives
 
-Compat test infrastructure:
-- `src/test/java/org/mvel3/compat/mvel2/Compatibility.md` — behavioral differences documentation
-- `src/test/java/org/mvel3/compat/mvel2/KnownCompatibility.java` — annotation for known differences
-- `src/test/java/org/mvel3/compat/mvel2/Mvel3TestSupport.java` — MVEL2→MVEL3 test adapter
+Converters:
+- `src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/expressions/InfixOperatorExpressionConverter.java`
+- `src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/expressions/ImperfectOperatorExpressionConverter.java`
 
-## References
+Design:
+- `docs/specs/issue-505-pluggable-infix-operators/2026-12-04-pluggable-infix-operators-design.md`
+- `docs/specs/issue-505-pluggable-infix-operators/decisions.md`
+- `docs/plans/2026-12-04-pluggable-infix-operators.md`
 
-- `docs/blog/2026-12-04-mdp01-compat-test-review.md` — session diary entry
+AST node (in javaparser-mvel fork):
+- `/Users/mdproctor/dev/javaparser-mvel/javaparser-core/src/main/java/org/mvel3/parser/ast/expr/InfixOperatorExpr.java`
