@@ -14,6 +14,10 @@
 
 package org.mvel3.compat.mvel3.operators;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mvel3.MVEL;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -23,10 +27,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mvel3.MVEL;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -108,6 +108,24 @@ public class EqualityComparisonAdaptedTest {
         for (String operator : EQUALITY_OPERATORS) {
             for (boolean nullOnLeft : NULL_ON_LEFT) {
                 parameterData.add(new Object[]{operator, nullOnLeft});
+            }
+        }
+        return parameterData;
+    }
+
+    @org.junit.jupiter.api.Disabled("big-number-null-comparison: MVEL3 transpiles == on BigDecimal/BigInteger to .compareTo() == 0, which throws NPE when null")
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("bigNumberParams")
+    public void compareWithNullPropertyBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+    }
+
+    public static Collection<Object[]> bigNumberParams() {
+        List<Object[]> parameterData = new ArrayList<>();
+        for (Class<?> type : new Class<?>[]{BigInteger.class, BigDecimal.class}) {
+            for (String op : EQUALITY_OPERATORS) {
+                for (boolean nullOnLeft : NULL_ON_LEFT) {
+                    parameterData.add(new Object[]{type, op, nullOnLeft});
+                }
             }
         }
         return parameterData;

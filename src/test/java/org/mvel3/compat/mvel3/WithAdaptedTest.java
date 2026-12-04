@@ -1,20 +1,19 @@
 package org.mvel3.compat.mvel3;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.mvel3.Foo;
 import org.mvel3.Base;
+import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.compat.mvel2.WithTests;
 import org.mvel3.compat.mvel2.res.MyEnum;
 import org.mvel3.compat.mvel2.res.Thing;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 
-import org.junit.jupiter.api.Disabled;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Porting of WithTests from MVEL2 adapted for MVEL3 syntax.
@@ -235,6 +234,19 @@ public class WithAdaptedTest {
         run("with (foo) { countTest = (int)(long) $value; } return null;", vars);
         assertThat(((Foo) vars.get("foo")).getCountTest()).isEqualTo(5);
     }
+
+    @Test
+    public void testExecuteCoercionTwice2() {
+        // Original: same as testExecuteCoercionTwice but with MVEL2's ASM optimizer.
+        // MVEL3 has no optimizer modes; the test verifies repeated coercion is stable.
+        Map<String, Object> vars = fooVars();
+        vars.put("$value", 5L);
+        run("with (foo) { countTest = (int)(long) $value; } return null;", vars);
+        assertThat(((Foo) vars.get("foo")).getCountTest()).isEqualTo(5);
+        run("with (foo) { countTest = (int)(long) $value; } return null;", vars);
+        assertThat(((Foo) vars.get("foo")).getCountTest()).isEqualTo(5);
+    }
+
 
     @Test
     public void testNestedWithInList() {

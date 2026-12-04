@@ -14,14 +14,6 @@
 
 package org.mvel3.compat.mvel3;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
@@ -33,6 +25,14 @@ import org.mvel3.compat.mvel2.res.Foo;
 import org.mvel3.compat.mvel2.res.MyInterface2;
 import org.mvel3.compat.mvel2.res.MyInterface3;
 import org.mvel3.compat.mvel2.res.SampleBean;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -612,5 +612,15 @@ public class TypesAndInferenceAdaptedTest {
 
         assertThat(run("pa.addresses[0] == new Address(\"s1\") && pa.addresses[0].street == new Address(\"s1\").street",
                 vars)).isEqualTo(true);
+    }
+
+    @org.junit.jupiter.api.Disabled("void-method-expression: a.foo(value) returns void; MVEL3 cannot use void as expression value")
+    @Test
+    public void testJIRA151d() {
+    }
+
+    @org.junit.jupiter.api.Disabled("void-method-expression: a.bar(value) returns void; MVEL3 cannot use void as expression value")
+    @Test
+    public void testJIRA165b() {
     }
 }

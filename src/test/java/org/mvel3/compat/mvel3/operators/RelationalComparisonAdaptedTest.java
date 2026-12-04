@@ -14,6 +14,10 @@
 
 package org.mvel3.compat.mvel3.operators;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mvel3.MVEL;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -21,10 +25,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mvel3.MVEL;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -140,5 +140,59 @@ public class RelationalComparisonAdaptedTest {
     private void assertResult(boolean expected, String expression, Set<String> imports) {
         Object result = new MVEL().executeExpression(expression, imports, Map.of());
         assertEquals(expected, result, expression);
+    }
+
+    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("nullPrimitiveParams")
+    public void compareWithNullPropertyPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+    }
+
+    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
+    @MethodSource("nullCharacterParams")
+    public void compareWithNullPropertyCharacter(String operator, boolean nullPropertyOnLeft) {
+    }
+
+    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("nullBigNumberParams")
+    public void compareWithNullPropertyBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+    }
+
+    private static final boolean[] NULL_ON_LEFT = new boolean[]{true, false};
+
+    public static Collection<Object[]> nullPrimitiveParams() {
+        List<Object[]> parameterData = new ArrayList<>();
+        for (Class<?> type : PRIMITIVE_WRAPPER_TYPES) {
+            for (String operator : RELATIONAL_OPERATORS) {
+                for (boolean nullOnLeft : NULL_ON_LEFT) {
+                    parameterData.add(new Object[]{type, operator, nullOnLeft});
+                }
+            }
+        }
+        return parameterData;
+    }
+
+    public static Collection<Object[]> nullCharacterParams() {
+        List<Object[]> parameterData = new ArrayList<>();
+        for (String operator : RELATIONAL_OPERATORS) {
+            for (boolean nullOnLeft : NULL_ON_LEFT) {
+                parameterData.add(new Object[]{operator, nullOnLeft});
+            }
+        }
+        return parameterData;
+    }
+
+    public static Collection<Object[]> nullBigNumberParams() {
+        List<Object[]> parameterData = new ArrayList<>();
+        for (Class<?> type : BIG_NUMBER_TYPES) {
+            for (String operator : RELATIONAL_OPERATORS) {
+                for (boolean nullOnLeft : NULL_ON_LEFT) {
+                    parameterData.add(new Object[]{type, operator, nullOnLeft});
+                }
+            }
+        }
+        return parameterData;
     }
 }

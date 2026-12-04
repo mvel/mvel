@@ -14,11 +14,6 @@
 
 package org.mvel3.compat.mvel3;
 
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
@@ -26,6 +21,11 @@ import org.mvel3.Type;
 import org.mvel3.compat.mvel2.res.Bar;
 import org.mvel3.compat.mvel2.res.Base;
 import org.mvel3.compat.mvel2.res.Foo;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -511,4 +511,27 @@ public class CoreMiscAdaptedTest {
     varsBNull.put("b", null);
     assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsBNull));
   }
+
+    @Test
+    public void testCompilerExceptionFormatting() {
+        assertThatThrownBy(() -> new MVEL().executeExpression("\n2x * 3\n", Set.of(), Map.of()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testDuplicateVariableDeclaration() {
+        assertThatThrownBy(() -> new MVEL().compileMapBlock(
+                "String x = \"abc\"; Integer x = new Integer(10); return x;",
+                Object.class, Set.of(), Map.of()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testAssertKeyword() {
+        assertThatThrownBy(() -> {
+            Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+                    "assert 1 == 2; return null;", Object.class, Set.of(), Map.of());
+            eval.eval(Map.of());
+        }).isInstanceOf(AssertionError.class);
+    }
 }

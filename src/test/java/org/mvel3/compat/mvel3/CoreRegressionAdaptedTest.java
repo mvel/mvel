@@ -14,16 +14,16 @@
 
 package org.mvel3.compat.mvel3;
 
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
 import org.mvel3.compat.mvel2.res.res2.ClassProvider;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -410,4 +410,9 @@ public class CoreRegressionAdaptedTest {
         Object.class, Set.of(), Map.of());
     eval.eval(Map.of());
   }
+
+    @org.junit.jupiter.api.Disabled("inline-import: original uses inline import and references Grid/Model classes that do not exist")
+    @Test
+    public void testJIRA140() {
+    }
 }
