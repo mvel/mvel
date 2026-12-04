@@ -1,13 +1,15 @@
-# Work Plan — issue-505-pluggable-infix-operators
+# Work Plan — issue-509-infix-operator-visitor-interfaces
 
 ## State
+branch: issue-509-infix-operator-visitor-interfaces
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#509
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#505 — Issue #505
+- [ ] mvel/mvel#509 — Issue #509 ← active

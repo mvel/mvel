@@ -2,7 +2,15 @@
 
 ## Last Session
 
-Working on #505 — Pluggable infix operators. Branch: `issue-505-pluggable-infix-operators`.
+Working on #509 — Add InfixOperatorExpr to base visitor interfaces. Branch: `issue-509-infix-operator-visitor-interfaces`.
+
+**What was done:**
+
+1. **Fix complete in javaparser-mvel fork** — added default `visit(InfixOperatorExpr)` methods to base `GenericVisitor` and `VoidVisitor` interfaces. Removed instanceof guard from `InfixOperatorExpr.accept()`. Commit `de6771ec9` in javaparser-mvel.
+
+## Previous Session
+
+#505 — Pluggable infix operators (CLOSED). Branch landed on main.
 
 **What was done:**
 
