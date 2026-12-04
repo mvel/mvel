@@ -1,14 +1,15 @@
-# Work Plan — issue-509-infix-operator-visitor-interfaces
+# Work Plan — issue-507-antlr4-javaparser-ast
 
 ## State
+branch: issue-507-antlr4-javaparser-ast
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#507
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#509 — Issue #509
-- [ ] mvel/mvel#507 — Investigate generating JavaParser AST nodes from ANTLR4 grammar
+- [ ] mvel/mvel#507 — Issue #507 ← active
