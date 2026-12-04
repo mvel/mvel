@@ -4,3 +4,4 @@
 |------|------|-------|
 | [2026-12-03-mdp01-interpreter-feature-completeness.md](2026-12-03-mdp01-interpreter-feature-completeness.md) | 2026-12-03 | Closing nine interpreter gaps from spike to feature complete, plus quality audit findings |
 | [2026-12-03-mdp02-error-detection-hardening.md](2026-12-03-mdp02-error-detection-hardening.md) | 2026-12-03 | Unified exception hierarchy, post-increment fix, lambda corruption recovery, cross-path consistency testing |
+| [2026-12-04-mdp01-compat-test-review.md](2026-12-04-mdp01-compat-test-review.md) | 2026-12-04 | Compat test review: grammar fix for contains/matches, 49 tests re-enabled, complete method-level coverage |

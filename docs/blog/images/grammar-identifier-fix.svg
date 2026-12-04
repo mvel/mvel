@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #333; }
+    .label-bold { font-size: 12px; font-weight: 600; fill: #333; }
+    .code { font-size: 11px; font-family: 'SF Mono', 'Fira Code', monospace; fill: #333; }
+    .code-err { font-size: 11px; font-family: 'SF Mono', 'Fira Code', monospace; fill: #c0392b; }
+    .code-ok { font-size: 11px; font-family: 'SF Mono', 'Fira Code', monospace; fill: #27ae60; }
+    .box { stroke: #ccc; stroke-width: 1; rx: 6; }
+    .box-before { fill: #fef3f3; }
+    .box-after { fill: #f0faf0; }
+    .arrow { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .divider { stroke: #ddd; stroke-width: 1; stroke-dasharray: 4,4; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Grammar Fix: MVEL Keyword Tokens as Java Method Names</text>
+
+  <!-- Before box -->
+  <rect x="20" y="50" width="330" height="310" class="box box-before"/>
+  <text x="185" y="72" text-anchor="middle" class="label-bold">Before</text>
+
+  <!-- Lexer -->
+  <rect x="40" y="88" width="290" height="50" class="box" fill="#fff"/>
+  <text x="185" y="108" text-anchor="middle" class="label-bold">Mvel3Lexer</text>
+  <text x="185" y="124" text-anchor="middle" class="code">CONTAINS : 'contains';</text>
+
+  <path d="M 185 138 L 185 155" class="arrow"/>
+
+  <!-- Parser identifier rule -->
+  <rect x="40" y="158" width="290" height="60" class="box" fill="#fff"/>
+  <text x="185" y="178" text-anchor="middle" class="label-bold">identifier rule (JavaParser.g4)</text>
+  <text x="185" y="196" text-anchor="middle" class="code">IDENTIFIER | MODULE | VAR | ...</text>
+  <text x="185" y="210" text-anchor="middle" class="code-err">CONTAINS not listed</text>
+
+  <path d="M 185 218 L 185 240" class="arrow"/>
+
+  <!-- Result -->
+  <rect x="40" y="244" width="290" height="100" class="box" fill="#fff"/>
+  <text x="185" y="264" text-anchor="middle" class="label-bold">list.contains("x")</text>
+  <text x="185" y="288" text-anchor="middle" class="code-err">mismatched input 'contains'</text>
+  <text x="185" y="308" text-anchor="middle" class="code-err">expecting IDENTIFIER</text>
+  <text x="185" y="332" text-anchor="middle" class="code-err">✗ Parse error</text>
+
+  <!-- Divider -->
+  <line x1="360" y1="50" x2="360" y2="360" class="divider"/>
+
+  <!-- After box -->
+  <rect x="370" y="50" width="330" height="310" class="box box-after"/>
+  <text x="535" y="72" text-anchor="middle" class="label-bold">After</text>
+
+  <!-- Lexer -->
+  <rect x="390" y="88" width="290" height="50" class="box" fill="#fff"/>
+  <text x="535" y="108" text-anchor="middle" class="label-bold">Mvel3Lexer</text>
+  <text x="535" y="124" text-anchor="middle" class="code">CONTAINS : 'contains';</text>
+
+  <path d="M 535 138 L 535 155" class="arrow"/>
+
+  <!-- Parser identifier rule override -->
+  <rect x="390" y="158" width="290" height="60" class="box" fill="#fff"/>
+  <text x="535" y="178" text-anchor="middle" class="label-bold">identifier rule (Mvel3Parser.g4)</text>
+  <text x="535" y="196" text-anchor="middle" class="code">IDENTIFIER | MODULE | VAR | ...</text>
+  <text x="535" y="210" text-anchor="middle" class="code-ok">| CONTAINS | MATCHES | ...</text>
+
+  <path d="M 535 218 L 535 240" class="arrow"/>
+
+  <!-- Result -->
+  <rect x="390" y="244" width="290" height="100" class="box" fill="#fff"/>
+  <text x="535" y="264" text-anchor="middle" class="label-bold">list.contains("x")</text>
+  <text x="535" y="288" text-anchor="middle" class="code-ok">CONTAINS accepted as identifier</text>
+  <text x="535" y="308" text-anchor="middle" class="code-ok">→ list.contains("x") in Java</text>
+  <text x="535" y="332" text-anchor="middle" class="code-ok">✓ Compiles and runs</text>
+</svg>

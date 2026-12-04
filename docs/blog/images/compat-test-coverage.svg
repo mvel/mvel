@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #333; }
+    .label-bold { font-size: 12px; font-weight: 600; fill: #333; }
+    .label-sm { font-size: 10px; fill: #666; }
+    .num { font-size: 20px; font-weight: 700; }
+    .num-green { fill: #27ae60; }
+    .num-orange { fill: #e67e22; }
+    .num-red { fill: #c0392b; }
+    .num-blue { fill: #2980b9; }
+    .bar-bg { fill: #eee; rx: 4; }
+    .bar-pass { fill: #27ae60; rx: 4; }
+    .bar-ported { fill: #3498db; rx: 4; }
+    .bar-disabled { fill: #e67e22; rx: 4; }
+    .box { stroke: #ccc; stroke-width: 1; rx: 8; fill: #fff; }
+  </style>
+
+  <text x="360" y="28" text-anchor="middle" class="title">Compat Test Suite: Before → After This Session</text>
+
+  <!-- Before state -->
+  <rect x="20" y="50" width="330" height="240" class="box"/>
+  <text x="185" y="78" text-anchor="middle" class="label-bold">Before (304 skipped)</text>
+
+  <!-- Bar: passing -->
+  <rect x="40" y="100" width="290" height="24" class="bar-bg"/>
+  <rect x="40" y="100" width="223" height="24" class="bar-pass"/>
+  <text x="50" y="117" class="label" fill="#fff" font-weight="600">770 passing</text>
+
+  <!-- Bar: disabled -->
+  <rect x="40" y="134" width="290" height="24" class="bar-bg"/>
+  <rect x="40" y="134" width="27" height="24" class="bar-disabled"/>
+  <text x="75" y="151" class="label">80 disabled</text>
+
+  <!-- Numbers -->
+  <text x="185" y="195" text-anchor="middle" class="num num-green">2266</text>
+  <text x="185" y="215" text-anchor="middle" class="label">total tests</text>
+
+  <text x="100" y="255" text-anchor="middle" class="num num-orange">80</text>
+  <text x="100" y="272" text-anchor="middle" class="label-sm">disabled adapted</text>
+
+  <text x="270" y="255" text-anchor="middle" class="num num-red">16</text>
+  <text x="270" y="272" text-anchor="middle" class="label-sm">missing methods</text>
+
+  <!-- Arrow -->
+  <path d="M 358 170 L 378 170" stroke="#666" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- After state -->
+  <rect x="390" y="50" width="310" height="240" class="box"/>
+  <text x="545" y="78" text-anchor="middle" class="label-bold">After (266 skipped)</text>
+
+  <!-- Bar: passing -->
+  <rect x="410" y="100" width="270" height="24" class="bar-bg"/>
+  <rect x="410" y="100" width="223" height="24" class="bar-pass"/>
+  <text x="420" y="117" class="label" fill="#fff" font-weight="600">815 passing</text>
+
+  <!-- Bar: ported -->
+  <rect x="410" y="134" width="270" height="24" class="bar-bg"/>
+  <rect x="410" y="134" width="41" height="24" class="bar-ported"/>
+  <text x="460" y="151" class="label">49 ported + 14 new</text>
+
+  <!-- Bar: disabled -->
+  <rect x="410" y="168" width="270" height="24" class="bar-bg"/>
+  <rect x="410" y="168" width="20" height="24" class="bar-disabled"/>
+  <text x="440" y="185" class="label">42 genuinely not portable</text>
+
+  <!-- Numbers -->
+  <text x="545" y="225" text-anchor="middle" class="num num-green">2280</text>
+  <text x="545" y="245" text-anchor="middle" class="label">total tests</text>
+
+  <text x="470" y="275" text-anchor="middle" class="num num-blue">0</text>
+  <text x="470" y="272" text-anchor="middle" class="label-sm">missing methods</text>
+
+  <text x="620" y="275" text-anchor="middle" class="num num-green">+49</text>
+  <text x="620" y="272" text-anchor="middle" class="label-sm">re-enabled</text>
+</svg>
