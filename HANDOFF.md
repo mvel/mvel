@@ -2,6 +2,27 @@
 
 ## Last Session
 
+Investigation #507 — ANTLR4/JavaParser AST strategy. Branch: `issue-507-antlr4-javaparser-ast`.
+
+**What was done:**
+
+1. **Validated ANTLR4 over JavaCC** — ANTLR4 wins on LSP, error recovery, grammar modularity, parsing algorithm. Decision is settled.
+
+2. **Mapped the generation pipeline** — MetaModelGenerator + CoreGenerator is parser-agnostic, reads Java class files not grammar. Currently injects MVEL methods into 15 base JavaParser files, causing painful rebases.
+
+3. **Designed extension model** — MVEL nodes become an extension module with generated extension visitors (MvelGenericVisitor extends GenericVisitor, etc.) instead of modifying base files. Fork diff shrinks to generator infrastructure only.
+
+4. **Filed follow-up issues:**
+   - mvel/mvel#510 — Fix InfixOperatorExpr generator registration
+   - mvel/mvel#511 — Generator extension mode for MVEL visitors/metamodel
+   - mvel/mvel#512 — Remove dead JavaCC parser code from MVEL3
+
+5. **Design doc:** `docs/specs/issue-507-antlr4-javaparser-ast/2026-12-04-antlr4-javaparser-ast-investigation-design.md`
+
+**Key finding:** InfixOperatorExpr was hand-written without going through the generator pipeline. Every other MVEL node used the pipeline properly. Needs fixing (#510).
+
+## Previous Session
+
 Working on #509 — Add InfixOperatorExpr to base visitor interfaces. Branch: `issue-509-infix-operator-visitor-interfaces`.
 
 **What was done:**
