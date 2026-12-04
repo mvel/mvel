@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    text { font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 11px; fill: #555; }
+    .highlight { fill: #e8f4e8; stroke: #4a7c59; }
+    .problem { fill: #fce4e4; stroke: #c44; }
+    .neutral { fill: #f0f0f5; stroke: #888; }
+    .arrow { stroke: #555; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .cross { stroke: #c44; stroke-width: 2; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Left: Current (fork) -->
+  <text x="170" y="25" text-anchor="middle" class="title">Current: Fork Model</text>
+
+  <rect x="60" y="40" width="220" height="40" rx="6" class="neutral" stroke-width="1.5"/>
+  <text x="170" y="65" text-anchor="middle">Canonical JavaParser</text>
+
+  <path d="M 170 80 L 170 110" class="arrow"/>
+  <text x="200" y="100" class="label">fork</text>
+
+  <rect x="30" y="110" width="280" height="50" rx="6" class="problem" stroke-width="1.5"/>
+  <text x="170" y="132" text-anchor="middle" font-weight="600">javaparser-mvel</text>
+  <text x="170" y="148" text-anchor="middle" class="label">15+ base files modified</text>
+
+  <rect x="50" y="175" width="110" height="35" rx="4" class="problem" stroke-width="1"/>
+  <text x="105" y="197" text-anchor="middle" font-size="11">GenericVisitor</text>
+
+  <rect x="170" y="175" width="110" height="35" rx="4" class="problem" stroke-width="1"/>
+  <text x="225" y="197" text-anchor="middle" font-size="11">Expression.java</text>
+
+  <rect x="50" y="220" width="110" height="35" rx="4" class="problem" stroke-width="1"/>
+  <text x="105" y="242" text-anchor="middle" font-size="11">CloneVisitor</text>
+
+  <rect x="170" y="220" width="110" height="35" rx="4" class="problem" stroke-width="1"/>
+  <text x="225" y="242" text-anchor="middle" font-size="11">MetaModel</text>
+
+  <text x="170" y="280" text-anchor="middle" class="label">+ 11 more modified files...</text>
+
+  <path d="M 170 290 L 170 310" class="arrow"/>
+
+  <rect x="60" y="310" width="220" height="40" rx="6" class="neutral" stroke-width="1.5"/>
+  <text x="170" y="335" text-anchor="middle">MVEL3 (depends on fork)</text>
+
+  <text x="170" y="380" text-anchor="middle" fill="#c44" font-size="12">Painful rebases on every upstream release</text>
+
+  <!-- Right: Target (extension) -->
+  <text x="540" y="25" text-anchor="middle" class="title">Target: Extension Model</text>
+
+  <rect x="430" y="40" width="220" height="40" rx="6" class="neutral" stroke-width="1.5"/>
+  <text x="540" y="65" text-anchor="middle">Canonical JavaParser</text>
+
+  <path d="M 540 80 L 540 110" class="arrow"/>
+  <text x="580" y="100" class="label">dependency</text>
+
+  <rect x="410" y="110" width="260" height="50" rx="6" class="highlight" stroke-width="1.5"/>
+  <text x="540" y="132" text-anchor="middle" font-weight="600">javaparser-mvel (minimal fork)</text>
+  <text x="540" y="148" text-anchor="middle" class="label">only generator extension infra</text>
+
+  <path d="M 540 160 L 540 190" class="arrow"/>
+
+  <rect x="410" y="190" width="260" height="80" rx="6" class="highlight" stroke-width="1.5"/>
+  <text x="540" y="212" text-anchor="middle" font-weight="600">MVEL Module (new, additive)</text>
+  <text x="445" y="232" font-size="11">MVEL nodes</text>
+  <text x="445" y="248" font-size="11">MVEL visitors (generated)</text>
+  <text x="445" y="264" font-size="11">ANTLR4 grammar</text>
+
+  <text x="540" y="300" text-anchor="middle" fill="#4a7c59" font-size="12">Zero base files modified</text>
+  <text x="540" y="318" text-anchor="middle" fill="#4a7c59" font-size="12">Trivial rebases</text>
+</svg>
