@@ -13,3 +13,14 @@ flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#515 — Issue #515 ← active
+  - [x] Batch 1: Generator Infrastructure
+    - [x] Task 1: Update Node Lists in MetaModelGenerator
+    - [x] Task 2: Add generateExtensionMetaModel to MetaModelGenerator
+    - [x] Task 3: Create ExtensionTypeCastingGenerator
+  - [x] Batch 2: Run MetaModel Generator
+    - [x] Task 4: Run MetaModel Generator
+  - [x] Batch 3: Run Core Generators
+    - [x] Task 5: Run Core Generators and Verify
+    - [x] Task 6: Install javaparser-mvel
+  - [ ] Batch 4: MVEL3 Migration
+    - [ ] Task 7: Migrate TypeResolveTest

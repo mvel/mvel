@@ -14,7 +14,7 @@ import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.SwitchStmt;
 import com.github.javaparser.ast.stmt.TryStmt;
-import com.github.javaparser.ast.visitor.ModifierVisitor;
+import org.mvel3.parser.ast.visitor.MvelModifierVisitor;
 import com.github.javaparser.ast.visitor.Visitable;
 
 import java.util.ArrayDeque;
@@ -35,7 +35,7 @@ import java.util.Optional;
  * At reference points (NameExpr), we only normalize if the variable was previously declared.
  * This ensures method names, class names, and undeclared references are left unchanged.
  */
-public class VariableNameNormalizerVisitor extends ModifierVisitor<Void> {
+public class VariableNameNormalizerVisitor extends org.mvel3.parser.ast.visitor.MvelModifierVisitor<Void> {
 
     private final Deque<Map<String, String>> scopeStack = new ArrayDeque<>();
     private int variableCounter = 1;

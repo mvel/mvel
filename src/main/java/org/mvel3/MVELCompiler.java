@@ -65,6 +65,12 @@ import static org.mvel3.transpiler.MVELTranspiler.handleParserResult;
 
 public class MVELCompiler {
 
+    static {
+        com.github.javaparser.ast.visitor.CloneVisitor.setFactory(org.mvel3.parser.ast.visitor.MvelCloneVisitor::new);
+        com.github.javaparser.ast.visitor.EqualsVisitor.setFactory(org.mvel3.parser.ast.visitor.MvelEqualsVisitor::new);
+        com.github.javaparser.ast.visitor.HashCodeVisitor.setFactory(org.mvel3.parser.ast.visitor.MvelHashCodeVisitor::new);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(MVELCompiler.class);
 
     /**
