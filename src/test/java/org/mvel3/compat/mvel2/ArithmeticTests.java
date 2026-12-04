@@ -322,7 +322,7 @@ public class ArithmeticTests extends AbstractTest {
   }
 
   @Test
-  @KnownCompatibility("power-operator-type")
+  @KnownCompatibility("integer-division")
   public void testMath34_Interpreted() {
     String expression = "a+b-c*x/y-z";
 

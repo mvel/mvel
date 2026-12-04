@@ -278,7 +278,7 @@ public @interface KnownCompatibility {
      * {@code "unsigned-left-shift"}, {@code "single-quote-string"},
      * {@code "missing-auto-import"}, {@code "dynamic-property-type"},
      * {@code "class-literal"}, {@code "hash-concat-operator"},
-     * {@code "foreach-syntax"}.
+     * {@code "foreach-syntax"},
      * {@code "inline-import"},
      * {@code "void-method-expression"}, {@code "inner-class-binary-name"},
      * {@code "compound-assign-void-setter"}, {@code "property-assign-void-setter"},
@@ -297,7 +297,13 @@ public @interface KnownCompatibility {
      * {@code "non-public-input-type"}, {@code "runtime-type-method-resolution"},
      * {@code "naked-static-method-call"}, {@code "raw-collection-element-type"},
      * {@code "static-import-method-call"}, {@code "post-increment-expression"},
-     * {@code "word-logical-operator"}.
+     * {@code "word-logical-operator"},
+     * {@code "chor-operator"}, {@code "contains-operator"},
+     * {@code "convertable-to-operator"}, {@code "date-comparison"},
+     * {@code "empty-operator"}, {@code "is-operator"},
+     * {@code "isdef-operator"}, {@code "regex-operator"},
+     * {@code "soundslike-operator"}, {@code "strsim-operator"},
+     * {@code "this-reference"}.
      */
     String value();
 }

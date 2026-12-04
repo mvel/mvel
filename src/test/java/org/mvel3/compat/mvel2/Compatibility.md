@@ -988,3 +988,27 @@ After `static pkg.StaticMethods.*` (or `static pkg.StaticMethods.getList`), `get
 `No method candidates were found for method call 'getList'`; the same happens for `static java.lang.Math.*` and `abs(1)`.
 A static-imported method without arguments (`getString()`) works. Workaround: call through the class,
 `StaticMethods.getList(String.class)`.
+
+---
+
+## Post-increment in expressions
+
+> `@KnownCompatibility("post-increment-expression")`
+
+MVEL3 transpiles post-increment (`hour++`) as pre-increment (`++hour`) when used
+in a larger expression. This means the expression value is the incremented result,
+not the original value:
+
+```
+// MVEL2
+hour = 60; hour++ < 61 && hour == 61   → true  (60 < 61 && 61 == 61)
+
+// MVEL3
+hour = 60; hour++ < 61 && hour == 61   → false (61 < 61 && 61 == 61)
+```
+
+Workaround: save the original value before incrementing:
+
+```java
+var old = hour; hour = hour + 1; return old < 61 && hour == 61;
+```
