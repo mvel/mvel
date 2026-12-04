@@ -14,3 +14,6 @@ status: active
 - [ ] mvel/mvel#510 — Fix ← active
 - [ ] mvel/mvel#511 — Generator extension mode
 - [ ] mvel/mvel#512 — Remove dead JavaCC code
+
+## Deferred
+- [ ] Fix (S / Low) []
