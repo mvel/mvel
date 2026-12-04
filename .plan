@@ -1,21 +1,15 @@
-# Work Plan — issue-511-generator-extension-mode
+# Work Plan — issue-515-remove-mvel-drl-all-node-classes
 
 ## State
-branch: issue-511-generator-extension-mode
+branch: issue-515-remove-mvel-drl-all-node-classes
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#511
+covers: mvel/mvel#515
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
 
 ## Queue
-- [x] mvel/mvel#511 — Issue #511
-- [ ] mvel/mvel#515 — Remove MVEL/DRL from ALL_NODE_CLASSES
-- [ ] mvel/mvel#514 — MvelExpressions utility
-- [ ] mvel/mvel#510 — InfixOperatorExpr registration
-- [ ] mvel/mvel#516 — CompactWithExpression registration
-- [ ] mvel/mvel#512 — Remove dead JavaCC parser code
+- [ ] mvel/mvel#515 — Issue #515 ← active
