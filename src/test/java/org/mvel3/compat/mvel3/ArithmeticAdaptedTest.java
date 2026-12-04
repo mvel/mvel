@@ -1100,19 +1100,17 @@ public class ArithmeticAdaptedTest {
     assertThat(executeExpression("x - y - z", map)).isEqualTo(20 - 10 - 5);
   }
 
-  @Disabled("temporary disabled for performance reasons")
   @Test()
   void testModExpr() {
     String str = "$y % 4 == 0 && $y % 100 != 0 || $y % 400 == 0 ";
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            str, Boolean.class, getImports(), Map.of("$y", Type.type(int.class)));
     Map<String, Object> vars = new HashMap<>();
 
     for (int i = 0; i < 500; i++) {
-      int y = i;
-      boolean expected = y % 4 == 0 && y % 100 != 0 || y % 400 == 0;
-      vars.put("$y", y);
-
-      assertThat(executeExpression(str, vars)).isEqualTo(expected);
-
+      boolean expected = i % 4 == 0 && i % 100 != 0 || i % 400 == 0;
+      vars.put("$y", i);
+      assertThat(eval.eval(vars)).isEqualTo(expected);
     }
   }
 
