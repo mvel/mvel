@@ -11,3 +11,4 @@ status: drained
 
 ## Queue
 - [x] mvel/mvel#509 — Issue #509
+- [ ] mvel/mvel#507 — Investigate generating JavaParser AST nodes from ANTLR4 grammar
