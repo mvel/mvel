@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -134,9 +135,7 @@ public class ComparisonAdaptedTest {
     map.put("dt1", new Date(currentTimeMillis() - 100000));
     map.put("dt2", new Date(currentTimeMillis()));
 
-    map.put("list", new ArrayList<String>() {{
-      add("Happy!");
-    }});
+    map.put("list", new ArrayList<>(List.of("Happy!")));
     map.put("sentence", "The quick brown fox jumps over the lazy dog");
 
     Base base = new Base();
@@ -268,75 +267,63 @@ public class ComparisonAdaptedTest {
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support regex operator ~=")
   public void testRegEx() {
-    assertEquals(true, test("foo.bar.name ~= '[a-z].+'"));
+    assertEquals(true, test("foo.bar.name.matches(\"[a-z].+\")"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support regex operator ~=")
   public void testRegExNegate() {
-    assertEquals(false, test("!(foo.bar.name ~= '[a-z].+')"));
+    assertEquals(false, test("!(foo.bar.name.matches(\"[a-z].+\"))"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support regex operator ~=")
   public void testRegEx2() {
-    assertEquals(true, test("foo.bar.name ~= '[a-z].+' && foo.bar.name != null"));
+    assertEquals(true, test("foo.bar.name.matches(\"[a-z].+\") && foo.bar.name != null"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support regex operator ~=")
   public void testRegEx3() {
-    assertEquals(true, test("foo.bar.name~='[a-z].+'&&foo.bar.name!=null"));
+    assertEquals(true, test("foo.bar.name.matches(\"[a-z].+\")&&foo.bar.name!=null"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank() {
-    assertEquals(true, test("'' == empty"));
+    assertEquals(true, test("\"\".isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank2() {
-    assertEquals(true, test("BWAH == empty"));
+    assertEquals(true, test("BWAH.isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank3() {
-    assertEquals(true, _test("[] == empty"));
+    assertEquals(true, _test("new java.util.ArrayList().isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank5() {
-    assertEquals(true, _test("['a'] != empty"));
+    assertEquals(true, _test("![\"a\"].isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank6() {
-    assertEquals(true, _test("empty != ['a']"));
+    assertEquals(true, _test("![\"a\"].isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank7() {
-    assertEquals(false, _test("[] != empty"));
+    assertEquals(false, _test("!new java.util.ArrayList().isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank9() {
-    assertEquals(false, _test("['a'] == empty"));
+    assertEquals(false, _test("[\"a\"].isEmpty()"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support 'empty' keyword")
   public void testBlank10() {
-    assertEquals(false, _test("empty == ['a']"));
+    assertEquals(false, _test("[\"a\"].isEmpty()"));
   }
 
   @Test
@@ -358,45 +345,38 @@ public class ComparisonAdaptedTest {
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains1() {
-    assertEquals(true, test("list contains 'Happy!'"));
+    assertEquals(true, test("list.contains(\"Happy!\")"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains2() {
-    assertEquals(false, test("list contains 'Foobie'"));
+    assertEquals(false, test("list.contains(\"Foobie\")"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains3() {
-    assertEquals(true, test("sentence contains 'fox'"));
+    assertEquals(true, test("sentence.contains(\"fox\")"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains4() {
-    assertEquals(false, test("sentence contains 'mike'"));
+    assertEquals(false, test("sentence.contains(\"mike\")"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains5() {
-    assertEquals(true, test("!(sentence contains 'mike')"));
+    assertEquals(true, test("!(sentence.contains(\"mike\"))"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains6() {
-    assertEquals(true, test("bwahbwah = 'mikebrock'; testVar10 = 'mike'; bwahbwah contains testVar10"));
+    assertEquals(true, test("var bwahbwah = \"mikebrock\"; var testVar10 = \"mike\"; return bwahbwah.contains(testVar10);"));
   }
 
   @Test
-  @Disabled("Mvel3 doesn't support infix 'contains' operator")
   public void testContains7() {
-    assertEquals(true, test("sentence contains ('fox')"));
+    assertEquals(true, test("sentence.contains(\"fox\")"));
   }
 
   @Test

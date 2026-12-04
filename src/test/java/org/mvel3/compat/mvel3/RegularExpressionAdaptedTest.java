@@ -14,67 +14,100 @@
 
 package org.mvel3.compat.mvel3;
 
-import org.junit.jupiter.api.Disabled;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
+import org.mvel3.Evaluator;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Porting of RegularExpressionTests from MVEL2 adapted for MVEL3.
  *
- * <p>MVEL2 provides a {@code ~=} binary operator for regular expression matching.
- * MVEL3 does not support the {@code ~=} regex operator (see {@code regex-operator}
- * in {@code Compatibility.md}).
- *
- * <p>These tests are disabled in MVEL3 as the operator is unsupported.
+ * <p>Adaptations:
+ * <ul>
+ *   <li><b>regex-operator</b>: {@code ~=} is replaced by {@code .matches(..)} method call.</li>
+ *   <li><b>single-quote-string</b>: single-quoted string literals use double quotes.</li>
+ *   <li><b>block-syntax</b>: variable declarations use {@code var}, blocks use {@code return}.</li>
+ * </ul>
  */
 public class RegularExpressionAdaptedTest {
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExpOK() {
+        MVEL mvel = new MVEL();
+        assertThat(mvel.executeExpression("\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\")", Set.of(), Map.of())).isEqualTo(true);
+        assertThat(mvel.executeExpression("1 == 0 || (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", Set.of(), Map.of())).isEqualTo(true);
+        assertThat(mvel.executeExpression("\"Hello\".matches(\"[a-zA-Z]{0,5}\")", Set.of(), Map.of())).isEqualTo(true);
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExpPreCompiledBug() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "\"Hello\".toUpperCase().matches(\"[a-zA-Z]{0,5}\")", Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExpOrBug() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "1 == 0 || (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExpAndBug() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "1 == 1 && (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExSurroundedByBrackets() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "x.matches(\"f.*\")", Boolean.class, Set.of(), Map.of("x", Type.type(String.class)));
+        assertThat(eval.eval(Map.of("x", "foobie"))).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testMVEL231() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
+                "var Q8152405 = \"1\"; return Q8152405 != null && Q8152405.matches(\"^[0-9]$\");",
+                Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testParsingStability4() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
+                "var vv = \"Edson\"; return !(vv.matches(\"Mark\"));",
+                Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExOR() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "os.matches(\"windows|unix\")", Boolean.class, Set.of(), Map.of("os", Type.type(String.class)));
+        assertThat(eval.eval(Map.of("os", "windows"))).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExOR2() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "\"windows\".matches(\"windows|unix\")", Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    @Disabled("regex-operator: ~= is not supported in MVEL3")
     public void testRegExMatch() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
+                "var test = \"foo\"; var ex = \"f.*\"; return test.matches(ex);",
+                Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
     }
 }

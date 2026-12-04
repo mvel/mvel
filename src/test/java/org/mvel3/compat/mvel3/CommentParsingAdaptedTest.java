@@ -98,21 +98,18 @@ public class CommentParsingAdaptedTest {
     }
 
     @Test
-    @Disabled("foreach-syntax: MVEL3 does not yet support MVEL2's foreach statement")
     public void testForEachQuoteCommentBug() throws Exception {
-        compile("foreach ( item : 10 ) {\n" + "  // The ' character causes issues\n" + "}");
+        compile("for (int item = 0; item < 10; item++) {\n" + "  // The ' character causes issues\n" + "}\nreturn null;");
     }
 
     @Test
-    @Disabled("foreach-syntax: MVEL3 does not yet support MVEL2's foreach statement")
     public void testForEachDblQuoteCommentBug() throws Exception {
-        compile("foreach ( item : 10 ) {\n" + "  // The \" character causes issues\n" + "}");
+        compile("for (int item = 0; item < 10; item++) {\n" + "  // The \" character causes issues\n" + "}\nreturn null;");
     }
 
     @Test
-    @Disabled("foreach-syntax: MVEL3 does not yet support MVEL2's foreach statement")
     public void testForEachCommentOK() throws Exception {
-        compile("foreach ( item : 10 ) {\n" + "  // The quote & double quote characters cause issues\n" + "}");
+        compile("for (int item = 0; item < 10; item++) {\n" + "  // The quote & double quote characters cause issues\n" + "}\nreturn null;");
     }
 
     // -------------------------------------------------------------------------
