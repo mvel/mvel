@@ -54,6 +54,7 @@ public class RelationalComparisonAdaptedTest {
     private static final Set<String> IMPORTS = Set.of(
             BigInteger.class.getCanonicalName(),
             BigDecimal.class.getCanonicalName());
+    private static final boolean[] NULL_ON_LEFT = new boolean[]{true, false};
 
     public static Collection<Object[]> primitiveParams() {
         List<Object[]> parameterData = new ArrayList<>();
@@ -82,85 +83,6 @@ public class RelationalComparisonAdaptedTest {
         }
         return parameterData;
     }
-
-    @ParameterizedTest(name = "{0} {1}")
-    @MethodSource("primitiveParams")
-    public void compareNonNullPrimitives(Class<?> type, String operator) {
-        String lowValue = "new " + type.getSimpleName() + "(\"1\")";
-        String highValue = "new " + type.getSimpleName() + "(\"2\")";
-        executeComparisons(operator, lowValue, highValue, Set.of());
-    }
-
-    @ParameterizedTest(name = "{0} {1}")
-    @MethodSource("bigNumberParams")
-    public void compareNonNullBigNumbers(Class<?> type, String operator) {
-        String lowValue = "new " + type.getSimpleName() + "(\"1\")";
-        String highValue = "new " + type.getSimpleName() + "(\"2\")";
-        executeComparisons(operator, lowValue, highValue, IMPORTS);
-    }
-
-    @ParameterizedTest(name = "Character {0}")
-    @MethodSource("characterParams")
-    public void compareNonNullCharacter(String operator) {
-        String lowValue = "'1'";
-        String highValue = "'2'";
-        executeComparisons(operator, lowValue, highValue, Set.of());
-    }
-
-    private void executeComparisons(String operator, String lowValue, String highValue, Set<String> imports) {
-        boolean expectedLowVsHigh;
-        boolean expectedHighVsLow;
-        boolean expectedAtEquality;
-
-        if (">".equals(operator)) {
-            expectedLowVsHigh = false;
-            expectedHighVsLow = true;
-            expectedAtEquality = false;
-        } else if (">=".equals(operator)) {
-            expectedLowVsHigh = false;
-            expectedHighVsLow = true;
-            expectedAtEquality = true;
-        } else if ("<".equals(operator)) {
-            expectedLowVsHigh = true;
-            expectedHighVsLow = false;
-            expectedAtEquality = false;
-        } else if ("<=".equals(operator)) {
-            expectedLowVsHigh = true;
-            expectedHighVsLow = false;
-            expectedAtEquality = true;
-        } else {
-            throw new IllegalStateException("Unexpected operator: " + operator);
-        }
-
-        assertResult(expectedLowVsHigh, lowValue + " " + operator + " " + highValue, imports);
-        assertResult(expectedHighVsLow, highValue + " " + operator + " " + lowValue, imports);
-        assertResult(expectedAtEquality, lowValue + " " + operator + " " + lowValue, imports);
-    }
-
-    private void assertResult(boolean expected, String expression, Set<String> imports) {
-        Object result = new MVEL().executeExpression(expression, imports, Map.of());
-        assertEquals(expected, result, expression);
-    }
-
-    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
-    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
-    @MethodSource("nullPrimitiveParams")
-    public void compareWithNullPropertyPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
-    }
-
-    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
-    @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
-    @MethodSource("nullCharacterParams")
-    public void compareWithNullPropertyCharacter(String operator, boolean nullPropertyOnLeft) {
-    }
-
-    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
-    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
-    @MethodSource("nullBigNumberParams")
-    public void compareWithNullPropertyBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
-    }
-
-    private static final boolean[] NULL_ON_LEFT = new boolean[]{true, false};
 
     public static Collection<Object[]> nullPrimitiveParams() {
         List<Object[]> parameterData = new ArrayList<>();
@@ -194,5 +116,82 @@ public class RelationalComparisonAdaptedTest {
             }
         }
         return parameterData;
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("primitiveParams")
+    public void compareNonNullPrimitives(Class<?> type, String operator) {
+        String lowValue  = "new " + type.getSimpleName() + "(\"1\")";
+        String highValue = "new " + type.getSimpleName() + "(\"2\")";
+        executeComparisons(operator, lowValue, highValue, Set.of());
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("bigNumberParams")
+    public void compareNonNullBigNumbers(Class<?> type, String operator) {
+        String lowValue  = "new " + type.getSimpleName() + "(\"1\")";
+        String highValue = "new " + type.getSimpleName() + "(\"2\")";
+        executeComparisons(operator, lowValue, highValue, IMPORTS);
+    }
+
+    @ParameterizedTest(name = "Character {0}")
+    @MethodSource("characterParams")
+    public void compareNonNullCharacter(String operator) {
+        String lowValue  = "'1'";
+        String highValue = "'2'";
+        executeComparisons(operator, lowValue, highValue, Set.of());
+    }
+
+    private void executeComparisons(String operator, String lowValue, String highValue, Set<String> imports) {
+        boolean expectedLowVsHigh;
+        boolean expectedHighVsLow;
+        boolean expectedAtEquality;
+
+        if (">".equals(operator)) {
+            expectedLowVsHigh  = false;
+            expectedHighVsLow  = true;
+            expectedAtEquality = false;
+        } else if (">=".equals(operator)) {
+            expectedLowVsHigh  = false;
+            expectedHighVsLow  = true;
+            expectedAtEquality = true;
+        } else if ("<".equals(operator)) {
+            expectedLowVsHigh  = true;
+            expectedHighVsLow  = false;
+            expectedAtEquality = false;
+        } else if ("<=".equals(operator)) {
+            expectedLowVsHigh  = true;
+            expectedHighVsLow  = false;
+            expectedAtEquality = true;
+        } else {
+            throw new IllegalStateException("Unexpected operator: " + operator);
+        }
+
+        assertResult(expectedLowVsHigh, lowValue + " " + operator + " " + highValue, imports);
+        assertResult(expectedHighVsLow, highValue + " " + operator + " " + lowValue, imports);
+        assertResult(expectedAtEquality, lowValue + " " + operator + " " + lowValue, imports);
+    }
+
+    private void assertResult(boolean expected, String expression, Set<String> imports) {
+        Object result = new MVEL().executeExpression(expression, imports, Map.of());
+        assertEquals(expected, result, expression);
+    }
+
+    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("nullPrimitiveParams")
+    public void compareWithNullPropertyPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+    }
+
+    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
+    @MethodSource("nullCharacterParams")
+    public void compareWithNullPropertyCharacter(String operator, boolean nullPropertyOnLeft) {
+    }
+
+    @org.junit.jupiter.api.Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("nullBigNumberParams")
+    public void compareWithNullPropertyBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
     }
 }

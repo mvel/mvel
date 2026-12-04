@@ -70,6 +70,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 public class TypesAndInferenceAdaptedTest {
 
+    public static final List<String> STRINGS = Arrays.asList("hi", "there");
     private static final Set<String> IMPORTS = Set.of(
             Bar.class.getCanonicalName(),
             Base.class.getCanonicalName(),
@@ -92,7 +93,11 @@ public class TypesAndInferenceAdaptedTest {
         return types;
     }
 
-    /** Compiles at once; a block is chosen when the expression contains a statement separator. */
+    // ---- fixtures ----
+
+    /**
+     * Compiles at once; a block is chosen when the expression contains a statement separator.
+     */
     private static Evaluator<Map<String, Object>, Void, Object> compile(final String expression,
                                                                         final Map<String, Type<?>> types) {
         if (expression.indexOf(';') > 0) {
@@ -101,7 +106,405 @@ public class TypesAndInferenceAdaptedTest {
         return new MVEL().compileMapExpression(expression, Object.class, IMPORTS, types);
     }
 
-    // ---- fixtures ----
+    @Test
+    public void testGenericInference() {
+        final Person p = new Person();
+        p.setFootributes(new ArrayList<Foo>());
+        p.getFootributes().add(new Foo());
+
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("person", p);
+
+        assertThat(run("var $result = person.footributes[0].name; return $result;", vars)).isEqualTo("dog");
+    }
+
+    @Test
+    public void testMultiTypeVarDeclr3() {
+        // Locals are not written back to the variable map in MVEL3, so the values are returned.
+        assertThat(run("int a = 52 * 3, b = 8, c = 16; return a + \",\" + b + \",\" + c;", new HashMap<>()))
+                .isEqualTo("156,8,16");
+    }
+
+    @Test
+    public void testEgressTypeCorrect2() {
+        final SampleBean s = new SampleBean();
+        s.getMap2().put("yyy", 1);
+
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("s", s);
+
+        assertThat(run("( s.map2[ \"yyy\" ] )", vars)).isEqualTo(1);
+    }
+
+    @Test
+    public void testDetermineEgressParametricType() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("a", new A());
+
+        assertThat(run("a.getStrings()", vars)).isEqualTo(STRINGS);
+    }
+
+    @Test
+    public void testJIRA151c() {
+        // Compiled for the declared type A; the instances differ at runtime (B overrides foo, C does not).
+        final Evaluator<Map<String, Object>, Void, Object> compiled =
+                compile("a.foo(value); return null;", types("a", A.class, "value", String.class));
+
+        for (int i = 0; i < 100; i++) {
+            for (final A a : new A[]{new B(), new C()}) {
+                final Map<String, Object> vars = new HashMap<>();
+                vars.put("a", a);
+                vars.put("value", "123");
+                compiled.eval(vars);
+            }
+        }
+    }
+
+    @Test
+    public void testJIRA165() {
+        // bar(int) is only declared by B, so B is the compile-time type of the first evaluator.
+        final Evaluator<Map<String, Object>, Void, Object> forB =
+                compile("a.bar(value); return null;", types("a", B.class, "value", Integer.class));
+        final Evaluator<Map<String, Object>, Void, Object> forA =
+                compile("a.bar(value); return null;", types("a", A.class, "value", String.class));
+
+        for (int i = 0; i < 100; i++) {
+            final Map<String, Object> varsB = new HashMap<>();
+            varsB.put("a", new B());
+            varsB.put("value", 123);
+            forB.eval(varsB);
+
+            final Map<String, Object> varsA = new HashMap<>();
+            varsA.put("a", new A());
+            varsA.put("value", "123");
+            forA.eval(varsA);
+        }
+    }
+
+    @Test
+    public void testStrictTypingCompilationWithVarInsideConstructor() {
+        final List<Object>        results = new ArrayList<>();
+        final Map<String, Object> vars    = new HashMap<>();
+        vars.put("$likes", "stilton");
+        vars.put("results", results);
+
+        run("Cheese c = new Cheese( $likes, 15 );\nresults.add( c ); return null;", vars);
+
+        assertThat(results.get(0)).isEqualTo(new Cheese("stilton", 15));
+    }
+
+    @Test
+    public void testStrongTyping3() {
+        assertThatThrownBy(() -> compile("foo.toUC(100.5", types())).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testStrictStaticMethodCall() {
+        assertThat(run("Bar.staticMethod()", new HashMap<>())).isEqualTo(1);
+    }
+
+    @Test
+    public void testStrictTypingCompilation3() {
+        assertThat(run("var message = \"Hello\"; var b = 7;\nSystem.out.println(message + \";\" + b);\n"
+                       + "System.out.println(message + \";\" + b); return b;", new HashMap<>())).isEqualTo(7);
+    }
+
+    @Test
+    public void testStrictStrongTypingCompilationErrors1() {
+        assertThatThrownBy(() -> compile("System.out.println( $ba );", types("$bar", Bar.class)))
+                .isInstanceOf(Exception.class);
+    }
+
+    // ---- tests ----
+
+    @Test
+    public void testStrictStrongTypingCompilationErrors2() {
+        assertThatThrownBy(() -> compile("x_a = new Foo244( $ba ); x_a.equals($ba);", types("$bar", Bar.class)))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testProvidedExternalTypes() {
+        compile("foo.bar", types("foo", Foo.class));
+    }
+
+    @Test
+    public void testMVEL228() {
+        assertThatThrownBy(() -> compile("helper.methodB(2);\nperson.getName2();",
+                                         types("helper", ScriptHelper228.class, "person", Person228.class)))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testMVEL232() {
+        final String script = "for(int i=0;i<2;i++) { System.out.println(i+\"\"); } return true;";
+
+        assertThat(run(script, new HashMap<>())).isEqualTo(true);
+    }
+
+    @Test
+    public void testMVEL234() {
+        // Any member named "matches" is rejected by MVEL3 (reserved-method-name), including Pattern.matches;
+        // an anchored Pattern.find() is equivalent here.
+        final String script = "if (java.util.regex.Pattern.compile(\"^[0-9]$\").matcher(\"test\").find()) {"
+                              + "  return false;"
+                              + "} else {"
+                              + "  java.text.SimpleDateFormat sqf = new java.text.SimpleDateFormat(\"yyyyMMdd\");"
+                              + "  return true;"
+                              + "}";
+
+        assertThat(run(script, new HashMap<>())).isEqualTo(true);
+    }
+
+    @Test
+    public void testMVEL235() {
+        final String script = "if(var1.equals(var2)) { return true; } return false;";
+
+        compile(script, types("var1", MyInterface2.class, "var2", MyInterface2.class));
+    }
+
+    @Test
+    public void testMVEL236() {
+        compile("MyInterface2 var2 = (MyInterface2)var1; return null;", types("var1", MyInterface3.class));
+    }
+
+    @Test
+    public void testMapPropertyAccess() {
+        final MapWrapper wrapper = new MapWrapper();
+        wrapper.getMap().put("key", "value");
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("wrapper", wrapper);
+
+        assertThat(run("wrapper.map[\"key\"]", vars)).isEqualTo("value");
+    }
+
+    @Test
+    public void testTypeCast3() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+
+        assertThat(run("((org.mvel3.compat.mvel2.res.Bar) foo.getBar()).name != null", vars)).isEqualTo(true);
+    }
+
+    @Test
+    public void testMapWithStrictTyping() {
+        final Map<String, Object> map = new HashMap<>();
+        map.put("KEY1", "MSGONE");
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("$msg", "MSGONE");
+        vars.put("map", map);
+
+        assertThat(run("map[\"KEY1\"] == $msg", vars)).isEqualTo(true);
+    }
+
+    @Test
+    public void testMapAsContextWithStrictTyping() {
+        // The MVEL2 root map ("this") is passed as the named input "ctxMap".
+        final Map<String, Object> ctxMap = new HashMap<>();
+        ctxMap.put("KEY1", "MSGONE");
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("$msg", "MSGONE");
+        vars.put("ctxMap", ctxMap);
+
+        assertThat(run("ctxMap[\"KEY1\"] == $msg", vars)).isEqualTo(true);
+    }
+
+    @Test
+    public void testStrongTyping() {
+        assertThatThrownBy(() -> compile("blah", types())).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testStrongTyping2() {
+        assertThatThrownBy(() -> compile("1-blah", types("blah", String.class))).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    public void testParameterizedTypeInStrictMode() {
+        // The type arguments of the HashMap input cannot be declared, so the value is cast.
+        compile("((String) foo.get(\"bar\")).toUpperCase()", types("foo", HashMap.class));
+    }
+
+    @Test
+    public void testSetAccessorOverloadedEqualsStrictMode2() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+
+        assertThat(run("foo.aValue = \"bar\"", vars)).isEqualTo("bar");
+    }
+
+    @Test
+    public void testCompileTimeCoercion() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+
+        assertThat(run("foo.bar.woof == true", vars)).isEqualTo(true);
+    }
+
+    @Test
+    public void testSetCoercion() {
+        final Foo                 foo  = new Foo();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", "12");
+
+        run("foo.name = setValue; return null;", vars);
+
+        assertThat(foo.getName()).isEqualTo("12");
+    }
+
+    @Test
+    public void testSetCoercion2() {
+        final Foo                 foo  = new Foo();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", "12");
+
+        run("foo.sampleBean.map2[\"bleh\"] = Integer.valueOf(setValue); return null;", vars);
+
+        assertThat(foo.getSampleBean().getMap2().get("bleh").intValue()).isEqualTo(12);
+    }
+
+    @Test
+    public void testListCoercion() {
+        final Foo foo = new Foo();
+        foo.getBar().getTestList().add(Integer.valueOf(-1));
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", "13");
+
+        run("foo.bar.testList.set(0, Integer.valueOf(setValue)); return null;", vars);
+
+        assertThat(foo.getBar().getTestList().get(0).intValue()).isEqualTo(13);
+    }
+
+    @Test
+    public void testFieldCoercion1() {
+        final Foo                 foo  = new Foo();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", 12);
+
+        run("foo.bar.assignTest = String.valueOf(setValue); return null;", vars);
+
+        assertThat(foo.getBar().getAssignTest()).isEqualTo("12");
+    }
+
+    @Test
+    public void testStaticTyping2() {
+        final int[] res = (int[]) run("int x = 5; int y = 2; return new int[] { x, y };", new HashMap<>());
+
+        assertThat(res).containsExactly(5, 2);
+    }
+
+    @Test
+    public void testMVEL190a() {
+        compile("a.toString()", types("a", String.class));
+    }
+
+    @Test
+    public void testPrimitiveTypes() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+
+        assertThat(((Number) run("int x = 5; x = x + base.intValue; return x;", vars)).intValue()).isEqualTo(15);
+    }
+
+    @Test
+    public void testAutoBoxing() {
+        final List<?> list = (List<?>) run("var list = new java.util.ArrayList(); list.add( 5 ); return list;",
+                                           new HashMap<>());
+
+        assertThat(list).hasSize(1);
+    }
+
+    @Test
+    public void testAutoBoxing2() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+
+        final List<?> list = (List<?>) run("java.util.List list = new java.util.ArrayList(); "
+                                           + "list.add( base.intValue ); return list;", vars);
+
+        assertThat(list).hasSize(1);
+    }
+
+    @Test
+    public void testTypeCoercion() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+
+        final Number x = (Number) run("java.math.BigInteger x = new java.math.BigInteger( \"5\" );"
+                                      + " return x + base.intValue;", vars);
+
+        assertThat(x.intValue()).isEqualTo(15);
+    }
+
+    @Test
+    public void testTypeCoercion2() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+
+        final Number x = (Number) run("java.math.BigInteger x = new java.math.BigInteger( \"5\" );"
+                                      + " return x + base.intValue;", vars);
+
+        assertThat(x.intValue()).isEqualTo(15);
+    }
+
+    @Test
+    public void testContextMethodCallsInStrongMode() {
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("ctx", new EchoContext());
+
+        assertThat(run("ctx.echo( \"Mac\")", vars)).isEqualTo("Mac");
+    }
+
+    @Test
+    public void testForLoopTypeCoercion() {
+        final List<Object>        list = new ArrayList<>();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("$type", "pc!!");
+        vars.put("l", list);
+
+        run("for (byte bt : $type.getBytes()) { l.add( bt ); } return null;", vars);
+
+        final byte[] exp = "pc!!".getBytes();
+        for (int i = 0; i < exp.length; i++) {
+            assertThat(list.get(i)).isEqualTo(exp[i]);
+        }
+    }
+
+    @Test
+    public void testGenericMethods() {
+        final AGenericTestClass a = new AGenericTestClass();
+        a.setMap(new HashMap<String, String>());
+        a.getMap().put("x", "10");
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("a", a);
+
+        assertThat(((Number) run("Integer.parseInt( a.getMap().get(\"x\") )", vars)).intValue()).isEqualTo(10);
+    }
+
+    @Test
+    public void testGenerics1() {
+        final PersonAddresses pa = new PersonAddresses();
+        pa.getAddresses().add(new Address("s1"));
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("pa", pa);
+
+        assertThat(run("pa.addresses[0] == new Address(\"s1\") && pa.addresses[0].street == new Address(\"s1\").street",
+                       vars)).isEqualTo(true);
+    }
+
+    @org.junit.jupiter.api.Disabled("void-method-expression: a.foo(value) returns void; MVEL3 cannot use void as expression value")
+    @Test
+    public void testJIRA151d() {
+    }
+
+    @org.junit.jupiter.api.Disabled("void-method-expression: a.bar(value) returns void; MVEL3 cannot use void as expression value")
+    @Test
+    public void testJIRA165b() {
+    }
 
     public static class Person {
         private List<Foo> footributes;
@@ -114,8 +517,6 @@ public class TypesAndInferenceAdaptedTest {
             this.footributes = footributes;
         }
     }
-
-    public static final List<String> STRINGS = Arrays.asList("hi", "there");
 
     public static class A {
         public void foo(String s) {
@@ -222,405 +623,5 @@ public class TypesAndInferenceAdaptedTest {
         public void setAddresses(List<Address> addresses) {
             this.addresses = addresses;
         }
-    }
-
-    // ---- tests ----
-
-    @Test
-    public void testGenericInference() {
-        final Person p = new Person();
-        p.setFootributes(new ArrayList<Foo>());
-        p.getFootributes().add(new Foo());
-
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("person", p);
-
-        assertThat(run("var $result = person.footributes[0].name; return $result;", vars)).isEqualTo("dog");
-    }
-
-    @Test
-    public void testMultiTypeVarDeclr3() {
-        // Locals are not written back to the variable map in MVEL3, so the values are returned.
-        assertThat(run("int a = 52 * 3, b = 8, c = 16; return a + \",\" + b + \",\" + c;", new HashMap<>()))
-                .isEqualTo("156,8,16");
-    }
-
-    @Test
-    public void testEgressTypeCorrect2() {
-        final SampleBean s = new SampleBean();
-        s.getMap2().put("yyy", 1);
-
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("s", s);
-
-        assertThat(run("( s.map2[ \"yyy\" ] )", vars)).isEqualTo(1);
-    }
-
-    @Test
-    public void testDetermineEgressParametricType() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("a", new A());
-
-        assertThat(run("a.getStrings()", vars)).isEqualTo(STRINGS);
-    }
-
-    @Test
-    public void testJIRA151c() {
-        // Compiled for the declared type A; the instances differ at runtime (B overrides foo, C does not).
-        final Evaluator<Map<String, Object>, Void, Object> compiled =
-                compile("a.foo(value); return null;", types("a", A.class, "value", String.class));
-
-        for (int i = 0; i < 100; i++) {
-            for (final A a : new A[]{new B(), new C()}) {
-                final Map<String, Object> vars = new HashMap<>();
-                vars.put("a", a);
-                vars.put("value", "123");
-                compiled.eval(vars);
-            }
-        }
-    }
-
-    @Test
-    public void testJIRA165() {
-        // bar(int) is only declared by B, so B is the compile-time type of the first evaluator.
-        final Evaluator<Map<String, Object>, Void, Object> forB =
-                compile("a.bar(value); return null;", types("a", B.class, "value", Integer.class));
-        final Evaluator<Map<String, Object>, Void, Object> forA =
-                compile("a.bar(value); return null;", types("a", A.class, "value", String.class));
-
-        for (int i = 0; i < 100; i++) {
-            final Map<String, Object> varsB = new HashMap<>();
-            varsB.put("a", new B());
-            varsB.put("value", 123);
-            forB.eval(varsB);
-
-            final Map<String, Object> varsA = new HashMap<>();
-            varsA.put("a", new A());
-            varsA.put("value", "123");
-            forA.eval(varsA);
-        }
-    }
-
-    @Test
-    public void testStrictTypingCompilationWithVarInsideConstructor() {
-        final List<Object> results = new ArrayList<>();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("$likes", "stilton");
-        vars.put("results", results);
-
-        run("Cheese c = new Cheese( $likes, 15 );\nresults.add( c ); return null;", vars);
-
-        assertThat(results.get(0)).isEqualTo(new Cheese("stilton", 15));
-    }
-
-    @Test
-    public void testStrongTyping3() {
-        assertThatThrownBy(() -> compile("foo.toUC(100.5", types())).isInstanceOf(Exception.class);
-    }
-
-    @Test
-    public void testStrictStaticMethodCall() {
-        assertThat(run("Bar.staticMethod()", new HashMap<>())).isEqualTo(1);
-    }
-
-    @Test
-    public void testStrictTypingCompilation3() {
-        assertThat(run("var message = \"Hello\"; var b = 7;\nSystem.out.println(message + \";\" + b);\n"
-                + "System.out.println(message + \";\" + b); return b;", new HashMap<>())).isEqualTo(7);
-    }
-
-    @Test
-    public void testStrictStrongTypingCompilationErrors1() {
-        assertThatThrownBy(() -> compile("System.out.println( $ba );", types("$bar", Bar.class)))
-                .isInstanceOf(Exception.class);
-    }
-
-    @Test
-    public void testStrictStrongTypingCompilationErrors2() {
-        assertThatThrownBy(() -> compile("x_a = new Foo244( $ba ); x_a.equals($ba);", types("$bar", Bar.class)))
-                .isInstanceOf(Exception.class);
-    }
-
-    @Test
-    public void testProvidedExternalTypes() {
-        compile("foo.bar", types("foo", Foo.class));
-    }
-
-    @Test
-    public void testMVEL228() {
-        assertThatThrownBy(() -> compile("helper.methodB(2);\nperson.getName2();",
-                types("helper", ScriptHelper228.class, "person", Person228.class)))
-                .isInstanceOf(Exception.class);
-    }
-
-    @Test
-    public void testMVEL232() {
-        final String script = "for(int i=0;i<2;i++) { System.out.println(i+\"\"); } return true;";
-
-        assertThat(run(script, new HashMap<>())).isEqualTo(true);
-    }
-
-    @Test
-    public void testMVEL234() {
-        // Any member named "matches" is rejected by MVEL3 (reserved-method-name), including Pattern.matches;
-        // an anchored Pattern.find() is equivalent here.
-        final String script = "if (java.util.regex.Pattern.compile(\"^[0-9]$\").matcher(\"test\").find()) {"
-                + "  return false;"
-                + "} else {"
-                + "  java.text.SimpleDateFormat sqf = new java.text.SimpleDateFormat(\"yyyyMMdd\");"
-                + "  return true;"
-                + "}";
-
-        assertThat(run(script, new HashMap<>())).isEqualTo(true);
-    }
-
-    @Test
-    public void testMVEL235() {
-        final String script = "if(var1.equals(var2)) { return true; } return false;";
-
-        compile(script, types("var1", MyInterface2.class, "var2", MyInterface2.class));
-    }
-
-    @Test
-    public void testMVEL236() {
-        compile("MyInterface2 var2 = (MyInterface2)var1; return null;", types("var1", MyInterface3.class));
-    }
-
-    @Test
-    public void testMapPropertyAccess() {
-        final MapWrapper wrapper = new MapWrapper();
-        wrapper.getMap().put("key", "value");
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("wrapper", wrapper);
-
-        assertThat(run("wrapper.map[\"key\"]", vars)).isEqualTo("value");
-    }
-
-    @Test
-    public void testTypeCast3() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new Foo());
-
-        assertThat(run("((org.mvel3.compat.mvel2.res.Bar) foo.getBar()).name != null", vars)).isEqualTo(true);
-    }
-
-    @Test
-    public void testMapWithStrictTyping() {
-        final Map<String, Object> map = new HashMap<>();
-        map.put("KEY1", "MSGONE");
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("$msg", "MSGONE");
-        vars.put("map", map);
-
-        assertThat(run("map[\"KEY1\"] == $msg", vars)).isEqualTo(true);
-    }
-
-    @Test
-    public void testMapAsContextWithStrictTyping() {
-        // The MVEL2 root map ("this") is passed as the named input "ctxMap".
-        final Map<String, Object> ctxMap = new HashMap<>();
-        ctxMap.put("KEY1", "MSGONE");
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("$msg", "MSGONE");
-        vars.put("ctxMap", ctxMap);
-
-        assertThat(run("ctxMap[\"KEY1\"] == $msg", vars)).isEqualTo(true);
-    }
-
-    @Test
-    public void testStrongTyping() {
-        assertThatThrownBy(() -> compile("blah", types())).isInstanceOf(Exception.class);
-    }
-
-    @Test
-    public void testStrongTyping2() {
-        assertThatThrownBy(() -> compile("1-blah", types("blah", String.class))).isInstanceOf(Exception.class);
-    }
-
-    @Test
-    public void testParameterizedTypeInStrictMode() {
-        // The type arguments of the HashMap input cannot be declared, so the value is cast.
-        compile("((String) foo.get(\"bar\")).toUpperCase()", types("foo", HashMap.class));
-    }
-
-    @Test
-    public void testSetAccessorOverloadedEqualsStrictMode2() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new Foo());
-
-        assertThat(run("foo.aValue = \"bar\"", vars)).isEqualTo("bar");
-    }
-
-    @Test
-    public void testCompileTimeCoercion() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new Foo());
-
-        assertThat(run("foo.bar.woof == true", vars)).isEqualTo(true);
-    }
-
-    @Test
-    public void testSetCoercion() {
-        final Foo foo = new Foo();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", "12");
-
-        run("foo.name = setValue; return null;", vars);
-
-        assertThat(foo.getName()).isEqualTo("12");
-    }
-
-    @Test
-    public void testSetCoercion2() {
-        final Foo foo = new Foo();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", "12");
-
-        run("foo.sampleBean.map2[\"bleh\"] = Integer.valueOf(setValue); return null;", vars);
-
-        assertThat(foo.getSampleBean().getMap2().get("bleh").intValue()).isEqualTo(12);
-    }
-
-    @Test
-    public void testListCoercion() {
-        final Foo foo = new Foo();
-        foo.getBar().getTestList().add(Integer.valueOf(-1));
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", "13");
-
-        run("foo.bar.testList.set(0, Integer.valueOf(setValue)); return null;", vars);
-
-        assertThat(foo.getBar().getTestList().get(0).intValue()).isEqualTo(13);
-    }
-
-    @Test
-    public void testFieldCoercion1() {
-        final Foo foo = new Foo();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", 12);
-
-        run("foo.bar.assignTest = String.valueOf(setValue); return null;", vars);
-
-        assertThat(foo.getBar().getAssignTest()).isEqualTo("12");
-    }
-
-    @Test
-    public void testStaticTyping2() {
-        final int[] res = (int[]) run("int x = 5; int y = 2; return new int[] { x, y };", new HashMap<>());
-
-        assertThat(res).containsExactly(5, 2);
-    }
-
-    @Test
-    public void testMVEL190a() {
-        compile("a.toString()", types("a", String.class));
-    }
-
-    @Test
-    public void testPrimitiveTypes() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("base", new Base());
-
-        assertThat(((Number) run("int x = 5; x = x + base.intValue; return x;", vars)).intValue()).isEqualTo(15);
-    }
-
-    @Test
-    public void testAutoBoxing() {
-        final List<?> list = (List<?>) run("var list = new java.util.ArrayList(); list.add( 5 ); return list;",
-                new HashMap<>());
-
-        assertThat(list).hasSize(1);
-    }
-
-    @Test
-    public void testAutoBoxing2() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("base", new Base());
-
-        final List<?> list = (List<?>) run("java.util.List list = new java.util.ArrayList(); "
-                + "list.add( base.intValue ); return list;", vars);
-
-        assertThat(list).hasSize(1);
-    }
-
-    @Test
-    public void testTypeCoercion() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("base", new Base());
-
-        final Number x = (Number) run("java.math.BigInteger x = new java.math.BigInteger( \"5\" );"
-                + " return x + base.intValue;", vars);
-
-        assertThat(x.intValue()).isEqualTo(15);
-    }
-
-    @Test
-    public void testTypeCoercion2() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("base", new Base());
-
-        final Number x = (Number) run("java.math.BigInteger x = new java.math.BigInteger( \"5\" );"
-                + " return x + base.intValue;", vars);
-
-        assertThat(x.intValue()).isEqualTo(15);
-    }
-
-    @Test
-    public void testContextMethodCallsInStrongMode() {
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("ctx", new EchoContext());
-
-        assertThat(run("ctx.echo( \"Mac\")", vars)).isEqualTo("Mac");
-    }
-
-    @Test
-    public void testForLoopTypeCoercion() {
-        final List<Object> list = new ArrayList<>();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("$type", "pc!!");
-        vars.put("l", list);
-
-        run("for (byte bt : $type.getBytes()) { l.add( bt ); } return null;", vars);
-
-        final byte[] exp = "pc!!".getBytes();
-        for (int i = 0; i < exp.length; i++) {
-            assertThat(list.get(i)).isEqualTo(exp[i]);
-        }
-    }
-
-    @Test
-    public void testGenericMethods() {
-        final AGenericTestClass a = new AGenericTestClass();
-        a.setMap(new HashMap<String, String>());
-        a.getMap().put("x", "10");
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("a", a);
-
-        assertThat(((Number) run("Integer.parseInt( a.getMap().get(\"x\") )", vars)).intValue()).isEqualTo(10);
-    }
-
-    @Test
-    public void testGenerics1() {
-        final PersonAddresses pa = new PersonAddresses();
-        pa.getAddresses().add(new Address("s1"));
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("pa", pa);
-
-        assertThat(run("pa.addresses[0] == new Address(\"s1\") && pa.addresses[0].street == new Address(\"s1\").street",
-                vars)).isEqualTo(true);
-    }
-
-    @org.junit.jupiter.api.Disabled("void-method-expression: a.foo(value) returns void; MVEL3 cannot use void as expression value")
-    @Test
-    public void testJIRA151d() {
-    }
-
-    @org.junit.jupiter.api.Disabled("void-method-expression: a.bar(value) returns void; MVEL3 cannot use void as expression value")
-    @Test
-    public void testJIRA165b() {
     }
 }

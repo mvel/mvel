@@ -47,8 +47,8 @@ public class EqualityComparisonAdaptedTest {
             Integer.class, Long.class, Byte.class, Short.class, Float.class, Double.class
     };
 
-    private static final String[] EQUALITY_OPERATORS = new String[]{"==", "!="};
-    private static final boolean[] NULL_ON_LEFT = new boolean[]{true, false};
+    private static final String[]  EQUALITY_OPERATORS = new String[]{"==", "!="};
+    private static final boolean[] NULL_ON_LEFT       = new boolean[]{true, false};
 
     private static final Set<String> IMPORTS = Set.of(
             BigInteger.class.getCanonicalName(),
@@ -71,38 +71,6 @@ public class EqualityComparisonAdaptedTest {
         return Character.toLowerCase(name.charAt(0)) + name.substring(1) + "Value";
     }
 
-    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
-    @MethodSource("ruleParams")
-    public void compareWithNullPropertyPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
-        String propertyName = getPropertyName(type);
-        String instanceValueString = "new " + type.getSimpleName() + "(\"0\")";
-        String expression = nullPropertyOnLeft
-                ? propertyName + " " + operator + " " + instanceValueString
-                : instanceValueString + " " + operator + " " + propertyName;
-
-        Map<String, Object> vars = new HashMap<>();
-        vars.put(propertyName, null);
-
-        Object result = new MVEL().executeExpression(expression, IMPORTS, vars);
-        boolean expected = "!=".equals(operator);
-        assertEquals(expected, result);
-    }
-
-    @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
-    @MethodSource("characterParams")
-    public void compareWithNullPropertyCharacter(String operator, boolean nullPropertyOnLeft) {
-        String expression = nullPropertyOnLeft
-                ? "charValue " + operator + " 'a'"
-                : "'a' " + operator + " charValue";
-
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("charValue", null);
-
-        Object result = new MVEL().executeExpression(expression, Collections.emptySet(), vars);
-        boolean expected = "!=".equals(operator);
-        assertEquals(expected, result);
-    }
-
     public static Collection<Object[]> characterParams() {
         List<Object[]> parameterData = new ArrayList<>();
         for (String operator : EQUALITY_OPERATORS) {
@@ -111,12 +79,6 @@ public class EqualityComparisonAdaptedTest {
             }
         }
         return parameterData;
-    }
-
-    @org.junit.jupiter.api.Disabled("big-number-null-comparison: MVEL3 transpiles == on BigDecimal/BigInteger to .compareTo() == 0, which throws NPE when null")
-    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
-    @MethodSource("bigNumberParams")
-    public void compareWithNullPropertyBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
     }
 
     public static Collection<Object[]> bigNumberParams() {
@@ -129,5 +91,43 @@ public class EqualityComparisonAdaptedTest {
             }
         }
         return parameterData;
+    }
+
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("ruleParams")
+    public void compareWithNullPropertyPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+        String propertyName        = getPropertyName(type);
+        String instanceValueString = "new " + type.getSimpleName() + "(\"0\")";
+        String expression = nullPropertyOnLeft
+                            ? propertyName + " " + operator + " " + instanceValueString
+                            : instanceValueString + " " + operator + " " + propertyName;
+
+        Map<String, Object> vars = new HashMap<>();
+        vars.put(propertyName, null);
+
+        Object  result   = new MVEL().executeExpression(expression, IMPORTS, vars);
+        boolean expected = "!=".equals(operator);
+        assertEquals(expected, result);
+    }
+
+    @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
+    @MethodSource("characterParams")
+    public void compareWithNullPropertyCharacter(String operator, boolean nullPropertyOnLeft) {
+        String expression = nullPropertyOnLeft
+                            ? "charValue " + operator + " 'a'"
+                            : "'a' " + operator + " charValue";
+
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("charValue", null);
+
+        Object  result   = new MVEL().executeExpression(expression, Collections.emptySet(), vars);
+        boolean expected = "!=".equals(operator);
+        assertEquals(expected, result);
+    }
+
+    @org.junit.jupiter.api.Disabled("big-number-null-comparison: MVEL3 transpiles == on BigDecimal/BigInteger to .compareTo() == 0, which throws NPE when null")
+    @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
+    @MethodSource("bigNumberParams")
+    public void compareWithNullPropertyBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
     }
 }
