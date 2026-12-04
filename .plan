@@ -1,15 +1,18 @@
 # Work Plan — issue-507-antlr4-javaparser-ast
 
 ## State
-branch: issue-507-antlr4-javaparser-ast
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#507
+covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#507 — Issue #507 ← active
+- [ ] mvel/mvel#507 — Issue #507 ← done on issue-507-antlr4-javaparser-ast
+- [ ] mvel/mvel#510 — Fix
+- [ ] mvel/mvel#511 — Generator extension mode
+- [ ] mvel/mvel#512 — Remove dead JavaCC code
