@@ -1,19 +1,17 @@
 # Work Plan — issue-517-infixoperatorexpr-pipeline
 
 ## State
-branch: 
 state: scaffolded
 project-sha: 
 date: 
-issue-repo: mvel/mvel
-covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
+status: drained
 
 ## Queue
 - [x] mvel/mvel#517 — Issue #517
 - [x] mvel/mvel#518 — issue 518
 - [x] mvel/mvel#519 — issue 519
 - [x] mvel/mvel#520 — issue 520
-- [ ] mvel/mvel#521 — issue 521 ← done on issue-521-typeextractor-mvel-overrides
+- [x] mvel/mvel#521 — issue 521
