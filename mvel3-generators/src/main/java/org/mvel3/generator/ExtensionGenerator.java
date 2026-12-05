@@ -20,10 +20,18 @@ import java.util.List;
 public abstract class ExtensionGenerator {
 
     protected final SourceRoot sourceRoot;
+    protected final SourceRoot outputSourceRoot;
+
 
     protected ExtensionGenerator(SourceRoot sourceRoot) {
-        this.sourceRoot = sourceRoot;
+        this(sourceRoot, sourceRoot);
     }
+
+    protected ExtensionGenerator(SourceRoot sourceRoot, SourceRoot outputSourceRoot) {
+        this.sourceRoot       = sourceRoot;
+        this.outputSourceRoot = outputSourceRoot;
+    }
+
 
     public abstract void generate() throws Exception;
 

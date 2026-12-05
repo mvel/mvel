@@ -26,16 +26,18 @@ public class ExtensionGeneratorRunner {
             "RuleItem", "RulePattern", "RuleJoinedPatterns", "RuleConsequence", "RuleBody", "RuleDeclaration");
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 1) {
-            System.err.println("Usage: ExtensionGeneratorRunner <fork-source-root>");
+        if (args.length < 2) {
+            System.err.println("Usage: ExtensionGeneratorRunner <fork-source-root> <output-source-root>");
             System.exit(1);
         }
-        run(new SourceRoot(Path.of(args[0])));
+        run(new SourceRoot(Path.of(args[0])), new SourceRoot(Path.of(args[1])));
     }
 
-    public static void run(SourceRoot sourceRoot) throws Exception {
+    public static void run(SourceRoot sourceRoot, SourceRoot outputSourceRoot) throws Exception {
+        String outputPackage = "org.mvel3.parser.ast.visitor";
+
         List<BaseNodeMetaModel> mvelNodes = resolveMetaModels(MvelMetaModel.getNodeMetaModels(), MVEL_NODE_NAMES);
-        List<BaseNodeMetaModel> drlNodes = resolveMetaModels(DrlMetaModel.getNodeMetaModels(), DRL_NODE_NAMES);
+        List<BaseNodeMetaModel> drlNodes  = resolveMetaModels(DrlMetaModel.getNodeMetaModels(), DRL_NODE_NAMES);
 
         // clone + getMetaModel
         new ExtensionNodeMethodsGenerator(sourceRoot, mvelNodes, "MvelMetaModel").generate();
@@ -58,6 +60,16 @@ public class ExtensionGeneratorRunner {
         new ExtensionReplaceMethodGenerator(sourceRoot, drlNodes).generate();
 
         sourceRoot.saveAll();
+
+        // visitor classes (output to separate source root)
+        new ExtensionVisitorClassGenerator(sourceRoot, outputSourceRoot, outputPackage, "Mvel", "", mvelNodes).generate();
+        new ExtensionVisitorClassGenerator(sourceRoot, outputSourceRoot, outputPackage, "Drl", "Mvel", drlNodes).generate();
+
+        // type casting utilities
+        new ExtensionTypeCastingGenerator(sourceRoot, outputSourceRoot, outputPackage, "MvelExpressions", mvelNodes).generate();
+        new ExtensionTypeCastingGenerator(sourceRoot, outputSourceRoot, outputPackage, "DrlExpressions", drlNodes).generate();
+
+        outputSourceRoot.saveAll();
     }
 
     static List<BaseNodeMetaModel> resolveMetaModels(List<BaseNodeMetaModel> metaModels, Set<String> names) {
