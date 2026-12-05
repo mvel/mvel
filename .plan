@@ -24,3 +24,6 @@ flyway-next-v: unknown
     - [x] Task 6: Install javaparser-mvel
   - [ ] Batch 4: MVEL3 Migration
     - [ ] Task 7: Migrate TypeResolveTest
+- [ ] mvel/mvel#517 — InfixOperatorExpr complete pipeline integration
+- [ ] mvel/mvel#518 — SymbolResolver layer for MVEL/DRL
+- [ ] mvel/mvel#519 — Extension getMetaModel generator
