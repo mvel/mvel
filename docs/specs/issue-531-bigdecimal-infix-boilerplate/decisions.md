@@ -37,13 +37,12 @@
 
 ## D4: Generator base class dependency
 
-**Choice:** TBD — extract/duplicate Generator utility methods vs add javaparser-core-generators as build-time dep
+**Choice:** Extract utility methods into MVEL3's own ExtensionGenerator base class. No dependency on javaparser-core-generators.
 **Alternatives:**
-- Add javaparser-core-generators as build-time dependency — cleanest, stays in sync, but pulls in all core generators
-- Extract addOrReplaceWhenSameSignature + annotateGenerated (~30 lines) to MVEL3 utility class — independent, stable methods unlikely to change
-- Move Generator utilities to javaparser-core (fork change) — MVEL3 already depends on this
-**Rationale:** Pending user input
-**Trade-offs:** Dependency heaviness vs code duplication vs fork change
-**Sources:** Generator.java
-**Exploration:** pending
-**Status:** pending
+- Add javaparser-core-generators as build-time dependency — pulls in all core generators, NodeGenerator, PropertyGenerator internals that MVEL3 doesn't need
+- Move Generator utilities to javaparser-core (fork change) — adds to fork diff for MVEL3's benefit
+**Rationale:** addOrReplaceWhenSameSignature and annotateGenerated are ~30 lines of stable JavaParser AST manipulation. Extension generators only need javaparser-core (already a dependency) plus these utilities. Zero new dependencies.
+**Trade-offs:** ~30 lines duplicated, but the methods are stable and unlikely to change. If they do change in the fork, extension generators in MVEL3 are unaffected (they're independent tools).
+**Sources:** Generator.java (javaparser-core-generators)
+**Exploration:** quick
+**Status:** captured
