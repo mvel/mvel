@@ -37,8 +37,25 @@ public class ExtensionGeneratorRunner {
         List<BaseNodeMetaModel> mvelNodes = resolveMetaModels(MvelMetaModel.getNodeMetaModels(), MVEL_NODE_NAMES);
         List<BaseNodeMetaModel> drlNodes = resolveMetaModels(DrlMetaModel.getNodeMetaModels(), DRL_NODE_NAMES);
 
+        // clone + getMetaModel
         new ExtensionNodeMethodsGenerator(sourceRoot, mvelNodes, "MvelMetaModel").generate();
         new ExtensionNodeMethodsGenerator(sourceRoot, drlNodes, "DrlMetaModel").generate();
+
+        // accept
+        new ExtensionAcceptGenerator(sourceRoot, mvelNodes).generate();
+        new ExtensionAcceptGenerator(sourceRoot, drlNodes).generate();
+
+        // property (getters/setters)
+        new ExtensionPropertyGenerator(sourceRoot, mvelNodes).generate();
+        new ExtensionPropertyGenerator(sourceRoot, drlNodes).generate();
+
+        // remove
+        new ExtensionRemoveMethodGenerator(sourceRoot, mvelNodes).generate();
+        new ExtensionRemoveMethodGenerator(sourceRoot, drlNodes).generate();
+
+        // replace
+        new ExtensionReplaceMethodGenerator(sourceRoot, mvelNodes).generate();
+        new ExtensionReplaceMethodGenerator(sourceRoot, drlNodes).generate();
 
         sourceRoot.saveAll();
     }
