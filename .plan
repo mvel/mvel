@@ -6,10 +6,12 @@ state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#532
+covers: mvel/mvel#529, mvel/mvel#530, mvel/mvel#532
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#532 — Issue #532 ← active
+- [ ] mvel/mvel#529 — MetaModel extension factory
+- [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel
