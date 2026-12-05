@@ -5,7 +5,7 @@ date: 2026-12-05
 entry_type: note
 subtype: diary
 projects: [mvel/mvel]
-tags: [javaparser-mvel, generators, fork-diff, visitors, metamodel]
+tags: [javaparser-mvel, generators, fork-diff, visitors, metamodel, symbol-solver]
 ---
 
 # Removing MVEL from JavaParser's Base Classes
@@ -34,14 +34,34 @@ The fix: pluggable factories. `CloneVisitor.create()` replaces `new CloneVisitor
 
 This is the smallest change that solves the problem, and it rebases cleanly — the factory is purely additive (new field, new method, existing signatures untouched). If upstream JavaParser never accepts it, the rebase surface is three files with no conflicts.
 
+## Fixing the visitor layer gaps
+
+After the initial removal, fourteen tests crashed and one failed. Fixing these revealed two distinct problems.
+
+**The printer crash.** `MVELTranspiler.transpileContent()` logs the CompilationUnit before rewriting with `unit.toString()`. That calls `DefaultPrettyPrinterVisitor`, which no longer has MVEL visit methods. Any expression containing an `InfixOperatorExpr` node hit the default-throwing method and crashed. The fix: replace `unit.toString()` with `PrintUtil.printNode(unit)`, which routes through `MVELPrintVisitor` — the MVEL-aware printer that already existed and already handled `InfixOperatorExpr`. A secondary issue: `MVELPrintVisitor.visit(ArrayAccessExpr)` calls `calculateResolvedType()` to decide between `[i]` and `.get(i)` syntax. At the debug-log call site, the symbol resolver isn't injected yet. I guarded the call with a targeted catch — only the specific "not configured" messages, re-throwing anything else to avoid swallowing real resolution failures.
+
+**The symbol solver crash.** The symbol solver's `PatternVariableVisitor` extends `GenericVisitorWithDefaults`. That adapter class overrides all 103 standard Java node visit methods to call `defaultAction()` — but it didn't override the 29 MVEL default methods on `GenericVisitor`, which still threw. When the solver traversed an expression tree looking for Java 16+ pattern variables and hit a `DrlNameExpr`, it crashed. Same problem with `NormalCompletionVisitor`. The fix: add 29 overrides to `GenericVisitorWithDefaults` and `VoidVisitorWithDefaults`, each delegating to `defaultAction()`. Identical pattern to the existing 103 standard overrides.
+
+![Visitor adapter layer fix](images/515-visitor-adapter-fix.svg)
+
+These two fixes brought the test count from fourteen errors plus one failure down to four errors and zero failures.
+
+## The grammar ambiguity
+
+The remaining four errors turned out to be something different entirely. The expression `((MyBean) map["bean"]).getVar()` was being parsed as an infix operator expression — left=`(MyBean)`, operator=`map`, right=`["bean"]` — instead of a cast with array access. The ANTLR4 grammar's `primary` rule matches `(MyBean)` as a parenthesized `NameExpr` before the `CastExpression` rule gets a chance, and then the `InfixOperatorExpression` rule (`expression identifier expression`) matches the rest.
+
+I tried moving the cast rule before `primary` in the expression alternatives. It fixed the four failing tests but broke fourteen others — `(x + y)` and `(Math).method()` were now misinterpreted as casts. The classic Java cast-vs-parenthesized-expression ambiguity needs a semantic predicate or post-parse disambiguation, not simple reordering.
+
+This is a pre-existing parser issue, not a #515 regression — the `InfixOperatorExpression` grammar rule predates this branch. The four tests were previously masked by the printer crash. Filed as #520.
+
 ## What's still open
 
-Two gaps surfaced that need their own work:
+The core goal — zero MVEL diff in base JavaParser files — is achieved. Test state: 2298 tests, 4 errors (all #520 grammar ambiguity), 0 failures.
 
-**InfixOperatorExpr integration (#517).** This node was hand-written without generator support and newly added to `MVEL_NODE_CLASSES` in this change. It needs print visitor support — `DefaultPrettyPrinterVisitor` (used by `Node.toString()`) throws when it encounters one. Fourteen test failures, all from this single node.
+Three gaps remain, two of them newly discovered:
 
-**SymbolResolver layering (#518).** The symbol solver in `javaparser-symbol-solver-core` traverses the AST for type resolution. It doesn't know about MVEL nodes and was never considered in the three-layer extension model. This needs investigation — the resolver operates on a different axis than the visitor pattern and may need its own extension mechanism.
+**TypeExtractor needs MVEL overrides (#521).** The `GenericVisitorWithDefaults` fix prevents crashes in visitor traversal — but `TypeExtractor` (the actual type resolver) only has one MVEL override: `visit(DrlNameExpr)`. Every other MVEL expression node that needs type resolution (`NullSafeFieldAccessExpr`, `BigDecimalLiteralExpr`, `ListCreationLiteralExpression`, etc.) will hit `DefaultVisitorAdapter`'s throwing default. Tests pass now because the rewriter converts MVEL nodes to Java before the resolver traverses them — but that's ordering luck, not correctness. This is the highest-risk open item.
 
-**Extension node generators (#519).** The base generators (PropertyGenerator, GetMetaModelGenerator, RemoveMethodGenerator, etc.) no longer process MVEL nodes. The generated property setters, `getMetaModel()`, `remove()`, and `replace()` methods were stripped rather than regenerated. Extension equivalents of these generators are needed.
+**Extension node generators (#519).** PropertyGenerator, GetMetaModelGenerator, RemoveMethodGenerator don't process MVEL nodes. The generated property setters, `getMetaModel()`, `remove()`, and `replace()` methods were stripped. Extension equivalents are needed. This same generator work should also produce `GenericVisitorAdapter` and `VoidVisitorAdapter` overrides with proper child traversal — the `WithDefaults` adapters got manual overrides, but the `Adapter` classes still throw and need generated traversal code.
 
-The core goal of #515 — zero MVEL diff in base JavaParser files — is achieved. The remaining work is about completing the extension generator suite so MVEL nodes are fully generated through the new layered pipeline rather than partially hand-maintained.
+**Grammar ambiguity (#520).** The four cast-vs-infix parsing failures need a semantic predicate in the grammar or post-parse AST rewrite to disambiguate `(TypeName) var[index]` from `(expr) infixOp right`.
