@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .code { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+  </style>
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <text x="350" y="24" text-anchor="middle" class="title">Cast-vs-Infix Grammar Ambiguity — Parse Path</text>
+
+  <!-- Input -->
+  <rect x="40" y="40" width="620" height="30" class="box" fill="#f5f5f5" stroke="#999"/>
+  <text x="350" y="60" text-anchor="middle" class="code">((MyBean) map["bean"]).getVar()</text>
+
+  <!-- WRONG path (left) -->
+  <text x="190" y="100" text-anchor="middle" class="label" fill="#c62828" font-weight="600">WRONG — InfixOperatorExpression</text>
+
+  <rect x="40" y="110" width="300" height="28" class="box" fill="#ffebee" stroke="#c62828"/>
+  <text x="50" y="128" class="code" fill="#c62828">left: (MyBean)  op: map  right: ["bean"]</text>
+
+  <text x="190" y="155" text-anchor="middle" class="sublabel">primary consumes (MyBean) at precedence 16</text>
+  <text x="190" y="168" text-anchor="middle" class="sublabel">InfixOperatorExpr matches expr ident expr</text>
+  <text x="190" y="181" text-anchor="middle" class="sublabel">["bean"] is a valid list literal expression</text>
+
+  <rect x="60" y="192" width="260" height="28" class="box" fill="#ffcdd2" stroke="#c62828"/>
+  <text x="190" y="210" text-anchor="middle" class="code" fill="#c62828">"Unknown operator 'map'"</text>
+
+  <!-- RIGHT path (right) -->
+  <text x="510" y="100" text-anchor="middle" class="label" fill="#2e7d32" font-weight="600">FIX — Detect + Restructure</text>
+
+  <rect x="380" y="110" width="280" height="28" class="box" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="520" y="128" text-anchor="middle" class="sublabel">InfixOperatorExpressionConverter detects pattern:</text>
+
+  <rect x="390" y="148" width="260" height="48" class="box" fill="#c8e6c9" stroke="#2e7d32"/>
+  <text x="400" y="166" class="sublabel" fill="#2e7d32">left = EnclosedExpr(NameExpr) ✓</text>
+  <text x="400" y="180" class="sublabel" fill="#2e7d32">right = ListCreationLiteral(1 elem) ✓</text>
+
+  <line x1="520" y1="196" x2="520" y2="214" class="arrow" stroke="#2e7d32"/>
+
+  <rect x="380" y="214" width="280" height="28" class="box" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="520" y="232" text-anchor="middle" class="code" fill="#2e7d32">CastExpr(MyBean, map["bean"])</text>
+
+  <!-- Result -->
+  <rect x="120" y="270" width="460" height="50" class="box" fill="#e3f2fd" stroke="#1565c0"/>
+  <text x="350" y="290" text-anchor="middle" class="label" font-weight="600">Result: VariableAnalyser sees NameExpr("map")</text>
+  <text x="350" y="306" text-anchor="middle" class="sublabel">Generates binding: Map map = (Map) __context.get("map")</text>
+
+  <line x1="190" y1="220" x2="260" y2="270" class="arrow" stroke="#c62828" stroke-dasharray="4,3"/>
+  <line x1="520" y1="242" x2="440" y2="270" class="arrow" stroke="#2e7d32"/>
+</svg>
