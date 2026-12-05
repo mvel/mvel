@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#555" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- MVEL3 repo box -->
+  <rect x="20" y="20" width="320" height="380" rx="8" fill="#f0f4ff" stroke="#4466aa" stroke-width="1.5"/>
+  <text x="180" y="48" text-anchor="middle" font-size="14" font-weight="bold" fill="#4466aa">MVEL3</text>
+
+  <!-- ExtensionGenerator base -->
+  <rect x="40" y="68" width="280" height="44" rx="4" fill="#fff" stroke="#4466aa" stroke-width="1"/>
+  <text x="180" y="86" text-anchor="middle" font-size="11" fill="#333">ExtensionGenerator</text>
+  <text x="180" y="102" text-anchor="middle" font-size="9" fill="#888">addOrReplace · annotateGenerated · resolveClass</text>
+
+  <!-- Generator classes -->
+  <rect x="40" y="124" width="135" height="32" rx="4" fill="#fff" stroke="#4466aa" stroke-width="1"/>
+  <text x="108" y="144" text-anchor="middle" font-size="10" fill="#333">AcceptGenerator</text>
+
+  <rect x="185" y="124" width="135" height="32" rx="4" fill="#fff" stroke="#4466aa" stroke-width="1"/>
+  <text x="253" y="144" text-anchor="middle" font-size="10" fill="#333">PropertyGenerator</text>
+
+  <rect x="40" y="164" width="135" height="32" rx="4" fill="#fff" stroke="#4466aa" stroke-width="1"/>
+  <text x="108" y="184" text-anchor="middle" font-size="10" fill="#333">RemoveGenerator</text>
+
+  <rect x="185" y="164" width="135" height="32" rx="4" fill="#fff" stroke="#4466aa" stroke-width="1"/>
+  <text x="253" y="184" text-anchor="middle" font-size="10" fill="#333">ReplaceGenerator</text>
+
+  <rect x="40" y="204" width="280" height="32" rx="4" fill="#fff" stroke="#4466aa" stroke-width="1"/>
+  <text x="180" y="224" text-anchor="middle" font-size="10" fill="#333">NodeMethodsGenerator (clone + getMetaModel)</text>
+
+  <!-- Runner -->
+  <rect x="40" y="260" width="280" height="44" rx="4" fill="#e8eeff" stroke="#4466aa" stroke-width="1.5"/>
+  <text x="180" y="278" text-anchor="middle" font-size="11" font-weight="bold" fill="#333">ExtensionGeneratorRunner</text>
+  <text x="180" y="294" text-anchor="middle" font-size="9" fill="#888">MVEL_NODE_NAMES · DRL_NODE_NAMES · main()</text>
+
+  <!-- Dependency: javaparser-core -->
+  <rect x="40" y="324" width="280" height="36" rx="4" fill="#f8f8f8" stroke="#999" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="180" y="346" text-anchor="middle" font-size="10" fill="#666">javaparser-core (existing dependency)</text>
+  <text x="180" y="358" text-anchor="middle" font-size="8" fill="#999">SourceRoot · AST · MetaModel classes</text>
+
+  <!-- Fork box -->
+  <rect x="400" y="20" width="300" height="260" rx="8" fill="#fff8f0" stroke="#aa6644" stroke-width="1.5"/>
+  <text x="550" y="48" text-anchor="middle" font-size="14" font-weight="bold" fill="#aa6644">javaparser-mvel fork</text>
+
+  <!-- Node files -->
+  <rect x="420" y="68" width="260" height="32" rx="4" fill="#fff" stroke="#aa6644" stroke-width="1"/>
+  <text x="550" y="88" text-anchor="middle" font-size="10" fill="#333">BigDecimalLiteralExpr.java</text>
+
+  <rect x="420" y="108" width="260" height="32" rx="4" fill="#fff" stroke="#aa6644" stroke-width="1"/>
+  <text x="550" y="128" text-anchor="middle" font-size="10" fill="#333">InfixOperatorExpr.java</text>
+
+  <rect x="420" y="148" width="260" height="32" rx="4" fill="#fff" stroke="#aa6644" stroke-width="1"/>
+  <text x="550" y="168" text-anchor="middle" font-size="10" fill="#333">... 27 more extension nodes</text>
+
+  <!-- Generated output label -->
+  <rect x="420" y="200" width="260" height="60" rx="4" fill="#f0fff0" stroke="#44aa66" stroke-width="1"/>
+  <text x="550" y="220" text-anchor="middle" font-size="10" fill="#333">Generated methods committed here:</text>
+  <text x="550" y="236" text-anchor="middle" font-size="9" fill="#666">accept · getters/setters · remove · replace</text>
+  <text x="550" y="250" text-anchor="middle" font-size="9" fill="#666">clone · getMetaModel · @Generated</text>
+
+  <!-- Arrow: runner → fork -->
+  <line x1="320" y1="282" x2="400" y2="175" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="368" y="210" text-anchor="middle" font-size="9" fill="#555" transform="rotate(-25,368,210)">SourceRoot</text>
+
+  <!-- No dependency arrow -->
+  <rect x="400" y="310" width="300" height="70" rx="8" fill="#fff0f0" stroke="#cc4444" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="550" y="334" text-anchor="middle" font-size="11" fill="#cc4444" font-weight="bold">NOT needed</text>
+  <text x="550" y="352" text-anchor="middle" font-size="10" fill="#888">javaparser-core-generators</text>
+  <text x="550" y="366" text-anchor="middle" font-size="9" fill="#888">NodeGenerator · PropertyGenerator · AcceptGenerator</text>
+</svg>
