@@ -1,18 +1,18 @@
 # Work Plan — issue-531-bigdecimal-infix-boilerplate
 
 ## State
-branch: issue-531-bigdecimal-infix-boilerplate
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#531
+covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#531 — Issue #531 ← active
+- [ ] mvel/mvel#531 — Issue #531 ← done on issue-531-bigdecimal-infix-boilerplate
   - [x] Batch 1: Foundation
     - [x] Task 1: ExtensionGenerator base + move ExtensionNodeMethodsGenerator + runner
   - [x] Batch 2: New generators
