@@ -35,7 +35,7 @@ public class ExtensionReplaceMethodGenerator extends ExtensionGenerator {
 
     private void generateReplace(BaseNodeMetaModel nodeMetaModel, CompilationUnit cu, ClassOrInterfaceDeclaration clazz) {
         MethodDeclaration method = (MethodDeclaration) parseBodyDeclaration(
-                "public boolean replace(Node node, Node replacementNode) {}");
+                "@Override public boolean replace(Node node, Node replacementNode) {}");
         cu.addImport(Node.class);
 
         BlockStmt body = method.getBody().get();

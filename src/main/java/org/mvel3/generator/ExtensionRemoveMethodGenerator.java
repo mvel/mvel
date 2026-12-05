@@ -34,7 +34,7 @@ public class ExtensionRemoveMethodGenerator extends ExtensionGenerator {
     }
 
     private void generateRemove(BaseNodeMetaModel nodeMetaModel, CompilationUnit cu, ClassOrInterfaceDeclaration clazz) {
-        MethodDeclaration method = (MethodDeclaration) parseBodyDeclaration("public boolean remove(Node node) {}");
+        MethodDeclaration method = (MethodDeclaration) parseBodyDeclaration("@Override public boolean remove(Node node) {}");
         cu.addImport(Node.class);
 
         BlockStmt body = method.getBody().get();

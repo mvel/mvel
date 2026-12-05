@@ -13,10 +13,10 @@ flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#531 — Issue #531 ← active
-  - [ ] Batch 1: Foundation
-    - [ ] Task 1: ExtensionGenerator base + move ExtensionNodeMethodsGenerator + runner
-  - [ ] Batch 2: New generators
-    - [ ] Task 2: ExtensionAcceptGenerator + ExtensionPropertyGenerator
-    - [ ] Task 3: ExtensionRemoveMethodGenerator + ExtensionReplaceMethodGenerator + wire runner
+  - [x] Batch 1: Foundation
+    - [x] Task 1: ExtensionGenerator base + move ExtensionNodeMethodsGenerator + runner
+  - [x] Batch 2: New generators
+    - [x] Task 2: ExtensionAcceptGenerator + ExtensionPropertyGenerator
+    - [x] Task 3: ExtensionRemoveMethodGenerator + ExtensionReplaceMethodGenerator + wire runner
   - [ ] Batch 3: Validation
     - [ ] Task 4: Run generators against fork and validate
