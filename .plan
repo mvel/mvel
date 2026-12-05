@@ -12,18 +12,7 @@ design-section-hashes:
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#515 — Issue #515 ← done on issue-515-remove-mvel-drl-all-node-classes
-  - [x] Batch 1: Generator Infrastructure
-    - [x] Task 1: Update Node Lists in MetaModelGenerator
-    - [x] Task 2: Add generateExtensionMetaModel to MetaModelGenerator
-    - [x] Task 3: Create ExtensionTypeCastingGenerator
-  - [x] Batch 2: Run MetaModel Generator
-    - [x] Task 4: Run MetaModel Generator
-  - [x] Batch 3: Run Core Generators
-    - [x] Task 5: Run Core Generators and Verify
-    - [x] Task 6: Install javaparser-mvel
-  - [ ] Batch 4: MVEL3 Migration
-    - [ ] Task 7: Migrate TypeResolveTest
+- [x] mvel/mvel#515 — Issue #515
 - [ ] mvel/mvel#517 — InfixOperatorExpr complete pipeline integration ← active
 - [ ] mvel/mvel#518 — SymbolResolver layer for MVEL/DRL
 - [ ] mvel/mvel#519 — Extension getMetaModel generator
