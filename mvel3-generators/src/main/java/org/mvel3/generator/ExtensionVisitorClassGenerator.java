@@ -72,6 +72,43 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         }
     }
 
+    private void addVisitExtensionNodeDispatch(CompilationUnit cu, ClassOrInterfaceDeclaration clazz,
+                                               String returnType, String argType,
+                                               List<BaseNodeMetaModel> nodes,
+                                               boolean isVoid) {
+        cu.addImport("com.github.javaparser.ast.Node");
+        MethodDeclaration method = clazz.addMethod("visitExtensionNode", PUBLIC)
+                                        .addAnnotation("Override")
+                                        .addTypeParameter("N extends Node")
+                                        .addParameter("N", "n")
+                                        .addParameter(argType, "arg");
+
+        if (isVoid) {
+            method.setType("void");
+        } else {
+            method.setType(returnType);
+        }
+
+        BlockStmt body = new BlockStmt();
+        for (BaseNodeMetaModel node : nodes) {
+            cu.addImport(node.getType().getName());
+            if (isVoid) {
+                body.addStatement(f("if (n instanceof %s) { visit((%s) n, arg); return; }",
+                                    node.getTypeName(), node.getTypeName()));
+            } else {
+                body.addStatement(f("if (n instanceof %s) {return visit((%s) n, arg);}",
+                                    node.getTypeName(), node.getTypeName()));
+            }
+        }
+        if (isVoid) {
+            body.addStatement("super.visitExtensionNode(n, arg);");
+        } else {
+            body.addStatement("return super.visitExtensionNode(n, arg);");
+        }
+        method.setBody(body);
+    }
+
+
     private void generateInterface(String className, String baseInterface,
                                    String returnType, String argType,
                                    List<BaseNodeMetaModel> nodes) {
@@ -117,6 +154,7 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         ClassOrInterfaceDeclaration clazz = cu.addClass(className).setPublic(true);
         clazz.addExtendedType(baseClass);
         clazz.addImplementedType(implementsInterface + "<Visitable, Object>");
+        addVisitExtensionNodeDispatch(cu, clazz, "Visitable", "Object", nodes, false);
 
         for (BaseNodeMetaModel node : nodes) {
             cu.addImport(node.getType().getName());
@@ -183,6 +221,7 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         clazz.addMember(parseBodyDeclaration("protected VoidVisitor<A> wrapped;"));
         clazz.addMember(parseBodyDeclaration(f("public %s() {}", className)));
         clazz.addMember(parseBodyDeclaration(f("public %s(VoidVisitor<A> wrapped) { this.wrapped = wrapped; }", className)));
+        addVisitExtensionNodeDispatch(cu, clazz, "void", "A", nodes, true);
 
         for (BaseNodeMetaModel node : nodes) {
             cu.addImport(node.getType().getName());
@@ -241,6 +280,7 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         clazz.addTypeParameter("A");
         clazz.addExtendedType(baseClass + "<R, A>");
         clazz.addImplementedType(implementsInterface + "<R, A>");
+        addVisitExtensionNodeDispatch(cu, clazz, "R", "A", nodes, false);
 
         for (BaseNodeMetaModel node : nodes) {
             cu.addImport(node.getType().getName());
@@ -330,6 +370,7 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         ClassOrInterfaceDeclaration clazz = cu.addClass(className).setPublic(true);
         clazz.addExtendedType(baseClass);
         clazz.addImplementedType(implementsInterface + "<Boolean, Visitable>");
+        addVisitExtensionNodeDispatch(cu, clazz, "Boolean", "Visitable", nodes, false);
 
         for (BaseNodeMetaModel node : nodes) {
             cu.addImport(node.getType().getName());
@@ -369,6 +410,7 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         ClassOrInterfaceDeclaration clazz = cu.addClass(className).setPublic(true);
         clazz.addExtendedType(baseClass);
         clazz.addImplementedType(implementsInterface + "<Integer, Void>");
+        addVisitExtensionNodeDispatch(cu, clazz, "Integer", "Void", nodes, false);
 
         for (BaseNodeMetaModel node : nodes) {
             cu.addImport(node.getType().getName());
@@ -422,6 +464,7 @@ public class ExtensionVisitorClassGenerator extends ExtensionGenerator {
         clazz.addTypeParameter("A");
         clazz.addExtendedType(baseClass + "<A>");
         clazz.addImplementedType(implementsInterface + "<Visitable, A>");
+        addVisitExtensionNodeDispatch(cu, clazz, "Visitable", "A", nodes, false);
 
         for (BaseNodeMetaModel node : nodes) {
             cu.addImport(node.getType().getName());
