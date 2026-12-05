@@ -32,7 +32,7 @@
 
 **Remaining work on this branch:**
 
-1. **InfixOperatorExpr operator pipeline (#517)** — 4 tests fail with "Unknown operator 'map'/'funMap'". The InfixOperatorExpr node is parsed and printed correctly but the operator registry doesn't wire up during transpilation. Needs investigation in the rewriter/operator resolution path.
+1. **Cast-vs-infix grammar ambiguity (#520)** — 4 tests fail because `(TypeName) var["key"]` is misparsed as an InfixOperatorExpr. The ANTLR4 `primary` rule matches `(TypeName)` as a parenthesized expression before the cast rule fires, then the InfixOperatorExpression rule matches `(TypeName) var ["key"]`. Moving cast before primary causes 14 regressions. Needs semantic predicate or post-parse AST rewrite.
 
 2. **Extension node generators (#519)** — PropertyGenerator, GetMetaModelGenerator, RemoveMethodGenerator, etc. don't process MVEL nodes. The generated methods were stripped. Need extension equivalents. Also: GenericVisitorAdapter and VoidVisitorAdapter need generated child-traversal overrides for MVEL nodes (currently still throw, but no test hits them yet).
 

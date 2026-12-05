@@ -27,3 +27,4 @@ flyway-next-v: unknown
 - [ ] mvel/mvel#517 — InfixOperatorExpr complete pipeline integration
 - [ ] mvel/mvel#518 — SymbolResolver layer for MVEL/DRL
 - [ ] mvel/mvel#519 — Extension getMetaModel generator
+- [ ] mvel/mvel#520 — ANTLR4 cast-vs-infix-operator grammar ambiguity
