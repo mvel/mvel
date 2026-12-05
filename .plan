@@ -1,14 +1,15 @@
-# Work Plan — issue-531-bigdecimal-infix-boilerplate
+# Work Plan — issue-532-move-extension-generators
 
 ## State
+branch: issue-532-move-extension-generators
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#532
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#531 — Issue #531
-- [ ] mvel/mvel#532 — Move extension generators from fork to MVEL3 build
+- [ ] mvel/mvel#532 — Issue #532 ← active
