@@ -18,5 +18,5 @@ flyway-next-v: unknown
   - [x] Batch 2: New generators
     - [x] Task 2: ExtensionAcceptGenerator + ExtensionPropertyGenerator
     - [x] Task 3: ExtensionRemoveMethodGenerator + ExtensionReplaceMethodGenerator + wire runner
-  - [ ] Batch 3: Validation
-    - [ ] Task 4: Run generators against fork and validate
+  - [x] Batch 3: Validation
+    - [x] Task 4: Run generators against fork and validate
