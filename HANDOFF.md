@@ -2,98 +2,88 @@
 
 ## Last Session
 
-#511 — Generator extension mode. Branch: `issue-511-generator-extension-mode` (mvel) + `spike/511-extension-mode` (javaparser-mvel).
+#515 — Remove MVEL/DRL from ALL_NODE_CLASSES. Branch: `issue-515-remove-mvel-drl-all-node-classes` (mvel) + `spike/511-extension-mode` (javaparser-mvel).
 
 **What was done:**
 
-1. **Fixed #513 — all 3 base generator bugs:**
-   - **TypeCastingGenerator missing imports** — added `baseCu.addImport()` for node types in different packages. MVEL nodes in `org.mvel3.*` now get imported into `Statement.java`/`Expression.java`.
-   - **BaseNodeMetaModel.getTypeNameGenerified() wrong wildcard count** — now derives actual type parameter count from `type.getTypeParameters().length`. `AbstractContextStatement<T,R>` correctly produces `<?, ?>` instead of `<?>`.
-   - **NameExpr constructor contamination (Bug 3) — ROOT CAUSE FOUND AND FIXED.** Non-abstract metamodel classes (like NameExprMetaModel) only had a package-private constructor that hardcoded the type info (NameExpr.class, "NameExpr", "com.github.javaparser.ast.expr"). When DrlNameExprMetaModel extended NameExprMetaModel, `super()` passed through NameExpr's type info, so `drlNameExprMetaModel.getTypeName()` returned "NameExpr" — causing all generators to target NameExpr.java. Fix: NodeMetaModelGenerator now generates a protected constructor on ALL metamodel classes (not just abstract ones), allowing subclasses to pass their own type info.
+1. **Removed all 30 MVEL/DRL nodes from `ALL_NODE_CLASSES`** in MetaModelGenerator. Added InfixOperatorExpr and CompactWithExpression to `MVEL_NODE_CLASSES`.
 
-2. **Fixed extension generator bugs:**
-   - **EqualsVisitor generation** — was using `nodeEquals` for NodeList properties; fixed to use `nodesEquals` (matching base EqualsVisitorGenerator).
-   - **ModifierVisitor generation** — missing imports for property types used in casts (Expression, SimpleName, Comment, Type). Added `addPropertyTypeImports()` helper.
-   - **Base visitor visibility** — changed `private` → `protected` on: EqualsVisitor constructor + helpers (`nodeEquals`, `nodesEquals`, `objEquals`, `commonNodeEquality`), HashCodeVisitor constructor, CloneVisitor's `cloneList`/`copyData`, ModifierVisitor's `modifyList`.
+2. **Generated extension metamodels** — `MvelMetaModel.java` and `DrlMetaModel.java` as standalone static-registry classes in `com.github.javaparser.metamodel`. JavaParserMetaModel now has zero MVEL references.
 
-3. **Completed Task 6 — round-trip generator run with clean compile:**
-   - Ran full generator pipeline (base + extension) on `spike/511-extension-mode`
-   - Generated MVEL extension visitors: MvelCloneVisitor, MvelEqualsVisitor, MvelModifierVisitor (3 files, correctly extending base visitors)
-   - Generated DRL interfaces: DrlGenericVisitor (extends MvelGenericVisitor), DrlVoidVisitor (extends MvelVoidVisitor) — only DRL node visit methods
-   - Generated DRL implementations: DrlEqualsVisitor, DrlCloneVisitor, DrlGenericVisitorAdapter, DrlHashCodeVisitor, DrlModifierVisitor, DrlGenericVisitorWithDefaults
-   - Kept hand-written DrlVoidVisitorAdapter (has delegation constructor used by RuleDeclaration)
-   - Full `mvn clean install -DskipTests` passes on javaparser-mvel fork
+3. **Generated type casting utilities** — `MvelExpressions.java` and `DrlExpressions.java` in `org.mvel3.parser.ast.visitor`. Created `ExtensionTypeCastingGenerator` to produce these.
 
-4. **Verified MVEL3 build (Task 10):**
-   - `mvn compile -DskipTests` passes on MVEL3 against updated fork
-   - All pre-existing test failures are InfixOperatorExpr-related (#510) — no new failures from generator changes
+4. **Cleaned base visitor files** — 4,539 lines removed. CloneVisitor, EqualsVisitor, HashCodeVisitor, ModifierVisitor, all adapters — zero MVEL methods. Expression.java, Statement.java, BodyDeclaration.java — zero MVEL type casting methods. GenericVisitor/VoidVisitor retain only default methods (minimal diff).
 
-**Remaining work:**
-- Task 7: MvelExpressions static utility class (TypeCasting extension)
-- Task 8: DRL extension layer verification (partially done — DRL interfaces regenerated)
-- Task 9: Remove remaining hand-written Drl visitors (DrlCloneVisitor, DrlGenericVisitorWithDefaults can be replaced; DrlVoidVisitorAdapter needs delegation constructor preserved)
-- DrlVoidVisitorAdapter needs delegation constructor preserved (hand-written version kept)
-- Task 7 (MvelExpressions) deferred — MVEL nodes still in ALL_NODE_CLASSES for metamodel registration
+5. **Added pluggable visitor factories** — `CloneVisitor.create()`, `EqualsVisitor.setFactory()`, `HashCodeVisitor.setFactory()`. MVEL3 registers MvelCloneVisitor, MvelEqualsVisitor, MvelHashCodeVisitor in MVELCompiler static init. CloneGenerator template updated.
 
-## Previous Sessions
+6. **Consumer migration** — TypeResolveTest migrated to MvelExpressions static calls. VariableNameNormalizerVisitor extends MvelModifierVisitor.
 
-### Session 2
+7. **Stripped stale generated code** from MVEL node classes — getMetaModel(), notifyPropertyChange, type casting overrides all removed (were referencing fields/enums that no longer exist).
 
-#511 — Generator extension mode. Tasks 1-5 completed, #513 filed.
+8. **Filed follow-up issues:** #517 (InfixOperatorExpr), #518 (SymbolResolver layering), #519 (extension getMetaModel generator).
 
-**What was done:**
+**Test state:** 2298 tests → 14 errors + 1 failure. All 14 errors are InfixOperatorExpr hitting DefaultPrettyPrinterVisitor. The 1 failure (`testUnregisteredOperatorError`) needs investigation — may be pre-existing.
 
-1. **Full brainstorming** — 9 design decisions captured, spike-validated the accept() dispatch approach using default methods on base visitor interfaces.
+**Remaining work on this branch:**
 
-2. **Design spec** — `docs/specs/issue-511-generator-extension-mode/2026-12-04-generator-extension-mode-design.md`. Three-layer architecture: Base JavaParser → MVEL → DRL. Visitors extend, don't wrap.
+1. **Fix InfixOperatorExpr print visitor (#517)** — MVELPrintVisitor needs `visit(InfixOperatorExpr)`. Or configure a custom Printer on the parser configuration so Node.toString() uses MVELPrintVisitor. 14 test failures.
 
-3. **Implementation plan** — `docs/plans/2026-12-04-generator-extension-mode.md`. 7 batches, 10 tasks.
+2. **Investigate SymbolResolver (#518)** — `javaparser-symbol-solver-core` has visitors that traverse the AST. They don't know about MVEL nodes. This was never considered in the three-layer model. Needs investigation before this branch can land.
 
-4. **Generator infrastructure built (Tasks 1-5):**
-   - `ExtensionConfig` record in `javaparser-core-metamodel-generator`
-   - `MVEL_NODE_CLASSES` (~24 nodes) and `DRL_NODE_CLASSES` (~6 nodes) split from `ALL_NODE_CLASSES`
-   - `ExtensionDefaultMethodGenerator` — converts visit methods to defaults on GenericVisitor/VoidVisitor
-   - `ExtensionVisitorClassGenerator` — produces extension visitor classes (MvelGenericVisitor, MvelCloneVisitor, etc.) with `parentPrefix` for chaining
-   - `CoreGenerator` wired to run extension generators after base generators
+3. **Extension node generators (#519)** — PropertyGenerator, GetMetaModelGenerator, RemoveMethodGenerator, etc. don't process MVEL nodes. The generated methods were stripped. Need extension equivalents.
 
-### Session 1
-
-Investigation #507 — ANTLR4/JavaParser AST strategy. Branch: `issue-507-antlr4-javaparser-ast`.
+4. **InfixOperatorExpr `@AllFieldsConstructor` was added** but it needs full generator treatment — the setters are still simple (no notifyPropertyChange), no getMetaModel().
 
 ## Things to Watch Out For
 
-**javaparser-mvel fork branch:** Work is on `spike/511-extension-mode`. The fork is at `/Users/mdproctor/dev/javaparser-mvel`.
+**javaparser-mvel fork branch:** `spike/511-extension-mode`. The fork is at `/Users/mdproctor/dev/javaparser-mvel`. Must be rebuilt and installed (`mvn clean install -DskipTests`) before MVEL3 can compile.
 
-**NameExpr.java contamination — FIXED.** Root cause was non-abstract metamodel classes lacking a protected constructor for subclass extension. Fixed in NodeMetaModelGenerator. No manual revert needed after generator runs.
+**Bootstrap order matters.** Run `run_core_metamodel_generator.sh` BEFORE wiring CoreGenerator to MvelMetaModel/DrlMetaModel imports. The initial build in the script will fail if CoreGenerator references classes that don't exist yet.
 
-**DrlVoidVisitorAdapter has a delegation constructor** that RuleDeclaration uses (`new DrlVoidVisitorAdapter<>(v)`). The generated version doesn't have this. Keep the hand-written version or add a delegation constructor to the generator.
+**Stale generated files.** If you regenerate, delete `MvelMetaModel.java`/`DrlMetaModel.java` first — stale files from previous runs can have bad imports that prevent the initial build.
 
-**InfixOperatorExpr and CompactWithExpression** are NOT in MVEL_NODE_CLASSES or DRL_NODE_CLASSES. Their visit methods in GenericVisitor/VoidVisitor are hand-written defaults (throwing). DefaultPrettyPrinterVisitor doesn't implement them, so MVEL3 tests that exercise InfixOperatorExpr fail. This is #510, not #511.
+**CloneVisitor.create() on MVEL nodes.** All MVEL node `clone()` methods were updated to use `CloneVisitor.create()`. If you re-run generators, the base nodes will have `CloneVisitor.create()` (from CloneGenerator) but MVEL nodes won't be touched (they're not in the base metamodel). Check that MVEL node clone() methods still use `create()`.
 
-**MVEL+DRL nodes stay in ALL_NODE_CLASSES.** They were NOT removed — they need metamodel registration. The separate `MVEL_NODE_CLASSES` and `DRL_NODE_CLASSES` lists (and `MVEL_NODE_NAMES`/`DRL_NODE_NAMES` sets in CoreGenerator) control which nodes get extension treatment.
+**MVELCompiler static init is the factory registration point.** Tests that don't go through MVELCompiler (direct transpiler use) may hit UnsupportedOperationException on clone/equals. The init must run before any JavaParser operation on MVEL trees.
+
+**Spotless formatter broken on JDK 26.** `run_core_generators.sh` ends with `mvn spotless:apply` which fails with `NoSuchMethodError` on JDK 26. The generators run successfully before this step — ignore the spotless failure.
 
 ## Key Files
 
 Design:
-- `docs/specs/issue-511-generator-extension-mode/2026-12-04-generator-extension-mode-design.md`
-- `docs/specs/issue-511-generator-extension-mode/decisions.md`
-- `docs/plans/2026-12-04-generator-extension-mode.md`
+- `docs/specs/issue-515-remove-mvel-drl-all-node-classes/2026-12-04-remove-mvel-drl-all-node-classes-design.md`
+- `docs/specs/issue-515-remove-mvel-drl-all-node-classes/decisions.md`
+- `docs/plans/2026-12-04-remove-mvel-drl-all-node-classes.md`
 
-Generator infrastructure (in javaparser-mvel fork):
-- `javaparser-core-metamodel-generator/.../ExtensionConfig.java`
-- `javaparser-core-metamodel-generator/.../MetaModelGenerator.java` (MVEL/DRL node lists)
-- `javaparser-core-generators/.../visitor/ExtensionDefaultMethodGenerator.java`
-- `javaparser-core-generators/.../visitor/ExtensionVisitorClassGenerator.java`
-- `javaparser-core-generators/.../CoreGenerator.java` (extension wiring)
+New generator infrastructure (javaparser-mvel fork):
+- `javaparser-core-metamodel-generator/.../MetaModelGenerator.java` — `generateExtensionMetaModel()` method
+- `javaparser-core-generators/.../node/ExtensionTypeCastingGenerator.java` — MvelExpressions/DrlExpressions generator
+- `javaparser-core/src/.../visitor/CloneVisitor.java` — `create()` factory
+- `javaparser-core/src/.../visitor/EqualsVisitor.java` — `setFactory()`
+- `javaparser-core/src/.../visitor/HashCodeVisitor.java` — `setFactory()`
 
-Bug fixes (in javaparser-mvel fork):
-- `javaparser-core-generators/.../node/TypeCastingGenerator.java` (import fix)
-- `javaparser-core/src/.../metamodel/BaseNodeMetaModel.java` (multi-type-param wildcard fix)
-- `javaparser-core/src/.../visitor/EqualsVisitor.java` (visibility: private → protected)
-- `javaparser-core/src/.../visitor/HashCodeVisitor.java` (visibility)
-- `javaparser-core/src/.../visitor/CloneVisitor.java` (visibility)
-- `javaparser-core/src/.../visitor/ModifierVisitor.java` (visibility)
+Generated files (javaparser-mvel fork):
+- `javaparser-core/src/.../metamodel/MvelMetaModel.java` — MVEL node registry
+- `javaparser-core/src/.../metamodel/DrlMetaModel.java` — DRL node registry
+- `javaparser-core/src/.../visitor/MvelExpressions.java` — static isX/asX
+- `javaparser-core/src/.../visitor/DrlExpressions.java` — static isX/asX
 
-Generated extension visitors (in javaparser-mvel fork):
-- `javaparser-core/src/main/java/org/mvel3/parser/ast/visitor/Mvel*.java` (3 files currently: MvelCloneVisitor, MvelEqualsVisitor, MvelModifierVisitor)
-- `javaparser-core/src/main/java/org/mvel3/parser/ast/visitor/Drl*.java` (generated interfaces + implementations, plus hand-written DrlVoidVisitorAdapter)
+MVEL3 changes:
+- `src/main/java/org/mvel3/MVELCompiler.java` — factory registration
+- `src/main/java/org/mvel3/lambdaextractor/VariableNameNormalizerVisitor.java` — extends MvelModifierVisitor
+- `src/test/java/org/mvel3/TypeResolveTest.java` — MvelExpressions calls
+
+## Previous Sessions
+
+### Session 3
+
+#511 — Generator extension mode. Tasks 1-10 completed including bug fixes (#513).
+See previous HANDOFF for full details of what was built and the generator infrastructure.
+
+### Session 2
+
+#511 — Brainstorming, design spec, implementation plan, generator infrastructure (Tasks 1-5).
+
+### Session 1
+
+Investigation #507 — ANTLR4/JavaParser AST strategy.
