@@ -5,7 +5,7 @@ date: 2026-12-05
 entry_type: note
 subtype: diary
 projects: [mvel/mvel]
-tags: [mvel3, javaparser, maven, architecture, multi-module]
+tags: [mvel3, javaparser, maven, architecture, multi-module, code-generation]
 series: issue-532-move-extension-generators
 ---
 
@@ -41,14 +41,34 @@ The registry itself is small — a `ConcurrentHashMap<String, List<BaseNodeMetaM
 
 ## What moved, what didn't
 
-The 33 extension node source files and 35 MetaModel classes are now in `mvel3-ast`. Both compile. All 2308 MVEL3 tests pass against the restructured build.
+The 33 extension node source files and 35 MetaModel classes are now in `mvel3-ast`. The five existing generators and their tests moved from `mvel3-core` to `mvel3-generators`. Both compile. All tests pass against the restructured build.
 
-But the fork still has copies of everything. I tried deleting them — the fork's `DefaultPrettyPrinterVisitor` and `ConcreteSyntaxModel` reference extension node types directly. The printer needs its own decoupling before the fork copies can go. That's a follow-up issue, not a blocker for the generator work.
+But the fork still has copies of the nodes and MetaModel classes. The fork's `DefaultPrettyPrinterVisitor` and `ConcreteSyntaxModel` reference extension node types directly. The printer needs its own decoupling before the fork copies can go. That's a follow-up issue (#533), not a blocker for the generator work.
 
 The duplicate classes on the classpath are harmless. Maven resolves mvel3-ast before the fork JAR (dependency ordering in the POM), so the mvel3-ast versions win. They're byte-identical right now. When they diverge — when MVEL3's copies start evolving independently — the fork copies become dead code waiting to be removed.
 
+## Porting the generators
+
+The fork's `ExtensionVisitorClassGenerator` is the heavyweight — it produces ten visitor classes per layer: two interfaces (generic and void), plus eight implementations (clone, equals, hashcode, modifier, two adapters, two with-defaults). With two layers (MVEL and DRL), that's 20 visitor files. `ExtensionTypeCastingGenerator` adds two more utility classes with `is/as/to/if` methods for each concrete extension node.
+
+Porting meant adapting both from the fork's `Generator` base to MVEL3's `ExtensionGenerator`. The main change: adding an `outputSourceRoot` to the base class so generators that create new files can write to a different location than the input source. A backward-compatible two-arg constructor keeps the existing five generators working without changes.
+
+One gap the diff comparison caught: the generated visitors were missing `visitExtensionNode` dispatch methods. The concrete visitors — clone, equals, hashcode, modifier, the adapters — need a method that routes from the generic `visitExtensionNode(Node n, A arg)` callback to the type-specific `visit(BigDecimalLiteralExpr n, A arg)` calls. Without it, calling `accept()` on an extension node reaches `visitExtensionNode` but stops there. Added generation of these dispatch methods to all six concrete visitor types.
+
+## Build-time generation
+
+The `ExtensionGeneratorRunner` now has two modes. With one argument (output directory), it runs only the visitor and type-casting generators — the build-time path. With two arguments (output + node source root), it also runs the node-modifying generators for development-time regeneration.
+
+`exec-maven-plugin` calls the runner during `generate-sources` with the output pointing at `target/generated-sources/extension-generators/`. `build-helper-maven-plugin` adds that directory to the compile source path. The generated files never enter version control.
+
+![Build-time generation pipeline](images/build-time-generation.svg)
+
+With the pipeline wired, I deleted all 22 hand-written visitor and type-casting files. That's 5,823 lines of boilerplate that was being maintained by hand. When a new extension node is added to the MetaModel, the visitors now regenerate automatically — no manual editing of 22 files.
+
+## What the `provided` scope does
+
+The journal from the previous session flagged a potential classpath issue: `mvel3-generators` is declared with `provided` scope in `mvel3-core`, meaning it won't be packaged in the final JAR. The `exec:java` goal defaults to runtime classpath, which excludes provided. Setting `classpathScope` to `compile` in the plugin configuration solved it — provided dependencies are on the compile classpath, they're just not on the runtime classpath.
+
 ## What's next
 
-Batch 3: move the five existing generators from mvel3-core to mvel3-generators, port the two new generators from the fork, wire `exec-maven-plugin` to run them during `generate-sources`, and delete the hand-written visitor files. The incremental generation check — timestamp comparison of generator classes and input files — prevents unnecessary regeneration on clean builds.
-
-One thing the review flagged worth watching: `mvel3-generators` is declared with `provided` scope in mvel3-core. The `exec:java` goal uses compile+runtime classpath by default and excludes provided dependencies. The exec plugin configuration may need explicit classpath management when the generators actually run.
+The fork's extension nodes and MetaModel classes are still duplicated — MVEL3 has the authoritative copies in `mvel3-ast`, and the fork has copies that the printer depends on. Issue #533 tracks decoupling the fork's `DefaultPrettyPrinterVisitor` and `ConcreteSyntaxModel` from extension node types. Once that lands, the fork copies can be deleted, and the fork diff shrinks substantially.

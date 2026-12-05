@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#fafafa" rx="4"/>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Build-Time Generation Pipeline</text>
+
+  <!-- Phase: generate-sources -->
+  <rect x="20" y="48" width="680" height="160" rx="6" fill="none" stroke="#bbb" stroke-dasharray="6,3"/>
+  <text x="36" y="68" font-size="11" fill="#888">Maven phase: generate-sources</text>
+
+  <!-- mvel3-generators module -->
+  <rect x="40" y="82" width="200" height="110" rx="5" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="140" y="104" text-anchor="middle" font-size="12" font-weight="600" fill="#1a56db">mvel3-generators</text>
+  <text x="140" y="122" text-anchor="middle" font-size="10" fill="#444">ExtensionGeneratorRunner</text>
+  <line x1="60" y1="132" x2="220" y2="132" stroke="#ccc"/>
+  <text x="140" y="148" text-anchor="middle" font-size="9" fill="#666">VisitorClassGenerator</text>
+  <text x="140" y="162" text-anchor="middle" font-size="9" fill="#666">TypeCastingGenerator</text>
+  <text x="140" y="176" text-anchor="middle" font-size="9" fill="#666">× 2 layers (Mvel + Drl)</text>
+
+  <!-- Arrow from generators to MetaModel -->
+  <line x1="140" y1="192" x2="140" y2="230" stroke="#555" marker-end="url(#arrow)"/>
+  <text x="148" y="218" font-size="9" fill="#888">reads</text>
+
+  <!-- mvel3-ast (MetaModel) -->
+  <rect x="40" y="234" width="200" height="50" rx="5" fill="#fef3e0" stroke="#f9a825"/>
+  <text x="140" y="256" text-anchor="middle" font-size="12" font-weight="600" fill="#e65100">mvel3-ast</text>
+  <text x="140" y="272" text-anchor="middle" font-size="9" fill="#666">MvelMetaModel · DrlMetaModel</text>
+
+  <!-- Arrow from generators to output -->
+  <line x1="240" y1="137" x2="340" y2="137" stroke="#555" marker-end="url(#arrow)"/>
+  <text x="290" y="130" text-anchor="middle" font-size="9" fill="#888">generates</text>
+
+  <!-- Generated output -->
+  <rect x="350" y="82" width="330" height="110" rx="5" fill="#e8f5e9" stroke="#43a047"/>
+  <text x="515" y="104" text-anchor="middle" font-size="12" font-weight="600" fill="#2e7d32">target/generated-sources/</text>
+  <text x="515" y="104" text-anchor="middle" font-size="12" font-weight="600" fill="#2e7d32" dy="16">extension-generators/</text>
+  <text x="515" y="140" text-anchor="middle" font-size="9" fill="#444">MvelGenericVisitor    MvelCloneVisitor</text>
+  <text x="515" y="153" text-anchor="middle" font-size="9" fill="#444">MvelEqualsVisitor     MvelModifierVisitor</text>
+  <text x="515" y="166" text-anchor="middle" font-size="9" fill="#444">MvelExpressions       + 16 more</text>
+  <text x="515" y="182" text-anchor="middle" font-size="10" font-weight="500" fill="#2e7d32">22 files, never in version control</text>
+
+  <!-- Arrow from output to compile -->
+  <line x1="515" y1="192" x2="515" y2="310" stroke="#555" marker-end="url(#arrow)"/>
+  <text x="523" y="260" font-size="9" fill="#888">compile</text>
+  <text x="523" y="272" font-size="9" fill="#888">classpath</text>
+
+  <!-- Phase: compile -->
+  <rect x="20" y="300" width="680" height="100" rx="6" fill="none" stroke="#bbb" stroke-dasharray="6,3"/>
+  <text x="36" y="320" font-size="11" fill="#888">Maven phase: compile</text>
+
+  <!-- mvel3-core -->
+  <rect x="350" y="330" width="330" height="55" rx="5" fill="#f3e5f5" stroke="#8e24aa"/>
+  <text x="515" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="#6a1b9a">mvel3-core</text>
+  <text x="515" y="370" text-anchor="middle" font-size="9" fill="#666">imports generated visitors — no hand-written copies</text>
+
+  <!-- mvel3-ast feeds into mvel3-core -->
+  <line x1="140" y1="284" x2="140" y2="355" stroke="#555" stroke-dasharray="4,2"/>
+  <line x1="140" y1="355" x2="345" y2="355" stroke="#555" stroke-dasharray="4,2" marker-end="url(#arrow)"/>
+  <text x="240" y="348" font-size="9" fill="#888">dependency</text>
+</svg>
