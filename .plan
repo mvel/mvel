@@ -13,5 +13,5 @@ flyway-next-v: unknown
 status: active
 
 ## Queue
-- [ ] mvel/mvel#524 — Issue #524 ← done on issue-524-typeextractor-resolution
+- [x] mvel/mvel#524 — Issue #524
 - [ ] mvel/mvel#527 — issue 527 ← active
