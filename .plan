@@ -11,3 +11,4 @@ status: drained
 
 ## Queue
 - [x] mvel/mvel#531 — Issue #531
+- [ ] mvel/mvel#532 — Move extension generators from fork to MVEL3 build
