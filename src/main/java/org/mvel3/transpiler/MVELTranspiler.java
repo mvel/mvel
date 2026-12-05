@@ -189,7 +189,7 @@ public class MVELTranspiler {
             method.setBody(blockStmt);
         }
 
-        logger.debug("CompilationUnit before rewriting:\n{}", unit.toString());
+        logger.debug("CompilationUnit before rewriting:\n{}", PrintUtil.printNode(unit));
 
         context.getSymbolResolver().inject(unit);
 
