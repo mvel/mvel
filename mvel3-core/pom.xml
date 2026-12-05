@@ -170,6 +170,28 @@
 
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>generate-extension-visitors</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>org.mvel3.generator.ExtensionGeneratorRunner</mainClass>
+                            <arguments>
+                                <argument>${project.build.directory}/generated-sources/extension-generators</argument>
+                            </arguments>
+                            <classpathScope>compile</classpathScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
                 <executions>
                     <execution>
@@ -183,6 +205,7 @@
                                 <source>src/main/javacc-support</source>
                                 <source>target/generated-sources/antlr4</source>
                                 <source>target/generated-sources/javacc</source>
+                                <source>target/generated-sources/extension-generators</source>
                             </sources>
                         </configuration>
                     </execution>

@@ -5,6 +5,7 @@ import com.github.javaparser.metamodel.DrlMetaModel;
 import com.github.javaparser.metamodel.MvelMetaModel;
 import com.github.javaparser.utils.SourceRoot;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -26,11 +27,18 @@ public class ExtensionGeneratorRunner {
             "RuleItem", "RulePattern", "RuleJoinedPatterns", "RuleConsequence", "RuleBody", "RuleDeclaration");
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 2) {
-            System.err.println("Usage: ExtensionGeneratorRunner <fork-source-root> <output-source-root>");
+        if (args.length < 1) {
+            System.err.println("Usage: ExtensionGeneratorRunner <output-source-root> [<node-source-root>]");
+            System.err.println("  1 arg:  generate visitor classes and type casting utilities only (build-time)");
+            System.err.println("  2 args: also regenerate node methods in-place (development)");
             System.exit(1);
         }
-        run(new SourceRoot(Path.of(args[0])), new SourceRoot(Path.of(args[1])));
+        Path outputDir = Path.of(args[0]);
+        if (args.length >= 2) {
+            run(new SourceRoot(Path.of(args[1])), new SourceRoot(outputDir));
+        } else {
+            generateVisitors(outputDir);
+        }
     }
 
     public static void run(SourceRoot sourceRoot, SourceRoot outputSourceRoot) throws Exception {
@@ -71,6 +79,26 @@ public class ExtensionGeneratorRunner {
 
         outputSourceRoot.saveAll();
     }
+
+    public static void generateVisitors(Path outputDir) throws Exception {
+        Files.createDirectories(outputDir);
+        String     outputPackage    = "org.mvel3.parser.ast.visitor";
+        SourceRoot outputSourceRoot = new SourceRoot(outputDir);
+
+        List<BaseNodeMetaModel> mvelNodes = resolveMetaModels(MvelMetaModel.getNodeMetaModels(), MVEL_NODE_NAMES);
+        List<BaseNodeMetaModel> drlNodes  = resolveMetaModels(DrlMetaModel.getNodeMetaModels(), DRL_NODE_NAMES);
+
+        SourceRoot dummyInput = outputSourceRoot;
+        new ExtensionVisitorClassGenerator(dummyInput, outputSourceRoot, outputPackage, "Mvel", "", mvelNodes).generate();
+        new ExtensionVisitorClassGenerator(dummyInput, outputSourceRoot, outputPackage, "Drl", "Mvel", drlNodes).generate();
+
+        new ExtensionTypeCastingGenerator(dummyInput, outputSourceRoot, outputPackage, "MvelExpressions", mvelNodes).generate();
+        new ExtensionTypeCastingGenerator(dummyInput, outputSourceRoot, outputPackage, "DrlExpressions", drlNodes).generate();
+
+        outputSourceRoot.saveAll();
+        System.out.println("Extension generators: generated " + outputDir);
+    }
+
 
     static List<BaseNodeMetaModel> resolveMetaModels(List<BaseNodeMetaModel> metaModels, Set<String> names) {
         return metaModels.stream()
