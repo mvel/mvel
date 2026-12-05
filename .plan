@@ -1,12 +1,12 @@
 # Work Plan — issue-517-infixoperatorexpr-pipeline
 
 ## State
-branch: issue-519-extension-getmetamodel-gen
+branch: issue-520-cast-infix-ambiguity
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#519
+covers: mvel/mvel#520
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
@@ -14,4 +14,5 @@ flyway-next-v: unknown
 ## Queue
 - [ ] mvel/mvel#517 — Issue #517 ← done on issue-517-infixoperatorexpr-pipeline
 - [ ] mvel/mvel#518 — issue 518 ← done on issue-518-symbolresolver-mvel-layer
-- [ ] mvel/mvel#519 — issue 519 ← active
+- [ ] mvel/mvel#519 — issue 519 ← done on issue-519-extension-getmetamodel-gen
+- [ ] mvel/mvel#520 — issue 520 ← active
