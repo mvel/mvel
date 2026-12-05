@@ -1,15 +1,15 @@
-# Work Plan — issue-524-typeextractor-resolution
+# Work Plan — issue-528-move-extension-visitors
 
 ## State
+branch: issue-528-move-extension-visitors
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#528
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#524 — Issue #524
-- [x] mvel/mvel#527 — issue 527
-- [ ] mvel/mvel#528 — Move extension visitors from fork to MVEL3
+- [ ] mvel/mvel#528 — Issue #528 ← active
