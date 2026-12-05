@@ -1,17 +1,15 @@
-# Work Plan — issue-528-move-extension-visitors
+# Work Plan — issue-531-bigdecimal-infix-boilerplate
 
 ## State
+branch: issue-531-bigdecimal-infix-boilerplate
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#531
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#528 — Issue #528
-- [ ] mvel/mvel#531 — Generate boilerplate for BigDecimalLiteralExpr and InfixOperatorExpr
-- [ ] mvel/mvel#529 — MetaModel extension factory
-- [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel to MVEL3
-- [ ] mvel/mvel#532 — Move extension generators from fork to MVEL3 build
+- [ ] mvel/mvel#531 — Issue #531 ← active
