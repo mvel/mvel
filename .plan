@@ -13,5 +13,14 @@ flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#532 — Issue #532 ← active
+  - [ ] Batch 1: Registry
+    - [ ] Task 1: MetaModel registry in fork
+  - [ ] Batch 2: Restructure
+    - [ ] Task 2: Multi-module restructure + move nodes
+    - [ ] Task 3: Move MetaModel to mvel3-ast
+  - [ ] Batch 3: Generators
+    - [ ] Task 4: Move generators to mvel3-generators
+    - [ ] Task 5: Port VisitorClass + TypeCasting generators
+    - [ ] Task 6: Wire build-time generation + delete hand-written
 - [ ] mvel/mvel#529 — MetaModel extension factory
 - [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel
