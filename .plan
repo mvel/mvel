@@ -12,3 +12,4 @@ status: drained
 ## Queue
 - [x] mvel/mvel#524 — Issue #524
 - [x] mvel/mvel#527 — issue 527
+- [ ] mvel/mvel#528 — Move extension visitors from fork to MVEL3
