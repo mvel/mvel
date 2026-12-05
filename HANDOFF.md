@@ -1,94 +1,64 @@
 # HANDOFF — mvel
 
-## Active Work
+## Last Session
 
-**Epic #526** — Minimise javaparser-mvel fork diff. Steps 1-2 done, #531 done.
+Restructured MVEL3 from single-module to three-module Maven project (mvel3-ast, mvel3-generators, mvel3-core). Added MetaModelRegistry to the fork for extension metamodel decoupling. Copied 33 extension node classes and 35 MetaModel classes from fork to mvel3-ast. Fork copies remain — printer needs decoupling first (filed as #533).
 
-**Next step:** Step 3 — MetaModel extension factory (#529).
+## Immediate Next Step
+
+Batch 3: move the 5 existing generators + tests from mvel3-core to mvel3-generators module, then port ExtensionVisitorClassGenerator and ExtensionTypeCastingGenerator from fork. Watch the `provided` scope on mvel3-generators — `exec:java` excludes provided from classpath.
+
+## Cross-Module
+
+Fork (javaparser-mvel, branch `spike/511-extension-mode`): MetaModelRegistry committed. Extension nodes + MetaModel still duplicated — blocked by #533 (printer decoupling).
+
+## References
+
+- `.plan` — queue with batch/task progress
+- `JOURNAL.md` — session decisions and discoveries
+- `docs/specs/issue-532-move-extension-generators/` — design spec + implementation plan
+- `docs/blog/2026-12-05-mdp06-multi-module-restructure.md` — diary entry
+- Fork commit: `ab8df1789` (MetaModelRegistry)
 
 ## Epic #526 — Full Layering Steps
 
 | Step | Issue | Status |
 |------|-------|--------|
-| 1. visitExtensionNode | #527 | DONE — landed on main |
-| 2. Move extension visitors to MVEL3 | #528 | DONE — 22 files moved, landing this session |
-| 3. MetaModel extension factory | #529 | NEXT — design needed |
-| 4. Move MvelMetaModel/DrlMetaModel to MVEL3 | #530 | Blocked on #529 |
-| 5. Move generators to MVEL3 | #532 | PARTIAL — ExtensionNodeMethodsGenerator moved; 3 remaining |
+| 1. visitExtensionNode | #527 | DONE |
+| 2. Move extension visitors to MVEL3 | #528 | DONE |
+| 3. MetaModel extension factory | #529 | DONE — MetaModelRegistry in fork |
+| 4. Move MvelMetaModel/DrlMetaModel to MVEL3 | #530 | PARTIAL — copied to mvel3-ast, fork copies remain (#533) |
+| 5. Move generators to MVEL3 | #532 | IN PROGRESS — Batch 3 remaining |
 | 6. Clean reset | #525 | After all steps complete |
-
-**#531 DONE** — Extension generator pipeline in MVEL3. 7 generator classes in `org.mvel3.generator`, all 29 extension nodes now have generated boilerplate. Subsumes #522.
-
-## Fork Diff Status
-
-Base JavaParser files currently changed:
-
-| File | Change |
-|------|--------|
-| GenericVisitor | 1 generic `visitExtensionNode` default |
-| VoidVisitor | 1 generic `visitExtensionNode` default |
-| GenericVisitorWithDefaults | 1 `visitExtensionNode` override |
-| VoidVisitorWithDefaults | 1 `visitExtensionNode` override |
-| PrettyPrintVisitor | no-op `visitExtensionNode` |
-| DefaultPrettyPrinterVisitor | `visitExtensionNode` instanceof dispatch (28 nodes) |
-| CloneVisitor | factory pattern |
-| EqualsVisitor | factory pattern |
-| HashCodeVisitor | factory pattern |
-| TypeExtractor | factory + protected fields |
-| JavaParserFacade | 1-line create() |
-| Expression.java | MVEL type-casting removed |
-| Statement.java | MVEL type-casting removed |
-| BodyDeclaration.java | MVEL type-casting removed |
-| RuleDeclaration.java | getDrlVoidVisitor() removed (circular dep) |
-| 116 node files | clone() factory |
-| 135 metamodel files | regenerated |
-
-**Extension layer** (in fork's `org.mvel3.parser.ast`):
-- 29 node classes with `visitExtensionNode` accept() methods (still in fork)
-- Visitor package **empty** — all 22 visitors/utilities now in MVEL3
-
-**Fork branch:** `spike/511-extension-mode` (unpublished — 4 commits ahead of remote, includes generated boilerplate)
-
-## Completed Issues (sessions 5–8)
-
-| Issue | What |
-|-------|------|
-| #517 | InfixOperatorExpr generated methods |
-| #518 | SymbolResolver MVEL node crashes |
-| #519 | ExtensionNodeMethodsGenerator |
-| #520 | Cast-vs-infix grammar ambiguity |
-| #521 | TypeExtractor InfixOperatorExpr override |
-| #522 | Extension PropertyGenerator (subsumed by #531) |
-| #523 | TypeExtractor layering — factory pattern |
-| #524 | MvelTypeExtractor resolution quality |
-| #527 | visitExtensionNode cascade (48 fork files + 1 MVEL3 file) |
-| #528 | Move extension visitors (22 files fork→MVEL3, +DrlExpressions discovered) |
-| #531 | Extension generator pipeline — accept, property, remove, replace for all 29 nodes |
 
 ## Open Issues
 
 - **#525** — Clean reset of javaparser-mvel fork branch (after all steps)
 - **#526** — Epic: Minimise javaparser-mvel fork diff
-- **#529** — MetaModel extension factory (epic step 3)
-- **#530** — Move MvelMetaModel/DrlMetaModel (epic step 4, blocked by #529)
-- **#532** — Move remaining extension generators (3 of 4 still in fork)
+- **#529** — MetaModel extension factory (registry done, issue can be closed)
+- **#530** — Move MvelMetaModel/DrlMetaModel (copied, fork deletion blocked by #533)
+- **#532** — Move remaining extension generators (Batch 3: 3 tasks)
+- **#533** — Decouple fork printer from extension nodes (new, filed this session)
 
 ## Previous Sessions
 
+### Session 9 (this session)
+#529/#530/#532 combined. MetaModelRegistry (ConcurrentHashMap-based, self-registering static initialisers). Three-module restructure: `mvel3-ast` (68 files — nodes + metamodel), `mvel3-generators` (empty skeleton), `mvel3-core` (all existing source). Discovery: fork's DefaultPrettyPrinterVisitor and ConcreteSyntaxModel directly reference extension nodes — filed #533. 2308 tests pass.
+
 ### Session 8
-#531 extension generator pipeline. Moved ExtensionNodeMethodsGenerator from fork to MVEL3. Created ExtensionGenerator base class (zero new dependencies — just javaparser-core). Built 4 new generators: ExtensionAcceptGenerator (visitExtensionNode), ExtensionPropertyGenerator (getters/setters with conditional ObservableProperty), ExtensionRemoveMethodGenerator, ExtensionReplaceMethodGenerator. Ran against all 29 extension nodes — 333 lines added, 252 removed in fork. 2308 MVEL3 tests pass. Subsumes #522. Key architectural decision: generators are tools in MVEL3, output committed to fork.
+#531 extension generator pipeline. Moved ExtensionNodeMethodsGenerator from fork to MVEL3. Created ExtensionGenerator base class. Built 4 new generators. Ran against all 29 extension nodes. Subsumes #522.
 
 ### Session 7
-#528 move extension visitors. 22 files (20 visitors + MvelExpressions + DrlExpressions discovered) moved from fork to MVEL3. VoidVisitorBridge dropped. RuleDeclaration.getDrlVoidVisitor() removed to break circular dependency. Filed #529, #530, #531 for next epic steps.
+#528 move extension visitors. 22 files moved from fork to MVEL3. Filed #529, #530, #531.
 
 ### Session 6
-#527 visitExtensionNode cascade executed. 48 fork files + 1 MVEL3 file. Squashed, landed, published.
+#527 visitExtensionNode cascade. 48 fork files + 1 MVEL3 file. Squashed, landed, published.
 
 ### Session 5
-#517–#524, #527 started. Full extension layering: generators, grammar fix, TypeExtractor layering, resolution quality, visitExtensionNode design.
+#517–#524, #527 started. Full extension layering.
 
 ### Session 4
-#515 — Remove MVEL/DRL from ALL_NODE_CLASSES, generator extension mode.
+#515 — Remove MVEL/DRL from ALL_NODE_CLASSES.
 
 ### Session 3
 #511 — Generator extension mode. Tasks 1-10.
