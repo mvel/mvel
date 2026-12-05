@@ -1,27 +1,22 @@
 # Work Plan — issue-532-move-extension-generators
 
 ## State
-branch: issue-532-move-extension-generators
+branch: issue-529-metamodel-extension-factory
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#529, mvel/mvel#530, mvel/mvel#532
+covers: mvel/mvel#529
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#532 — Issue #532 ← active
-  - [x] Batch 1: Registry
-    - [x] Task 1: MetaModel registry in fork
-  - [x] Batch 2: Restructure
-    - [x] Task 2: Multi-module restructure + move nodes
-    - [x] Task 3: Move MetaModel to mvel3-ast
-  - [ ] Batch 3: Generators
-    - [ ] Task 4: Move generators to mvel3-generators
-    - [ ] Task 5: Port VisitorClass + TypeCasting generators
-    - [ ] Task 6: Wire build-time generation + delete hand-written
-- [ ] mvel/mvel#529 — MetaModel extension factory
+- [ ] mvel/mvel#532 — Issue #532 ← done on issue-532-move-extension-generators
+  - [ ] Batch 1: Batch 3
+    - [ ] Task 1: Generators:Task 4: Move generators to mvel3-generators [done]
+    - [ ] Task 2: Generators:Task 5: Port VisitorClass + TypeCasting generators [done]
+    - [ ] Task 3: Generators:Task 6: Wire build-time generation + delete hand-written [done]
+- [ ] mvel/mvel#529 — MetaModel extension factory ← active
 - [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel
 - [ ] mvel/mvel#533 — Decouple fork printer from extension nodes
