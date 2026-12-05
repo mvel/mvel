@@ -1,18 +1,18 @@
 # Work Plan — issue-528-move-extension-visitors
 
 ## State
-branch: issue-528-move-extension-visitors
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#528
+covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#528 — Issue #528 ← active
+- [ ] mvel/mvel#528 — Issue #528 ← done on issue-528-move-extension-visitors
   - [x] Batch 1: Copy visitors
     - [x] Task 1: Copy 21 files and verify compilation
   - [x] Batch 2: Remove from fork
