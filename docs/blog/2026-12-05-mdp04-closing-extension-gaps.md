@@ -5,7 +5,7 @@ date: 2026-12-05
 entry_type: note
 subtype: diary
 projects: [mvel/mvel]
-tags: [javaparser-mvel, generators, grammar, symbol-solver, visitors]
+tags: [javaparser-mvel, generators, grammar, symbol-solver, visitors, type-extractor]
 series: issue-515-remove-mvel-drl-all-node-classes
 ---
 
@@ -45,12 +45,14 @@ The fix lives in `InfixOperatorExpressionConverter` — the ANTLR-to-JavaParser 
 
 Getting the fix location right mattered. I first tried it in the rewriter (`MVELToJavaRewriter`), which correctly detected the pattern but failed because the reconstructed `NameExpr("map")` couldn't be resolved. The variable binding code is generated *before* the rewriter runs — the `VariableAnalyser` hadn't seen `map` as a variable reference because it was still an operator name in the InfixOperatorExpr at analysis time. Moving the detection to the converter (parse time) means the analyser sees the corrected AST and generates proper bindings.
 
-## The last override
+## Layering the symbol resolver
 
-TypeExtractor in the symbol solver had visit overrides for 28 of 29 non-abstract MVEL nodes. The sole gap was `InfixOperatorExpr`. The rewriter converts these to method calls before the resolver typically needs them, but the override prevents crashes if traversal ordering changes. Returns `Object` — the actual return type depends on the `OperatorDescriptor`, which isn't available at symbol resolution time.
+TypeExtractor — the symbol solver's type resolution visitor — had 29 MVEL visit methods sitting directly in the base class. That's ~100 lines of fork diff on a file that otherwise tracks upstream cleanly. Same problem the visitors had before #515, just in a different subsystem.
+
+The fix follows the same factory pattern as CloneVisitor: add `TypeExtractor.create()` and `setFactory()` to the base class, extract all MVEL overrides into `MvelTypeExtractor extends TypeExtractor`, register via `MVELCompiler` static init. The base TypeExtractor changes are generic infrastructure — zero MVEL references, suitable for upstream contribution. JavaParserFacade gets a one-line change: `new TypeExtractor(...)` → `TypeExtractor.create(...)`.
 
 ## Where it stands
 
-2298 tests, zero errors. The base JavaParser files are clean of MVEL references. The extension generators handle `getMetaModel()`, `clone()`, visitor defaults, and type casting utilities. The remaining generator gap — `notifyPropertyChange` in extension node setters — is filed as #522 but isn't causing failures: the observer pattern isn't used at MVEL3 runtime.
+2298 tests, zero errors. The base JavaParser files are clean of MVEL references across all three subsystems: visitors, metamodel, and symbol solver. The extension generators handle `getMetaModel()`, `clone()`, visitor defaults, and type casting utilities. The remaining generator gap — `notifyPropertyChange` in extension node setters — is filed as #522 but isn't causing failures: the observer pattern isn't used at MVEL3 runtime.
 
-The fork diff reduction that #511 was designed for is now delivered. The next upstream JavaParser rebase should touch the base visitor files only where upstream itself changed them.
+The fork diff reduction that #511 was designed for is now delivered. The next upstream JavaParser rebase should touch the base files only where upstream itself changed them.
