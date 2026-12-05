@@ -28,3 +28,4 @@ flyway-next-v: unknown
 - [ ] mvel/mvel#518 — SymbolResolver layer for MVEL/DRL
 - [ ] mvel/mvel#519 — Extension getMetaModel generator
 - [ ] mvel/mvel#520 — ANTLR4 cast-vs-infix-operator grammar ambiguity
+- [ ] mvel/mvel#521 — TypeExtractor needs MVEL node visit overrides
