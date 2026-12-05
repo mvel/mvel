@@ -33,9 +33,9 @@ import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.printer.DefaultPrettyPrinterVisitor;
-import com.github.javaparser.resolution.types.ResolvedType;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration.ConfigOption;
 import com.github.javaparser.printer.configuration.PrinterConfiguration;
+import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.parser.ast.expr.AbstractContextStatement;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
@@ -902,7 +902,13 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
             ResolvedType type = n.getName().calculateResolvedType();
             useArraySyntax = type.isArray();
         } catch (IllegalStateException e) {
-            // Symbol resolver not configured yet — fall back to array syntax
+            if (e.getMessage() != null
+                && (e.getMessage().contains("Symbol resolution not configured")
+                    || e.getMessage().contains("not inserted in a CompilationUnit"))) {
+                // Symbol resolver not configured yet — fall back to array syntax
+            } else {
+                throw e;
+            }
         }
 
         if (useArraySyntax) {
