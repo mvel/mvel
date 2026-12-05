@@ -1,7 +1,7 @@
-# Work Plan — issue-515-remove-mvel-drl-all-node-classes
+# Work Plan — issue-517-infixoperatorexpr-pipeline
 
 ## State
-branch: 
+branch: issue-517-infixoperatorexpr-pipeline
 state: scaffolded
 project-sha: 
 date: 
@@ -12,9 +12,4 @@ design-section-hashes:
 flyway-next-v: unknown
 
 ## Queue
-- [x] mvel/mvel#515 — Issue #515
-- [ ] mvel/mvel#517 — InfixOperatorExpr complete pipeline integration ← active
-- [ ] mvel/mvel#518 — SymbolResolver layer for MVEL/DRL
-- [ ] mvel/mvel#519 — Extension getMetaModel generator
-- [ ] mvel/mvel#520 — ANTLR4 cast-vs-infix-operator grammar ambiguity
-- [ ] mvel/mvel#521 — TypeExtractor needs MVEL node visit overrides
+- [ ] mvel/mvel#517 — Issue #517 ← active
