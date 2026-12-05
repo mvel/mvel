@@ -12,8 +12,8 @@ design-section-hashes:
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#517 — Issue #517 ← done on issue-517-infixoperatorexpr-pipeline
-- [ ] mvel/mvel#518 — issue 518 ← done on issue-518-symbolresolver-mvel-layer
-- [ ] mvel/mvel#519 — issue 519 ← done on issue-519-extension-getmetamodel-gen
-- [ ] mvel/mvel#520 — issue 520 ← done on issue-520-cast-infix-ambiguity
+- [x] mvel/mvel#517 — Issue #517
+- [x] mvel/mvel#518 — issue 518
+- [x] mvel/mvel#519 — issue 519
+- [x] mvel/mvel#520 — issue 520
 - [ ] mvel/mvel#521 — issue 521 ← done on issue-521-typeextractor-mvel-overrides
