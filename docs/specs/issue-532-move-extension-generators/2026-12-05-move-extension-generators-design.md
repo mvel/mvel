@@ -49,12 +49,13 @@ mvn generate-sources
        │   Compute hash(MVEL_NODE_NAMES, DRL_NODE_NAMES, fork JAR version)
        │   If hash matches → skip, exit 0
        │
-       ├─ Existing generators (write to input SourceRoot):
+       ├─ Existing generators (write back to input SourceRoot):
        │   ├─ ExtensionNodeMethodsGenerator  (clone, getMetaModel)
        │   ├─ ExtensionAcceptGenerator
        │   ├─ ExtensionPropertyGenerator
        │   ├─ ExtensionRemoveMethodGenerator
        │   └─ ExtensionReplaceMethodGenerator
+       │   (Only run when up-to-date check fails — no src rewrites on clean builds)
        │
        ├─ New generators (write to output SourceRoot):
        │   ├─ ExtensionVisitorClassGenerator
@@ -98,20 +99,20 @@ Existing generators are unchanged (single-SourceRoot constructor). New generator
 ### Incremental generation
 
 The `.generator-state` file in the output directory stores:
-1. **Input hash** (SHA-256) computed from sorted `MVEL_NODE_NAMES`, sorted `DRL_NODE_NAMES`, and fork JAR version
-2. **Generation timestamp** (epoch millis)
-3. **List of generated output files** (one per line)
+1. **Generation timestamp** (epoch millis)
+2. **List of generated output files** (one per line)
 
-Up-to-date check (in order):
+Up-to-date check:
 1. `.generator-state` missing → regenerate
 2. Any listed output file missing → regenerate
-3. Input hash mismatch → regenerate (node names or fork version changed)
-4. **Timestamp fallback:** if any input source is newer than the generation timestamp, regenerate. Inputs checked:
-   - Generator `.class` files (covers logic changes not reflected in hash)
-   - Fork JAR file on the classpath (covers metamodel changes)
-5. All checks pass → skip
+3. Any input file newer than the generation timestamp → regenerate
 
-This two-layer approach means: hash catches node-set and version changes fast; timestamp comparison catches generator logic changes and JAR rebuilds that the hash doesn't cover. `mvn clean` always forces regeneration.
+Input files checked (timestamp comparison of 30-50 files is near-instant on a modern OS):
+- Generator `.class` files (covers logic changes)
+- Fork JAR on the classpath (covers metamodel/node definition changes)
+- Extension node `.java` source files in src/main/java (covers node additions/modifications)
+
+All checks pass → skip. `mvn clean` always forces regeneration (deletes target/).
 
 ### ExtensionGeneratorRunner changes
 
