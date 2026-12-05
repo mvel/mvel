@@ -11,3 +11,7 @@ status: drained
 
 ## Queue
 - [x] mvel/mvel#528 — Issue #528
+- [ ] mvel/mvel#531 — Generate boilerplate for BigDecimalLiteralExpr and InfixOperatorExpr
+- [ ] mvel/mvel#529 — MetaModel extension factory
+- [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel to MVEL3
+- [ ] mvel/mvel#532 — Move extension generators from fork to MVEL3 build
