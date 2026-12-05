@@ -6,3 +6,4 @@
 | [2026-12-03-mdp02-error-detection-hardening.md](2026-12-03-mdp02-error-detection-hardening.md) | 2026-12-03 | Unified exception hierarchy, post-increment fix, lambda corruption recovery, cross-path consistency testing |
 | [2026-12-04-mdp01-compat-test-review.md](2026-12-04-mdp01-compat-test-review.md) | 2026-12-04 | Compat test review: grammar fix for contains/matches, 49 tests re-enabled, complete method-level coverage |
 | [2026-12-04-mdp02-antlr4-javaparser-strategy.md](2026-12-04-mdp02-antlr4-javaparser-strategy.md) | 2026-12-04 | Investigation validating ANTLR4 over JavaCC and designing an extension model to eliminate JavaParser fork divergence |
+| [2026-12-05-mdp03-removing-mvel-from-javaparser-base.md](2026-12-05-mdp03-removing-mvel-from-javaparser-base.md) | 2026-12-05 | Removing MVEL nodes from JavaParser base classes — fork diff reduction, bootstrap problem, visitor factories |
