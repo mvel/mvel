@@ -9,3 +9,4 @@
 | [2026-12-05-mdp03-removing-mvel-from-javaparser-base.md](2026-12-05-mdp03-removing-mvel-from-javaparser-base.md) | 2026-12-05 | Removing MVEL nodes from JavaParser base classes — fork diff reduction, bootstrap problem, visitor factories |
 | [2026-12-05-mdp04-closing-extension-gaps.md](2026-12-05-mdp04-closing-extension-gaps.md) | 2026-12-05 | Closing follow-up gaps from #515: ExtensionNodeMethodsGenerator, cast-vs-infix grammar fix, TypeExtractor override — zero test errors |
 | [2026-12-05-mdp05-extension-generator-pipeline.md](2026-12-05-mdp05-extension-generator-pipeline.md) | 2026-12-05 | Moving extension generators from the fork to MVEL3 — zero new dependencies, generators are tools not components |
+| [2026-12-05-mdp06-multi-module-restructure.md](2026-12-05-mdp06-multi-module-restructure.md) | 2026-12-05 | Three-module Maven restructure — mvel3-ast, mvel3-generators, mvel3-core — with MetaModelRegistry for fork decoupling |
