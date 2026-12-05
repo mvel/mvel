@@ -1,13 +1,15 @@
-# Work Plan — issue-523-layer-typeextractor
+# Work Plan — issue-524-typeextractor-resolution
 
 ## State
+branch: issue-524-typeextractor-resolution
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#524
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#523 — Issue #523
+- [ ] mvel/mvel#524 — Issue #524 ← active

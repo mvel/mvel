@@ -243,7 +243,7 @@ class TypeResolveTest {
         assertThat(expression).isInstanceOf(ListCreationLiteralExpression.class);
 
         ResolvedType resolvedType = expression.calculateResolvedType();
-        assertThat(resolvedType.describe()).isEqualTo("java.util.List<E>");
+        assertThat(resolvedType.describe()).isEqualTo("java.util.List<int>");
     }
 
     @Test
@@ -269,7 +269,7 @@ class TypeResolveTest {
         assertThat(expression).isInstanceOf(MapCreationLiteralExpression.class);
 
         ResolvedType resolvedType = expression.calculateResolvedType();
-        assertThat(resolvedType.describe()).isEqualTo("java.util.Map<K, V>");
+        assertThat(resolvedType.describe()).isEqualTo("java.util.Map<java.lang.String, int>");
     }
 
     @Test
