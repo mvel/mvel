@@ -15,9 +15,9 @@ flyway-next-v: unknown
 - [ ] mvel/mvel#532 — Issue #532 ← active
   - [x] Batch 1: Registry
     - [x] Task 1: MetaModel registry in fork
-  - [ ] Batch 2: Restructure
-    - [ ] Task 2: Multi-module restructure + move nodes
-    - [ ] Task 3: Move MetaModel to mvel3-ast
+  - [x] Batch 2: Restructure
+    - [x] Task 2: Multi-module restructure + move nodes
+    - [x] Task 3: Move MetaModel to mvel3-ast
   - [ ] Batch 3: Generators
     - [ ] Task 4: Move generators to mvel3-generators
     - [ ] Task 5: Port VisitorClass + TypeCasting generators
