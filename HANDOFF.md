@@ -22,17 +22,21 @@
 
 8. **Filed follow-up issues:** #517 (InfixOperatorExpr), #518 (SymbolResolver layering), #519 (extension getMetaModel generator).
 
-**Test state:** 2298 tests → 14 errors + 1 failure. All 14 errors are InfixOperatorExpr hitting DefaultPrettyPrinterVisitor. The 1 failure (`testUnregisteredOperatorError`) needs investigation — may be pre-existing.
+**Test state:** 2298 tests → 4 errors + 0 failures. All 4 errors are "Unknown operator" from InfixOperatorExpr operator pipeline (#517).
+
+**This session fixed:**
+
+9. **Fixed InfixOperatorExpr printing** — `MVELTranspiler.transpileContent()` called `unit.toString()` before the rewriter, hitting `DefaultPrettyPrinterVisitor` which throws on `InfixOperatorExpr`. Switched to `PrintUtil.printNode(unit)` which uses `MVELPrintVisitor`. Also guarded `MVELPrintVisitor.visit(ArrayAccessExpr)` with try-catch around `calculateResolvedType()` for pre-resolver usage. Fixed 8 errors + 1 failure.
+
+10. **Fixed SymbolResolver MVEL node crashes (#518)** — `GenericVisitorWithDefaults` and `VoidVisitorWithDefaults` overrode all standard Java node visit methods to call `defaultAction()` but did NOT override the 29 MVEL/DRL extension node defaults (which threw). Added 29 overrides to each adapter in javaparser-mvel fork (commit `61cc24d23` on `spike/511-extension-mode`). Fixed 2 errors (`testNegativeArraySizeBug`, `testCompiledLiteralsMatchVariables`).
 
 **Remaining work on this branch:**
 
-1. **Fix InfixOperatorExpr print visitor (#517)** — MVELPrintVisitor needs `visit(InfixOperatorExpr)`. Or configure a custom Printer on the parser configuration so Node.toString() uses MVELPrintVisitor. 14 test failures.
+1. **InfixOperatorExpr operator pipeline (#517)** — 4 tests fail with "Unknown operator 'map'/'funMap'". The InfixOperatorExpr node is parsed and printed correctly but the operator registry doesn't wire up during transpilation. Needs investigation in the rewriter/operator resolution path.
 
-2. **Investigate SymbolResolver (#518)** — `javaparser-symbol-solver-core` has visitors that traverse the AST. They don't know about MVEL nodes. This was never considered in the three-layer model. Needs investigation before this branch can land.
+2. **Extension node generators (#519)** — PropertyGenerator, GetMetaModelGenerator, RemoveMethodGenerator, etc. don't process MVEL nodes. The generated methods were stripped. Need extension equivalents. Also: GenericVisitorAdapter and VoidVisitorAdapter need generated child-traversal overrides for MVEL nodes (currently still throw, but no test hits them yet).
 
-3. **Extension node generators (#519)** — PropertyGenerator, GetMetaModelGenerator, RemoveMethodGenerator, etc. don't process MVEL nodes. The generated methods were stripped. Need extension equivalents.
-
-4. **InfixOperatorExpr `@AllFieldsConstructor` was added** but it needs full generator treatment — the setters are still simple (no notifyPropertyChange), no getMetaModel().
+3. **InfixOperatorExpr `@AllFieldsConstructor` was added** but it needs full generator treatment — the setters are still simple (no notifyPropertyChange), no getMetaModel().
 
 ## Things to Watch Out For
 
