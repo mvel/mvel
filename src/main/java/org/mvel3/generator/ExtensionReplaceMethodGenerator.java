@@ -48,10 +48,10 @@ public class ExtensionReplaceMethodGenerator extends ExtensionGenerator {
             String check;
             if (property.isNodeList()) {
                 check = f("for (int i = 0; i < %s.size(); i++) { if (%s.get(i) == node) { %s.set(i, (%s) replacementNode); return true; } }",
-                        property.getName(), property.getName(), property.getName(), property.getTypeNameGenerified());
+                        property.getName(), property.getName(), property.getName(), property.getTypeName());
             } else {
                 check = f("if (node == %s) { %s((%s) replacementNode); return true; }",
-                        property.getName(), property.getSetterMethodName(), property.getTypeNameGenerified());
+                        property.getName(), property.getSetterMethodName(), property.getTypeName());
             }
 
             if (property.isOptional()) {
