@@ -24,3 +24,4 @@ flyway-next-v: unknown
     - [ ] Task 6: Wire build-time generation + delete hand-written
 - [ ] mvel/mvel#529 — MetaModel extension factory
 - [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel
+- [ ] mvel/mvel#533 — Decouple fork printer from extension nodes
