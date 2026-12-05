@@ -2,60 +2,79 @@
 
 ## Last Session
 
-#517–#521 — Extension node follow-ups. Branch stack on `issue-515-remove-mvel-drl-all-node-classes` (mvel) + `spike/511-extension-mode` (javaparser-mvel).
+#517–#523 — Extension node follow-ups + TypeExtractor layering. Branch stack on `issue-515-remove-mvel-drl-all-node-classes` (mvel) + `spike/511-extension-mode` (javaparser-mvel).
 
 **What was done:**
 
-1. **#517 — InfixOperatorExpr generated methods** (javaparser-mvel). Added `notifyPropertyChange` to setters, `assertNotNull` guards, `getMetaModel()` → `MvelMetaModel.infixOperatorExprMetaModel`, `clone()` using `CloneVisitor.create()`. Added `IMPERFECT` to `ObservableProperty` (later wiped by base PropertyGenerator — expected).
+1. **#517 — InfixOperatorExpr generated methods** (javaparser-mvel). notifyPropertyChange, assertNotNull, getMetaModel, clone.
 
-2. **#518 — SymbolResolver MVEL node crashes** — verified fix already in place (commit `61cc24d23` from previous session added 29 overrides to WithDefaults adapters). Two previously failing tests confirmed passing.
+2. **#518 — SymbolResolver MVEL node crashes** — verified fix already in place.
 
-3. **#519 — ExtensionNodeMethodsGenerator** (javaparser-mvel). New generator in `CoreGenerator.runExtensionGenerators()` that generates `getMetaModel()` and `clone()` for all 30 non-abstract MVEL/DRL extension nodes. MVEL nodes → `MvelMetaModel`, DRL nodes → `DrlMetaModel`. Wired after ExtensionTypeCastingGenerator.
+3. **#519 — ExtensionNodeMethodsGenerator** (javaparser-mvel). New generator producing getMetaModel() and clone() for all 30 non-abstract MVEL/DRL extension nodes.
 
-4. **#520 — Cast-vs-infix grammar ambiguity** (mvel). Fixed in `InfixOperatorExpressionConverter`. When left is `EnclosedExpr(NameExpr)` and right is single-element `ListCreationLiteralExpression`, produces `CastExpr + ArrayAccessExpr` instead of `InfixOperatorExpr`. Key insight: fix must be at parse time (not rewrite time) so VariableAnalyser sees corrected AST and generates proper MAP context variable bindings.
+4. **#520 — Cast-vs-infix grammar ambiguity** (mvel). Fixed in InfixOperatorExpressionConverter at parse time. 4 test errors eliminated.
 
-5. **#521 — TypeExtractor InfixOperatorExpr override** (javaparser-mvel). Added the sole missing visit override. Returns `objectReferenceType`.
+5. **#521 — TypeExtractor InfixOperatorExpr override** (javaparser-mvel).
 
-6. **#522 filed** — Extension PropertyGenerator for `notifyPropertyChange`. 27 of 28 non-abstract nodes have setters missing observer notifications.
+6. **#523 — TypeExtractor layering** (javaparser-mvel + mvel). Extracted 29 MVEL visit methods from base TypeExtractor into MvelTypeExtractor. Factory pattern (create/setFactory) on base class — zero MVEL references, upstream-friendly. Registered in MVELCompiler static init.
 
-**Test state:** 2298 tests → 0 errors + 0 failures (was 4 errors at session start).
+7. **#522 filed** — Extension PropertyGenerator for notifyPropertyChange.
+
+**Test state:** 2298 tests → 0 errors + 0 failures.
+
+## Fork Diff Status
+
+After this session, the base JavaParser files in the fork have minimal MVEL-specific changes:
+
+| File | Change |
+|------|--------|
+| TypeExtractor | Factory pattern (10 lines), `protected` on 3 fields |
+| JavaParserFacade | 1-line: `new` → `create()` |
+| CloneVisitor | Factory pattern (existing from #515) |
+| EqualsVisitor | Factory pattern (existing from #515) |
+| HashCodeVisitor | Factory pattern (existing from #515) |
+| GenericVisitor | Default methods for 29 MVEL nodes |
+| VoidVisitor | Default methods for 29 MVEL nodes |
+
+All other base files (Expression.java, Statement.java, all visitor adapters, all metamodel files) are clean of MVEL references.
 
 ## Things to Watch Out For
 
-**javaparser-mvel fork branch:** `spike/511-extension-mode`. Must be rebuilt and installed (`mvn clean install -DskipTests`) before MVEL3 can compile.
+**javaparser-mvel fork branch:** `spike/511-extension-mode`. Must be rebuilt and installed before MVEL3 can compile.
 
-**Base PropertyGenerator regenerates ObservableProperty.** Running core generators wipes any manually added enum constants. Extension node properties (like `IMPERFECT`) need the ExtensionPropertyGenerator (#522) to be added back after the base run.
+**Next upstream rebase:** The factory patterns on CloneVisitor, EqualsVisitor, HashCodeVisitor, and TypeExtractor are candidates for upstream contribution. If accepted, those files become zero-diff.
 
-**Cast detection is structural, not semantic.** No operator-registry check in the converter — it uses `EnclosedExpr(NameExpr) + single-element ListCreation` as a heuristic. Qualified type names (`com.example.Foo`) aren't handled (MVEL uses imports, so not needed in practice).
-
-**Work end needed.** 5 done items waiting to be landed: #515, #517, #518, #519, #520, #521.
+**#522 (Extension PropertyGenerator):** 27 of 28 non-abstract nodes have setters missing notifyPropertyChange. Not causing test failures — observer pattern isn't used at MVEL3 runtime.
 
 ## Key Files
 
-Changes this session (javaparser-mvel):
-- `javaparser-core-generators/.../ExtensionNodeMethodsGenerator.java` — new generator
-- `javaparser-core-generators/.../CoreGenerator.java` — wires extension generator
-- `javaparser-core/src/.../InfixOperatorExpr.java` — generated methods
-- `javaparser-core/src/.../ObservableProperty.java` — regenerated by base generator
-- `javaparser-symbol-solver-core/.../TypeExtractor.java` — InfixOperatorExpr override
-- 30 extension node files — `getMetaModel()` + `clone()` generated
+New this session (javaparser-mvel):
+- `javaparser-core-generators/.../ExtensionNodeMethodsGenerator.java`
+- `javaparser-symbol-solver-core/.../MvelTypeExtractor.java`
 
-Changes this session (mvel):
+Modified this session (javaparser-mvel):
+- `.../TypeExtractor.java` — factory + field visibility
+- `.../JavaParserFacade.java` — 1-line create()
+- `.../CoreGenerator.java` — wires extension generator
+- 30 extension node files — getMetaModel() + clone()
+
+Modified this session (mvel):
 - `src/.../InfixOperatorExpressionConverter.java` — cast-vs-infix detection
+- `src/.../MVELCompiler.java` — MvelTypeExtractor registration
 
 ## Previous Sessions
 
 ### Session 4
 
-#515 — Remove MVEL/DRL from ALL_NODE_CLASSES, generator extension mode. See `docs/blog/2026-12-05-mdp03-removing-mvel-from-javaparser-base.md` for full narrative.
+#515 — Remove MVEL/DRL from ALL_NODE_CLASSES, generator extension mode.
 
 ### Session 3
 
-#511 — Generator extension mode. Tasks 1-10 completed including bug fixes (#513).
+#511 — Generator extension mode. Tasks 1-10 completed.
 
 ### Session 2
 
-#511 — Brainstorming, design spec, implementation plan, generator infrastructure (Tasks 1-5).
+#511 — Brainstorming, design spec, implementation plan.
 
 ### Session 1
 
