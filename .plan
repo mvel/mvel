@@ -13,3 +13,7 @@ flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#528 — Issue #528 ← active
+  - [ ] Batch 1: Copy visitors
+    - [ ] Task 1: Copy 21 files and verify compilation
+  - [ ] Batch 2: Remove from fork
+    - [ ] Task 2: Delete from fork and rebuild end-to-end
