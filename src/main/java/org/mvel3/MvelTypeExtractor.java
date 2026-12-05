@@ -1,7 +1,7 @@
 package org.mvel3;
 
 import com.github.javaparser.ast.expr.Expression;
-import com.github.javaparser.resolution.MethodUsage;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
@@ -46,9 +46,47 @@ import org.mvel3.parser.ast.expr.WithStatement;
 import java.util.List;
 import java.util.Optional;
 
-import com.github.javaparser.ast.expr.NameExpr;
-
 public class MvelTypeExtractor extends TypeExtractor {
+    @Override
+    public <N extends com.github.javaparser.ast.Node> ResolvedType visitExtensionNode(N n, Boolean solveLambdas) {
+        if (n instanceof InlineCastExpr) {return visit((InlineCastExpr) n, solveLambdas);}
+        if (n instanceof FullyQualifiedInlineCastExpr) {return visit((FullyQualifiedInlineCastExpr) n, solveLambdas);}
+        if (n instanceof HalfBinaryExpr) {return visit((HalfBinaryExpr) n, solveLambdas);}
+        if (n instanceof HalfPointFreeExpr) {return visit((HalfPointFreeExpr) n, solveLambdas);}
+        if (n instanceof PointFreeExpr) {return visit((PointFreeExpr) n, solveLambdas);}
+        if (n instanceof ListCreationLiteralExpression) {return visit((ListCreationLiteralExpression) n, solveLambdas);}
+        if (n instanceof ListCreationLiteralExpressionElement) {
+            return visit((ListCreationLiteralExpressionElement) n, solveLambdas);
+        }
+        if (n instanceof MapCreationLiteralExpression) {return visit((MapCreationLiteralExpression) n, solveLambdas);}
+        if (n instanceof MapCreationLiteralExpressionKeyValuePair) {
+            return visit((MapCreationLiteralExpressionKeyValuePair) n, solveLambdas);
+        }
+        if (n instanceof NullSafeFieldAccessExpr) {return visit((NullSafeFieldAccessExpr) n, solveLambdas);}
+        if (n instanceof NullSafeMethodCallExpr) {return visit((NullSafeMethodCallExpr) n, solveLambdas);}
+        if (n instanceof OOPathExpr) {return visit((OOPathExpr) n, solveLambdas);}
+        if (n instanceof OOPathChunk) {return visit((OOPathChunk) n, solveLambdas);}
+        if (n instanceof RuleDeclaration) {return visit((RuleDeclaration) n, solveLambdas);}
+        if (n instanceof RuleBody) {return visit((RuleBody) n, solveLambdas);}
+        if (n instanceof RulePattern) {return visit((RulePattern) n, solveLambdas);}
+        if (n instanceof RuleJoinedPatterns) {return visit((RuleJoinedPatterns) n, solveLambdas);}
+        if (n instanceof RuleConsequence) {return visit((RuleConsequence) n, solveLambdas);}
+        if (n instanceof TemporalLiteralExpr) {return visit((TemporalLiteralExpr) n, solveLambdas);}
+        if (n instanceof TemporalLiteralChunkExpr) {return visit((TemporalLiteralChunkExpr) n, solveLambdas);}
+        if (n instanceof TemporalLiteralInfiniteChunkExpr) {
+            return visit((TemporalLiteralInfiniteChunkExpr) n, solveLambdas);
+        }
+        if (n instanceof ModifyStatement) {return visit((ModifyStatement) n, solveLambdas);}
+        if (n instanceof WithStatement) {return visit((WithStatement) n, solveLambdas);}
+        if (n instanceof CompactWithExpression) {return visit((CompactWithExpression) n, solveLambdas);}
+        if (n instanceof BigIntegerLiteralExpr) {return visit((BigIntegerLiteralExpr) n, solveLambdas);}
+        if (n instanceof BigDecimalLiteralExpr) {return visit((BigDecimalLiteralExpr) n, solveLambdas);}
+        if (n instanceof DrlNameExpr) {return visit((DrlNameExpr) n, solveLambdas);}
+        if (n instanceof DrlxExpression) {return visit((DrlxExpression) n, solveLambdas);}
+        if (n instanceof InfixOperatorExpr) {return visit((InfixOperatorExpr) n, solveLambdas);}
+        return super.visitExtensionNode(n, solveLambdas);
+    }
+
 
     private final ResolvedType bigDecimalReferenceType;
     private final ResolvedType bigIntegerReferenceType;
