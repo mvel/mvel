@@ -1,0 +1,51 @@
+package org.mvel3.generator;
+
+import com.github.javaparser.metamodel.BaseNodeMetaModel;
+import com.github.javaparser.metamodel.DrlMetaModel;
+import com.github.javaparser.metamodel.MvelMetaModel;
+import com.github.javaparser.utils.SourceRoot;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+
+public class ExtensionGeneratorRunner {
+
+    static final Set<String> MVEL_NODE_NAMES = Set.of(
+            "InlineCastExpr", "FullyQualifiedInlineCastExpr", "BigDecimalLiteralExpr", "BigIntegerLiteralExpr",
+            "DrlNameExpr", "DrlxExpression", "HalfBinaryExpr", "PointFreeExpr", "HalfPointFreeExpr",
+            "InfixOperatorExpr", "CompactWithExpression",
+            "ListCreationLiteralExpression", "ListCreationLiteralExpressionElement",
+            "MapCreationLiteralExpression", "MapCreationLiteralExpressionKeyValuePair",
+            "NullSafeFieldAccessExpr", "NullSafeMethodCallExpr",
+            "TemporalChunkExpr", "TemporalLiteralChunkExpr", "TemporalLiteralExpr", "TemporalLiteralInfiniteChunkExpr",
+            "AbstractContextStatement", "ModifyStatement", "WithStatement",
+            "OOPathChunk", "OOPathExpr");
+
+    static final Set<String> DRL_NODE_NAMES = Set.of(
+            "RuleItem", "RulePattern", "RuleJoinedPatterns", "RuleConsequence", "RuleBody", "RuleDeclaration");
+
+    public static void main(String[] args) throws Exception {
+        if (args.length < 1) {
+            System.err.println("Usage: ExtensionGeneratorRunner <fork-source-root>");
+            System.exit(1);
+        }
+        run(new SourceRoot(Path.of(args[0])));
+    }
+
+    public static void run(SourceRoot sourceRoot) throws Exception {
+        List<BaseNodeMetaModel> mvelNodes = resolveMetaModels(MvelMetaModel.getNodeMetaModels(), MVEL_NODE_NAMES);
+        List<BaseNodeMetaModel> drlNodes = resolveMetaModels(DrlMetaModel.getNodeMetaModels(), DRL_NODE_NAMES);
+
+        new ExtensionNodeMethodsGenerator(sourceRoot, mvelNodes, "MvelMetaModel").generate();
+        new ExtensionNodeMethodsGenerator(sourceRoot, drlNodes, "DrlMetaModel").generate();
+
+        sourceRoot.saveAll();
+    }
+
+    static List<BaseNodeMetaModel> resolveMetaModels(List<BaseNodeMetaModel> metaModels, Set<String> names) {
+        return metaModels.stream()
+                .filter(m -> names.contains(m.getTypeName()))
+                .toList();
+    }
+}
