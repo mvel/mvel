@@ -1,17 +1,15 @@
-# Work Plan — issue-517-infixoperatorexpr-pipeline
+# Work Plan — issue-523-layer-typeextractor
 
 ## State
+branch: issue-523-layer-typeextractor
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#523
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#517 — Issue #517
-- [x] mvel/mvel#518 — issue 518
-- [x] mvel/mvel#519 — issue 519
-- [x] mvel/mvel#520 — issue 520
-- [x] mvel/mvel#521 — issue 521
+- [ ] mvel/mvel#523 — Issue #523 ← active
