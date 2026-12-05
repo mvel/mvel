@@ -1,15 +1,16 @@
 # Work Plan — issue-517-infixoperatorexpr-pipeline
 
 ## State
-branch: issue-517-infixoperatorexpr-pipeline
+branch: issue-518-symbolresolver-mvel-layer
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#517
+covers: mvel/mvel#518
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#517 — Issue #517 ← active
+- [ ] mvel/mvel#517 — Issue #517 ← done on issue-517-infixoperatorexpr-pipeline
+- [ ] mvel/mvel#518 — issue 518 ← active
