@@ -253,6 +253,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
     }
 
+    @Override
+    public Object visitPowerExpression(Mvel3Parser.PowerExpressionContext ctx) {
+        Object base = visit(ctx.expression(0));
+        Object exponent = visit(ctx.expression(1));
+        return ArithmeticOps.pow(base, exponent);
+    }
+
     private Object handleAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
         String                        varName  = extractAssignmentTarget(leftExpr);

@@ -59,6 +59,9 @@ public class ArithmeticOps {
         return ((Number) left).longValue() >>> ((Number) right).intValue();
     }
 
+    public static Object pow(Object base, Object exponent) {
+        return Math.pow(((Number) base).doubleValue(), ((Number) exponent).doubleValue());
+    }
 
     public static Object increment(Object val) {
         if (val instanceof Integer i) {return i + 1;}

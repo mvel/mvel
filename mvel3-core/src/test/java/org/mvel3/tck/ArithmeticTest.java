@@ -426,7 +426,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void powerOf(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "5 ** 2", Math.pow(5, 2));
     }
 
@@ -494,7 +494,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math22(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "(100-50)*70-30*(20-9)**3", (100 - 50) * 70 - 30 * Math.pow(20 - 9, 3));
     }
 
@@ -506,7 +506,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math23(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "10 ** (3)*10**3", Math.pow(10, 3) * Math.pow(10, 3));
     }
 
@@ -525,21 +525,21 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math26(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "5 + 3 * 8 * 2 ** 2", 5d + 3d * 8d * Math.pow(2, 2));
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math27(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "50 + 30 * 80 * 20 ** 3 * 51", 50 + 30 * 80 * Math.pow(20, 3) * 51);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math28(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "50 + 30 + 80 + 11 ** 2 ** 2 * 51", 50 + 30 + 80 + Math.pow(Math.pow(11, 2), 2) * 51);
     }
 
@@ -558,14 +558,14 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math31(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "40 / 20 + 5 - 4 + 8 / 2 * 2 * 6 ** 2 + 6 - 8", 40f / 20f + 5f - 4f + 8f / 2f * 2f * Math.pow(6, 2) + 6f - 8f);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void powerOfRightAssociative(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "power operator not supported in interpreted mode");
+
         assertEval(mode, "2 ** 3 ** 2", Math.pow(2, Math.pow(3, 2)));
     }
 
