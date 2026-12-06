@@ -886,5 +886,312 @@ public class PropertyAccessTest implements DualModeTest {
         assertThat(executeExpression("pa.addresses[0].city == \"s1\"", vars)).isEqualTo(true);
     }
 
+    // --- from MutationsAdaptedTest ---
+
+    @Test
+    void deepAssignment() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertThat(executeExpression("foo.bar.assignTest = \"crap\"; return foo.bar.assignTest;", vars)).isEqualTo("crap");
+        assertThat(((Foo) vars.get("foo")).getBar().getAssignTest()).isEqualTo("crap");
+    }
+
+    @Test
+    void deepAssignment2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        executeExpression("foo.bar.age = 21; return null;", vars);
+        assertThat(((Foo) vars.get("foo")).getBar().getAge()).isEqualTo(21);
+    }
+
+    @Test
+    void complexExpressionWithList() {
+        assertThat(executeExpression("var a = \"foo\"; var b = \"bar\"; var c = \"jim\"; var list = [a, b, c]; return list.get(1);", new HashMap<>()))
+                .isEqualTo("bar");
+    }
+
+    @Test
+    void mutationAssignment() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        assertThat(executeExpression("base.populate(); var blahfoo = \"sarah\"; return blahfoo == \"sarah\";", vars))
+                .isEqualTo(true);
+    }
+
+    @Test
+    void mutationAssignment2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        assertThat(executeExpression("base.populate(); var blahfoo = base.barfoo; return blahfoo;", vars))
+                .isEqualTo("sarah");
+    }
+
+    @Test
+    void mutationAssignment3() {
+        assertThat(executeExpression("var blah = 5; return blah;", new HashMap<>()).getClass()).isEqualTo(Integer.class);
+    }
+
+    @Test
+    void mutationAssignment4() {
+        assertThat(executeExpression("var a = 100 + 1 + 1; return a;", new HashMap<>())).isEqualTo(102);
+    }
+
+    @Test
+    void mutationAssignment6() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        vars.put("array", new String[]{"", "blip"});
+        vars.put("zero", 0);
+        assertThat(executeExpression("array[zero] = array[zero+1]; return array[zero];", vars)).isEqualTo("blip");
+    }
+
+    @Test
+    void constructorSubstring() {
+        assertThat(executeExpression("var a = \"foobar\"; return new String(a.toCharArray(), 0, 3);", new HashMap<>())).isEqualTo("foo");
+    }
+
+    @Test
+    void staticVarAssignment() {
+        assertThat(executeExpression("String mikeBrock = \"1\"; return mikeBrock;", new HashMap<>())).isEqualTo("1");
+    }
+
+    @Test
+    void functionPointer() {
+        assertThat(executeExpression("return Math.sqrt(4);", new HashMap<>())).isEqualTo(2.0);
+    }
+
+    @Test
+    void incrementOperator() {
+        assertThat(executeExpression("var x = 1; x++; return x;", new HashMap<>())).isEqualTo(2);
+    }
+
+    @Test
+    void preIncrementOperator() {
+        assertThat(executeExpression("var x = 1; return ++x;", new HashMap<>())).isEqualTo(2);
+    }
+
+    @Test
+    void decrementOperator() {
+        assertThat(executeExpression("var x = 2; x--; return x;", new HashMap<>())).isEqualTo(1);
+    }
+
+    @Test
+    void preDecrementOperator() {
+        assertThat(executeExpression("var x = 2; return --x;", new HashMap<>())).isEqualTo(1);
+    }
+
+    @Test
+    void qualifiedStaticTyping() {
+        Object val = executeExpression("java.math.BigDecimal a = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal b = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal c = a + b; return c; ", new HashMap<>());
+        assertThat(val).isEqualTo(new java.math.BigDecimal(20));
+    }
+
+    @Test
+    void unQualifiedStaticTyping() {
+        Object val = executeExpression("BigDecimal a = new BigDecimal( 10.0 ); BigDecimal b = new BigDecimal( 10.0 ); BigDecimal c = a + b; return c; ", new HashMap<>());
+        assertThat(val).isEqualTo(new java.math.BigDecimal(20));
+    }
+
+    @Test
+    void subExpressionIndexer() {
+        assertThat(executeExpression("var xx = new HashMap<String, String>(); xx.put(\"foo\", \"bar\"); var prop = \"foo\"; return xx[prop];", new HashMap<>()))
+                .isEqualTo("bar");
+    }
+
+    @Test
+    void assignListToBean() {
+        MockClass mock = new MockClass();
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("mock", mock);
+        executeExpression("mock.values = [0, 1, 2, 3, 4]; return null;", vars);
+        assertThat(mock.getValues()).hasSize(5);
+    }
+
+    // --- from MvelCompileExpNullSafeAdaptedTest ---
+
+    private static final String NULL_FIRST_NAME_EXPRESSION =
+            "int count = 0;"
+            + " if (parentGroup != null) {"
+            + "   for (NullSafeParent p : parentGroup.getParentList()) {"
+            + "     if (p.getChild() != null && p.getChild().getFirstName() != null) { count++; }"
+            + "   }"
+            + " }"
+            + " return parentGroup != null && count > 0;";
+
+    private static final Set<String> NULL_SAFE_IMPORTS = Set.of(
+            NullSafeChild.class.getCanonicalName(),
+            NullSafeParent.class.getCanonicalName(),
+            NullSafeParentGroup.class.getCanonicalName(),
+            NullSafeStringConverter.class.getCanonicalName(),
+            "java.util.Map");
+
+    private static Evaluator<Map<String, Object>, Void, Object> compileParentGroup(NullSafeParentGroup sample) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("parentGroup", sample);
+        return new MVEL().compileMapBlock(NULL_FIRST_NAME_EXPRESSION, Object.class, NULL_SAFE_IMPORTS, MVEL.getTypeMap(vars));
+    }
+
+    private static NullSafeParent parentWith(NullSafeChild child) {
+        NullSafeParent parent = new NullSafeParent();
+        parent.setChild(child);
+        return parent;
+    }
+
+    private static NullSafeChild childWith(String firstName) {
+        NullSafeChild child = new NullSafeChild();
+        child.setFirstName(firstName);
+        return child;
+    }
+
+    private static NullSafeParentGroup groupOf(NullSafeParent... parents) {
+        NullSafeParentGroup group = new NullSafeParentGroup();
+        List<NullSafeParent> list = new ArrayList<>();
+        Collections.addAll(list, parents);
+        group.setParentList(list);
+        return group;
+    }
+
+    @Test
+    void compileNullSafeNullFirst() {
+        Evaluator<Map<String, Object>, Void, Object> compiled = compileParentGroup(groupOf());
+        NullSafeParentGroup pGroup = groupOf(parentWith(null));
+        assertThat(compiled.eval(Collections.singletonMap("parentGroup", pGroup))).isEqualTo(false);
+        pGroup = groupOf(parentWith(childWith("vlaa")), parentWith(childWith(null)));
+        assertThat(compiled.eval(Collections.singletonMap("parentGroup", pGroup))).isEqualTo(true);
+    }
+
+    @Test
+    void compileNullSafeNullSecond() {
+        Evaluator<Map<String, Object>, Void, Object> compiled = compileParentGroup(groupOf());
+        NullSafeParentGroup pGroup = groupOf(parentWith(childWith("vlaa")), parentWith(childWith(null)));
+        assertThat(compiled.eval(Collections.singletonMap("parentGroup", pGroup))).isEqualTo(true);
+        pGroup = groupOf(parentWith(null));
+        assertThat(compiled.eval(Collections.singletonMap("parentGroup", pGroup))).isEqualTo(false);
+    }
+
+    @Test
+    void nullSafeVariableOverlap() {
+        String expected = "You got me!";
+        Map<String, Object> foo = new HashMap<>();
+        Map<String, Object> bar = Collections.singletonMap("baz", expected);
+        foo.put("bar", null);
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("baz", "no, over here!");
+        Evaluator<Map<String, Object>, Void, Object> compiled = new MVEL().compileMapExpression(
+                "foo.get(\"bar\") != null ? ((Map) foo.get(\"bar\")).get(\"baz\") : null",
+                Object.class, NULL_SAFE_IMPORTS, MVEL.getTypeMap(vars));
+        assertThat(compiled.eval(vars)).isNull();
+        foo.put("bar", bar);
+        assertThat(compiled.eval(vars)).isEqualTo(expected);
+    }
+
+    @Test
+    void nullSafeWithVariableAsMapKey() {
+        String expected = "You got me!";
+        Map<String, Object> foo = new HashMap<>();
+        Map<String, Object> bar = Collections.singletonMap("baz", expected);
+        foo.put("bar", null);
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("myvar", "baz");
+        Evaluator<Map<String, Object>, Void, Object> compiled = new MVEL().compileMapExpression(
+                "foo.get(\"bar\") != null ? ((Map) foo.get(\"bar\")).get(myvar) : null",
+                Object.class, NULL_SAFE_IMPORTS, MVEL.getTypeMap(vars));
+        assertThat(compiled.eval(vars)).isNull();
+        foo.put("bar", bar);
+        assertThat(compiled.eval(vars)).isEqualTo(expected);
+    }
+
+    @Test
+    void nullSafeWithVariableAsMethodArg() {
+        Map<String, Object> foo = new HashMap<>();
+        foo.put("bar", null);
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("myvar", "hello");
+        Evaluator<Map<String, Object>, Void, Object> compiled = new MVEL().compileMapExpression(
+                "foo.get(\"bar\") != null ? ((NullSafeStringConverter) foo.get(\"bar\")).convert(myvar) : null",
+                Object.class, NULL_SAFE_IMPORTS, MVEL.getTypeMap(vars));
+        assertThat(compiled.eval(vars)).isNull();
+        foo.put("bar", new NullSafeStringConverter());
+        assertThat(compiled.eval(vars)).isEqualTo("HELLO");
+    }
+
+    // --- from TypesAndInferenceAdaptedTest (property access) ---
+
+    @Test
+    void typeCast3() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertThat(executeExpression("((org.mvel3.Bar) foo.getBar()).name != null", vars)).isEqualTo(true);
+    }
+
+    @Test
+    void mapWithStrictTyping() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("KEY1", "MSGONE");
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("$msg", "MSGONE");
+        vars.put("map", map);
+        assertThat(executeExpression("map[\"KEY1\"] == $msg", vars)).isEqualTo(true);
+    }
+
+    @Test
+    void mapAsContextWithStrictTyping() {
+        Map<String, Object> ctxMap = new HashMap<>();
+        ctxMap.put("KEY1", "MSGONE");
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("$msg", "MSGONE");
+        vars.put("ctxMap", ctxMap);
+        assertThat(executeExpression("ctxMap[\"KEY1\"] == $msg", vars)).isEqualTo(true);
+    }
+
+    @Test
+    void setAccessorOverloadedEqualsStrictMode2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertThat(executeExpression("foo.aValue = \"bar\"", vars)).isEqualTo("bar");
+    }
+
+    // --- inner classes from absorbed tests ---
+
+    public static class MockClass {
+        List values;
+        public List getValues() { return values; }
+        public void setValues(List values) { this.values = values; }
+    }
+
+    public static class NullSafeStringConverter {
+        public String convert(String value) { return value.toUpperCase(); }
+    }
+
+    public static class NullSafeChild {
+        private String firstName;
+        private String lastName;
+        public String getFirstName() { return firstName; }
+        public void setFirstName(String firstName) { this.firstName = firstName; }
+        public String getLastName() { return lastName; }
+        public void setLastName(String lastName) { this.lastName = lastName; }
+    }
+
+    public static class NullSafeParent {
+        private NullSafeChild child;
+        public NullSafeChild getChild() { return child; }
+        public void setChild(NullSafeChild child) { this.child = child; }
+    }
+
+    public static class NullSafeParentGroup {
+        private List<NullSafeParent> parentList;
+        public List<NullSafeParent> getParentList() { return parentList; }
+        public void setParentList(List<NullSafeParent> parentList) { this.parentList = parentList; }
+    }
+
+
+
+
+
+
+
 
 }
