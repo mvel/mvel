@@ -1216,21 +1216,21 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport1(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport2(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.size();", projectionImports(), thingsVars())).isEqualTo(3);
     }
 
@@ -1246,7 +1246,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport4(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.equals(\"bar\")"), projectionImports(), stringVars());
         assertThat(col).containsExactly("BAR");
     }
@@ -1255,7 +1255,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport5(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.startsWith(\"z\")"), projectionImports(), stringVars());
         assertThat(col).containsExactly("ZERO", "ZEN");
     }
@@ -1263,7 +1263,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport6(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
     }
 
@@ -1271,7 +1271,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces1(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1280,7 +1280,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces2(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1289,7 +1289,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces3(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1298,7 +1298,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces4(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1307,7 +1307,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces5(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1316,7 +1316,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces6(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1325,7 +1325,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionMultipleSpaces(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1334,7 +1334,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionWithTabs(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1343,7 +1343,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionIfWithTrailingSpace(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.equals(\"bar\")"), projectionImports(), stringVars());
         assertThat(col).hasSize(1);
         assertThat(col.iterator().next()).isEqualTo("BAR");
@@ -1353,7 +1353,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionCollectionNameStartingWithIn(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("innings", new ArrayList<>(Arrays.asList(
                 new HashMap<String, Object>() {{put("name", "First");}},
@@ -1368,7 +1368,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionCollectionNameStartingWithIf(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("iffy_list", new ArrayList<>(Arrays.asList("zero", "zen", "bar")));
         Collection<Object> col = (Collection<Object>) mode.eval(
@@ -1381,7 +1381,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void concatProjection(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         Collection<ProjectionUser> users = new ArrayList<>();
         ProjectionUser             user1 = new ProjectionUser("John");
         user1.getFamilyMembers().add(new ProjectionUser("George"));

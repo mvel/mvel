@@ -72,6 +72,10 @@ public class EvalContext {
     }
 
     public Class<?> resolveClass(String simpleName) {
+        int genericIdx = simpleName.indexOf('<');
+        if (genericIdx > 0) {
+            simpleName = simpleName.substring(0, genericIdx);
+        }
         Class<?> primitive = resolvePrimitive(simpleName);
         if (primitive != null) {return primitive;}
         try {

@@ -61,14 +61,12 @@ public class FunctionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionDefAndCall(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertEval(mode, "return Funcs.heyFoo() + Funcs.heyFoo();", "FoobarFoobar");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionDefAndCall1(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertEval(mode, "return Funcs.heyFoo() + Funcs.heyFoo();", "FoobarFoobar");
     }
 
@@ -81,35 +79,35 @@ public class FunctionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionDefAndCall4(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "return Funcs.identity(\"barfoo\");", "barfoo");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionDefAndCall5(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "return Funcs.add(7, 3);", 10);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionDefAndCall6(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "return Funcs.identity(\"foo\");", "foo");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void branchesWithReturn(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "var val = Funcs.max(20, 30); return val;", 30);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void deepNestedLoopsInFunction(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "int i = 0; int x = 0; while (i < 1) { x++; while (i < 10) { i = Funcs.increment(i); } } "
                          + "if (x == 1) { return i; } else { return -1; }", 10);
     }
@@ -117,7 +115,7 @@ public class FunctionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functions5(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "return Funcs.addDouble(1.5, 5.25);", 6.75);
     }
 
@@ -130,7 +128,7 @@ public class FunctionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionSemantics(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
+
         assertEval(mode, "String x__0 = \"\"; return \"boob\".equals(Funcs.identity(x__0 = \"boob\")) "
                          + "&& x__0.equals(\"boob\");", true);
     }
