@@ -482,7 +482,7 @@ void emptyArrayCreationWithBraces(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCreation2d(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 2D array creation");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires 2D array index access (arrayTest[1][2])");
     assertEval(mode, "var arrayTest = new int[][] {{1, 2, 3}, {2, 1, 0}}; return arrayTest[1][2];", 0);
 }
 

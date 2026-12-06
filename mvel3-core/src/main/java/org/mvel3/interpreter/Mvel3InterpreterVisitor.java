@@ -1173,8 +1173,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                             sb.append((char) Integer.parseInt(octal.toString(), 8));
                         } else if (next == 'u' && i + 4 < s.length()) {
                             String hex = s.substring(i + 1, i + 5);
-                            sb.append((char) Integer.parseInt(hex, 16));
-                            i += 4;
+                            try {
+                                sb.append((char) Integer.parseInt(hex, 16));
+                                i += 4;
+                            } catch (NumberFormatException e) {
+                                sb.append('\\');
+                                sb.append(next);
+                            }
                         } else {
                             sb.append('\\');
                             sb.append(next);
