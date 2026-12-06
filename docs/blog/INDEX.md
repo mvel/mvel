@@ -15,3 +15,4 @@
 | [2026-12-06-mdp03-the-accessibility-trap.md](2026-12-06-mdp03-the-accessibility-trap.md) | 2026-12-06 | Batch 4 TCK migration — accessibility trap when moving tests across packages, ImmutableCollections type inference quirk |
 | [2026-12-06-mdp04-the-interpreter-gap.md](2026-12-06-mdp04-the-interpreter-gap.md) | 2026-12-06 | Task 6 of Batch 5: absorbed 330 adapted tests into TCK, discovered INTERPRETED mode covers only 86% of test surface |
 | [2026-12-06-mdp05-the-last-adapted-tests.md](2026-12-06-mdp05-the-last-adapted-tests.md) | 2026-12-06 | Task 8: absorbing the last 18 compat/mvel3 adapted test files into 16 TCK classes |
+| [2026-12-06-mdp06-the-redundancy-discovery.md](2026-12-06-mdp06-the-redundancy-discovery.md) | 2026-12-06 | All 285 unique mvel2 compat tests were already in TCK — annotation was misleading. Deleted entire compat directory (-16,758 lines), moved domain objects to test.res, final package cleanup. |

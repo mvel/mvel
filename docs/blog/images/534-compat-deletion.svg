@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #333; }
+    .label-sm { font-size: 10px; fill: #666; }
+    .count { font-size: 10px; fill: #888; font-style: italic; }
+    .arrow { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .deleted { fill: #fee2e2; stroke: #ef4444; stroke-width: 1; stroke-dasharray: 4,2; }
+    .moved { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1; }
+    .kept { fill: #f0fdf4; stroke: #22c55e; stroke-width: 1; }
+    .new { fill: #fef3c7; stroke: #f59e0b; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Before -->
+  <text x="160" y="24" text-anchor="middle" class="title">Before</text>
+
+  <rect x="20" y="40" width="280" height="30" rx="4" class="kept"/>
+  <text x="30" y="60" class="label">tck/</text>
+  <text x="260" y="60" class="count" text-anchor="end">16 classes, 1878 tests</text>
+
+  <rect x="20" y="78" width="280" height="30" rx="4" class="kept"/>
+  <text x="30" y="98" class="label">test/</text>
+  <text x="260" y="98" class="count" text-anchor="end">ExecutionMode, DualModeTest</text>
+
+  <rect x="20" y="116" width="280" height="30" rx="4" class="kept"/>
+  <text x="30" y="136" class="label">api/</text>
+  <text x="260" y="136" class="count" text-anchor="end">7 classes</text>
+
+  <rect x="20" y="162" width="280" height="80" rx="4" class="deleted"/>
+  <text x="30" y="182" class="label">compat/mvel2/</text>
+  <text x="260" y="182" class="count" text-anchor="end">40 test classes</text>
+  <text x="40" y="200" class="label-sm">res/</text>
+  <text x="260" y="200" class="count" text-anchor="end">33 domain objects</text>
+  <text x="40" y="216" class="label-sm">operators/</text>
+  <text x="260" y="216" class="count" text-anchor="end">3 test classes</text>
+  <text x="40" y="232" class="label-sm">infrastructure</text>
+  <text x="260" y="232" class="count" text-anchor="end">shim, base, annotations</text>
+
+  <rect x="20" y="250" width="280" height="30" rx="4" class="deleted"/>
+  <text x="30" y="270" class="label">interpreter/</text>
+  <text x="260" y="270" class="count" text-anchor="end">2 classes</text>
+
+  <rect x="20" y="288" width="280" height="30" rx="4" class="deleted"/>
+  <text x="30" y="308" class="label">operator/</text>
+  <text x="260" y="308" class="count" text-anchor="end">8 classes</text>
+
+  <rect x="20" y="326" width="280" height="30" rx="4" class="deleted"/>
+  <text x="30" y="346" class="label">transpiler/</text>
+  <text x="260" y="346" class="count" text-anchor="end">2 classes</text>
+
+  <!-- Arrows -->
+  <path d="M 300 206 C 340 206, 380 90, 420 90" class="arrow"/>
+  <path d="M 300 270 C 340 270, 380 130, 420 130" class="arrow"/>
+  <path d="M 300 308 C 340 308, 380 130, 420 130" class="arrow"/>
+  <path d="M 300 346 C 340 346, 380 130, 420 130" class="arrow"/>
+
+  <!-- After -->
+  <text x="560" y="24" text-anchor="middle" class="title">After</text>
+
+  <rect x="420" y="40" width="280" height="30" rx="4" class="kept"/>
+  <text x="430" y="60" class="label">tck/</text>
+  <text x="660" y="60" class="count" text-anchor="end">16 classes, 1879 tests</text>
+
+  <rect x="420" y="78" width="280" height="50" rx="4" class="new"/>
+  <text x="430" y="98" class="label">test/</text>
+  <text x="660" y="98" class="count" text-anchor="end">ExecutionMode, DualModeTest</text>
+  <text x="440" y="118" class="label-sm">res/</text>
+  <text x="660" y="118" class="count" text-anchor="end">33 domain objects + 4 extracted</text>
+
+  <rect x="420" y="136" width="280" height="30" rx="4" class="kept"/>
+  <text x="430" y="156" class="label">api/</text>
+  <text x="660" y="156" class="count" text-anchor="end">7 classes</text>
+
+  <rect x="420" y="174" width="280" height="30" rx="4" class="moved"/>
+  <text x="430" y="194" class="label">internal/</text>
+  <text x="660" y="194" class="count" text-anchor="end">14 classes (from 3 packages)</text>
+
+  <rect x="420" y="212" width="280" height="30" rx="4" class="kept"/>
+  <text x="430" y="232" class="label">parser/, parser/antlr4/</text>
+  <text x="660" y="232" class="count" text-anchor="end">unchanged</text>
+
+  <rect x="420" y="250" width="280" height="30" rx="4" class="kept"/>
+  <text x="430" y="270" class="label">javalambda/, lambdaextractor/</text>
+  <text x="660" y="270" class="count" text-anchor="end">unchanged</text>
+
+  <!-- Legend -->
+  <rect x="420" y="310" width="12" height="12" rx="2" class="kept"/>
+  <text x="438" y="321" class="label-sm">Kept</text>
+  <rect x="490" y="310" width="12" height="12" rx="2" class="moved"/>
+  <text x="508" y="321" class="label-sm">Moved</text>
+  <rect x="560" y="310" width="12" height="12" rx="2" class="new"/>
+  <text x="578" y="321" class="label-sm">New</text>
+  <rect x="620" y="310" width="12" height="12" rx="2" class="deleted"/>
+  <text x="638" y="321" class="label-sm">Deleted</text>
+
+  <!-- Stats -->
+  <text x="360" y="380" text-anchor="middle" class="title">−16,758 lines deleted</text>
+  <text x="360" y="400" text-anchor="middle" class="label-sm">91 files changed, 73 compat files removed, 33 domain objects relocated</text>
+</svg>
