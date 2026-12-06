@@ -1,5 +1,5 @@
 format_version: 1
-state: DECISION_CAPTURE
+state: SPEC_SELF_REVIEW
 entered: 2026-12-06T00:00:00Z
 decision_count: 2
 dimensions_completed: 0
