@@ -300,7 +300,6 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
     @Test
     void jIRA100() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapBlock(
@@ -309,7 +308,6 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval.eval(Map.of())).isEqualTo(new BigDecimal(20));
     }
 
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
     @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
     @Test
     void jIRA100b() {
@@ -334,7 +332,6 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval.eval(Map.of())).isEqualTo((char) 100);
     }
 
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
     @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
     @Test
     void bigDecimalOutput() {
@@ -461,15 +458,15 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat((String[]) eval4.eval(Map.of())).isEqualTo(new String[]{"xyz", "abc"});
 
         Evaluator<Map<String, Object>, Void, Object> eval5 = new MVEL().compileMapExpression(
-                "new B[0]", Object.class, Set.of(TypeCoercionB.class.getCanonicalName()), Map.of());
+                "new TypeCoercionB[0]", Object.class, Set.of(TypeCoercionB.class.getCanonicalName()), Map.of());
         assertThat((TypeCoercionB[]) eval5.eval(Map.of())).isEqualTo(new TypeCoercionB[0]);
 
         Evaluator<Map<String, Object>, Void, Object> eval6 = new MVEL().compileMapExpression(
-                "new B[] { new B(5) }", Object.class, Set.of(TypeCoercionB.class.getCanonicalName()), Map.of());
+                "new TypeCoercionB[] { new TypeCoercionB(5) }", Object.class, Set.of(TypeCoercionB.class.getCanonicalName()), Map.of());
         assertThat((TypeCoercionB[]) eval6.eval(Map.of())).isEqualTo(new TypeCoercionB[]{new TypeCoercionB(5)});
 
         Evaluator<Map<String, Object>, Void, Object> eval7 = new MVEL().compileMapExpression(
-                "new B[] { new B(), new B(), new B() }", Object.class, Set.of(TypeCoercionB.class.getCanonicalName()), Map.of());
+                "new TypeCoercionB[] { new TypeCoercionB(), new TypeCoercionB(), new TypeCoercionB() }", Object.class, Set.of(TypeCoercionB.class.getCanonicalName()), Map.of());
         assertThat((TypeCoercionB[]) eval7.eval(Map.of())).isEqualTo(new TypeCoercionB[]{new TypeCoercionB(), new TypeCoercionB(), new TypeCoercionB()});
     }
 
@@ -557,7 +554,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval3.eval(Map.of("a", 10)).intValue()).isEqualTo(20);
     }
 
-    @Disabled("pre-existing: Unsolved symbol Pattern — FQCN resolution in COMPILED mode")
+    @Disabled("pre-existing: Unsolved symbol Pattern — FQCN resolution")
     @Test
     void regExWithCast() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
