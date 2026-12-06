@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class MutationBlockTest implements DualModeTest {
+public class MutationBlockTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {

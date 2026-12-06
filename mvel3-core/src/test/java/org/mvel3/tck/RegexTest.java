@@ -16,7 +16,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class RegexTest implements DualModeTest {
+public class RegexTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {

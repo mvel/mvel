@@ -1096,10 +1096,16 @@ void jira156cPublicClass() {
 @Test
 void errorUtilShouldNotThrowNPE() {
     assertThatThrownBy(() -> new MVEL().compileMapExpression(
-            "new org.mvel3.compat.mvel3.FailureAdaptedTest$Person()",
+            "new org.mvel3.tck.MethodInvocationTest$FailurePerson()",
             Object.class, Set.of(), Map.of()))
             .isInstanceOf(Exception.class)
             .isNotInstanceOf(NullPointerException.class);
+}
+
+public static class FailurePerson {
+    @SuppressWarnings("unused")
+    private String name;
+    public FailurePerson(String name) { this.name = name; }
 }
 
 public static class MiscARef {

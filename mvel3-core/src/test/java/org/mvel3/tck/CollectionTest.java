@@ -1458,6 +1458,14 @@ void arrays() {
     eval.eval(Map.of());
 }
 
+// --- from FailureAdaptedTest ---
+
+@Test
+void shouldFail5IncompleteBracket() {
+    assertThatThrownBy(() -> new MVEL().executeExpression("[", Set.of(), Map.of()))
+            .isInstanceOf(Exception.class);
+}
+
 // --- from CoreRegressionAdaptedTest ---
 
 @Test
