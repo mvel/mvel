@@ -12,3 +12,4 @@
 | [2026-12-05-mdp06-multi-module-restructure.md](2026-12-05-mdp06-multi-module-restructure.md) | 2026-12-05 | Three-module Maven restructure — mvel3-ast, mvel3-generators, mvel3-core — with MetaModelRegistry for fork decoupling |
 | [2026-12-06-mdp01-printer-decoupling.md](2026-12-06-mdp01-printer-decoupling.md) | 2026-12-06 | Removed all org.mvel3 references from fork printer — 463 lines deleted, dispatch moved to MVELPrintVisitor |
 | [2026-12-06-mdp02-naming-things.md](2026-12-06-mdp02-naming-things.md) | 2026-12-06 | Test architecture redesign — discovered the whole test suite had only two real patterns, misnamed as compiler/interpreter/compat. TCK-style reorganisation by specification area. |
+| [2026-12-06-mdp03-the-accessibility-trap.md](2026-12-06-mdp03-the-accessibility-trap.md) | 2026-12-06 | Batch 4 TCK migration — accessibility trap when moving tests across packages, ImmutableCollections type inference quirk |

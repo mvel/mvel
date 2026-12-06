@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .label { font-size: 11px; }
+    .small { font-size: 10px; fill: #555; }
+    .box { rx: 6; ry: 6; }
+    .source { fill: #fee2e2; stroke: #ef4444; stroke-width: 1.5; }
+    .target-tck { fill: #dcfce7; stroke: #22c55e; stroke-width: 1.5; }
+    .target-api { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.5; }
+    .arrow { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .deleted { fill: #fecaca; stroke: #dc2626; stroke-width: 1; stroke-dasharray: 4,3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" class="title">Batch 4: Test Migration Flow</text>
+
+  <!-- Source boxes (left) -->
+  <rect x="20" y="50" width="200" height="60" class="box source"/>
+  <text x="120" y="73" text-anchor="middle" class="label" font-weight="600">MVELCompilerTest</text>
+  <text x="120" y="90" text-anchor="middle" class="small">30 tests — API + behaviour</text>
+  <text x="120" y="103" text-anchor="middle" class="small">org.mvel3</text>
+
+  <rect x="20" y="130" width="200" height="60" class="box source"/>
+  <text x="120" y="153" text-anchor="middle" class="label" font-weight="600">TypesAndInferenceTest</text>
+  <text x="120" y="170" text-anchor="middle" class="small">72 tests — mixed concerns</text>
+  <text x="120" y="183" text-anchor="middle" class="small">org.mvel3</text>
+
+  <rect x="20" y="220" width="200" height="45" class="box source"/>
+  <text x="120" y="240" text-anchor="middle" class="label" font-weight="600">4 standalone classes</text>
+  <text x="120" y="255" text-anchor="middle" class="small">Exception, Filter, Persistence, CrossPath</text>
+
+  <!-- Target TCK boxes (right top) -->
+  <rect x="340" y="40" width="170" height="30" class="box target-tck"/>
+  <text x="425" y="60" text-anchor="middle" class="label">OperatorTest +17</text>
+
+  <rect x="340" y="78" width="170" height="30" class="box target-tck"/>
+  <text x="425" y="98" text-anchor="middle" class="label">MethodInvocationTest +15</text>
+
+  <rect x="340" y="116" width="170" height="30" class="box target-tck"/>
+  <text x="425" y="136" text-anchor="middle" class="label">PropertyAccessTest +15</text>
+
+  <rect x="340" y="154" width="170" height="30" class="box target-tck"/>
+  <text x="425" y="174" text-anchor="middle" class="label">ArithmeticTest +6</text>
+
+  <rect x="340" y="192" width="170" height="30" class="box target-tck"/>
+  <text x="425" y="212" text-anchor="middle" class="label">AssignmentTest +6</text>
+
+  <rect x="535" y="40" width="170" height="30" class="box target-tck"/>
+  <text x="620" y="60" text-anchor="middle" class="label">TypeCoercionTest +4</text>
+
+  <rect x="535" y="78" width="170" height="30" class="box target-tck"/>
+  <text x="620" y="98" text-anchor="middle" class="label">CastAndConversionTest +4</text>
+
+  <rect x="535" y="116" width="170" height="30" class="box target-tck"/>
+  <text x="620" y="136" text-anchor="middle" class="label">CollectionTest +3</text>
+
+  <rect x="535" y="154" width="170" height="30" class="box target-tck"/>
+  <text x="620" y="174" text-anchor="middle" class="label">CrossPathConsistencyTest ↦</text>
+
+  <!-- Target API boxes (right bottom) -->
+  <rect x="340" y="250" width="170" height="30" class="box target-api"/>
+  <text x="425" y="270" text-anchor="middle" class="label">MapContextTest (new)</text>
+
+  <rect x="340" y="288" width="170" height="30" class="box target-api"/>
+  <text x="425" y="308" text-anchor="middle" class="label">ListContextTest (new)</text>
+
+  <rect x="340" y="326" width="170" height="30" class="box target-api"/>
+  <text x="425" y="346" text-anchor="middle" class="label">PojoContextTest (new)</text>
+
+  <rect x="535" y="250" width="170" height="30" class="box target-api"/>
+  <text x="620" y="270" text-anchor="middle" class="label">ExpressionAnalyzerTest (new)</text>
+
+  <rect x="535" y="288" width="170" height="30" class="box target-api"/>
+  <text x="620" y="308" text-anchor="middle" class="label">MVELExceptionHierarchyTest ↦</text>
+
+  <rect x="535" y="326" width="170" height="30" class="box target-api"/>
+  <text x="620" y="346" text-anchor="middle" class="label">ClassFilterTest ↦</text>
+
+  <rect x="535" y="364" width="170" height="30" class="box target-api"/>
+  <text x="620" y="384" text-anchor="middle" class="label">MVELPersistenceTest ↦</text>
+
+  <!-- Arrows -->
+  <path d="M220,75 L335,75" class="arrow"/>
+  <path d="M220,75 L335,265" class="arrow"/>
+  <path d="M220,160 L335,160" class="arrow"/>
+  <path d="M220,160 L530,265" class="arrow"/>
+  <path d="M220,242 L335,340" class="arrow"/>
+  <path d="M220,242 L530,310" class="arrow"/>
+
+  <!-- Legend -->
+  <rect x="20" y="310" width="12" height="12" class="box source"/>
+  <text x="38" y="321" class="small">Source (deleted after migration)</text>
+  <rect x="20" y="330" width="12" height="12" class="box target-tck"/>
+  <text x="38" y="341" class="small">TCK — behaviour tests (org.mvel3.tck)</text>
+  <rect x="20" y="350" width="12" height="12" class="box target-api"/>
+  <text x="38" y="361" class="small">API — surface tests (org.mvel3.api)</text>
+  <text x="20" y="381" class="small">↦ = package move (no content change)</text>
+
+  <!-- Totals -->
+  <rect x="20" y="395" width="690" height="20" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="360" y="409" text-anchor="middle" class="label">102 tests migrated · 3 duplicates removed · 4 classes moved · 0 regressions</text>
+</svg>
