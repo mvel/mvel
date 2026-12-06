@@ -1,73 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420">
   <style>
-    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
-    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
-    .label { font-size: 11px; fill: #1a1a2e; }
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .label { font-size: 11px; }
     .sublabel { font-size: 10px; fill: #666; }
-    .pass { fill: #d4edda; stroke: #28a745; }
-    .skip { fill: #fff3cd; stroke: #ffc107; }
     .col-header { font-size: 12px; font-weight: 600; fill: #fff; }
   </style>
 
-  <!-- Title -->
-  <text x="360" y="28" text-anchor="middle" class="title">Dual-Mode Test Coverage: What INTERPRETED Can't Run</text>
+  <text x="360" y="28" text-anchor="middle" class="title">Dual-Mode Test Coverage: What INTERPRETED Cannot Run</text>
 
-  <!-- Column headers -->
   <rect x="40" y="45" width="310" height="28" rx="4" fill="#28a745"/>
-  <text x="195" y="64" text-anchor="middle" class="col-header">COMPILED ✓</text>
-  <rect x="370" y="45" width="310" height="28" rx="4" fill="#ffc107"/>
-  <text x="525" y="64" text-anchor="middle" class="col-header">INTERPRETED — skipped</text>
+  <text x="195" y="64" text-anchor="middle" class="col-header">COMPILED (all pass)</text>
+  <rect x="370" y="45" width="310" height="28" rx="4" fill="#e6a817"/>
+  <text x="525" y="64" text-anchor="middle" class="col-header">INTERPRETED (skipped)</text>
 
-  <!-- COMPILED column - passes everything -->
-  <rect x="40" y="85" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
+  <rect x="40" y="85" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
   <text x="55" y="105" class="label">Arithmetic (literals, precedence, variables)</text>
 
-  <rect x="40" y="125" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
+  <rect x="40" y="125" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
   <text x="55" y="145" class="label">Comparison (equality, relational, null)</text>
 
-  <rect x="40" y="165" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
-  <text x="55" y="185" class="label">Bitwise &amp; shift operators</text>
+  <rect x="40" y="165" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
+  <text x="55" y="185" class="label">Bitwise and shift operators</text>
 
-  <rect x="40" y="205" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
+  <rect x="40" y="205" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
   <text x="55" y="225" class="label">Power operator ( ** )</text>
 
-  <rect x="40" y="245" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
+  <rect x="40" y="245" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
   <text x="55" y="265" class="label">Block expressions (var, return, for)</text>
 
-  <rect x="40" y="285" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
+  <rect x="40" y="285" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
   <text x="55" y="305" class="label">Cast annotations ( #double#, #int# )</text>
 
-  <rect x="40" y="325" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
-  <text x="55" y="345" class="label">String escape sequences ( \344, ￿ )</text>
+  <rect x="40" y="325" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
+  <text x="55" y="345" class="label">String escape sequences (octal, unicode)</text>
 
-  <rect x="40" y="365" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
+  <rect x="40" y="365" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
   <text x="55" y="385" class="label">Static method resolution (Math.ceil)</text>
 
-  <!-- INTERPRETED column - what it skips -->
-  <rect x="370" y="85" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
-  <text x="385" y="105" class="label">✓  Simple expressions pass</text>
+  <rect x="370" y="85" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
+  <text x="385" y="105" class="label">PASS  Simple expressions</text>
 
-  <rect x="370" y="125" width="310" height="30" rx="4" class="pass" stroke-width="1"/>
-  <text x="385" y="145" class="label">✓  Simple comparisons pass</text>
+  <rect x="370" y="125" width="310" height="30" rx="4" fill="#d4edda" stroke="#28a745" stroke-width="1"/>
+  <text x="385" y="145" class="label">PASS  Simple comparisons</text>
 
-  <rect x="370" y="165" width="310" height="30" rx="4" class="skip" stroke-width="1"/>
-  <text x="385" y="185" class="label">⚠  Shift operators unsupported</text>
+  <rect x="370" y="165" width="310" height="30" rx="4" fill="#fff3cd" stroke="#e6a817" stroke-width="1"/>
+  <text x="385" y="185" class="label">SKIP  Shift operators unsupported</text>
 
-  <rect x="370" y="205" width="310" height="30" rx="4" class="skip" stroke-width="1"/>
-  <text x="385" y="225" class="label">⚠  Power operator unsupported</text>
+  <rect x="370" y="205" width="310" height="30" rx="4" fill="#fff3cd" stroke="#e6a817" stroke-width="1"/>
+  <text x="385" y="225" class="label">SKIP  Power operator unsupported</text>
 
-  <rect x="370" y="245" width="310" height="30" rx="4" class="skip" stroke-width="1"/>
-  <text x="385" y="265" class="label">⚠  var/return not evaluated</text>
+  <rect x="370" y="245" width="310" height="30" rx="4" fill="#fff3cd" stroke="#e6a817" stroke-width="1"/>
+  <text x="385" y="265" class="label">SKIP  var/return not evaluated</text>
 
-  <rect x="370" y="285" width="310" height="30" rx="4" class="skip" stroke-width="1"/>
-  <text x="385" y="305" class="label">⚠  Cast annotations not parsed</text>
+  <rect x="370" y="285" width="310" height="30" rx="4" fill="#fff3cd" stroke="#e6a817" stroke-width="1"/>
+  <text x="385" y="305" class="label">SKIP  Cast annotations not parsed</text>
 
-  <rect x="370" y="325" width="310" height="30" rx="4" class="skip" stroke-width="1"/>
-  <text x="385" y="345" class="label">⚠  Escapes returned as literals</text>
+  <rect x="370" y="325" width="310" height="30" rx="4" fill="#fff3cd" stroke="#e6a817" stroke-width="1"/>
+  <text x="385" y="345" class="label">SKIP  Escapes returned as literals</text>
 
-  <rect x="370" y="365" width="310" height="30" rx="4" class="skip" stroke-width="1"/>
-  <text x="385" y="385" class="label">⚠  FQCN static calls fail</text>
+  <rect x="370" y="365" width="310" height="30" rx="4" fill="#fff3cd" stroke="#e6a817" stroke-width="1"/>
+  <text x="385" y="385" class="label">SKIP  FQCN static calls fail</text>
 
-  <!-- Summary -->
-  <text x="360" y="413" text-anchor="middle" class="sublabel">719 TCK tests • 617 pass both modes • 102 skip INTERPRETED</text>
+  <text x="360" y="413" text-anchor="middle" class="sublabel">719 TCK tests -- 617 pass both modes -- 102 skip INTERPRETED</text>
 </svg>
