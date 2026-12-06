@@ -428,6 +428,48 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return type.cast(value);
     }
 
+    @Override
+    public Object visitInlineCastExpression(Mvel3Parser.InlineCastExpressionContext ctx) {
+        Object   value    = visit(ctx.expression(0));
+        String   typeName = ctx.typeType().getText();
+        Class<?> type     = evalContext.resolveClass(typeName);
+        Object   cast     = castTo(value, type);
+        if (ctx.identifier() != null) {
+            String memberName = ctx.identifier().getText();
+            if (ctx.arguments() != null) {
+                Object[] args = evaluateArguments(ctx.arguments());
+                return MethodInvoker.invoke(cast, memberName, args);
+            }
+            return resolveProperty(cast, memberName, ctx);
+        }
+        if (ctx.expression().size() > 1) {
+            Object index = visit(ctx.expression(1));
+            if (cast instanceof java.util.List<?> list) {return list.get(((Number) index).intValue());}
+            if (cast instanceof java.util.Map<?,?> map) {return map.get(index);}
+            if (cast.getClass().isArray()) {return java.lang.reflect.Array.get(cast, ((Number) index).intValue());}
+        }
+        return cast;
+    }
+
+    private static Object castTo(Object value, Class<?> type) {
+        if (value == null) {return null;}
+        if (type.isInstance(value)) {return value;}
+        if (value instanceof Number num) {
+            if (type == int.class || type == Integer.class) {return num.intValue();}
+            if (type == long.class || type == Long.class) {return num.longValue();}
+            if (type == double.class || type == Double.class) {return num.doubleValue();}
+            if (type == float.class || type == Float.class) {return num.floatValue();}
+            if (type == short.class || type == Short.class) {return num.shortValue();}
+            if (type == byte.class || type == Byte.class) {return num.byteValue();}
+        }
+        if (value instanceof String s && (type.isPrimitive() || Number.class.isAssignableFrom(type))) {
+            if (type == int.class || type == Integer.class) {return Integer.parseInt(s);}
+            if (type == long.class || type == Long.class) {return Long.parseLong(s);}
+            if (type == double.class || type == Double.class) {return Double.parseDouble(s);}
+            if (type == float.class || type == Float.class) {return Float.parseFloat(s);}
+        }
+        return type.cast(value);
+    }
 
     @Override
     public Object visitTernaryExpression(Mvel3Parser.TernaryExpressionContext ctx) {

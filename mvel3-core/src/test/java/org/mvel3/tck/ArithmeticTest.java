@@ -371,7 +371,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mathPiTimesHour(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "cast annotation not supported in interpreted mode");
+
         assertEval(mode, "pi#double# * hour", createTestMap(), 188.4);
     }
 
@@ -937,7 +937,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mathDec30(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "cast annotation not supported in interpreted mode");
+
         Map<String, Object> params = new HashMap<>();
         params.put("value", 10);
         Map<String, Object> vars = new HashMap<>();

@@ -503,7 +503,7 @@ void andOperatorNoSpaces(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void complexAnd(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: #type# cast annotation not supported");
+
     assertEvalCF(mode, "(pi#double# * hour) > 0 && foo.happy() == \"happyBar\"", true);
 }
 
@@ -540,7 +540,7 @@ void orOperatorComparison(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void orOperatorMultiple(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: #type# cast annotation not supported");
+
     assertEvalCF(mode, "pi#double# > 5 || pi#double# > 6 || pi#double# > 3", true);
 }
 
@@ -757,7 +757,7 @@ void stringWithTernaryIf(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void calculateAge(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: #type# cast annotation not supported");
+
     Calendar c1 = Calendar.getInstance();
     c1.set(1999, 0, 10);
     Map<String, Object> objectMap = new HashMap<>();
