@@ -1,0 +1,45 @@
+package org.mvel3.test;
+
+import org.mvel3.Bar;
+import org.mvel3.Foo;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+public interface DualModeTest {
+
+    default Set<String> getImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Bar.class.getCanonicalName());
+        return imports;
+    }
+
+    default Object eval(ExecutionMode mode, String expr, Map<String, Object> vars) {
+        return mode.eval(expr, getImports(), new HashMap<>(vars));
+    }
+
+    default Object eval(ExecutionMode mode, String expr) {
+        return eval(mode, expr, new HashMap<>());
+    }
+
+    default void assertEval(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
+        Object result = eval(mode, expr, vars);
+        assertThat(result)
+                .as("[%s] %s → expected %s but got %s", mode, expr, expected, result)
+                .isEqualTo(expected);
+    }
+
+    default void assertEval(ExecutionMode mode, String expr, Object expected) {
+        assertEval(mode, expr, new HashMap<>(), expected);
+    }
+}
