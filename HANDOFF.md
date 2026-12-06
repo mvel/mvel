@@ -2,72 +2,55 @@
 
 ## Last Session
 
-Completed #533: decoupled fork's printer from extension nodes. Deleted 29 extension visit methods, visitContextStatement helper, and visitExtensionNode instanceof cascade from DefaultPrettyPrinterVisitor (463 lines removed). Deleted 29 none() stubs from ConcreteSyntaxModel, made forClass() check MetaModelRegistry dynamically. Added visitExtensionNode dispatch to MVELPrintVisitor (was previously inherited from fork's DPPV). Cleaned commented-out legacy code. 2298 tests pass, zero regressions.
+Designed and started implementing #534: reorganize test suite into TCK-style architecture. Audited all 141 test files (~2,595 tests). Found two real test patterns: source assertion (transpiler) and behaviour assertion (everything else). Established that "compiler" and "interpreter" test labels were misleading — both test expression behaviour. Confirmed `with`, `!.` null-safe, custom operators already implemented; `empty` and `isdef` genuinely missing.
+
+Created infrastructure (`ExecutionMode` enum, `DualModeTest` interface) and migrated all `Mvel3InterpreterTest` methods into 14 TCK category classes. 464 tests passing dual-mode. Original test file deleted.
 
 ## Immediate Next Step
 
-Run `work end` to land #533. Then #525 — clean reset of javaparser-mvel fork branch. The fork's printer package now has zero org.mvel3 references, so extension node source files in the fork are deletable.
+Resume from Batch 4 of the plan. Run `work continue` and follow `docs/plans/2026-12-06-test-tck-reorg.md`.
 
-## Cross-Module
+Remaining batches:
+- **Batch 4:** Migrate `MVELCompilerTest` + `TypesAndInferenceTest` → TCK/API
+- **Batch 5:** Absorb compat/mvel3 adapted tests (~830 tests) → TCK
+- **Batch 6:** Handle compat/mvel2 remnants → `tck.compat` for limbo features
+- **Batch 7:** Reorganize non-behaviour test packages (internal, parser, lambda)
+- **Batch 8:** Final verification + cleanup
 
-Fork (javaparser-mvel, branch `spike/511-extension-mode`): 3 commits this session — DPPV cleanup, CSM cleanup, no-op visitExtensionNode. Zero org.mvel3 references remain in the printer package.
+## Key Decisions
+
+- TCK categories: Arithmetic, String, Collection, ControlFlow, Operator, PropertyAccess, MethodInvocation, TypeCoercion, Assignment, Lambda, Import, MutationBlock, CastAndConversion + API
+- `empty`/`isdef` tests → `tck.compat/` as `@Disabled` (living feature-gap documentation)
+- compat/mvel2 and compat/mvel3 adapted are 1:1 pairs (both by Toshiya, same PRs #460-#470) — adapted versions are primary, mvel2 originals serve as reference only
+- No tests deleted during reorg — dedup later with 100% overlap confirmation
+- 2 pre-existing errors in `ImportTest` (FQCN resolution in COMPILED mode) — not a regression
 
 ## References
 
-- `.plan` — queue with task progress
-- `JOURNAL.md` — session decisions and discoveries
-- `docs/specs/issue-533-decouple-fork-printer/` — design spec
-- `docs/blog/2026-12-06-mdp01-printer-decoupling.md` — diary entry
-- Fork commits: `aa5764343`, `d944554e4`, `92f1b22db`
-
-## Epic #526 — Full Layering Steps
-
-| Step | Issue | Status |
-|------|-------|--------|
-| 1. visitExtensionNode | #527 | DONE |
-| 2. Move extension visitors to MVEL3 | #528 | DONE |
-| 3. MetaModel extension factory | #529 | DONE |
-| 4. Move MvelMetaModel/DrlMetaModel to MVEL3 | #530 | DONE |
-| 5. Move generators to MVEL3 | #532 | DONE |
-| 6. Decouple fork printer | #533 | DONE |
-| 7. Clean reset | #525 | Next — all blockers resolved |
-
-## Open Issues
-
-- **#525** — Clean reset of javaparser-mvel fork branch (unblocked)
-- **#526** — Epic: Minimise javaparser-mvel fork diff
+- `docs/plans/2026-12-06-test-tck-reorg.md` — implementation plan (8 batches, 11 tasks)
+- `docs/specs/test-tck-reorg/2026-12-06-test-tck-architecture-design.md` — design spec
+- `.plan` — queue (drained from previous work, needs update for #534)
+- Branch: `wip/test-tck-reorg`, issue: mvel/mvel#534
 
 ## Previous Sessions
 
-### Session 11 (this session)
-#533 printer decoupling. Deleted extension visit methods from fork's DPPV (463 lines). Cleaned ConcreteSyntaxModel stubs. Added visitExtensionNode to MVELPrintVisitor. Discovery: Node.toString() uses base DPPV, not MVELPrintVisitor — DPPV needs a no-op visitExtensionNode to prevent crashes. MVELPrintVisitor was relying on fork's DPPV for dispatch — needed its own instanceof cascade.
+### Session 12 (this session)
+#534 test TCK reorganization. Full audit of 141 test files. Design spec + implementation plan. Batches 1-3 complete: infrastructure + Mvel3InterpreterTest → 14 TCK categories. 464 dual-mode tests passing.
+
+### Session 11
+#533 printer decoupling. Deleted extension visit methods from fork's DPPV (463 lines). Cleaned ConcreteSyntaxModel stubs. Added visitExtensionNode to MVELPrintVisitor.
 
 ### Session 10
-Batch 3 of #532. Moved generators to mvel3-generators module. Ported ExtensionVisitorClassGenerator and ExtensionTypeCastingGenerator from fork. Added visitExtensionNode dispatch generation. Wired exec-maven-plugin for build-time generation. Deleted 22 hand-written files (5,823 lines). Closed #529, #530.
+Batch 3 of #532. Moved generators to mvel3-generators module. Closed #529, #530.
 
 ### Session 9
-#529/#530/#532 combined. MetaModelRegistry. Three-module restructure: mvel3-ast, mvel3-generators, mvel3-core. Discovery: fork's DPPV and CSM directly reference extension nodes — filed #533.
+#529/#530/#532 combined. MetaModelRegistry. Three-module restructure.
 
 ### Session 8
-#531 extension generator pipeline. Moved ExtensionNodeMethodsGenerator from fork. Created ExtensionGenerator base class. Built 4 new generators.
+#531 extension generator pipeline.
 
 ### Session 7
-#528 move extension visitors. 22 files moved from fork to MVEL3.
+#528 move extension visitors.
 
 ### Session 6
-#527 visitExtensionNode cascade. 48 fork files + 1 MVEL3 file. Squashed, landed, published.
-
-### Session 5
-#517–#524, #527 started. Full extension layering.
-
-### Session 4
-#515 — Remove MVEL/DRL from ALL_NODE_CLASSES.
-
-### Session 3
-#511 — Generator extension mode. Tasks 1-10.
-
-### Session 2
-#511 — Brainstorming, design spec, implementation plan.
-
-### Session 1
-Investigation #507 — ANTLR4/JavaParser AST strategy.
+#527 visitExtensionNode cascade.
