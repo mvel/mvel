@@ -547,14 +547,14 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void arrayLengthStringArray(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve .length on arrays");
+
         assertEval(mode, "base.stringArray.length", createBaseVars(), 5);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void arrayLengthIntArray(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve .length on arrays");
+
         assertEval(mode, "base.intArray.length", createBaseVars(), 5);
     }
 

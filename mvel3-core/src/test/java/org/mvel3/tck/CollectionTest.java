@@ -507,7 +507,7 @@ void mapCreationIntKey(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void sizeOnInlineArray(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve .length on arrays");
+
     assertEval(mode, "new int[] {1,2,3}.length", 3);
 }
 
@@ -1140,7 +1140,7 @@ void arrayDefinitionWithCoercionShort(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCreation2dStringDates(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: 2D array creation not supported");
+
     String[][] s = (String[][]) eval(mode, "new String[][] {{\"2008-04-01\", \"2008-05-10\"}, {\"2007-03-01\", \"2007-02-12\"}}");
     assertThat(s[1][0]).isEqualTo("2007-03-01");
 }
@@ -1148,7 +1148,7 @@ void arrayCreation2dStringDates(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCreation2dNoSpace(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: 2D array creation not supported");
+
     String[][] s = (String[][]) eval(mode, "new String[][]{{\"2008-04-01\", \"2008-05-10\"}, {\"2007-03-01\", \"2007-02-12\"}}");
     assertThat(s[1][0]).isEqualTo("2007-03-01");
 }

@@ -33,6 +33,9 @@ public class ReflectivePropertyResolver implements PropertyResolver {
     }
 
     private static Accessor buildAccessor(Class<?> clazz, String name) {
+        if ("length".equals(name) && clazz.isArray()) {
+            return target -> java.lang.reflect.Array.getLength(target);
+        }
         String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
         Method method = findMethod(clazz, "get" + capitalized);
         if (method != null) return new MethodAccessor(method);

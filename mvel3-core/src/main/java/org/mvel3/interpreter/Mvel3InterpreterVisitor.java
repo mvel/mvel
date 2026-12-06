@@ -679,15 +679,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             Class<?>                            componentType = evalContext.resolveClass(typeName);
             Mvel3Parser.ArrayCreatorRestContext acr           = creator.arrayCreatorRest();
             if (acr.arrayInitializer() != null) {
-                java.util.List<Object> values = new java.util.ArrayList<>();
-                for (Mvel3Parser.VariableInitializerContext vi : acr.arrayInitializer().variableInitializer()) {
-                    values.add(visit(vi.expression()));
+                int extraDims = (int) acr.children.stream().filter(c -> c.getText().equals("[")).count();
+                Class<?> actualType = componentType;
+                for (int d = 0; d < extraDims; d++) {
+                    actualType = java.lang.reflect.Array.newInstance(actualType, 0).getClass();
                 }
-                Object array = java.lang.reflect.Array.newInstance(componentType, values.size());
-                for (int i = 0; i < values.size(); i++) {
-                    java.lang.reflect.Array.set(array, i, coerceArrayElement(componentType, values.get(i)));
-                }
-                return array;
+                return buildArrayFromInitializer(actualType, acr.arrayInitializer());
             }
             if (!acr.expression().isEmpty()) {
                 int size = ((Number) visit(acr.expression(0))).intValue();
@@ -695,6 +692,23 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
         }
         throw createException("Unsupported object creation: " + ctx.getText(), ctx);
+    }
+
+    private Object buildArrayFromInitializer(Class<?> arrayType, Mvel3Parser.ArrayInitializerContext init) {
+        Class<?> componentType = arrayType.getComponentType();
+        java.util.List<Object> values = new java.util.ArrayList<>();
+        for (Mvel3Parser.VariableInitializerContext vi : init.variableInitializer()) {
+            if (vi.arrayInitializer() != null) {
+                values.add(buildArrayFromInitializer(componentType, vi.arrayInitializer()));
+            } else {
+                values.add(visit(vi.expression()));
+            }
+        }
+        Object array = java.lang.reflect.Array.newInstance(componentType, values.size());
+        for (int i = 0; i < values.size(); i++) {
+            java.lang.reflect.Array.set(array, i, coerceArrayElement(componentType, values.get(i)));
+        }
+        return array;
     }
 
     private static Object coerceArrayElement(Class<?> componentType, Object value) {
