@@ -18,6 +18,7 @@ import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -32,6 +33,7 @@ import java.util.Vector;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class CollectionTest implements DualModeTest {
 
@@ -344,6 +346,32 @@ public static class Column {
     public int getLength() { return length; }
 }
 
+    public static final class ProjectionUser {
+        private String     name;
+        private Collection familyMembers = new ArrayList();
+
+        public ProjectionUser(String name) {
+            this.name = name;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public Collection getFamilyMembers() {
+            return familyMembers;
+        }
+
+        public void setFamilyMembers(Collection familyMembers) {
+            this.familyMembers = familyMembers;
+        }
+    }
+
+
 // --- Helper methods ---
 
 private static Set<String> collectionImports(String... extra) {
@@ -363,7 +391,17 @@ private static Set<String> collectionImports(String... extra) {
     return imports;
 }
 
-private static Object runExpr(String expression, Set<String> imports, Map<String, Object> vars) {
+    private static Set<String> projectionImports(String... extra) {
+        Set<String> imports = collectionImports();
+        imports.add("java.util.Collection");
+        imports.add(org.mvel3.Thing.class.getCanonicalName());
+        imports.add(ProjectionUser.class.getCanonicalName());
+        for (String e : extra) {imports.add(e);}
+        return imports;
+    }
+
+
+    private static Object runExpr(String expression, Set<String> imports, Map<String, Object> vars) {
     return new MVEL().executeExpression(expression, imports, vars);
 }
 
@@ -1181,8 +1219,218 @@ void getElementByIndexInSet(ExecutionMode mode) {
     vars.put("set", Collections.singleton("test"));
     assertThatThrownBy(() -> eval(mode, "set[0]", vars)).isInstanceOf(Exception.class);
 }
+// --- from ProjectionsAdaptedTest ---
 
+    private static final String NAMES_OF_THINGS =
+            "var res = new ArrayList<String>(); for (Thing t : (List<Thing>) things) { res.add(t.getName()); } ";
 
+    private static Map<String, Object> thingsVars() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("things", new Base().things);
+        return vars;
+    }
+
+    private static Map<String, Object> stringVars() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("strs", new ArrayList<>(Arrays.asList("zero", "zen", "bar", "foo")));
+        return vars;
+    }
+
+    private static String upperCasedWhere(final String condition) {
+        return "var res = new ArrayList<String>(); for (String s : (List<String>) strs) "
+               + "{ if (" + condition + ") { res.add(s.toUpperCase()); } } return res;";
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport1(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport2(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assertThat(mode.eval(NAMES_OF_THINGS + "return res.size();", projectionImports(), thingsVars())).isEqualTo(3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport3(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assertThat(mode.eval("List<String> l = [\"bar\", \"foo\"]; var res = new ArrayList<String>(); "
+                             + "for (String s : l) { res.add(s.toUpperCase()); } return res.get(1);", projectionImports(), new HashMap<>()))
+                .isEqualTo("FOO");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport4(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.equals(\"bar\")"), projectionImports(), stringVars());
+        assertThat(col).containsExactly("BAR");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport5(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.startsWith(\"z\")"), projectionImports(), stringVars());
+        assertThat(col).containsExactly("ZERO", "ZEN");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionSupport6(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionStandaloneWithSpaces1(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionStandaloneWithSpaces2(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionStandaloneWithSpaces3(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionStandaloneWithSpaces4(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionStandaloneWithSpaces5(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionStandaloneWithSpaces6(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionMultipleSpaces(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionWithTabs(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
+        assertThat(col).hasSize(3).contains("Bob");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionIfWithTrailingSpace(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.equals(\"bar\")"), projectionImports(), stringVars());
+        assertThat(col).hasSize(1);
+        assertThat(col.iterator().next()).isEqualTo("BAR");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionCollectionNameStartingWithIn(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("innings", new ArrayList<>(Arrays.asList(
+                new HashMap<String, Object>() {{put("name", "First");}},
+                new HashMap<String, Object>() {{put("name", "Second");}})));
+        Collection<Object> col = (Collection<Object>) mode.eval(
+                "var res = new ArrayList<Object>(); for (Map m : (List<Map>) innings) { res.add(m.get(\"name\")); } return res;",
+                projectionImports(), vars);
+        assertThat(col).hasSize(2).contains("First");
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void projectionCollectionNameStartingWithIf(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("iffy_list", new ArrayList<>(Arrays.asList("zero", "zen", "bar")));
+        Collection<Object> col = (Collection<Object>) mode.eval(
+                "var res = new ArrayList<String>(); for (String s : (List<String>) iffy_list) "
+                + "{ if (s.startsWith(\"z\")) { res.add(s.toUpperCase()); } } return res;",
+                projectionImports(), vars);
+        assertThat(col).hasSize(2).contains("ZERO", "ZEN");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void concatProjection(ExecutionMode mode) {
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        Collection<ProjectionUser> users = new ArrayList<>();
+        ProjectionUser             user1 = new ProjectionUser("John");
+        user1.getFamilyMembers().add(new ProjectionUser("George"));
+        ProjectionUser user2 = new ProjectionUser("Bob");
+        ProjectionUser user3 = new ProjectionUser("Cindy");
+        user3.getFamilyMembers().add(new ProjectionUser("Michael"));
+        user3.getFamilyMembers().add(new ProjectionUser("Laura"));
+        users.add(user1);
+        users.add(user2);
+        users.add(user3);
+
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("users", users);
+
+        Object result = mode.eval("var res = new ArrayList<String>(); "
+                                  + "for (ProjectionUser u : (Collection<ProjectionUser>) users) { "
+                                  + "for (Object f : u.getFamilyMembers()) { res.add(((ProjectionUser) f).getName()); } } "
+                                  + "return res;", projectionImports(), vars);
+        assertThat(result).isEqualTo(Arrays.asList("George", "Michael", "Laura"));
+    }
 
 
 }
