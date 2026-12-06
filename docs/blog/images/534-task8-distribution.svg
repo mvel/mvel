@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .source { fill: #fee2e2; stroke: #dc2626; stroke-width: 1.5; rx: 6; }
+    .target { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; rx: 6; }
+    .new-target { fill: #dbeafe; stroke: #2563eb; stroke-width: 1.5; rx: 6; }
+    .label { font-size: 11px; fill: #374151; text-anchor: middle; }
+    .count { font-size: 10px; fill: #6b7280; text-anchor: middle; }
+    .header { font-size: 14px; fill: #111827; font-weight: 600; }
+    .arrow { stroke: #9ca3af; stroke-width: 1; fill: none; marker-end: url(#arrowhead); }
+    .distribute { stroke: #f59e0b; stroke-width: 1; fill: none; stroke-dasharray: 4,3; marker-end: url(#arrowhead-amber); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#9ca3af"/>
+    </marker>
+    <marker id="arrowhead-amber" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="24" class="header" text-anchor="middle">Task 8: 18 Source Files to 16 TCK Classes</text>
+
+  <!-- Source files (left column) -->
+  <text x="120" y="52" class="label" font-weight="600" fill="#dc2626">Source (deleted)</text>
+
+  <!-- Clear mappings -->
+  <rect x="20" y="62" width="200" height="22" class="source"/>
+  <text x="120" y="77" class="label">CoreOperatorsAdapted (34)</text>
+
+  <rect x="20" y="88" width="200" height="22" class="source"/>
+  <text x="120" y="103" class="label">CoreTypeCoercionAdapted (32)</text>
+
+  <rect x="20" y="114" width="200" height="22" class="source"/>
+  <text x="120" y="129" class="label">TypesAndInferenceAdapted (44)</text>
+
+  <rect x="20" y="140" width="200" height="22" class="source"/>
+  <text x="120" y="155" class="label">CoreImportsAdapted (34)</text>
+
+  <rect x="20" y="166" width="200" height="22" class="source"/>
+  <text x="120" y="181" class="label">CoreStringAdapted (17)</text>
+
+  <rect x="20" y="192" width="200" height="22" class="source"/>
+  <text x="120" y="207" class="label">CommentParsingAdapted (21)</text>
+
+  <rect x="20" y="218" width="200" height="22" class="source"/>
+  <text x="120" y="233" class="label">FunctionsAdapted (17)</text>
+
+  <rect x="20" y="244" width="200" height="22" class="source"/>
+  <text x="120" y="259" class="label">WithAdapted (23)</text>
+
+  <rect x="20" y="270" width="200" height="22" class="source"/>
+  <text x="120" y="285" class="label">MutationsAdapted (19)</text>
+
+  <rect x="20" y="296" width="200" height="22" class="source"/>
+  <text x="120" y="311" class="label">RegularExpressionAdapted (10)</text>
+
+  <rect x="20" y="322" width="200" height="22" class="source"/>
+  <text x="120" y="337" class="label">ProjectionsAdapted (19)</text>
+
+  <rect x="20" y="348" width="200" height="22" class="source"/>
+  <text x="120" y="363" class="label">MvelCompileExpNullSafe (5)</text>
+
+  <rect x="20" y="374" width="200" height="22" class="source"/>
+  <text x="120" y="389" class="label">+ 6 small files (8)</text>
+
+  <!-- Distribute files -->
+  <rect x="20" y="410" width="200" height="22" class="source" stroke="#f59e0b"/>
+  <text x="120" y="425" class="label">CoreMiscAdapted (25)</text>
+
+  <rect x="20" y="436" width="200" height="22" class="source" stroke="#f59e0b"/>
+  <text x="120" y="451" class="label">CoreRegressionAdapted (19)</text>
+
+  <rect x="20" y="462" width="200" height="22" class="source" stroke="#f59e0b"/>
+  <text x="120" y="477" class="label">FailureAdapted (15)</text>
+
+  <text x="120" y="500" class="count" fill="#f59e0b">wave 2: distributed across targets</text>
+
+  <!-- Target files (right column) -->
+  <text x="640" y="52" class="label" font-weight="600" fill="#16a34a">Target TCK Classes</text>
+
+  <rect x="540" y="62" width="240" height="22" class="target"/>
+  <text x="660" y="77" class="label">OperatorTest (163 + 48 = 211)</text>
+
+  <rect x="540" y="88" width="240" height="22" class="target"/>
+  <text x="660" y="103" class="label">TypeCoercionTest (22 + 72 = 94)</text>
+
+  <rect x="540" y="118" width="240" height="22" class="target"/>
+  <text x="660" y="133" class="label">ImportTest (4 + 35 = 39)</text>
+
+  <rect x="540" y="148" width="240" height="22" class="target"/>
+  <text x="660" y="163" class="label">StringTest (17 + 41 = 58)</text>
+
+  <rect x="540" y="178" width="240" height="22" class="target"/>
+  <text x="660" y="193" class="label">PropertyAccessTest (98 + 36 = 134)</text>
+
+  <rect x="540" y="208" width="240" height="22" class="target"/>
+  <text x="660" y="223" class="label">MutationBlockTest (5 + 24 = 29)</text>
+
+  <rect x="540" y="238" width="240" height="22" class="target"/>
+  <text x="660" y="253" class="label">CollectionTest (121 + 27 = 148)</text>
+
+  <rect x="540" y="268" width="240" height="22" class="target"/>
+  <text x="660" y="283" class="label">MethodInvocationTest (85 + 11 = 96)</text>
+
+  <rect x="540" y="298" width="240" height="22" class="target"/>
+  <text x="660" y="313" class="label">ArithmeticTest (130 + 2 = 132)</text>
+
+  <rect x="540" y="328" width="240" height="22" class="target"/>
+  <text x="660" y="343" class="label">AssignmentTest (53 + 6 = 59)</text>
+
+  <rect x="540" y="358" width="240" height="22" class="target"/>
+  <text x="660" y="373" class="label">ControlFlowTest (104 + 8 = 112)</text>
+
+  <!-- New classes -->
+  <rect x="540" y="398" width="240" height="22" class="new-target"/>
+  <text x="660" y="413" class="label">FunctionTest (new, 17)</text>
+
+  <rect x="540" y="428" width="240" height="22" class="new-target"/>
+  <text x="660" y="443" class="label">RegexTest (new, 10)</text>
+
+  <!-- Arrows for clear mappings -->
+  <path d="M220,73 L538,73" class="arrow"/>
+  <path d="M220,99 L538,99" class="arrow"/>
+  <path d="M220,125 C350,125 400,96 538,96" class="arrow"/>
+  <path d="M220,151 L538,129" class="arrow"/>
+  <path d="M220,177 L538,159" class="arrow"/>
+  <path d="M220,203 L538,159" class="arrow"/>
+  <path d="M220,229 L538,409" class="arrow"/>
+  <path d="M220,255 L538,219" class="arrow"/>
+  <path d="M220,281 L538,189" class="arrow"/>
+  <path d="M220,307 L538,439" class="arrow"/>
+  <path d="M220,333 L538,249" class="arrow"/>
+  <path d="M220,359 L538,189" class="arrow"/>
+
+  <!-- Distribute arrows -->
+  <path d="M220,421 C380,421 400,73 538,73" class="distribute"/>
+  <path d="M220,421 C380,421 400,189 538,189" class="distribute"/>
+  <path d="M220,421 C380,421 400,309 538,309" class="distribute"/>
+  <path d="M220,447 C380,447 400,279 538,279" class="distribute"/>
+  <path d="M220,447 C380,447 400,369 538,369" class="distribute"/>
+  <path d="M220,473 C380,473 400,249 538,249" class="distribute"/>
+  <path d="M220,473 C380,473 400,339 538,339" class="distribute"/>
+</svg>
