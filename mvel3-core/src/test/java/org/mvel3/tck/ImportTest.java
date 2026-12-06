@@ -84,7 +84,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void whileUsingImports(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat((Boolean) mode.eval("List list = new ArrayList(); return list.isEmpty();",
                 imports("java.util.ArrayList", "java.util.List"), new HashMap<>())).isTrue();
     }
@@ -92,14 +91,13 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void importReturnsClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires .class literal support");
         assertThat(mode.eval("return HashMap.class;", imports("java.util.HashMap"), new HashMap<>())).isEqualTo(HashMap.class);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void importArrayCreation(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final HashMap[] maps = (HashMap[]) mode.eval("HashMap[] maps = new HashMap[10]; return maps;",
                 imports("java.util.*"), new HashMap<>());
         assertThat(maps).hasSize(10);
@@ -116,14 +114,13 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticImport(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #541 static method resolution");
         assertThat(mode.eval("Math.sqrt(4)", Set.of(), new HashMap<>())).isEqualTo(2.0);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void cheeseConstructor(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("Cheese cheese = new Cheese(\"cheddar\", 15); return cheese;",
                 imports(Cheese.class.getCanonicalName()), new HashMap<>())).isInstanceOf(Cheese.class);
     }
@@ -131,7 +128,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImports(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires .class literal support");
         assertThat(mode.eval("return HashMap.class;", imports("java.util.*"), new HashMap<>())).isEqualTo(HashMap.class);
         assertThat(mode.eval("var map = new HashMap(); return map.size();", imports("java.util.*"), new HashMap<>()))
                 .isEqualTo(0);
@@ -140,7 +137,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImports3(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final String expression = "HashMap map = new HashMap(); return map.size();";
         assertThat(mode.eval(expression, imports("java.util.*"), new HashMap<>())).isEqualTo(0);
         assertThat(mode.eval(expression, imports("java.util.*"), new HashMap<>())).isEqualTo(0);
@@ -149,7 +145,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImportsInList(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final List<?> list = (List<?>) mode.eval("[ new User(\"Bobba\", \"Feta\") ]",
                 imports("org.mvel3.test.res.*"), new HashMap<>());
         final User user = (User) list.get(0);
@@ -159,7 +154,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImportsInMap(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Map<?, ?> map = (Map<?, ?>) mode.eval("[ \"bobba\" : new User(\"Bobba\", \"Feta\") ]",
                 imports("org.mvel3.test.res.*"), new HashMap<>());
         final User user = (User) map.get("bobba");
@@ -178,7 +172,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImportsWithNullConstructorParam(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Cheesery p1 = new Cheesery("bobbo", null);
         final Cheesery p2 = (Cheesery) mode.eval("new Cheesery(\"bobbo\", null)",
                 imports("org.mvel3.test.res.*"), new HashMap<>());
@@ -188,7 +181,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImportsWithNullConstructorParamWithStrongType(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Cheesery p1 = new Cheesery("bobbo", null);
         final Cheesery p2 = (Cheesery) mode.eval("new Cheesery(\"bobbo\", null)",
                 imports("org.mvel3.test.res.*"), new HashMap<>());
@@ -206,7 +198,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedAssignment(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("java.util.Map map = new java.util.HashMap(); map.put(\"conan\", \"foobar\"); return map[\"conan\"];",
                 Set.of(), new HashMap<>()))
                 .isEqualTo("foobar");
@@ -224,7 +215,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticNested(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("org.mvel3.test.res.Message.GOODBYE",
                 Set.of(), new HashMap<>())).isEqualTo(1);
     }
@@ -232,7 +222,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticNestedWithImport(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("Message.GOODBYE",
                 imports("org.mvel3.test.res.Message"), new HashMap<>())).isEqualTo(1);
     }
@@ -240,7 +229,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticNestedWithMethodCall(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Map<String, Object> vars = new HashMap<>();
         vars.put("$msg", new org.mvel3.test.res.Message());
         final org.mvel3.test.res.Message msg = (org.mvel3.test.res.Message) mode.eval(
@@ -253,7 +241,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lateResolveOfClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         System.out.println(mode.eval("System.out.println(new Foo()); return null;",
                                      imports(Foo.class.getCanonicalName()), new HashMap<>()));
     }
@@ -266,7 +253,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImports2(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires .class literal support");
         assertThat(mode.eval("return BufferedReader.class;", imports("java.io.*"), new HashMap<>()))
                 .isEqualTo(java.io.BufferedReader.class);
     }
@@ -287,7 +274,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void innerClassReferenceStatic(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires inner class .class literal support");
         assertThat(mode.eval("return ImportTest.Fruit.Apple.class;",
                 imports(ImportTest.class.getCanonicalName()), new HashMap<>()))
                 .isEqualTo(Fruit.Apple.class);
@@ -314,7 +301,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedEnum(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires nested enum constant resolution");
         assertThat(mode.eval("Triangle.Foo.OBTUSE", imports(Triangle.class.getCanonicalName()), new HashMap<>()))
                 .isEqualTo(Triangle.Foo.OBTUSE);
     }
@@ -350,7 +337,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void packageImportEnum(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Object result = mode.eval("new Status( Status.START )", imports("org.mvel3.test.res.*"), new HashMap<>());
         assertThat(result).isEqualTo(new Status(Status.START));
         assertThat(new Status(Status.STOP)).isNotEqualTo(result);
@@ -359,7 +345,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void instanceofOnInnerClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires inner class resolution");
         final Map<String, Object> vars = new HashMap<>();
         vars.put("value", new ARef());
         assertThat(mode.eval("value instanceof ARef", imports(ARef.class.getCanonicalName()), vars)).isEqualTo(true);
@@ -370,7 +356,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void instanceofWithPackageImport(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Map<String, Object> vars = new HashMap<>();
         vars.put("value", new ImportTest());
         assertThat(mode.eval("value instanceof ImportTest", imports("org.mvel3.tck.*"), vars)).isEqualTo(true);
@@ -381,7 +366,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void instanceofWithPackageImportAndInnerClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires inner class resolution");
         final Map<String, Object> vars = new HashMap<>();
         vars.put("value", new ARef());
         assertThat(mode.eval("value instanceof ARef", imports(ARef.class.getCanonicalName()), vars)).isEqualTo(true);

@@ -76,6 +76,13 @@ public class EvalContext {
                 } catch (ClassNotFoundException ignored) {
                 }
             }
+            if (imp.endsWith(".*")) {
+                String packagePrefix = imp.substring(0, imp.length() - 1);
+                try {
+                    return Class.forName(packagePrefix + simpleName);
+                } catch (ClassNotFoundException ignored) {
+                }
+            }
         }
         try {
             return Class.forName(simpleName);
