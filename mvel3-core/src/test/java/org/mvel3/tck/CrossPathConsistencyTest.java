@@ -1,8 +1,9 @@
-package org.mvel3;
+package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 
 import java.util.HashMap;

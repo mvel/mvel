@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
-package org.mvel3;
+package org.mvel3.api;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mvel3.ClassFilter;
+import org.mvel3.ClassFilterException;
+import org.mvel3.ClassManager;
+import org.mvel3.Evaluator;
+import org.mvel3.MVEL;
+import org.mvel3.MVELBuilder;
 import org.mvel3.parser.MvelParser;
 
 import java.util.ArrayList;
@@ -44,11 +50,11 @@ class ClassFilterTest {
 
     private Evaluator<Map<String, Object>, Void, Object> compile(String expression, ClassFilter filter, Set<String> imports) {
         MVELBuilder<Map<String, Object>, Void, Object> b = MVEL.<Object>map()
-                .<Object>out(Object.class)
-                .expression(expression)
-                .classManager(new ClassManager())
-                .classLoader(ClassLoader.getSystemClassLoader())
-                .imports(imports);
+                                                               .<Object>out(Object.class)
+                                                               .expression(expression)
+                                                               .classManager(new ClassManager())
+                                                               .classLoader(ClassLoader.getSystemClassLoader())
+                                                               .imports(imports);
         if (filter != null) {
             b.classFilter(filter);
         }

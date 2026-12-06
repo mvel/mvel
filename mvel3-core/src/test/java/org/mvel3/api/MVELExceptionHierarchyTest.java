@@ -1,12 +1,16 @@
-package org.mvel3;
+package org.mvel3.api;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mvel3.ClassFilterException;
+import org.mvel3.ClassFilterException.Violation;
+import org.mvel3.MVEL;
+import org.mvel3.MVELCompilationException;
+import org.mvel3.MVELException;
+import org.mvel3.MVELParseException;
 import org.mvel3.interpreter.InterpreterException;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.MVELTranspilerException;
-
-import java.util.Map;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -66,8 +70,8 @@ class MVELExceptionHierarchyTest {
 
     @Test
     void classFilterExceptionExtendsMvelException() {
-        var violation = new ClassFilterException.Violation("java.lang.Runtime", 1, 10, "blocked");
-        ClassFilterException ex = new ClassFilterException(List.of(violation));
+        var                  violation = new Violation("java.lang.Runtime", 1, 10, "blocked");
+        ClassFilterException ex        = new ClassFilterException(List.of(violation));
         assertThat(ex).isInstanceOf(MVELException.class);
     }
 

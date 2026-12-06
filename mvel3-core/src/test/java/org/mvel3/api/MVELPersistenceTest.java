@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.api;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,6 +10,10 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mvel3.ClassManager;
+import org.mvel3.CompilerParameters;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
 import org.mvel3.lambdaextractor.LambdaRuntime;
 import org.mvel3.transpiler.context.Declaration;
 
@@ -95,12 +99,12 @@ class MVELPersistenceTest {
     @Test
     void samePojoExpressionReusesPhysicalClassFile() {
         CompilerParameters<MyPerson, Void, Boolean> evalInfo1 = MVEL.<MyPerson>pojo(MyPerson.class,
-                                                                                   Declaration.of("age", int.class)
-                )
-                .<Boolean>out(Boolean.class)
-                .expression("age > 20")
-                .imports(getImports()).classManager(new ClassManager())
-                .build();
+                                                                                    Declaration.of("age", int.class)
+                                                                                   )
+                                                                    .<Boolean>out(Boolean.class)
+                                                                    .expression("age > 20")
+                                                                    .imports(getImports()).classManager(new ClassManager())
+                                                                    .build();
 
         MVEL mvel1 = new MVEL();
         mvel1.compilePojoEvaluator(evalInfo1);
