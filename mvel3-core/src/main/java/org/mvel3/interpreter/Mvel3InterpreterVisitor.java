@@ -199,7 +199,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitBinaryOperatorExpression(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
-        String op = ctx.bop != null ? ctx.bop.getText() : ctx.getChild(1).getText();
+        String op;
+        if (ctx.bop != null) {
+            op = ctx.bop.getText();
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i < ctx.getChildCount() - 1; i++) {
+                if (ctx.getChild(i) == ctx.expression(1)) break;
+                sb.append(ctx.getChild(i).getText());
+            }
+            op = sb.toString();
+        }
         try {
             if ("=".equals(op)) {
                 return handleAssignment(ctx);
@@ -229,6 +239,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 case "&" -> bitwiseAnd(left, right);
                 case "|" -> bitwiseOr(left, right);
                 case "^" -> bitwiseXor(left, right);
+                case "<<" -> ArithmeticOps.shiftLeft(left, right);
+                case ">>" -> ArithmeticOps.shiftRight(left, right);
+                case ">>>" -> ArithmeticOps.unsignedShiftRight(left, right);
                 default -> throw createException("Unsupported operator: " + op, ctx);
             };
         } catch (InterpreterException e) {

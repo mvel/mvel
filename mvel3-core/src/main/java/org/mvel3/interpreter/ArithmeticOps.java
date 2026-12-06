@@ -44,6 +44,22 @@ public class ArithmeticOps {
         return numericOpSlow(left, right, Op.MODULO);
     }
 
+    public static Object shiftLeft(Object left, Object right) {
+        if (left instanceof Integer l && right instanceof Integer r) {return l << r;}
+        return ((Number) left).longValue() << ((Number) right).intValue();
+    }
+
+    public static Object shiftRight(Object left, Object right) {
+        if (left instanceof Integer l && right instanceof Integer r) {return l >> r;}
+        return ((Number) left).longValue() >> ((Number) right).intValue();
+    }
+
+    public static Object unsignedShiftRight(Object left, Object right) {
+        if (left instanceof Integer l && right instanceof Integer r) {return l >>> r;}
+        return ((Number) left).longValue() >>> ((Number) right).intValue();
+    }
+
+
     public static Object increment(Object val) {
         if (val instanceof Integer i) {return i + 1;}
         if (val instanceof Long l) {return l + 1L;}

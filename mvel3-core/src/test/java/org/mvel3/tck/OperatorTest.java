@@ -1228,14 +1228,14 @@ public class OperatorTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void shiftLeft(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "shift operators not supported in interpreted mode");
+
         assertEval(mode, "2 << 1", 4);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void shiftLeftWithVar(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "shift operators not supported in interpreted mode");
+
         assertEval(mode, "five << 1", createTestMap(), 5 << 1);
     }
 
@@ -1249,28 +1249,28 @@ public class OperatorTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void shiftRight(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "shift operators not supported in interpreted mode");
+
         assertEval(mode, "256 >> 1", 128);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void shiftRightWithVar(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "shift operators not supported in interpreted mode");
+
         assertEval(mode, "five >> 1", createTestMap(), 5 >> 1);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unsignedShiftRight(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "shift operators not supported in interpreted mode");
+
         assertEval(mode, "-5 >>> 1", -5 >>> 1);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unsignedShiftRightWithVar(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "shift operators not supported in interpreted mode");
+
         assertEval(mode, "(five - 10) >>> 1", createTestMap(), -5 >>> 1);
     }
 
