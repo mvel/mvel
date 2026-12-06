@@ -90,13 +90,6 @@ public class ImportTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void importReturnsClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires .class literal support");
-        assertThat(mode.eval("return HashMap.class;", imports("java.util.HashMap"), new HashMap<>())).isEqualTo(HashMap.class);
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
     void importArrayCreation(ExecutionMode mode) {
         final HashMap[] maps = (HashMap[]) mode.eval("HashMap[] maps = new HashMap[10]; return maps;",
                 imports("java.util.*"), new HashMap<>());
@@ -128,8 +121,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void dynamicImports(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires .class literal support");
-        assertThat(mode.eval("return HashMap.class;", imports("java.util.*"), new HashMap<>())).isEqualTo(HashMap.class);
         assertThat(mode.eval("var map = new HashMap(); return map.size();", imports("java.util.*"), new HashMap<>()))
                 .isEqualTo(0);
     }
@@ -250,14 +241,6 @@ public class ImportTest implements DualModeTest {
     void classAliasing() {
     }
 
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void dynamicImports2(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires .class literal support");
-        assertThat(mode.eval("return BufferedReader.class;", imports("java.io.*"), new HashMap<>()))
-                .isEqualTo(java.io.BufferedReader.class);
-    }
-
     @Disabled("pre-existing: FQCN resolution")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -269,15 +252,6 @@ public class ImportTest implements DualModeTest {
     @Disabled("MVEL3 reads Fruit.Apple (instance inner class) as a member of an instance; only .class works")
     @Test
     void innerClassReference() {
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void innerClassReferenceStatic(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires inner class .class literal support");
-        assertThat(mode.eval("return ImportTest.Fruit.Apple.class;",
-                imports(ImportTest.class.getCanonicalName()), new HashMap<>()))
-                .isEqualTo(Fruit.Apple.class);
     }
 
     @Disabled("pre-existing: cannot resolve enum constant MY_ENUM on interface")

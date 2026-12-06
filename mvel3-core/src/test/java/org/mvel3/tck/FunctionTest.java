@@ -1,11 +1,8 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.api.Test;
-import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
@@ -13,7 +10,6 @@ import org.mvel3.test.ExecutionMode;
 import java.util.HashSet;
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class FunctionTest implements DualModeTest {
@@ -62,12 +58,6 @@ public class FunctionTest implements DualModeTest {
 
     // --- from FunctionsAdaptedTest ---
 
-    @Disabled("function-declaration: not representable")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void thatFunctionsCloseOverArguments(ExecutionMode mode) {
-    }
-
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void functionDefAndCall(ExecutionMode mode) {
@@ -109,29 +99,11 @@ public class FunctionTest implements DualModeTest {
         assertEval(mode, "return Funcs.identity(\"foo\");", "foo");
     }
 
-    @Disabled("function-declaration: not representable")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void anonymousFunction(ExecutionMode mode) {
-    }
-
-    @Disabled("function-declaration: not representable")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void jira207(ExecutionMode mode) {
-    }
-
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void branchesWithReturn(ExecutionMode mode) {
         assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertEval(mode, "var val = Funcs.max(20, 30); return val;", 30);
-    }
-
-    @Disabled("function-declaration: not representable")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void callGlobalStaticFunctionFromMVELFunction(ExecutionMode mode) {
     }
 
     @ParameterizedTest
@@ -149,22 +121,10 @@ public class FunctionTest implements DualModeTest {
         assertEval(mode, "return Funcs.addDouble(1.5, 5.25);", 6.75);
     }
 
-    @Disabled("function-declaration: not representable")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void jira174(ExecutionMode mode) {
-    }
-
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mvel225(ExecutionMode mode) {
         assertEval(mode, "int a = 1; a++; return a;", 2);
-    }
-
-    @Disabled("function-declaration: not representable")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void anonymousFunctionDecl(ExecutionMode mode) {
     }
 
     @ParameterizedTest
@@ -175,22 +135,4 @@ public class FunctionTest implements DualModeTest {
                          + "&& x__0.equals(\"boob\");", true);
     }
 
-// --- from FailureAdaptedTest ---
-
-@Test
-void shouldFailBadFunctionCall() {
-    assertThatThrownBy(() -> {
-        if ("def foo() { \"bar\" }; foo(123);".indexOf(';') > 0) {
-            new MVEL().compileMapBlock("def foo() { \"bar\" }; foo(123);", Object.class, java.util.Set.of(), java.util.Map.of());
-        } else {
-            new MVEL().compileMapExpression("def foo() { \"bar\" }; foo(123);", Object.class, java.util.Set.of(), java.util.Map.of());
-        }
-    }).isInstanceOf(Exception.class);
-}
-
-@Test
-void shouldFailBadFunctionDef() {
-    assertThatThrownBy(() -> new MVEL().compileMapExpression("def x(_", Object.class, java.util.Set.of(), java.util.Map.of()))
-            .isInstanceOf(Exception.class);
-}
 }

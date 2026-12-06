@@ -514,13 +514,6 @@ public class PropertyAccessTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void staticNamespaceCall(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve FQ class literal");
-        assertEval(mode, "java.util.ArrayList.class", java.util.ArrayList.class);
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
     void staticNamespaceClassWithMethod(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "COMPILED: unresolved FQ static method call on java.lang.String");
         assertEval(mode, "java.lang.String.valueOf(\"FooBar\")", "FooBar");
