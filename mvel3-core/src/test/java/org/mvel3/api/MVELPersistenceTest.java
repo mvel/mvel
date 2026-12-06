@@ -19,7 +19,7 @@ import org.mvel3.transpiler.context.Declaration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class MVELPersistenceTest {
+public class MVELPersistenceTest {
 
     @BeforeEach
     void cleanRegistryAndDir() {
