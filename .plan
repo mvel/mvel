@@ -1,18 +1,18 @@
 # Work Plan — issue-533-decouple-fork-printer
 
 ## State
-branch: issue-533-decouple-fork-printer
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#533
+covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#533 — Issue #533 ← active
+- [ ] mvel/mvel#533 — Issue #533 ← done on issue-533-decouple-fork-printer
   - [x] Batch 1: Fork-DPPV
     - [x] Task 1: Delete extension visit methods and imports
   - [x] Batch 2: Fork-CSM
