@@ -11,7 +11,7 @@ import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MyEnum;
 import org.mvel3.Thing;
-import org.mvel3.compat.mvel2.WithTests;
+import org.mvel3.test.res.WithTests;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;

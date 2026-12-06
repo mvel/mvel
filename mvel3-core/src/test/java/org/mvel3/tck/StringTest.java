@@ -16,12 +16,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.compat.mvel2.res.Base;
-import org.mvel3.compat.mvel2.res.Cheese;
-import org.mvel3.compat.mvel2.res.KnowledgeHelperFixer;
+import org.mvel3.test.res.Base;
+import org.mvel3.test.res.Cheese;
+import org.mvel3.test.res.KnowledgeHelperFixer;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.Foo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -263,13 +264,13 @@ public class StringTest implements DualModeTest {
 
     @Test
     void randomSomething() {
-        org.mvel3.compat.mvel2.res.Foo foo = new org.mvel3.compat.mvel2.res.Foo();
+        Foo foo = new Foo();
         foo.setName("foo1");
-        org.mvel3.compat.mvel2.res.Foo foo2 = new org.mvel3.compat.mvel2.res.Foo();
+        Foo foo2 = new Foo();
         foo2.setName("foo2");
         Evaluator<Map<String, Object>, Void, Object> evaluator =
                 new MVEL().compileMapExpression("foo.getName().toUpperCase()", Object.class, Set.of(),
-                        Map.of("foo", Type.type(org.mvel3.compat.mvel2.res.Foo.class)));
+                        Map.of("foo", Type.type(Foo.class)));
         assertThat(evaluator.eval(Map.of("foo", foo))).isEqualTo("FOO1");
         assertThat(evaluator.eval(Map.of("foo", foo2))).isEqualTo("FOO2");
     }

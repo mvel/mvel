@@ -12,11 +12,11 @@ import org.mvel3.Foo;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Person;
-import org.mvel3.Type;
 import org.mvel3.SampleBean;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.NumberHolder;
 
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -204,11 +204,11 @@ class AssignmentTest implements DualModeTest {
 
     private static final Set<String> COMPOUND_ASSIGN_IMPORTS = Set.of(
             BigDecimal.class.getCanonicalName(),
-            org.mvel3.compat.mvel2.res.NumberHolder.class.getCanonicalName());
+            NumberHolder.class.getCanonicalName());
 
     private Map<String, Object> createCompoundAssignVarMap() {
-        Map<String, Object>                     varMap = new HashMap<>();
-        org.mvel3.compat.mvel2.res.NumberHolder holder = new org.mvel3.compat.mvel2.res.NumberHolder();
+        Map<String, Object> varMap = new HashMap<>();
+        NumberHolder        holder = new NumberHolder();
         holder.setIntPrimitive(120);
         holder.setBigDecimal(new BigDecimal("120"));
         varMap.put("holder", holder);
@@ -225,14 +225,14 @@ class AssignmentTest implements DualModeTest {
         Map<String, Object> varMap = createCompoundAssignVarMap();
         Object              result = runCompoundAssign("holder.intPrimitive " + op + " " + operand + "; return holder.intPrimitive;", varMap);
         assertThat(result).isEqualTo(expected);
-        assertThat(((org.mvel3.compat.mvel2.res.NumberHolder) varMap.get("holder")).getIntPrimitive()).isEqualTo(expected);
+        assertThat(((NumberHolder) varMap.get("holder")).getIntPrimitive()).isEqualTo(expected);
     }
 
     private void assertCompoundBigDecimal(String op, String operand, String expected) {
         Map<String, Object> varMap = createCompoundAssignVarMap();
         Object              result = runCompoundAssign("holder.bigDecimal " + op + " " + operand + "; return holder.bigDecimal;", varMap);
         assertThat((BigDecimal) result).isEqualByComparingTo(new BigDecimal(expected));
-        assertThat(((org.mvel3.compat.mvel2.res.NumberHolder) varMap.get("holder")).getBigDecimal()).isEqualByComparingTo(new BigDecimal(expected));
+        assertThat(((NumberHolder) varMap.get("holder")).getBigDecimal()).isEqualByComparingTo(new BigDecimal(expected));
     }
 
     @Test

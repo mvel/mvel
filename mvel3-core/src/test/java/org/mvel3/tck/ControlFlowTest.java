@@ -11,7 +11,7 @@ import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.compat.mvel2.res.PDFFieldUtil;
+import org.mvel3.test.res.PDFFieldUtil;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;

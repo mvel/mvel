@@ -20,15 +20,16 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.ClassManager;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.compat.mvel2.res.Cheese;
-import org.mvel3.compat.mvel2.res.Cheesery;
-import org.mvel3.compat.mvel2.res.MyClass;
-import org.mvel3.compat.mvel2.res.MyInterface;
-import org.mvel3.compat.mvel2.res.Status;
-import org.mvel3.compat.mvel2.res.User;
+import org.mvel3.test.res.Cheese;
+import org.mvel3.test.res.Cheesery;
+import org.mvel3.test.res.MyClass;
+import org.mvel3.test.res.MyInterface;
+import org.mvel3.test.res.Status;
+import org.mvel3.test.res.User;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.Foo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -150,7 +151,7 @@ public class ImportTest implements DualModeTest {
     void dynamicImportsInList(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final List<?> list = (List<?>) mode.eval("[ new User(\"Bobba\", \"Feta\") ]",
-                imports("org.mvel3.compat.mvel2.res.*"), new HashMap<>());
+                imports("org.mvel3.test.res.*"), new HashMap<>());
         final User user = (User) list.get(0);
         assertThat(user.getFirstName()).isEqualTo("Bobba");
     }
@@ -160,7 +161,7 @@ public class ImportTest implements DualModeTest {
     void dynamicImportsInMap(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Map<?, ?> map = (Map<?, ?>) mode.eval("[ \"bobba\" : new User(\"Bobba\", \"Feta\") ]",
-                imports("org.mvel3.compat.mvel2.res.*"), new HashMap<>());
+                imports("org.mvel3.test.res.*"), new HashMap<>());
         final User user = (User) map.get("bobba");
         assertThat(user.getFirstName()).isEqualTo("Bobba");
     }
@@ -170,7 +171,7 @@ public class ImportTest implements DualModeTest {
     void dynamicImportsOnNestedExpressions(ExecutionMode mode) {
         final Cheesery p1 = new Cheesery("bobbo", new Cheese("cheddar", 15));
         final Cheesery p2 = (Cheesery) mode.eval("new Cheesery(\"bobbo\", new Cheese(\"cheddar\", 15))",
-                imports("org.mvel3.compat.mvel2.res.Cheesery", "org.mvel3.compat.mvel2.res.Cheese"), new HashMap<>());
+                imports("org.mvel3.test.res.Cheesery", "org.mvel3.test.res.Cheese"), new HashMap<>());
         assertThat(p2).isEqualTo(p1);
     }
 
@@ -180,7 +181,7 @@ public class ImportTest implements DualModeTest {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Cheesery p1 = new Cheesery("bobbo", null);
         final Cheesery p2 = (Cheesery) mode.eval("new Cheesery(\"bobbo\", null)",
-                imports("org.mvel3.compat.mvel2.res.*"), new HashMap<>());
+                imports("org.mvel3.test.res.*"), new HashMap<>());
         assertThat(p2).isEqualTo(p1);
     }
 
@@ -190,7 +191,7 @@ public class ImportTest implements DualModeTest {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Cheesery p1 = new Cheesery("bobbo", null);
         final Cheesery p2 = (Cheesery) mode.eval("new Cheesery(\"bobbo\", null)",
-                imports("org.mvel3.compat.mvel2.res.*"), new HashMap<>());
+                imports("org.mvel3.test.res.*"), new HashMap<>());
         assertThat(p2).isEqualTo(p1);
     }
 
@@ -199,7 +200,7 @@ public class ImportTest implements DualModeTest {
         final Map<String, Type<?>> types = new LinkedHashMap<>();
         types.put("bar", Type.type(ArrayList.class));
         new MVEL().compileMapExpression("bar.add(\"hello\")", Object.class,
-                imports("org.mvel3.compat.mvel2.res.*"), types);
+                imports("org.mvel3.test.res.*"), types);
     }
 
     @ParameterizedTest
@@ -224,7 +225,7 @@ public class ImportTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void staticNested(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
-        assertThat(mode.eval("org.mvel3.compat.mvel2.AbstractTest.Message.GOODBYE",
+        assertThat(mode.eval("org.mvel3.test.res.Message.GOODBYE",
                 Set.of(), new HashMap<>())).isEqualTo(1);
     }
 
@@ -233,7 +234,7 @@ public class ImportTest implements DualModeTest {
     void staticNestedWithImport(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("Message.GOODBYE",
-                imports("org.mvel3.compat.mvel2.AbstractTest.Message"), new HashMap<>())).isEqualTo(1);
+                imports("org.mvel3.test.res.Message"), new HashMap<>())).isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -241,11 +242,11 @@ public class ImportTest implements DualModeTest {
     void staticNestedWithMethodCall(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         final Map<String, Object> vars = new HashMap<>();
-        vars.put("$msg", new org.mvel3.compat.mvel2.AbstractTest.Message());
-        final org.mvel3.compat.mvel2.AbstractTest.Message msg = (org.mvel3.compat.mvel2.AbstractTest.Message) mode.eval(
+        vars.put("$msg", new org.mvel3.test.res.Message());
+        final org.mvel3.test.res.Message msg = (org.mvel3.test.res.Message) mode.eval(
                 "Item item = new Item( \"Some Item\"); $msg.addItem( item ); return $msg;",
-                imports("org.mvel3.compat.mvel2.AbstractTest.Message", "org.mvel3.compat.mvel2.AbstractTest.Item"), vars);
-        final org.mvel3.compat.mvel2.AbstractTest.Item item = (org.mvel3.compat.mvel2.AbstractTest.Item) msg.getItems().get(0);
+                imports("org.mvel3.test.res.Message", "org.mvel3.test.res.Item"), vars);
+        final org.mvel3.test.res.Item item = (org.mvel3.test.res.Item) msg.getItems().get(0);
         assertThat(item.getName()).isEqualTo("Some Item");
     }
 
@@ -254,7 +255,7 @@ public class ImportTest implements DualModeTest {
     void lateResolveOfClass(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         System.out.println(mode.eval("System.out.println(new Foo()); return null;",
-                imports(org.mvel3.compat.mvel2.res.Foo.class.getCanonicalName()), new HashMap<>()));
+                                     imports(Foo.class.getCanonicalName()), new HashMap<>()));
     }
 
     @Disabled("class-alias: `Foo244 = String; new Foo244(..)` has no MVEL3 equivalent")
@@ -300,7 +301,7 @@ public class ImportTest implements DualModeTest {
         myInterface.setType(MyInterface.MY_ENUM.TWO, true);
         final Map<String, Object> vars = new HashMap<>();
         vars.put("myInterface", myInterface);
-        final boolean isType = (Boolean) mode.eval("myInterface.isType(org.mvel3.compat.mvel2.res.MyInterface.MY_ENUM.ONE)",
+        final boolean isType = (Boolean) mode.eval("myInterface.isType(org.mvel3.test.res.MyInterface.MY_ENUM.ONE)",
                 Set.of(), vars);
         assertThat(isType).isFalse();
     }
@@ -334,8 +335,8 @@ public class ImportTest implements DualModeTest {
     @Test
     void fullyQualifiedEnums() {
         final String str = "System.out.println( STATIC_ENUM.FOO ); \n" +
-                "System.out.println( org.mvel3.compat.mvel2.res.MyInterface.STATIC_ENUM.BAR );\n" +
-                "System.out.println( org.mvel3.compat.mvel2.res.MyInterface.MyInnerInterface.INNER_STATIC_ENUM.BAR );\n" +
+                "System.out.println( org.mvel3.test.res.MyInterface.STATIC_ENUM.BAR );\n" +
+                "System.out.println( org.mvel3.test.res.MyInterface.MyInnerInterface.INNER_STATIC_ENUM.BAR );\n" +
                 "System.out.println( RoundingMode.UP );\n" +
                 "System.out.println( java.math.RoundingMode.DOWN );\n" +
                 "return null;";
@@ -350,7 +351,7 @@ public class ImportTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void packageImportEnum(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
-        final Object result = mode.eval("new Status( Status.START )", imports("org.mvel3.compat.mvel2.res.*"), new HashMap<>());
+        final Object result = mode.eval("new Status( Status.START )", imports("org.mvel3.test.res.*"), new HashMap<>());
         assertThat(result).isEqualTo(new Status(Status.START));
         assertThat(new Status(Status.STOP)).isNotEqualTo(result);
     }

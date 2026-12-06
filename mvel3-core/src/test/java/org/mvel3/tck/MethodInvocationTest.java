@@ -15,11 +15,15 @@ import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Person;
 import org.mvel3.Type;
-import org.mvel3.compat.mvel2.res.res2.ClassProvider;
+import org.mvel3.test.res.res2.ClassProvider;
 import org.mvel3.SampleBean;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.DefaultKnowledgeHelper;
+import org.mvel3.test.res.KnowledgeHelper;
+import org.mvel3.test.res.RuleBaseImpl;
+import org.mvel3.test.res.WorkingMemoryImpl;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -585,8 +589,8 @@ void deepMethod() {
 
 @Test
 void sequentialAccessorsThenMethodCall() {
-    org.mvel3.compat.mvel2.res.KnowledgeHelper drools = new org.mvel3.compat.mvel2.res.DefaultKnowledgeHelper(
-            new org.mvel3.compat.mvel2.res.WorkingMemoryImpl(new org.mvel3.compat.mvel2.res.RuleBaseImpl()));
+    KnowledgeHelper drools = new DefaultKnowledgeHelper(
+            new WorkingMemoryImpl(new RuleBaseImpl()));
     assertThat(runExpr("System.out.println(drools.workingMemory); "
             + "drools.workingMemory.ruleBase.removeRule(\"org.drools.examples\", \"some rule\"); return null;",
             NO_IMPORTS, methodVars("drools", drools))).isNull();
@@ -661,8 +665,8 @@ void nakedMethodCall() {
 
 @Test
 void interfaceMethodCallWithSpace() {
-    org.mvel3.compat.mvel2.res.DefaultKnowledgeHelper helper = new org.mvel3.compat.mvel2.res.DefaultKnowledgeHelper();
-    Cheese cheese = new Cheese("stilton", 15);
+    DefaultKnowledgeHelper helper = new DefaultKnowledgeHelper();
+    Cheese                 cheese = new Cheese("stilton", 15);
     runExpr("drools.retract (cheese); return null;", NO_IMPORTS, methodVars("drools", helper, "cheese", cheese));
     assertThat(helper.retracted.get(0)).isSameAs(cheese);
 }
@@ -796,10 +800,10 @@ void propertyVerifierShouldNotLoopIndefinitely() {
 void compileParserContextShouldNotLoopIndefinitely() {
     java.util.LinkedHashMap<String, org.mvel3.Type<?>> types = new java.util.LinkedHashMap<>();
     types.put("message", org.mvel3.Type.type(Object.class));
-    types.put("m", org.mvel3.Type.type(org.mvel3.compat.mvel2.AbstractTest.Message.class));
+    types.put("m", org.mvel3.Type.type(org.mvel3.test.res.Message.class));
     compileExpr("System.out.println( message );\nm.setMessage( \"Goodbye cruel world\" );\n"
                     + "System.out.println(m.getStatus());\nm.setStatus( Message.GOODBYE ); return null;",
-            methodImports(org.mvel3.compat.mvel2.AbstractTest.Message.class.getCanonicalName()), types);
+            methodImports(org.mvel3.test.res.Message.class.getCanonicalName()), types);
 }
 
 @Test
