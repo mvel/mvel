@@ -14,5 +14,5 @@ flyway-next-v: unknown
 ## Queue
 - [x] mvel/mvel#532 — Issue #532
 - [x] mvel/mvel#529 — MetaModel extension factory
-- [ ] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel ← done on issue-530-move-metamodel
+- [x] mvel/mvel#530 — Move MvelMetaModel/DrlMetaModel
 - [ ] mvel/mvel#533 — Decouple fork printer from extension nodes ← active
