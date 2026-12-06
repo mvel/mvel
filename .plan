@@ -12,21 +12,7 @@ design-section-hashes:
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#535 — Issue #535 ← done on issue-535-close-interpreted-mode-gaps
-  - [x] Batch 1: Block parsing
-    - [x] Task 1: Extend mvelStart grammar rule
-    - [x] Task 2: Remove block assumeTrue skips and fix visitor bugs
-  - [x] Batch 2: Import resolution
-    - [x] Task 3: Implement wildcard import resolution
-  - [x] Batch 3: Easy operators
-    - [x] Task 4: Add shift operators
-    - [x] Task 5: Add power operator
-    - [x] Task 6: Implement escape sequences
-    - [x] Task 7: Array .length and 2D arrays
-  - [x] Batch 4: Medium gaps
-    - [x] Task 8: Implement cast annotation
-    - [x] Task 9: Fix static method resolution
-    - [x] Task 10: Fix cast/null-arg/nested-method gaps
+- [x] mvel/mvel#535 — Issue #535
 - [ ] mvel/mvel#548 — close-remaining-interpreted-gaps ← active
 - [ ] mvel/mvel#549 — generics-inner-class-resolution
 - [ ] mvel/mvel#550 — array-indexed-assignment
