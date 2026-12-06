@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .title { font-size: 15px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #333; }
+    .count { font-size: 11px; fill: #666; font-style: italic; }
+    .bar-fixed { fill: #2d6a4f; }
+    .bar-remaining { fill: #d4a373; }
+    .legend-text { font-size: 11px; fill: #333; }
+    .axis { stroke: #999; stroke-width: 1; }
+    .gridline { stroke: #e0e0e0; stroke-width: 0.5; }
+    .parity { font-size: 13px; font-weight: 600; fill: #2d6a4f; }
+  </style>
+
+  <text x="360" y="30" text-anchor="middle" class="title">INTERPRETED Mode Gap Closure — by Category</text>
+
+  <!-- Grid lines -->
+  <line x1="200" y1="50" x2="200" y2="380" class="axis"/>
+  <line x1="200" y1="380" x2="700" y2="380" class="axis"/>
+  <line x1="325" y1="50" x2="325" y2="380" class="gridline"/>
+  <line x1="450" y1="50" x2="450" y2="380" class="gridline"/>
+  <line x1="575" y1="50" x2="575" y2="380" class="gridline"/>
+  <line x1="700" y1="50" x2="700" y2="380" class="gridline"/>
+  <!-- Axis labels -->
+  <text x="200" y="398" text-anchor="middle" class="count">0</text>
+  <text x="325" y="398" text-anchor="middle" class="count">25</text>
+  <text x="450" y="398" text-anchor="middle" class="count">50</text>
+  <text x="575" y="398" text-anchor="middle" class="count">75</text>
+  <text x="700" y="398" text-anchor="middle" class="count">100</text>
+
+  <!-- Block statements: 102 removed, 37 re-tagged -->
+  <text x="195" y="78" text-anchor="end" class="label">Block stmts #544</text>
+  <rect x="200" y="62" width="325" height="22" rx="3" class="bar-fixed"/>
+  <rect x="525" y="62" width="185" height="22" rx="3" class="bar-remaining"/>
+  <text x="530" y="78" class="count" fill="#fff">65 fixed</text>
+  <text x="715" y="78" class="count">37 re-tagged</text>
+
+  <!-- Imports #543 -->
+  <text x="195" y="118" text-anchor="end" class="label">Imports #543</text>
+  <rect x="200" y="102" width="75" height="22" rx="3" class="bar-fixed"/>
+  <rect x="275" y="102" width="40" height="22" rx="3" class="bar-remaining"/>
+  <text x="320" y="118" class="count">15 / 8</text>
+
+  <!-- Shift #536 -->
+  <text x="195" y="158" text-anchor="end" class="label">Shift ops #536</text>
+  <rect x="200" y="142" width="30" height="22" rx="3" class="bar-fixed"/>
+  <text x="235" y="158" class="count">6 fixed</text>
+
+  <!-- Power #537 -->
+  <text x="195" y="198" text-anchor="end" class="label">Power op #537</text>
+  <rect x="200" y="182" width="40" height="22" rx="3" class="bar-fixed"/>
+  <text x="245" y="198" class="count">8 fixed</text>
+
+  <!-- Escapes #538 -->
+  <text x="195" y="238" text-anchor="end" class="label">Escapes #538</text>
+  <rect x="200" y="222" width="20" height="22" rx="3" class="bar-fixed"/>
+  <text x="225" y="238" class="count">4 fixed</text>
+
+  <!-- Arrays #539 -->
+  <text x="195" y="278" text-anchor="end" class="label">Arrays #539</text>
+  <rect x="200" y="262" width="25" height="22" rx="3" class="bar-fixed"/>
+  <text x="230" y="278" class="count">5 fixed</text>
+
+  <!-- Cast annot #540 -->
+  <text x="195" y="318" text-anchor="end" class="label">Cast #type# #540</text>
+  <rect x="200" y="302" width="25" height="22" rx="3" class="bar-fixed"/>
+  <text x="230" y="318" class="count">5 fixed</text>
+
+  <!-- Static/null #541-542 -->
+  <text x="195" y="358" text-anchor="end" class="label">Static/null #541-2</text>
+  <rect x="200" y="342" width="50" height="22" rx="3" class="bar-fixed"/>
+  <rect x="250" y="342" width="15" height="22" rx="3" class="bar-remaining"/>
+  <text x="270" y="358" class="count">10 / 2</text>
+
+  <!-- Legend -->
+  <rect x="20" y="55" width="12" height="12" rx="2" class="bar-fixed"/>
+  <text x="37" y="66" class="legend-text">Fixed</text>
+  <rect x="20" y="75" width="12" height="12" rx="2" class="bar-remaining"/>
+  <text x="37" y="86" class="legend-text">Re-tagged</text>
+
+  <!-- Parity callout -->
+  <text x="20" y="415" class="parity">118 tests unlocked — 81% → 87% parity</text>
+</svg>
