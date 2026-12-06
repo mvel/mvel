@@ -607,6 +607,275 @@ void ternaryStringConcatPrecedence(ExecutionMode mode) {
     assertThat(ternary(mode, "(testValue ? \"A\" :  (\"B\" + \"C\"))", false)).isEqualTo("BC");
     assertThat(ternary(mode, "(testValue ? (\"A\" + \"B\") : \"C\")", false)).isEqualTo("C");
 }
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void simpleIfStatement(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertThat(evalCF(mode, "if (true) { System.out.println(\"test!\"); } return null;")).isNull();
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void shortPathAndFalse(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assertThat(evalCF(mode, "var r = 3 > 4 && foo.toUC(\"test\").isEmpty(); return foo.register;")).isNull();
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void shortPathNullCheck(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assertEvalCF(mode, "String defnull = null; return defnull != null && defnull.length() > 0;", false);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void multiStatement(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assertEvalCF(mode, "base.populate(); return base.barfoo == \"sarah\";", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void emptyIfBlock(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assertEvalCF(mode, "var a = 5; if (a == 5) { } return a;", 5);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void emptyIfBlockNoSpaces(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assertEvalCF(mode, "var a=5;if(a==5){}return a;", 5);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ifTrueBranch(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if (5 > 4) { return 10; } else { return 5; }", 10);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ifFalseBranch(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if (5 < 4) { return 5; } else { return 10; }", 10);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ifFalseBranchNoSpaces(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if(5<4){return 5;}else{return 10;}", 10);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ifAndElse(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if (false) { return false; } else { return true; }", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ifAndElseif(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if (false) { return false; } else if(100 < 50) { return false; } else if (10 > 5) { return true; } return false;", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ifElseifCondensedGrammar(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if (false) return \"Bar\"; else return \"Foo244\";", "Foo244");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void compactIfElse(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
+    assertEvalCF(mode, "if (false) { return \"bar\"; } else { return \"foo\"; }", "foo");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void doLoop(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with do/while/return not supported");
+    assertEvalCF(mode, "int i = 0; do { i++; } while (i != 10); return i;", 10);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void doLoopUntil(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with do/while/return not supported");
+    assertEvalCF(mode, "int i=100;do{i--;}while(!(i==50)); return i;", 50);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void forLoopString(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertEvalCF(mode, "String str = \"\"; for(int i=0;i<6;i++) { str += i; } return str;", "012345");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void forLoopStringNoSpaces(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertEvalCF(mode, "String str=\"\";for(int i=0;i<6;i++){str+=i;}return str;", "012345");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void untilLoop(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with while/return not supported");
+    assertEvalCF(mode, "String str = \"\"; int i = 0; while (!(i == 6)) { str += i++; } return str;", "012345");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void forLoopWithVar(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertEvalCF(mode, "int height = 100; int j = 0; for (int i = 0; i < height; i++) { j++; } return j;", 100);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void emptyLoopSemantics(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertThat(evalCF(mode, "for (int i = 0; i < 100000; i++) { } return null;")).isNull();
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void loopWithEscape(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertEvalCF(mode, "int x = 0; for (; x < 10000; x++) {} return x;", 10000);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void staticallyTypedItemInForEach(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertEvalCF(mode, "java.lang.StringBuffer sbuf = new java.lang.StringBuffer(); for (int i : new int[] { 1,2,3,4 }) { sbuf.append(i); } return sbuf.toString();", "1234");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void jira115ForEachContains(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("elements", new int[]{1, 32769, 32767});
+    Object result = evalCF(mode, "List<Integer> results = new ArrayList<>(); for (int element : elements) { if (element == 1 || element == 32769 || element == 32767) { results.add(element); } } return results;", vars);
+    assertThat((List<?>) result).hasSize(3);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void stringWithTernaryIf(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assertThat(evalCF(mode, "System.out.print(\"Hello : \" + (foo != null ? \"FOO!\" : \"NO FOO\") + \". Bye.\"); return null;")).isNull();
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void calculateAge(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: #type# cast annotation not supported");
+    Calendar c1 = Calendar.getInstance();
+    c1.set(1999, 0, 10);
+    Map<String, Object> objectMap = new HashMap<>();
+    Map<String, Object> propertyMap = new HashMap<>();
+    propertyMap.put("GEBDAT", c1.getTime());
+    objectMap.put("EV_VI_ANT1", propertyMap);
+    assertEvalCF(mode, "new PDFFieldUtil().calculateAge(EV_VI_ANT1.GEBDAT#java.util.Date#) >= 25 ? \"Y\" : \"N\"", objectMap, "N");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void forInitializerScope(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertThat(evalCF(mode, "for (int i = 0; i < 10; i++) { String s = \"fop\"; }\nfor (int i = 0; i < 10; i++) { String s = \"foo\"; }\nreturn null;")).isNull();
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void forEachTerminateFlow(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with for/return not supported");
+    assertEvalCF(mode, "for(int i=0;i<5;i++) {\nSystem.out.println(\"LOOP\" + i);\nreturn true;\n}\nSystem.out.println(\"END\");\nreturn false;", true);
+}
+
+@Test
+@Disabled("function-declaration: not representable in MVEL3")
+void functionCall() {
+}
+
+@Test
+@Disabled("function-declaration: not representable in MVEL3")
+void multipleArgumentsInFunction() {
+}
+
+@Test
+@Disabled("function-declaration: not representable in MVEL3")
+void recursiveFunction() {
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void listConcatViaAddAll(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assertEvalCF(mode, "var x = 1; var y = 2; List<Integer> l = new ArrayList<>(); l.add(x); l.add(y); l.addAll([3, 4]); return l;", Arrays.asList(1, 2, 3, 4));
+}
+@Test
+void qualifiedForLoop() {
+    List<Foo> l = new ArrayList<>();
+    l.add(new Foo());
+    l.add(new Foo());
+    l.add(new Foo());
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("l", l);
+    Evaluator<Map<String, Object>, Void, Object> evaluator = MVEL
+            .map(new Declaration<>("l", Type.type(List.class, "<org.mvel3.Foo>")))
+            .out(Type.OBJECT)
+            .block("String s = \"\"; for (Foo f : l) { s += f.name; } return s;")
+            .imports(CF_IMPORTS)
+            .compile();
+    assertThat(evaluator.eval(vars)).isEqualTo("dogdogdog");
+}
+
+@Test
+void nestedMethodCall() {
+    List<TargetClass> elements = new ArrayList<>();
+    elements.add(new TargetClass());
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("elements", elements);
+    Evaluator<Map<String, Object>, Void, Object> evaluator = MVEL
+            .map(new Declaration<>("elements", Type.type(List.class, "<" + TargetClass.class.getCanonicalName() + ">")))
+            .out(Type.OBJECT)
+            .block("List<TargetClass> results = new ArrayList<>(); for (TargetClass element : elements) { if (element.targetValue == 5) { results.add(element); } } return results;")
+            .imports(CF_IMPORTS)
+            .compile();
+    assertThat((List<?>) evaluator.eval(vars)).hasSize(1);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void noScopeLeakage(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/var/return not supported");
+    String ex = "if (true) { var i = 0; } return i;";
+    assertThatThrownBy(() -> evalCF(mode, ex, new HashMap<>()))
+            .isInstanceOf(Exception.class);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void variableVisibleInsideScope(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/var/return not supported");
+    String ex = "if (true) { var i = 7; return i; } return 0;";
+    assertEvalCF(mode, ex, new HashMap<>(), 7);
+}
+
+
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
