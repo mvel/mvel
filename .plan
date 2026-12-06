@@ -13,7 +13,7 @@ flyway-next-v: unknown
 
 ## Queue
 - [x] mvel/mvel#535 — Issue #535
-- [ ] mvel/mvel#548 — close-remaining-interpreted-gaps ← done on issue-548-close-interpreted-gaps
+- [x] mvel/mvel#548 — close-remaining-interpreted-gaps
 - [x] mvel/mvel#549 — generics-inner-class-resolution
 - [x] mvel/mvel#550 — array-indexed-assignment
 - [x] mvel/mvel#551 — misc-interpreter-gaps
