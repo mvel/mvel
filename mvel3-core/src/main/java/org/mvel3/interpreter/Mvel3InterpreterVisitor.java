@@ -268,6 +268,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return handleIndexedAssignment(sbec, value, ctx);
         }
 
+        if (leftExpr instanceof Mvel3Parser.MemberReferenceExpressionContext mrec) {
+            Object value = visit(ctx.expression(1));
+            return handlePropertyAssignment(mrec, value, ctx);
+        }
+
         String varName = extractAssignmentTarget(leftExpr);
         if (varName == null) {
             throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
@@ -300,6 +305,37 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return value;
         }
         throw createException("Cannot assign to indexed target of type " + target.getClass().getName(), ctx);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object handlePropertyAssignment(Mvel3Parser.MemberReferenceExpressionContext mrec,
+                                            Object value,
+                                            ParserRuleContext ctx) {
+        Object target = visit(mrec.expression());
+        if (target == null) {
+            throw createException("Cannot assign property on null", ctx);
+        }
+        String propName = mrec.identifier() != null ? mrec.identifier().getText() : null;
+        if (propName == null) {
+            throw createException("Invalid property assignment target: " + mrec.getText(), ctx);
+        }
+        if (target instanceof java.util.Map map) {
+            map.put(propName, value);
+            return value;
+        }
+        String setterName = "set" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
+        try {
+            MethodInvoker.invoke(target, setterName, new Object[]{value});
+            return value;
+        } catch (Exception e) {
+            try {
+                java.lang.reflect.Field f = target.getClass().getField(propName);
+                f.set(target, value);
+                return value;
+            } catch (Exception e2) {
+                throw createException("Cannot assign property '" + propName + "' on " + target.getClass().getName(), ctx);
+            }
+        }
     }
 
 
@@ -582,6 +618,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 java.lang.reflect.Field f = cls.getField(propName);
                 return f.get(null);
             } catch (Exception e) {
+                for (Class<?> inner : cls.getDeclaredClasses()) {
+                    if (inner.getSimpleName().equals(propName)) {
+                        return inner;
+                    }
+                }
                 throw createException("Cannot resolve static field '" + propName + "' on " + cls.getName(), ctx);
             }
         }
@@ -850,11 +891,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitBlock(Mvel3Parser.BlockContext ctx) {
-        Object result = null;
-        for (Mvel3Parser.BlockStatementContext bs : ctx.blockStatement()) {
-            result = visitBlockStatement(bs);
+        EvalContext outer = evalContext;
+        evalContext = new EvalContext(outer);
+        try {
+            Object result = null;
+            for (Mvel3Parser.BlockStatementContext bs : ctx.blockStatement()) {
+                result = visitBlockStatement(bs);
+            }
+            return result;
+        } finally {
+            evalContext = outer;
         }
-        return result;
     }
 
     @Override
@@ -1119,7 +1166,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (ctx.VAR() != null) {
             String name  = ctx.identifier().getText();
             Object value = visit(ctx.expression());
-            evalContext.setVariable(name, value);
+            evalContext.declareVariable(name, value);
             return value;
         }
         if (ctx.variableDeclarators() != null) {
@@ -1130,7 +1177,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 if (decl.variableInitializer() != null && decl.variableInitializer().expression() != null) {
                     value = visit(decl.variableInitializer().expression());
                 }
-                evalContext.setVariable(name, value);
+                evalContext.declareVariable(name, value);
                 lastValue = value;
             }
             return lastValue;
@@ -1144,6 +1191,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (resolver.canResolve(target, name)) {
                 return resolver.resolve(target, name);
             }
+        }
+        if (target instanceof java.util.Map<?, ?> map) {
+            return map.get(name);
         }
         throw createException(
                 "Cannot resolve property '" + name + "' on " + target.getClass().getName(), ctx);

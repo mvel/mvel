@@ -47,8 +47,17 @@ public class EvalContext {
     }
 
     public void setVariable(String name, Object value) {
+        if (parent != null && parent.hasVariable(name)) {
+            parent.setVariable(name, value);
+        } else {
+            variables.put(name, value);
+        }
+    }
+
+    public void declareVariable(String name, Object value) {
         variables.put(name, value);
     }
+
 
     public Map<String, Object> getVariables() {
         return variables;
@@ -71,17 +80,13 @@ public class EvalContext {
         }
         for (String imp : imports) {
             if (imp.endsWith("." + simpleName)) {
-                try {
-                    return Class.forName(imp);
-                } catch (ClassNotFoundException ignored) {
-                }
+                Class<?> cls = loadClassWithInnerFallback(imp);
+                if (cls != null) {return cls;}
             }
             if (imp.endsWith(".*")) {
-                String packagePrefix = imp.substring(0, imp.length() - 1);
-                try {
-                    return Class.forName(packagePrefix + simpleName);
-                } catch (ClassNotFoundException ignored) {
-                }
+                String   packagePrefix = imp.substring(0, imp.length() - 1);
+                Class<?> cls           = loadClassWithInnerFallback(packagePrefix + simpleName);
+                if (cls != null) {return cls;}
             }
         }
         try {
@@ -90,6 +95,23 @@ public class EvalContext {
             throw new IllegalArgumentException("Cannot resolve type: " + simpleName);
         }
     }
+
+    private static Class<?> loadClassWithInnerFallback(String fqcn) {
+        try {
+            return Class.forName(fqcn);
+        } catch (ClassNotFoundException ignored) {
+        }
+        int idx = fqcn.length();
+        while ((idx = fqcn.lastIndexOf('.', idx - 1)) > 0) {
+            String attempt = fqcn.substring(0, idx) + "$" + fqcn.substring(idx + 1).replace('.', '$');
+            try {
+                return Class.forName(attempt);
+            } catch (ClassNotFoundException ignored) {
+            }
+        }
+        return null;
+    }
+
 
     private static Class<?> resolvePrimitive(String name) {
         return switch (name) {
