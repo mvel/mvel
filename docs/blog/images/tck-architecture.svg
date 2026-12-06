@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <style>
+      .box { stroke: #374151; stroke-width: 1.5; rx: 6; }
+      .tck { fill: #dbeafe; }
+      .api { fill: #fef3c7; }
+      .pipe { fill: #d1fae5; }
+      .infra { fill: #ede9fe; }
+      .compat { fill: #fde8e8; }
+      .label { font-weight: 600; font-size: 13px; fill: #1f2937; }
+      .sublabel { font-size: 11px; fill: #6b7280; }
+      .header { font-weight: 700; font-size: 15px; fill: #1f2937; }
+      .arrow { stroke: #9ca3af; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="header">MVEL3 Test TCK Architecture</text>
+
+  <!-- Infrastructure -->
+  <rect x="20" y="45" width="680" height="45" class="box infra"/>
+  <text x="360" y="63" text-anchor="middle" class="label">org.mvel3.test</text>
+  <text x="360" y="78" text-anchor="middle" class="sublabel">ExecutionMode (COMPILED | INTERPRETED) · DualModeTest interface</text>
+
+  <!-- Arrow from infra to TCK -->
+  <line x1="360" y1="90" x2="360" y2="105" class="arrow"/>
+
+  <!-- TCK block -->
+  <rect x="20" y="105" width="460" height="195" class="box tck"/>
+  <text x="250" y="123" text-anchor="middle" class="label">org.mvel3.tck — Language Behaviour (all dual-mode)</text>
+
+  <!-- TCK categories grid -->
+  <text x="35" y="145" class="sublabel">ArithmeticTest</text>
+  <text x="35" y="162" class="sublabel">StringTest</text>
+  <text x="35" y="179" class="sublabel">CollectionTest</text>
+  <text x="35" y="196" class="sublabel">ControlFlowTest</text>
+  <text x="35" y="213" class="sublabel">OperatorTest</text>
+
+  <text x="175" y="145" class="sublabel">PropertyAccessTest</text>
+  <text x="175" y="162" class="sublabel">MethodInvocationTest</text>
+  <text x="175" y="179" class="sublabel">TypeCoercionTest</text>
+  <text x="175" y="196" class="sublabel">AssignmentTest</text>
+  <text x="175" y="213" class="sublabel">LambdaTest</text>
+
+  <text x="340" y="145" class="sublabel">FunctionTest</text>
+  <text x="340" y="162" class="sublabel">ImportTest</text>
+  <text x="340" y="179" class="sublabel">MutationBlockTest</text>
+  <text x="340" y="196" class="sublabel">CastAndConversionTest</text>
+  <text x="340" y="213" class="sublabel">RegexTest</text>
+
+  <!-- TCK compat sub-block -->
+  <rect x="35" y="230" width="430" height="55" class="box compat" stroke-dasharray="4,3"/>
+  <text x="250" y="250" text-anchor="middle" class="label" font-size="12">tck.compat — MVEL2 features in limbo</text>
+  <text x="250" y="268" text-anchor="middle" class="sublabel">EmptyOperatorTest · IsDefOperatorTest (all @Disabled)</text>
+
+  <!-- API block -->
+  <rect x="500" y="105" width="200" height="195" class="box api"/>
+  <text x="600" y="123" text-anchor="middle" class="label">org.mvel3.api</text>
+  <text x="515" y="145" class="sublabel">MapContextTest</text>
+  <text x="515" y="162" class="sublabel">ListContextTest</text>
+  <text x="515" y="179" class="sublabel">PojoContextTest</text>
+  <text x="515" y="196" class="sublabel">BatchCompilationTest</text>
+  <text x="515" y="213" class="sublabel">PersistenceTest</text>
+  <text x="515" y="230" class="sublabel">ClassFilterTest</text>
+  <text x="515" y="247" class="sublabel">ExceptionHierarchyTest</text>
+
+  <!-- Pipeline-specific block -->
+  <rect x="20" y="320" width="230" height="90" class="box pipe"/>
+  <text x="135" y="340" text-anchor="middle" class="label">Transpiler Tests</text>
+  <text x="135" y="358" text-anchor="middle" class="sublabel">(source assertion — single-mode)</text>
+  <text x="35" y="380" class="sublabel">MVELTranspilerTest</text>
+  <text x="35" y="395" class="sublabel">ConstraintTranspilerTest</text>
+
+  <rect x="265" y="320" width="215" height="90" class="box pipe"/>
+  <text x="372" y="340" text-anchor="middle" class="label">Parser Tests</text>
+  <text x="372" y="358" text-anchor="middle" class="sublabel">(AST assertion — single-mode)</text>
+  <text x="280" y="380" class="sublabel">Antlr4MvelParserTest</text>
+  <text x="280" y="395" class="sublabel">MvelValidationTest</text>
+
+  <rect x="500" y="320" width="200" height="90" class="box pipe"/>
+  <text x="600" y="340" text-anchor="middle" class="label">Internal Tests</text>
+  <text x="600" y="358" text-anchor="middle" class="sublabel">(class unit tests)</text>
+  <text x="515" y="380" class="sublabel">EvalContextTest</text>
+  <text x="515" y="395" class="sublabel">PropertyResolverTest</text>
+
+  <!-- Legend -->
+  <rect x="20" y="430" width="14" height="14" class="box tck"/>
+  <text x="40" y="442" class="sublabel">Behaviour (dual-mode)</text>
+  <rect x="170" y="430" width="14" height="14" class="box api"/>
+  <text x="190" y="442" class="sublabel">API surface</text>
+  <rect x="290" y="430" width="14" height="14" class="box pipe"/>
+  <text x="310" y="442" class="sublabel">Pipeline stage</text>
+  <rect x="420" y="430" width="14" height="14" class="box infra"/>
+  <text x="440" y="442" class="sublabel">Infrastructure</text>
+  <rect x="550" y="430" width="14" height="14" class="box compat" stroke-dasharray="4,3"/>
+  <text x="570" y="442" class="sublabel">Limbo (disabled)</text>
+</svg>
