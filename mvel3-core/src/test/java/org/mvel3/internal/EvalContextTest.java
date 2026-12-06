@@ -1,6 +1,8 @@
-package org.mvel3.interpreter;
+package org.mvel3.internal;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.interpreter.EvalContext;
+import org.mvel3.interpreter.InterpreterException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -12,7 +14,7 @@ class EvalContextTest {
     @Test
     void interpreterExceptionCapturesSourceLocation() {
         var ex = new InterpreterException("Cannot access property 'name' on null",
-                1, 7, "person.name", "person", null);
+                                          1, 7, "person.name", "person", null);
         assertThat(ex.getMessage()).contains("line 1, column 7");
         assertThat(ex.getMessage()).contains("person.name");
         assertThat(ex.getLine()).isEqualTo(1);

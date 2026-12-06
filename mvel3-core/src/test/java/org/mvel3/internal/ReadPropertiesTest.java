@@ -1,4 +1,4 @@
-package org.mvel3.transpiler;
+package org.mvel3.internal;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.ClassManager;
@@ -18,9 +18,9 @@ class ReadPropertiesTest {
      */
     private Evaluator<Object, Void, Boolean> compile(String expression) {
         CompilerParameters<Object, Void, Boolean> info = MVEL.pojo(ReadPropsFixture.class,
-                        Declaration.of("salary", int.class),
-                        Declaration.of("basePay", int.class),
-                        Declaration.of("active", boolean.class))
+                                                                   Declaration.of("salary", int.class),
+                                                                   Declaration.of("basePay", int.class),
+                                                                   Declaration.of("active", boolean.class))
                 .<Boolean>out(Boolean.class)
                 .expression(expression)
                 .classManager(new ClassManager())

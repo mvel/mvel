@@ -1,4 +1,4 @@
-package org.mvel3.transpiler;
+package org.mvel3.internal;
 
 public class ReadPropsFixture {
     private int salary;

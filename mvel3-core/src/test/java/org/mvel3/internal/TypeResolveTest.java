@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.mvel3;
+package org.mvel3.internal;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.expr.CastExpr;
@@ -38,12 +37,20 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.mvel3.Address;
+import org.mvel3.ClassManager;
+import org.mvel3.Gender;
+import org.mvel3.MVEL;
+import org.mvel3.MVELBuilder;
+import org.mvel3.MVELCompiler;
+import org.mvel3.Person;
+import org.mvel3.TranspilerTest.BaseExecutorClass;
+import org.mvel3.Type;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.expr.HalfBinaryExpr;
-import org.mvel3.parser.ast.expr.HalfPointFreeExpr;
 import org.mvel3.parser.ast.expr.InlineCastExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpressionElement;
@@ -52,9 +59,6 @@ import org.mvel3.parser.ast.expr.MapCreationLiteralExpressionKeyValuePair;
 import org.mvel3.parser.ast.expr.ModifyStatement;
 import org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr;
 import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
-import org.mvel3.parser.DrlxParser;
-import org.mvel3.parser.ast.expr.PointFreeExpr;
-import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
 import org.mvel3.parser.ast.visitor.MvelExpressions;
 import org.mvel3.parser.ast.expr.WithStatement;
 import org.mvel3.transpiler.MVELTranspiler;
@@ -98,7 +102,7 @@ class TypeResolveTest {
 
         mvelBuilder.classManager(new ClassManager())
                 .classLoader(ClassLoader.getSystemClassLoader())
-                .generatedSuperName(TranspilerTest.BaseExecutorClass.class.getName());
+                .generatedSuperName(BaseExecutorClass.class.getName());
 
         Set<String> imports = new HashSet<>();
         imports.add(List.class.getCanonicalName());

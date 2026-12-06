@@ -1,6 +1,13 @@
-package org.mvel3.operator;
+package org.mvel3.internal;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.operator.Arg;
+import org.mvel3.operator.InfixOperator;
+import org.mvel3.operator.Left;
+import org.mvel3.operator.Lifecycle;
+import org.mvel3.operator.OperatorDescriptor;
+import org.mvel3.operator.OperatorRegistry;
+import org.mvel3.operator.Right;
 
 import java.util.Collection;
 

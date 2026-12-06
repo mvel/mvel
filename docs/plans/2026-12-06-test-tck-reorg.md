@@ -633,11 +633,11 @@ git commit -m "feat(test): absorb compat/mvel2 remnants, create tck/compat for l
 ### Task 10: Move internal and lambda tests to final packages
 
 **Files:**
-- Move: `mvel3-core/src/test/java/org/mvel3/interpreter/EvalContextTest.java` → `org/mvel3/internal/EvalContextTest.java`
+- Move: `../../mvel3-core/src/test/java/org/mvel3/internal/EvalContextTest.java` → `org/mvel3/internal/EvalContextTest.java`
 - Move: `mvel3-core/src/test/java/org/mvel3/interpreter/PropertyResolverTest.java` → `org/mvel3/internal/PropertyResolverTest.java`
-- Move: `mvel3-core/src/test/java/org/mvel3/TypeResolveTest.java` → `org/mvel3/internal/TypeResolveTest.java`
-- Move: `mvel3-core/src/test/java/org/mvel3/operator/OperatorRegistryTest.java` → `org/mvel3/internal/OperatorRegistryTest.java`
-- Move: `mvel3-core/src/test/java/org/mvel3/transpiler/ReadPropertiesTest.java` → `org/mvel3/internal/ReadPropertiesTest.java`
+- Move: `../../mvel3-core/src/test/java/org/mvel3/internal/TypeResolveTest.java` → `org/mvel3/internal/TypeResolveTest.java`
+- Move: `../../mvel3-core/src/test/java/org/mvel3/internal/OperatorRegistryTest.java` → `org/mvel3/internal/OperatorRegistryTest.java`
+- Move: `../../mvel3-core/src/test/java/org/mvel3/internal/ReadPropertiesTest.java` → `org/mvel3/internal/ReadPropertiesTest.java`
 
 Use `ide_move_file` for all moves to update package declarations and imports.
 

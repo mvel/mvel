@@ -16,6 +16,13 @@ import org.mvel3.MiscTestClass;
 import org.mvel3.Order;
 import org.mvel3.TestInterface;
 import org.mvel3.Type;
+import org.mvel3.internal.TestContainsOperator;
+import org.mvel3.internal.TestFuzzyContainsOperator;
+import org.mvel3.internal.TestFuzzyEqualsOperator;
+import org.mvel3.internal.TestInstanceStrsimOperator;
+import org.mvel3.internal.TestManagedStrsimOperator;
+import org.mvel3.internal.TestMultiArgStrsimOperator;
+import org.mvel3.internal.TestStrsimOperator;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
@@ -199,7 +206,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("list contains item")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestContainsOperator.class)
+                    .addOperator(TestContainsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isTrue();
@@ -235,7 +242,7 @@ public class OperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a strsim(0.5) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestStrsimOperator.class)
+                    .addOperator(TestStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
@@ -254,7 +261,7 @@ public class OperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a multisim(0.5, \"exact\") b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestMultiArgStrsimOperator.class)
+                    .addOperator(TestMultiArgStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
@@ -272,7 +279,7 @@ public class OperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a isim(0.5) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestInstanceStrsimOperator.class)
+                    .addOperator(TestInstanceStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
@@ -292,7 +299,7 @@ public class OperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a isim(threshold) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestInstanceStrsimOperator.class)
+                    .addOperator(TestInstanceStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO", "threshold", 0.5))).isEqualTo(1.0);
@@ -310,8 +317,8 @@ public class OperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("list ~contains item")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestContainsOperator.class)
-                    .addOperator(org.mvel3.operator.TestFuzzyContainsOperator.class)
+                    .addOperator(TestContainsOperator.class)
+                    .addOperator(TestFuzzyContainsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isEqualTo(1.0);
@@ -330,7 +337,7 @@ public class OperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a ~==(0.5) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.operator.TestFuzzyEqualsOperator.class)
+                    .addOperator(TestFuzzyEqualsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(1.0);
@@ -344,8 +351,8 @@ public class OperatorTest implements DualModeTest {
         types.put("b", Type.type(String.class));
 
         org.mvel3.operator.OperatorRegistry registry = new org.mvel3.operator.OperatorRegistry();
-        registry.register(org.mvel3.operator.TestManagedStrsimOperator.class);
-        registry.registerInstance("msim", new org.mvel3.operator.TestManagedStrsimOperator("exact"));
+        registry.register(TestManagedStrsimOperator.class);
+        registry.registerInstance("msim", new TestManagedStrsimOperator("exact"));
 
         Evaluator<Map<String, Object>, Void, Double> evaluator =
                 MVEL.<Object>map(Declaration.from(types))
