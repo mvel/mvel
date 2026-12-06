@@ -153,7 +153,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bracketInString(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
         assertThat(mode.eval("System.out.println(\"1)your guess was:\"); return null;", Set.of(), new HashMap<>())).isNull();
     }
 
@@ -167,7 +166,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void edson(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
         assertThat(mode.eval("ArrayList<String> strings = new ArrayList<String>(); "
                 + "strings.add(new String(\"foo\")); return strings.get(0);",
                 Set.of("java.util.ArrayList"), new HashMap<>())).isEqualTo("foo");
@@ -176,7 +174,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringIndex(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
         assertThat(mode.eval("String s = \"foobar\"; return s.charAt(4) == 'a';", Set.of(), new HashMap<>())).isEqualTo(true);
     }
 
@@ -197,7 +194,7 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void comaProblemStrikesBack(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #544 property assignment in interpreter");
         Base a = new Base();
         Map<String, Object> variables = new HashMap<>();
         variables.put("a", a);
@@ -257,7 +254,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void randomExpression8(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
         assertThat(mode.eval("\"someString\".intern(); return \"someString\".hashCode() == \"someString\".hashCode();", Set.of(), new HashMap<>()))
                 .isEqualTo(true);
     }
@@ -308,7 +304,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void jira183(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
         String exp1 = "int end = \"attribute\".indexOf(\"@\");  if(end == -1)"
                 + " { end = \"attribute\".length(); } return \"attribute\".substring(0, end);";
         assertThat(mode.eval(exp1, Set.of(), new HashMap<>())).isEqualTo("attribute");
@@ -439,7 +434,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void comments4(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "block syntax");
         assertEquals(((10 + 20) * 2) - 10,
                 mode.eval("/** This is a fun test script **/\r\n" +
                         "var a = 10;\r\n" +

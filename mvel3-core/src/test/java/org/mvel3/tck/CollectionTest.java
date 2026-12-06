@@ -482,28 +482,25 @@ void emptyArrayCreationWithBraces(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCreation2d(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 2D array creation");
     assertEval(mode, "var arrayTest = new int[][] {{1, 2, 3}, {2, 1, 0}}; return arrayTest[1][2];", 0);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mapCreation(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
     assertThat(mode.eval("var map = [\"mike\":\"sarah\",\"tom\":\"jacquelin\"]; return map.get(\"mike\");", collectionImports(), new HashMap<>())).isEqualTo("sarah");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mapCreationWithSpaces(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
     assertThat(mode.eval("var map = [\"mike\" :\"sarah\"  ,\"tom\"  :\"jacquelin\"  ]; return map.get(\"mike\");", collectionImports(), new HashMap<>())).isEqualTo("sarah");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mapCreationIntKey(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
     assertThat(mode.eval("var map = [1 : \"foo\"]; return map.get(1);", collectionImports(), new HashMap<>())).isEqualTo("foo");
 }
 
@@ -523,7 +520,6 @@ void simpleListCreation(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCoercion(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Map<String, Object> vars = new HashMap<>();
     vars.put("base", new Base());
     assertEval(mode, "return base.funMethod(new String[] {\"gonk\", \"foo\"});", vars, "gonk");
@@ -532,7 +528,6 @@ void arrayCoercion(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCoercion2(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Map<String, Object> vars = new HashMap<>();
     vars.put("base", new Base());
     assertEval(mode, "return base.sum(new int[] {2,2,2,2,2});", vars, 10);
@@ -541,14 +536,12 @@ void arrayCoercion2(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void compiledMapStructures(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
     assertEval(mode, "var m = [\"foo\":\"bar\"]; return m.containsKey(\"foo\");", true);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void subListInMap(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Map<String, Object> vars = new HashMap<>();
     vars.put("c", "cat");
     Set<String> imports = collectionImports();
@@ -560,21 +553,18 @@ void subListInMap(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forEach2(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return/for not supported");
     assertEval(mode, "var total = 0; var a = new int[] {1,2,3}; for (var item : a) { total += item; } return total;", 6);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forEach3(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return/for not supported");
     assertEval(mode, "var a = new int[] {1,2,3}; for (var i : a) { if (i == 1) { return true; } } return false;", true);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forEach4(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return/for not supported");
     assertEval(mode, "var a = new int[] {1,2,3,4}; var builder = \"\"; for (var i : a) {"
             + " if (i == 1) { builder += \"One\"; } else if (i == 2) { builder += \"Two\"; } "
             + "else if (i == 3) { builder += \"Three\"; } else { builder += \"Four\"; }"
@@ -584,7 +574,6 @@ void forEach4(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void inlineCollectionNestedObjectCreation(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Set<String> imports = collectionImports();
     Map<?, ?> m = (Map<?, ?>) mode.eval("List<Integer> age = [1, 2, 3, 4]; List<String> rating = [\"High\", \"Low\"]; "
             + "return [\"Person.age\" : age, \"Person.rating\" : rating, "
@@ -602,7 +591,6 @@ void inlineCollectionNestedObjectCreation1(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mvel179(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return/for not supported");
     assertEval(mode, "List<Integer> src = [2,4,8,16,32]; var res = new ArrayList<Integer>(); "
             + "for (int i : src) { if (i < 10) { res.add(i); } } return !res.isEmpty();", true);
 }
@@ -610,7 +598,6 @@ void mvel179(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void inlineArrayForEach(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return/for not supported");
     assertEval(mode, "var counterX = 0; for (var item : new int[] {1,2,3,4,5,6,7,8,9,10}) { counterX++; } "
             + "return counterX + 1;", 11);
 }
@@ -618,7 +605,6 @@ void inlineArrayForEach(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void inlineArrayForEach2(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return/for not supported");
     assertEval(mode, "var counterX = 10; for (var item : new int[] {1,1,1,1,1,1,1,1,1,1}) { counterX -= item; } "
             + "return counterX;", 0);
 }
@@ -654,7 +640,6 @@ void negativeArraySizeBug() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void inlineCollectionParser1(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Set<String> imports = collectionImports();
     Map<String, Object> m1 = castMap(mode.eval("List<Integer> age = [1, 2, 3, 4]; "
             + "return [\"Person.age\" : age, \"Person.rating\" : \"q\"];", imports, new HashMap<>()));
@@ -664,14 +649,12 @@ void inlineCollectionParser1(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void parsingStability3(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     assertEval(mode, "List<String> l = [\"X\", \"Y\"]; return !(l.contains(\"Y\"));", false);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void toList(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Set<String> imports = collectionImports(MiscTestClass.class.getCanonicalName());
     Map<String, Object> vars = new HashMap<>();
     vars.put("misc", new MiscTestClass());
@@ -692,7 +675,7 @@ void toList(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayAccessorAssign(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     assertEval(mode, "var a = new String[] {\"f00\", \"bar\"}; a[0] = \"foo\"; return a[0];", "foo");
 }
 
@@ -709,7 +692,6 @@ void inlineListSensitivenessToSpaces(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mvel241(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Set<String> imports = collectionImports();
     Map<String, Object> map = castMap(mode.eval("List<Integer> age = [42, 43]; List<String> sex = [\"M\", \"F\"]; "
             + "return [ \"Person.age\" : age,\n\"Person.sex\" : sex ];", imports, new HashMap<>()));
@@ -721,7 +703,6 @@ void mvel241(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mvel242(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Set<String> imports = collectionImports();
     Map<String, Object> map = castMap(mode.eval("List<String> f1 = [\"val1\", \"val2\"]; List<String> f2 = [\"val3\", \"val4\"]; "
             + "List<String> a = [\"f1val1a\", \"f1val1b\"]; List<String> b = [\"f1val2a\", \"f1val2b\"]; "
@@ -741,7 +722,6 @@ void emptyElement(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void addTwoLists(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Object result = eval(mode, "List<Integer> l = new ArrayList<>([1,2,3]); l.addAll([4,5,6]); return l;");
     assertThat(result).isInstanceOf(List.class);
     assertThat((List<?>) result).hasSize(6);
@@ -750,7 +730,6 @@ void addTwoLists(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void elementToList(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
     Object result = eval(mode, "List<Integer> l = new ArrayList<>([1,2,3]); l.add(4); return l;");
     assertThat(result).isInstanceOf(List.class);
     assertThat((List<?>) result).hasSize(4);
@@ -1086,21 +1065,21 @@ void arrayConstructionSupport1(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayConstructionSupport2(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array .length");
     assertEval(mode, "var xStr = new String[5]; return xStr.length == 5;", true);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayConstructionSupport3(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     assertEval(mode, "var xStr = new String[5][5]; xStr[4][0] = \"foo\"; return xStr[4][0];", "foo");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayConstructionSupport4(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     assertEval(mode, "var xStr = new String[5][10]; xStr[4][0] = \"foo\"; return xStr[4].length;", 10);
 }
 
@@ -1177,7 +1156,7 @@ void arrayCreation2dNoSpace(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCoercion1(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     Foo foo = new Foo();
     Map<String, Object> vars = new HashMap<>();
     vars.put("foo", foo);
@@ -1205,7 +1184,7 @@ void multiDimensionalArrayType() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void assignmentOnTwoDimensionalArrayUsingIndexedInput(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     Map<String, Object> vars = new HashMap<>();
     vars.put("array", new Double[2][2]);
     assertEval(mode, "array[1][1] = 42.0;\nreturn array[1][1];", vars, 42.0);
@@ -1245,28 +1224,27 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport1(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport2(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.size();", projectionImports(), thingsVars())).isEqualTo(3);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport3(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
         assertThat(mode.eval("List<String> l = [\"bar\", \"foo\"]; var res = new ArrayList<String>(); "
                              + "for (String s : l) { res.add(s.toUpperCase()); } return res.get(1);", projectionImports(), new HashMap<>()))
                 .isEqualTo("FOO");
@@ -1276,7 +1254,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport4(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.equals(\"bar\")"), projectionImports(), stringVars());
         assertThat(col).containsExactly("BAR");
     }
@@ -1285,7 +1263,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport5(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.startsWith(\"z\")"), projectionImports(), stringVars());
         assertThat(col).containsExactly("ZERO", "ZEN");
     }
@@ -1293,7 +1271,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionSupport6(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         assertThat(mode.eval(NAMES_OF_THINGS + "return res.contains(\"Bob\");", projectionImports(), thingsVars())).isEqualTo(true);
     }
 
@@ -1301,7 +1279,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces1(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1310,7 +1288,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces2(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1319,7 +1297,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces3(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1328,7 +1306,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces4(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1337,7 +1315,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces5(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1346,7 +1324,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionStandaloneWithSpaces6(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1355,7 +1333,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionMultipleSpaces(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1364,7 +1342,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionWithTabs(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(NAMES_OF_THINGS + "return res;", projectionImports(), thingsVars());
         assertThat(col).hasSize(3).contains("Bob");
     }
@@ -1373,7 +1351,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionIfWithTrailingSpace(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<Object> col = (Collection<Object>) mode.eval(upperCasedWhere("s.equals(\"bar\")"), projectionImports(), stringVars());
         assertThat(col).hasSize(1);
         assertThat(col.iterator().next()).isEqualTo("BAR");
@@ -1383,7 +1361,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionCollectionNameStartingWithIn(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Map<String, Object> vars = new HashMap<>();
         vars.put("innings", new ArrayList<>(Arrays.asList(
                 new HashMap<String, Object>() {{put("name", "First");}},
@@ -1398,7 +1376,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void projectionCollectionNameStartingWithIf(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Map<String, Object> vars = new HashMap<>();
         vars.put("iffy_list", new ArrayList<>(Arrays.asList("zero", "zen", "bar")));
         Collection<Object> col = (Collection<Object>) mode.eval(
@@ -1411,7 +1389,7 @@ void getElementByIndexInSet(ExecutionMode mode) {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void concatProjection(ExecutionMode mode) {
-        assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
+        assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #543 import/type resolution");
         Collection<ProjectionUser> users = new ArrayList<>();
         ProjectionUser             user1 = new ProjectionUser("John");
         user1.getFamilyMembers().add(new ProjectionUser("George"));

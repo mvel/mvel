@@ -567,21 +567,19 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticMethodFromLiteral(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with try/catch/return not supported");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #541 static method resolution");
         assertEval(mode, "try { return String.valueOf(Class.forName(\"java.lang.String\").getName()); } catch (ClassNotFoundException e) { return null; }", String.class.getName());
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringAsCollectionCharAt(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
         assertEval(mode, "var abc = \"foo\"; return abc.charAt(1);", 'o');
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void virtProperty(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
         Map<String, Object> vars = new HashMap<>();
         vars.put("mp", new HashMap<>(Map.of("test", "foo")));
         assertEval(mode, "mp.put(\"test\", \"bar\"); return mp.get(\"test\");", vars, "bar");
@@ -590,14 +588,12 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void reflectionCache(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
         assertEval(mode, "foo.happy(); return foo.bar.happy();", createBaseVars(), "happyBar");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nonHashMapImplMapPut(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
         Object result = eval(mode, "var map = new java.util.Hashtable(); map.put(\"foo\", \"bar\"); return map;");
         assertThat(result).isInstanceOf(Hashtable.class);
         assertThat(((Map<?, ?>) result).get("foo")).isEqualTo("bar");
@@ -606,7 +602,6 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullListMapArrayValue(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with var/return not supported");
         assertThat(eval(mode, "var m = new HashMap<String, Object>(); m.put(\"test1\", null); return m.get(\"test1\");")).isNull();
         assertThat(eval(mode, "var l = new ArrayList<Object>(); l.add(null); return l.get(0);")).isNull();
         assertThat(eval(mode, "var arr = new Object[1]; return arr[0];")).isNull();
