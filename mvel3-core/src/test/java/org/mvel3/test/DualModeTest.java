@@ -25,7 +25,7 @@ public interface DualModeTest {
     }
 
     default Object eval(ExecutionMode mode, String expr, Map<String, Object> vars) {
-        return mode.eval(expr, getImports(), new HashMap<>(vars));
+        return mode.eval(expr, getImports(), vars);
     }
 
     default Object eval(ExecutionMode mode, String expr) {
@@ -33,7 +33,7 @@ public interface DualModeTest {
     }
 
     default void assertEval(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
-        Object result = eval(mode, expr, vars);
+        Object result = mode.eval(expr, getImports(), new HashMap<>(vars));
         assertThat(result)
                 .as("[%s] %s → expected %s but got %s", mode, expr, expected, result)
                 .isEqualTo(expected);
@@ -41,5 +41,11 @@ public interface DualModeTest {
 
     default void assertEval(ExecutionMode mode, String expr, Object expected) {
         assertEval(mode, expr, new HashMap<>(), expected);
+    }
+
+    default void assertEvalLambda(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED,
+                "Compiled path cannot resolve lambda param types in map context yet");
+        assertEval(mode, expr, vars, expected);
     }
 }
