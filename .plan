@@ -13,3 +13,11 @@ flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#533 — Issue #533 ← active
+  - [ ] Batch 1: Fork-DPPV
+    - [ ] Task 1: Delete extension visit methods and imports
+  - [ ] Batch 2: Fork-CSM
+    - [ ] Task 2: Delete stubs and make forClass extension-tolerant
+  - [ ] Batch 3: MVEL3
+    - [ ] Task 3: Audit and clean MVELPrintVisitor
+  - [ ] Batch 4: Verification
+    - [ ] Task 4: Cross-repo integration test
