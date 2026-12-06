@@ -776,7 +776,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void jira158FloatCast(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "static method resolution not supported in interpreted mode");
+
         assertEval(mode, "(float) (4/2 + Math.sin(1))", (float) (4 / 2 + Math.sin(1)));
     }
 
@@ -883,7 +883,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void jira180NegMathSin(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "static method resolution not supported in interpreted mode");
+
         mode.eval("-Math.sin(0)", getImports(), new HashMap<>());
     }
 
@@ -981,7 +981,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mathCeil(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "static method resolution not supported in interpreted mode");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 4);
         assertEval(mode, "Math.ceil( x/3 ) == 1", vars, true);
@@ -1006,7 +1006,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mathCeilWithDoubleCast(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "static method resolution not supported in interpreted mode");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 4);
         assertEval(mode, "Math.ceil( (double) x / 3 )", vars, Math.ceil((double) 4 / 3));

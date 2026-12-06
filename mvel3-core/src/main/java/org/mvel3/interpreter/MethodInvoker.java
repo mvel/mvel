@@ -26,9 +26,21 @@ public class MethodInvoker {
             if (!m.getName().equals(name)) {continue;}
             if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
             if (m.getParameterCount() != args.length) {continue;}
-            if (m.isVarArgs() || isAssignableOrAutobox(m.getParameterTypes(), args)) {
+            if (isAssignableOrAutobox(m.getParameterTypes(), args)) {
                 try {
-                    return m.invoke(null, args);
+                    return m.invoke(null, coerceArgs(m.getParameterTypes(), args));
+                } catch (Exception e) {
+                    throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
+                }
+            }
+        }
+        for (java.lang.reflect.Method m : clazz.getMethods()) {
+            if (!m.getName().equals(name)) {continue;}
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
+            if (m.getParameterCount() != args.length) {continue;}
+            if (isNumericWidening(m.getParameterTypes(), args)) {
+                try {
+                    return m.invoke(null, coerceArgs(m.getParameterTypes(), args));
                 } catch (Exception e) {
                     throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
                 }
@@ -51,6 +63,18 @@ public class MethodInvoker {
                 + " with " + args.length + " argument(s)");
     }
 
+    private static boolean isNumericWidening(Class<?>[] params, Object[] args) {
+        for (int i = 0; i < params.length; i++) {
+            Class<?> p = boxType(params[i]);
+            Class<?> a = args[i] == null ? Object.class : boxType(args[i].getClass());
+            if (!p.isAssignableFrom(a) && !p.equals(Object.class)
+                && !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean isAssignableOrAutobox(Class<?>[] params, Object[] args) {
         for (int i = 0; i < params.length; i++) {
             Class<?> p = boxType(params[i]);
@@ -60,6 +84,26 @@ public class MethodInvoker {
             }
         }
         return true;
+    }
+
+    private static Object[] coerceArgs(Class<?>[] paramTypes, Object[] args) {
+        Object[] result = new Object[args.length];
+        for (int i = 0; i < args.length; i++) {
+            if (args[i] instanceof Number num && paramTypes[i].isPrimitive()) {
+                result[i] = switch (paramTypes[i].getName()) {
+                    case "double" -> num.doubleValue();
+                    case "float" -> num.floatValue();
+                    case "long" -> num.longValue();
+                    case "int" -> num.intValue();
+                    case "short" -> num.shortValue();
+                    case "byte" -> num.byteValue();
+                    default -> args[i];
+                };
+            } else {
+                result[i] = args[i];
+            }
+        }
+        return result;
     }
 
     private static Object[] coerceVarArgs(java.lang.reflect.Method m, Object[] args) {

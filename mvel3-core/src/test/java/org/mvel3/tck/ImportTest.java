@@ -114,7 +114,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticImport(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #541 static method resolution");
+
         assertThat(mode.eval("Math.sqrt(4)", Set.of(), new HashMap<>())).isEqualTo(2.0);
     }
 

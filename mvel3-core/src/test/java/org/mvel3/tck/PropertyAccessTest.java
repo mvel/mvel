@@ -567,7 +567,7 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticMethodFromLiteral(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #541 static method resolution");
+        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires static-to-instance dispatch chain");
         assertEval(mode, "try { return String.valueOf(Class.forName(\"java.lang.String\").getName()); } catch (ClassNotFoundException e) { return null; }", String.class.getName());
     }
 
