@@ -978,7 +978,7 @@ void singletonCollectionSize() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mapAccessWithNestedMethodCall(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve nested method call in map index");
+
     Map<String, Object> vars = new HashMap<>();
     vars.put("base", pojoWithMapEntry());
     assertEval(mode, "base.map[base.aMethod(1)] == \"one\"", vars, true);
@@ -1019,7 +1019,7 @@ void mapAccessWithNestedPropertyRepeated() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mapAccessWithNestedProperty(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve nested method call in map index");
+
     Map<String, Object> vars = new HashMap<>();
     vars.put("base", pojoWithMapEntry());
     assertEval(mode, "base.map[base.getKey()] == \"one\"", vars, true);

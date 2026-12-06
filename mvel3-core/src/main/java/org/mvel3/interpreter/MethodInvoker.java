@@ -316,6 +316,7 @@ public class MethodInvoker {
 
     private static boolean isAssignable(Class<?>[] params, Class<?>[] args) {
         for (int i = 0; i < params.length; i++) {
+            if (args[i] == Object.class && !params[i].isPrimitive()) {continue;}
             if (!boxType(params[i]).isAssignableFrom(boxType(args[i]))) {
                 return false;
             }
