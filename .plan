@@ -1,14 +1,15 @@
-# Work Plan — issue-533-decouple-fork-printer
+# Work Plan — issue-535-close-interpreted-mode-gaps
 
 ## State
+branch: issue-535-close-interpreted-mode-gaps
 state: scaffolded
 project-sha: 
 date: 
+issue-repo: mvel/mvel
+covers: mvel/mvel#535
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
 
 ## Queue
-- [x] mvel/mvel#533 — Issue #533
-- [x] mvel/mvel#534 — Reorganize test suite into TCK-style architecture
+- [ ] mvel/mvel#535 — Issue #535 ← active
