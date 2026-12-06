@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">Before / After: Printer Extension Dispatch</text>
+
+  <!-- BEFORE section -->
+  <text x="180" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="#666">Before</text>
+
+  <!-- Fork box -->
+  <rect x="30" y="65" width="300" height="170" rx="8" fill="#fff3f3" stroke="#d44" stroke-width="1.5"/>
+  <text x="180" y="84" text-anchor="middle" font-weight="bold" fill="#c33" font-size="12">Fork (javaparser-mvel)</text>
+
+  <!-- DPPV -->
+  <rect x="50" y="96" width="260" height="52" rx="4" fill="#fdd" stroke="#c66"/>
+  <text x="180" y="114" text-anchor="middle" font-weight="bold" font-size="11" fill="#933">DefaultPrettyPrinterVisitor</text>
+  <text x="180" y="130" text-anchor="middle" font-size="10" fill="#966">29 visit() methods + instanceof cascade</text>
+  <text x="180" y="142" text-anchor="middle" font-size="10" fill="#966">31 import org.mvel3.* statements</text>
+
+  <!-- CSM -->
+  <rect x="50" y="156" width="260" height="34" rx="4" fill="#fdd" stroke="#c66"/>
+  <text x="180" y="178" text-anchor="middle" font-size="11" fill="#933">ConcreteSyntaxModel — 29 none() stubs</text>
+
+  <!-- Coupling arrow -->
+  <line x1="180" y1="195" x2="180" y2="250" stroke="#c33" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+  <text x="250" y="225" font-size="10" fill="#c33">compile-time coupling</text>
+
+  <!-- MVEL3 box before -->
+  <rect x="30" y="255" width="300" height="70" rx="8" fill="#f3f3ff" stroke="#44d" stroke-width="1.5"/>
+  <text x="180" y="274" text-anchor="middle" font-weight="bold" fill="#33c" font-size="12">MVEL3 (mvel3-core)</text>
+  <rect x="50" y="286" width="260" height="30" rx="4" fill="#ddf" stroke="#66c"/>
+  <text x="180" y="306" text-anchor="middle" font-size="11" fill="#339">MVELPrintVisitor extends DPPV — overrides all</text>
+
+  <!-- AFTER section -->
+  <text x="540" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="#666">After</text>
+
+  <!-- Fork box after -->
+  <rect x="390" y="65" width="300" height="130" rx="8" fill="#f3fff3" stroke="#4a4" stroke-width="1.5"/>
+  <text x="540" y="84" text-anchor="middle" font-weight="bold" fill="#3a3" font-size="12">Fork (javaparser-mvel)</text>
+
+  <!-- DPPV after -->
+  <rect x="410" y="96" width="260" height="34" rx="4" fill="#dfd" stroke="#6a6"/>
+  <text x="540" y="118" text-anchor="middle" font-size="11" fill="#393">DPPV — no-op visitExtensionNode</text>
+
+  <!-- CSM after -->
+  <rect x="410" y="138" width="260" height="44" rx="4" fill="#dfd" stroke="#6a6"/>
+  <text x="540" y="156" text-anchor="middle" font-size="11" fill="#393">CSM — MetaModelRegistry lookup</text>
+  <text x="540" y="170" text-anchor="middle" font-size="10" fill="#6a6">returns none() for extension nodes</text>
+
+  <!-- No coupling -->
+  <text x="540" y="210" text-anchor="middle" font-size="11" fill="#3a3" font-weight="bold">zero org.mvel3 references</text>
+
+  <!-- MVEL3 box after -->
+  <rect x="390" y="255" width="300" height="100" rx="8" fill="#f3f3ff" stroke="#44d" stroke-width="1.5"/>
+  <text x="540" y="274" text-anchor="middle" font-weight="bold" fill="#33c" font-size="12">MVEL3 (mvel3-core)</text>
+  <rect x="410" y="286" width="260" height="58" rx="4" fill="#ddf" stroke="#66c"/>
+  <text x="540" y="304" text-anchor="middle" font-size="11" fill="#339">MVELPrintVisitor</text>
+  <text x="540" y="320" text-anchor="middle" font-size="10" fill="#669">owns visitExtensionNode dispatch</text>
+  <text x="540" y="334" text-anchor="middle" font-size="10" fill="#669">instanceof cascade → typed visit()</text>
+
+  <!-- Extension dispatch arrow -->
+  <line x1="540" y1="195" x2="540" y2="250" stroke="#44d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="620" y="225" font-size="10" fill="#44d">runtime dispatch</text>
+
+  <!-- Stats -->
+  <text x="180" y="390" text-anchor="middle" font-size="11" fill="#888">463 lines removed from fork</text>
+  <text x="540" y="390" text-anchor="middle" font-size="11" fill="#888">2298 tests — zero regressions</text>
+  <text x="360" y="412" text-anchor="middle" font-size="11" fill="#888">Dispatch moves from fork compile-time to MVEL3 runtime</text>
+</svg>

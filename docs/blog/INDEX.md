@@ -10,3 +10,4 @@
 | [2026-12-05-mdp04-closing-extension-gaps.md](2026-12-05-mdp04-closing-extension-gaps.md) | 2026-12-05 | Closing follow-up gaps from #515: ExtensionNodeMethodsGenerator, cast-vs-infix grammar fix, TypeExtractor override — zero test errors |
 | [2026-12-05-mdp05-extension-generator-pipeline.md](2026-12-05-mdp05-extension-generator-pipeline.md) | 2026-12-05 | Moving extension generators from the fork to MVEL3 — zero new dependencies, generators are tools not components |
 | [2026-12-05-mdp06-multi-module-restructure.md](2026-12-05-mdp06-multi-module-restructure.md) | 2026-12-05 | Three-module Maven restructure — mvel3-ast, mvel3-generators, mvel3-core — with MetaModelRegistry for fork decoupling |
+| [2026-12-06-mdp01-printer-decoupling.md](2026-12-06-mdp01-printer-decoupling.md) | 2026-12-06 | Removed all org.mvel3 references from fork printer — 463 lines deleted, dispatch moved to MVELPrintVisitor |
