@@ -42,7 +42,7 @@ The symbol solver's `TypeExtractor` was one of the callers — it uses `Node.toS
 
 The fix: `DefaultPrettyPrinterVisitor` gets a no-op `visitExtensionNode` override. It has no extension type knowledge, so it can't print them — but silently skipping is better than crashing on `toString()`. The real printing dispatch lives in `MVELPrintVisitor`, which `PrintUtil.printNode()` uses.
 
-The deeper point: `MVELPrintVisitor` was relying on the fork's DPPV to provide the instanceof cascade it needed for dispatch. It implemented `DrlVoidVisitor<Void>` (which declares the typed visit methods) but never overrode `visitExtensionNode` to dispatch to them. The fork was doing that work on its behalf. Once I added the cascade to `MVELPrintVisitor` itself, the coupling was genuinely broken — 2298 tests, zero regressions.
+The deeper point: `MVELPrintVisitor` was relying on the fork's DPPV to provide the instanceof cascade it needed for dispatch. It implemented `DrlVoidVisitor<Void>` (which declares the typed visit methods) but never overrode `visitExtensionNode` to dispatch to them. The fork was doing that work on its behalf. Once I added the cascade to `MVELPrintVisitor` itself, the coupling was genuinely broken.
 
 ## What this opens
 
