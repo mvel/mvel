@@ -1,7 +1,9 @@
-package org.mvel3.interpreter;
+package org.mvel3.internal;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.Foo;
+import org.mvel3.interpreter.MapPropertyResolver;
+import org.mvel3.interpreter.ReflectivePropertyResolver;
 
 import java.util.Map;
 

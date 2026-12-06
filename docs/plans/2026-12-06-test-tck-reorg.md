@@ -634,7 +634,7 @@ git commit -m "feat(test): absorb compat/mvel2 remnants, create tck/compat for l
 
 **Files:**
 - Move: `../../mvel3-core/src/test/java/org/mvel3/internal/EvalContextTest.java` → `org/mvel3/internal/EvalContextTest.java`
-- Move: `mvel3-core/src/test/java/org/mvel3/interpreter/PropertyResolverTest.java` → `org/mvel3/internal/PropertyResolverTest.java`
+- Move: `../../mvel3-core/src/test/java/org/mvel3/internal/PropertyResolverTest.java` → `org/mvel3/internal/PropertyResolverTest.java`
 - Move: `../../mvel3-core/src/test/java/org/mvel3/internal/TypeResolveTest.java` → `org/mvel3/internal/TypeResolveTest.java`
 - Move: `../../mvel3-core/src/test/java/org/mvel3/internal/OperatorRegistryTest.java` → `org/mvel3/internal/OperatorRegistryTest.java`
 - Move: `../../mvel3-core/src/test/java/org/mvel3/internal/ReadPropertiesTest.java` → `org/mvel3/internal/ReadPropertiesTest.java`
