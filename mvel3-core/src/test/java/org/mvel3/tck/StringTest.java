@@ -159,7 +159,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nesting(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("new String(new String(new String(\"foo\")))", Set.of(), new HashMap<>())).isEqualTo("foo");
     }
 
@@ -194,7 +193,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void comaProblemStrikesBack(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #544 property assignment in interpreter");
         Base a = new Base();
         Map<String, Object> variables = new HashMap<>();
         variables.put("a", a);
@@ -247,7 +245,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void randomExpression7(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertThat(mode.eval("\"foobar\".toUpperCase()", Set.of(), new HashMap<>())).isEqualTo("FOOBAR");
     }
 
@@ -420,7 +417,6 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void comments2(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED mode limitation");
         assertEquals(20, mode.eval("10 + 10 // This is a comment\n", Set.of(), new HashMap<>()));
     }
 

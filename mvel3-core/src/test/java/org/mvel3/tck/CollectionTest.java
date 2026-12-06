@@ -456,7 +456,6 @@ void listCreationWithCall(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCreationWithLength(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: Array.getLength static method resolution");
     Set<String> imports = collectionImports();
     assertThat(mode.eval("Array.getLength(new String[] {\"foo\", \"bar\"})", imports, new HashMap<>())).isEqualTo(2);
 }
@@ -482,7 +481,6 @@ void emptyArrayCreationWithBraces(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCreation2d(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires 2D array index access (arrayTest[1][2])");
     assertEval(mode, "var arrayTest = new int[][] {{1, 2, 3}, {2, 1, 0}}; return arrayTest[1][2];", 0);
 }
 
@@ -887,7 +885,7 @@ void mapAssignmentNestedExpression2() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void nestedNumInMapKey(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve enum constant in map index");
+
     Foo foo = new Foo();
     CollectionPerson person = new CollectionPerson();
     Map<Object, Foo> map = new HashMap<>();
@@ -986,7 +984,7 @@ void mapAccessWithNestedMethodCall(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void mapAccessProperty(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot resolve .key on HashMap");
+
     Map<String, Object> vars = new HashMap<>();
     vars.put("base", new CollectionPOJO());
     assertThat(eval(mode, "base.map.key", vars)).isNull();
@@ -1027,7 +1025,7 @@ void mapAccessWithNestedProperty(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void methodInvocationWithCollectionElement(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: cannot chain iterator().next().getTime()");
+
     CollectionPOJO pojo = new CollectionPOJO();
     Map<String, Object> vars = new HashMap<>();
     vars.put("pojo", pojo);

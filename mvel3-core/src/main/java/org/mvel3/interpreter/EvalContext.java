@@ -89,11 +89,9 @@ public class EvalContext {
                 if (cls != null) {return cls;}
             }
         }
-        try {
-            return Class.forName(simpleName);
-        } catch (ClassNotFoundException e) {
-            throw new IllegalArgumentException("Cannot resolve type: " + simpleName);
-        }
+        Class<?> cls = loadClassWithInnerFallback(simpleName);
+        if (cls != null) {return cls;}
+        throw new IllegalArgumentException("Cannot resolve type: " + simpleName);
     }
 
     private static Class<?> loadClassWithInnerFallback(String fqcn) {

@@ -10,6 +10,7 @@ import java.math.BigInteger;
 
 public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     private record PackagePrefix(String prefix) {}
+    private record ClassRef(Class<?> cls) {}
 
 
     private final String expression;
@@ -27,6 +28,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                          ? "Cannot resolve type: " + pp.prefix()
                          : "Undefined variable or type: " + pp.prefix();
             throw new InterpreterException(msg, 0, 0, expression, pp.prefix(), null);
+        }
+        if (result instanceof ClassRef cr) {
+            return cr.cls();
         }
         return result;
     }
@@ -552,18 +556,48 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitMemberReferenceExpression(Mvel3Parser.MemberReferenceExpressionContext ctx) {
         Object target = resolveTarget(ctx);
-
         if (target instanceof PackagePrefix pp) {
             return tryResolveFqcn(pp, ctx);
         }
-        if (target instanceof Class<?> cls) {
-            return dispatchStatic(cls, ctx);
+        if (target instanceof ClassRef cr) {
+            return dispatchStatic(cr.cls(), ctx);
         }
         if (target == null) {
             throw createException("Cannot access member on null", ctx);
         }
         return dispatchInstance(target, ctx);
     }
+
+    @Override
+    public Object visitInfixOperatorExpression(Mvel3Parser.InfixOperatorExpressionContext ctx) {
+        String  operatorName = ctx.identifier().getText();
+        boolean imperfect    = ctx.TILDE() != null;
+        if (!imperfect
+            && ctx.expression(0) instanceof Mvel3Parser.PrimaryExpressionContext pec
+            && pec.primary().LPAREN() != null
+            && pec.primary().expression() instanceof Mvel3Parser.PrimaryExpressionContext innerPec
+            && innerPec.primary().identifier() != null
+            && ctx.expression(1) instanceof Mvel3Parser.ListCreationLiteralExpressionContext listCtx
+            && listCtx.listCreationLiteral().listElement().size() == 1) {
+            String   typeName = innerPec.primary().identifier().getText();
+            Class<?> type     = evalContext.resolveClass(typeName);
+            Object   index    = visit(listCtx.listCreationLiteral().listElement(0).expression());
+            Object   target   = evalContext.getVariable(operatorName);
+            Object   value;
+            if (target instanceof java.util.Map<?, ?> map) {
+                value = map.get(index);
+            } else if (target instanceof java.util.List<?> list) {
+                value = list.get(((Number) index).intValue());
+            } else if (target != null && target.getClass().isArray()) {
+                value = java.lang.reflect.Array.get(target, ((Number) index).intValue());
+            } else {
+                throw createException("Cannot index " + (target == null ? "null" : target.getClass().getName()), ctx);
+            }
+            return castTo(value, type);
+        }
+        throw createException("Unsupported infix operator: " + operatorName, ctx);
+    }
+
 
     private Object resolveTarget(Mvel3Parser.MemberReferenceExpressionContext ctx) {
         if (ctx.expression() instanceof Mvel3Parser.PrimaryExpressionContext pec
@@ -573,7 +607,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return evalContext.getVariable(name);
             }
             try {
-                return evalContext.resolveClass(name);
+                return new ClassRef(evalContext.resolveClass(name));
             } catch (Exception e) {
                 return new PackagePrefix(name);
             }
@@ -586,7 +620,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (memberName != null) {
             String fqcn = pp.prefix() + "." + memberName;
             try {
-                return evalContext.resolveClass(fqcn);
+                return new ClassRef(evalContext.resolveClass(fqcn));
             } catch (Exception e) {
                 return new PackagePrefix(fqcn);
             }
@@ -620,7 +654,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             } catch (Exception e) {
                 for (Class<?> inner : cls.getDeclaredClasses()) {
                     if (inner.getSimpleName().equals(propName)) {
-                        return inner;
+                        return new ClassRef(inner);
                     }
                 }
                 throw createException("Cannot resolve static field '" + propName + "' on " + cls.getName(), ctx);

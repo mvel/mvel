@@ -275,7 +275,7 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedEnum(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires nested enum constant resolution");
+
         assertThat(mode.eval("Triangle.Foo.OBTUSE", imports(Triangle.class.getCanonicalName()), new HashMap<>()))
                 .isEqualTo(Triangle.Foo.OBTUSE);
     }
@@ -319,7 +319,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void instanceofOnInnerClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires inner class resolution");
         final Map<String, Object> vars = new HashMap<>();
         vars.put("value", new ARef());
         assertThat(mode.eval("value instanceof ARef", imports(ARef.class.getCanonicalName()), vars)).isEqualTo(true);
@@ -340,7 +339,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void instanceofWithPackageImportAndInnerClass(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires inner class resolution");
         final Map<String, Object> vars = new HashMap<>();
         vars.put("value", new ARef());
         assertThat(mode.eval("value instanceof ARef", imports(ARef.class.getCanonicalName()), vars)).isEqualTo(true);

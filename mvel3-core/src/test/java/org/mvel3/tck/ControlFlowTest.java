@@ -834,7 +834,6 @@ void nestedMethodCall() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void noScopeLeakage(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #544 block scope isolation");
     String ex = "if (true) { var i = 0; } return i;";
     assertThatThrownBy(() -> evalCF(mode, ex, new HashMap<>()))
             .isInstanceOf(Exception.class);
