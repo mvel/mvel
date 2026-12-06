@@ -27,3 +27,7 @@ flyway-next-v: unknown
     - [x] Task 8: Implement cast annotation
     - [x] Task 9: Fix static method resolution
     - [x] Task 10: Fix cast/null-arg/nested-method gaps
+- [ ] mvel/mvel#548 — close-remaining-interpreted-gaps
+- [ ] mvel/mvel#549 — generics-inner-class-resolution
+- [ ] mvel/mvel#550 — array-indexed-assignment
+- [ ] mvel/mvel#551 — misc-interpreter-gaps
