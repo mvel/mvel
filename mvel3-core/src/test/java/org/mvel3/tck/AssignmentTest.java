@@ -294,4 +294,108 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void bigDecimalAddVarStrictType() {assertCompoundBigDecimal("+=", "myBigDecimalValue", "130");}
+
+    // --- from ArithmeticAdaptedTest ---
+
+    static Map<String, Object> createTestMap() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("foo", new Foo());
+        map.put("a", null);
+        map.put("b", null);
+        map.put("c", "cat");
+        map.put("BWAH", "");
+        map.put("misc", new org.mvel3.MiscTestClass());
+        map.put("pi", "3.14");
+        map.put("hour", 60);
+        map.put("zero", 0);
+        map.put("array", new String[]{"", "blip"});
+        map.put("order", new org.mvel3.Order());
+        map.put("$id", 20);
+        map.put("five", 5);
+        map.put("testImpl", new org.mvel3.TestInterface() {
+            public String getName() { return "FOOBAR!"; }
+            public boolean isFoo() { return true; }
+        });
+        map.put("ipaddr", "10.1.1.2");
+        map.put("dt1", new java.util.Date(System.currentTimeMillis() - 100000));
+        map.put("dt2", new java.util.Date(System.currentTimeMillis()));
+        return map;
+    }
+
+    @Test
+    void shiftRightAssign() {
+        assertThat(executeExpression("var _zZz = 5; return _zZz >>= 2;", Collections.emptyMap())).isEqualTo(5 >> 2);
+    }
+
+    @Test
+    void shiftLeftAssign() {
+        assertThat(executeExpression("var _yYy = 10; return _yYy <<= 2;", Collections.emptyMap())).isEqualTo(10 << 2);
+    }
+
+    @Test
+    void unsignedShiftRightAssign() {
+        assertThat(executeExpression("var _xXx = -5; return _xXx >>>= 2;", Collections.emptyMap())).isEqualTo(-5 >>> 2);
+    }
+
+    @Test
+    void deepAssignmentIncrement() {
+        assertThat(executeExpression("foo.countTest += 5; if (foo.countTest == 5) { foo.countTest = 0; return true; } else { foo.countTest = 0; return false; }", createTestMap())).isEqualTo(true);
+    }
+
+    @Test
+    void operativeAssignMod() {
+        assertThat(executeExpression("int val = 5; val %= 2; return val;", Collections.emptyMap())).isEqualTo(1);
+    }
+
+    @Test
+    void operativeAssignDiv() {
+        assertThat(executeExpression("int val = 10; val /= 2; return val;", Collections.emptyMap())).isEqualTo(5);
+    }
+
+    @Test
+    void operativeAssignShiftLeft() {
+        assertThat(executeExpression("int val = 5; val <<= 2; return val;", Collections.emptyMap())).isEqualTo(20);
+    }
+
+    @Test
+    void operativeAssignShiftRight() {
+        assertThat(executeExpression("int val = 5; val >>= 2; return val;", Collections.emptyMap())).isEqualTo(1);
+    }
+
+    @Test
+    void operativeAssignUnsignedShiftRight() {
+        assertThat(executeExpression("int val = -5; val >>>= 2; return val;", Collections.emptyMap())).isEqualTo(-5 >>> 2);
+    }
+
+    @Test
+    void assignPlus() {
+        assertThat(executeExpression("var xx0 = 5; xx0 += 4; return xx0 + 1;", Collections.emptyMap())).isEqualTo(10);
+    }
+
+    @Test
+    void assignPlusCompound() {
+        assertThat(executeExpression("var xx0 = 5; xx0 += 4; return xx0 += 1;", Collections.emptyMap())).isEqualTo(10);
+    }
+
+    @Test
+    void assignDiv() {
+        assertThat(executeExpression("var xx0 = 20; return (xx0 /= 10);", Collections.emptyMap())).isEqualTo(2);
+    }
+
+    @Test
+    void assignMult() {
+        assertThat(executeExpression("var xx0 = 6; xx0 *= 6; return xx0;", Collections.emptyMap())).isEqualTo(36);
+    }
+
+    @Test
+    void assignSub() {
+        assertThat(executeExpression("var xx0 = 15; xx0 -= 4; return xx0;", Collections.emptyMap())).isEqualTo(11);
+    }
+
+    @Test
+    void assignSubNeg() {
+        assertThat(executeExpression("var xx0 = 5; return xx0 =- 100;", Collections.emptyMap())).isEqualTo(-100);
+    }
+
+
 }
