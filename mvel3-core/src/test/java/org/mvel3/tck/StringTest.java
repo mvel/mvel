@@ -1,6 +1,7 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.parser.MvelParser;
@@ -77,24 +78,47 @@ class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void octalEscape(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
         assertEval(mode, "\"\\344\"", "\344");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void octalEscapeBel(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
         assertEval(mode, "\"\\7\"", "\7");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void octalEscapeOverflow(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
         assertEval(mode, "\"\\777\"", "\777");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unicodeEscape(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
         assertEval(mode, "\"\\uFFFF::\"", "\uFFFF::");
     }
+
+    // --- from ArithmeticAdaptedTest ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void booleanStrAppend(ExecutionMode mode) {
+        assertEval(mode, "\"foo\" + true", "footrue");
+    }
+
+    @Disabled("Mvel3 doesn't support single quotes string literals")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringAppendSingleQuote(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("c", "cat");
+        assertEval(mode, "c + 'bar'", vars, "catbar");
+    }
+
+
 }

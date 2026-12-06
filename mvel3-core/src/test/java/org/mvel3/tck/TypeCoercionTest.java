@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class TypeCoercionTest implements DualModeTest {
+public class TypeCoercionTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
