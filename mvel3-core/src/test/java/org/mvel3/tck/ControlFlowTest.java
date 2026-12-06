@@ -610,7 +610,6 @@ void ternaryStringConcatPrecedence(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void simpleIfStatement(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with if/return not supported");
     assertThat(evalCF(mode, "if (true) { System.out.println(\"test!\"); } return null;")).isNull();
 }
 

@@ -13,6 +13,7 @@ options {
 mvelStart
     : mvelExpression SEMI? EOF
     | block EOF
+    | blockStatement+ EOF
     ;
 
 // MVEL expression - start with simple expression support

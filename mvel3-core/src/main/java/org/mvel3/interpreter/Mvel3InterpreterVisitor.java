@@ -43,6 +43,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return rv.getValue();
             }
         }
+        if (!ctx.blockStatement().isEmpty()) {
+            try {
+                Object result = null;
+                for (var bs : ctx.blockStatement()) {
+                    result = visit(bs);
+                }
+                return result;
+            } catch (ReturnValue rv) {
+                return rv.getValue();
+            }
+        }
         return null;
     }
 
