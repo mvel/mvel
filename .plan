@@ -1,18 +1,18 @@
 # Work Plan — issue-535-close-interpreted-mode-gaps
 
 ## State
-branch: issue-535-close-interpreted-mode-gaps
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#535
+covers: mvel/mvel#548
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
-- [ ] mvel/mvel#535 — Issue #535 ← active
+- [ ] mvel/mvel#535 — Issue #535 ← done on issue-535-close-interpreted-mode-gaps
   - [x] Batch 1: Block parsing
     - [x] Task 1: Extend mvelStart grammar rule
     - [x] Task 2: Remove block assumeTrue skips and fix visitor bugs
@@ -27,7 +27,7 @@ flyway-next-v: unknown
     - [x] Task 8: Implement cast annotation
     - [x] Task 9: Fix static method resolution
     - [x] Task 10: Fix cast/null-arg/nested-method gaps
-- [ ] mvel/mvel#548 — close-remaining-interpreted-gaps
+- [ ] mvel/mvel#548 — close-remaining-interpreted-gaps ← active
 - [ ] mvel/mvel#549 — generics-inner-class-resolution
 - [ ] mvel/mvel#550 — array-indexed-assignment
 - [ ] mvel/mvel#551 — misc-interpreter-gaps
