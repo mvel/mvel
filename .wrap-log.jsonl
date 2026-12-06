@@ -1,7 +1,0 @@
-{"ts": "2026-12-05T14:06:31.118102+00:00", "mode": "wrap", "action": "epic_hygiene", "step": "", "steps_executed": ["loose_ends"], "error": ""}
-{"ts": "2026-12-05T14:06:42.293330+00:00", "mode": "wrap", "action": "wrap_sweep_config", "step": "", "steps_executed": [], "error": ""}
-{"ts": "2026-12-05T14:08:38.571151+00:00", "mode": "wrap", "action": "journal_entry", "step": "", "steps_executed": [], "error": ""}
-{"ts": "2026-12-05T14:09:11.678695+00:00", "mode": "wrap", "action": "garden_feedback", "step": "", "steps_executed": [], "error": ""}
-{"ts": "2026-12-05T14:09:17.314095+00:00", "mode": "wrap", "action": "notes", "step": "", "steps_executed": [], "error": ""}
-{"ts": "2026-12-05T23:09:47.837177+00:00", "mode": "wrap", "action": "handoff_write", "step": "", "steps_executed": [], "error": ""}
-{"ts": "2026-12-05T23:11:03.517776+00:00", "mode": "wrap", "action": "error", "step": "wip_commit", "steps_executed": ["wip_commit:ERROR:1"], "error": "commit_failed"}
