@@ -2,23 +2,23 @@
 
 ## Last Session
 
-Completed Batch 3 of #532: moved all 7 generators + 5 tests from mvel3-core to mvel3-generators (100% rename detection). Ported ExtensionVisitorClassGenerator (10 visitor classes per layer) and ExtensionTypeCastingGenerator from fork. Added visitExtensionNode dispatch to generated concrete visitors. Wired exec-maven-plugin for build-time generation (generate-sources phase). Deleted 22 hand-written visitor/type-casting files (5,823 lines removed). Also closed #529 (MetaModelRegistry done) and #530 (MetaModel classes in mvel3-ast). 2298 tests pass.
+Completed #533: decoupled fork's printer from extension nodes. Deleted 29 extension visit methods, visitContextStatement helper, and visitExtensionNode instanceof cascade from DefaultPrettyPrinterVisitor (463 lines removed). Deleted 29 none() stubs from ConcreteSyntaxModel, made forClass() check MetaModelRegistry dynamically. Added visitExtensionNode dispatch to MVELPrintVisitor (was previously inherited from fork's DPPV). Cleaned commented-out legacy code. 2298 tests pass, zero regressions.
 
 ## Immediate Next Step
 
-Run `work end` to land #532, #529, and #530 (3 done items waiting). Then start #533 — decouple fork's DefaultPrettyPrinterVisitor and ConcreteSyntaxModel from extension node types. This is fork work (javaparser-mvel), not MVEL3.
+Run `work end` to land #533. Then #525 — clean reset of javaparser-mvel fork branch. The fork's printer package now has zero org.mvel3 references, so extension node source files in the fork are deletable.
 
 ## Cross-Module
 
-Fork (javaparser-mvel, branch `spike/511-extension-mode`): MetaModelRegistry committed. Extension nodes + MetaModel still duplicated — blocked by #533 (printer decoupling).
+Fork (javaparser-mvel, branch `spike/511-extension-mode`): 3 commits this session — DPPV cleanup, CSM cleanup, no-op visitExtensionNode. Zero org.mvel3 references remain in the printer package.
 
 ## References
 
-- `.plan` — queue with batch/task progress
+- `.plan` — queue with task progress
 - `JOURNAL.md` — session decisions and discoveries
-- `docs/specs/issue-532-move-extension-generators/` — design spec + implementation plan
-- `docs/blog/2026-12-05-mdp06-multi-module-restructure.md` — diary entry (revised this session)
-- Fork commit: `ab8df1789` (MetaModelRegistry)
+- `docs/specs/issue-533-decouple-fork-printer/` — design spec
+- `docs/blog/2026-12-06-mdp01-printer-decoupling.md` — diary entry
+- Fork commits: `aa5764343`, `d944554e4`, `92f1b22db`
 
 ## Epic #526 — Full Layering Steps
 
@@ -26,30 +26,33 @@ Fork (javaparser-mvel, branch `spike/511-extension-mode`): MetaModelRegistry com
 |------|-------|--------|
 | 1. visitExtensionNode | #527 | DONE |
 | 2. Move extension visitors to MVEL3 | #528 | DONE |
-| 3. MetaModel extension factory | #529 | DONE — MetaModelRegistry in fork |
-| 4. Move MvelMetaModel/DrlMetaModel to MVEL3 | #530 | DONE — copied to mvel3-ast, fork copies remain (#533) |
-| 5. Move generators to MVEL3 | #532 | DONE — all 3 batches complete, build-time generation wired |
-| 6. Clean reset | #525 | After #533 (printer decoupling) |
+| 3. MetaModel extension factory | #529 | DONE |
+| 4. Move MvelMetaModel/DrlMetaModel to MVEL3 | #530 | DONE |
+| 5. Move generators to MVEL3 | #532 | DONE |
+| 6. Decouple fork printer | #533 | DONE |
+| 7. Clean reset | #525 | Next — all blockers resolved |
 
 ## Open Issues
 
-- **#525** — Clean reset of javaparser-mvel fork branch (after #533)
+- **#525** — Clean reset of javaparser-mvel fork branch (unblocked)
 - **#526** — Epic: Minimise javaparser-mvel fork diff
-- **#533** — Decouple fork printer from extension nodes (next up)
 
 ## Previous Sessions
 
-### Session 10 (this session)
-Batch 3 of #532. Moved generators to mvel3-generators module. Ported ExtensionVisitorClassGenerator and ExtensionTypeCastingGenerator from fork. Added visitExtensionNode dispatch generation. Wired exec-maven-plugin for build-time generation. Deleted 22 hand-written files (5,823 lines). Closed #529, #530. `classpathScope=compile` solved the provided-scope issue.
+### Session 11 (this session)
+#533 printer decoupling. Deleted extension visit methods from fork's DPPV (463 lines). Cleaned ConcreteSyntaxModel stubs. Added visitExtensionNode to MVELPrintVisitor. Discovery: Node.toString() uses base DPPV, not MVELPrintVisitor — DPPV needs a no-op visitExtensionNode to prevent crashes. MVELPrintVisitor was relying on fork's DPPV for dispatch — needed its own instanceof cascade.
+
+### Session 10
+Batch 3 of #532. Moved generators to mvel3-generators module. Ported ExtensionVisitorClassGenerator and ExtensionTypeCastingGenerator from fork. Added visitExtensionNode dispatch generation. Wired exec-maven-plugin for build-time generation. Deleted 22 hand-written files (5,823 lines). Closed #529, #530.
 
 ### Session 9
-#529/#530/#532 combined. MetaModelRegistry (ConcurrentHashMap-based, self-registering static initialisers). Three-module restructure: `mvel3-ast` (68 files — nodes + metamodel), `mvel3-generators` (empty skeleton), `mvel3-core` (all existing source). Discovery: fork's DefaultPrettyPrinterVisitor and ConcreteSyntaxModel directly reference extension nodes — filed #533. 2308 tests pass.
+#529/#530/#532 combined. MetaModelRegistry. Three-module restructure: mvel3-ast, mvel3-generators, mvel3-core. Discovery: fork's DPPV and CSM directly reference extension nodes — filed #533.
 
 ### Session 8
-#531 extension generator pipeline. Moved ExtensionNodeMethodsGenerator from fork to MVEL3. Created ExtensionGenerator base class. Built 4 new generators. Ran against all 29 extension nodes. Subsumes #522.
+#531 extension generator pipeline. Moved ExtensionNodeMethodsGenerator from fork. Created ExtensionGenerator base class. Built 4 new generators.
 
 ### Session 7
-#528 move extension visitors. 22 files moved from fork to MVEL3. Filed #529, #530, #531.
+#528 move extension visitors. 22 files moved from fork to MVEL3.
 
 ### Session 6
 #527 visitExtensionNode cascade. 48 fork files + 1 MVEL3 file. Squashed, landed, published.
