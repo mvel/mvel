@@ -86,6 +86,127 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     }
 
     @Override
+    public <N extends com.github.javaparser.ast.Node> void visitExtensionNode(N n, Void arg) {
+        if (n instanceof InlineCastExpr) {
+            visit((InlineCastExpr) n, arg);
+            return;
+        }
+        if (n instanceof BigDecimalLiteralExpr) {
+            visit((BigDecimalLiteralExpr) n, arg);
+            return;
+        }
+        if (n instanceof BigIntegerLiteralExpr) {
+            visit((BigIntegerLiteralExpr) n, arg);
+            return;
+        }
+        if (n instanceof CompactWithExpression) {
+            visit((CompactWithExpression) n, arg);
+            return;
+        }
+        if (n instanceof DrlNameExpr) {
+            visit((DrlNameExpr) n, arg);
+            return;
+        }
+        if (n instanceof DrlxExpression) {
+            visit((DrlxExpression) n, arg);
+            return;
+        }
+        if (n instanceof FullyQualifiedInlineCastExpr) {
+            visit((FullyQualifiedInlineCastExpr) n, arg);
+            return;
+        }
+        if (n instanceof HalfBinaryExpr) {
+            visit((HalfBinaryExpr) n, arg);
+            return;
+        }
+        if (n instanceof HalfPointFreeExpr) {
+            visit((HalfPointFreeExpr) n, arg);
+            return;
+        }
+        if (n instanceof InfixOperatorExpr) {
+            visit((InfixOperatorExpr) n, arg);
+            return;
+        }
+        if (n instanceof ListCreationLiteralExpressionElement) {
+            visit((ListCreationLiteralExpressionElement) n, arg);
+            return;
+        }
+        if (n instanceof ListCreationLiteralExpression) {
+            visit((ListCreationLiteralExpression) n, arg);
+            return;
+        }
+        if (n instanceof MapCreationLiteralExpressionKeyValuePair) {
+            visit((MapCreationLiteralExpressionKeyValuePair) n, arg);
+            return;
+        }
+        if (n instanceof MapCreationLiteralExpression) {
+            visit((MapCreationLiteralExpression) n, arg);
+            return;
+        }
+        if (n instanceof ModifyStatement) {
+            visit((ModifyStatement) n, arg);
+            return;
+        }
+        if (n instanceof NullSafeFieldAccessExpr) {
+            visit((NullSafeFieldAccessExpr) n, arg);
+            return;
+        }
+        if (n instanceof NullSafeMethodCallExpr) {
+            visit((NullSafeMethodCallExpr) n, arg);
+            return;
+        }
+        if (n instanceof OOPathChunk) {
+            visit((OOPathChunk) n, arg);
+            return;
+        }
+        if (n instanceof OOPathExpr) {
+            visit((OOPathExpr) n, arg);
+            return;
+        }
+        if (n instanceof PointFreeExpr) {
+            visit((PointFreeExpr) n, arg);
+            return;
+        }
+        if (n instanceof TemporalLiteralChunkExpr) {
+            visit((TemporalLiteralChunkExpr) n, arg);
+            return;
+        }
+        if (n instanceof TemporalLiteralExpr) {
+            visit((TemporalLiteralExpr) n, arg);
+            return;
+        }
+        if (n instanceof TemporalLiteralInfiniteChunkExpr) {
+            visit((TemporalLiteralInfiniteChunkExpr) n, arg);
+            return;
+        }
+        if (n instanceof WithStatement) {
+            visit((WithStatement) n, arg);
+            return;
+        }
+        if (n instanceof RuleBody) {
+            visit((RuleBody) n, arg);
+            return;
+        }
+        if (n instanceof RuleConsequence) {
+            visit((RuleConsequence) n, arg);
+            return;
+        }
+        if (n instanceof RuleDeclaration) {
+            visit((RuleDeclaration) n, arg);
+            return;
+        }
+        if (n instanceof RuleJoinedPatterns) {
+            visit((RuleJoinedPatterns) n, arg);
+            return;
+        }
+        if (n instanceof RulePattern) {
+            visit((RulePattern) n, arg);
+            return;
+        }
+    }
+
+
+    @Override
     public void visit( RuleDeclaration n, Void arg ) {
         printComment(n.getComment(), arg);
 
@@ -136,15 +257,6 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
 
     @Override
     public void visit( FullyQualifiedInlineCastExpr inlineCastExpr, Void arg ) {
-//        printComment(inlineCastExpr.getComment(), arg);
-//        inlineCastExpr.getExpression().accept(this, arg);
-//        printer.print( "#" );
-//        inlineCastExpr.getType().accept(this, arg);
-//        if (inlineCastExpr.hasArguments()) {
-//            printer.print( "(" );
-//            inlineCastExpr.getArguments().accept( this, arg );
-//            printer.print( ")" );
-//        }
     }
 
     @Override
@@ -396,50 +508,6 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     }
 
 
-//    public void printTypeArgs(final NodeWithTypeArguments<?> nodeWithTypeArguments, final Void arg) {
-//        NodeList<Type> typeArguments = nodeWithTypeArguments.getTypeArguments().orElse(null);
-//        if (!isNullOrEmpty(typeArguments)) {
-//            printer.print("<");
-//            for (final Iterator<Type> i = typeArguments.iterator(); i.hasNext(); ) {
-//                final Type t = i.next();
-//                t.accept(this, arg);
-//                if (i.hasNext()) {
-//                    printer.print(", ");
-//                }
-//            }
-//            printer.print(">");
-//        }
-//    }
-
-
-//    public void printArguments(final NodeList<Expression> args, final Void arg) {
-//        printer.print("(");
-//        if (!isNullOrEmpty(args)) {
-//            boolean columnAlignParameters = (args.size() > 1) &&
-//                    configuration.get(new DefaultConfigurationOption(DefaultPrinterConfiguration.ConfigOption.COLUMN_ALIGN_PARAMETERS))
-//                                    .map(ConfigurationOption::asBoolean).orElse(false);
-//            if (columnAlignParameters) {
-//                printer.indentWithAlignTo(printer.getCursor().column);
-//            }
-//            for (final Iterator<Expression> i = args.iterator(); i.hasNext(); ) {
-//                final Expression e = i.next();
-//                e.accept(this, arg);
-//                if (i.hasNext()) {
-//                    printer.print(",");
-//                    if (columnAlignParameters) {
-//                        printer.println();
-//                    } else {
-//                        printer.print(" ");
-//                    }
-//                }
-//            }
-//            if (columnAlignParameters) {
-//                printer.unindent();
-//            }
-//        }
-//        printer.print(")");
-//    }
-
     @Override
     public void visit(InfixOperatorExpr n, Void arg) {
         n.getLeft().accept(this, arg);
@@ -474,33 +542,8 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     }
 
     private void printString(String value, String quotes) {
-//        if (isBigX()) {
-////            if (quotes.equals("'")) {
-////                if (targetType == BigDecimal.class) {
-////                    printer.print("BigDecimal.valueOf(");
-////                } else if (targetType == BigInteger.class) {
-////                    printer.print("BigInteger.valueOf(");
-////                }
-////            } else {
-////                if (targetType == BigDecimal.class) {
-////                    printer.print("new BigDecimal(");
-////                } else if (targetType == BigInteger.class) {
-////                    printer.print("new BigInteger(");
-////                }
-////            }
-//
-//            printer.print(quotes + value + quotes);
-//            printer.print(")");
-//        } else {
-//            printer.print(quotes + value + quotes);
-//        }
-
         printer.print(quotes + value + quotes);
     }
-
-//    private boolean isBigX() {
-//        return targetType == BigDecimal.class || targetType == BigInteger.class;
-//    }
 
     @Override
     public void visit(final DoubleLiteralExpr n, final Void arg) {
