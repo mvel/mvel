@@ -17,3 +17,4 @@
 | [2026-12-06-mdp05-the-last-adapted-tests.md](2026-12-06-mdp05-the-last-adapted-tests.md) | 2026-12-06 | Task 8: absorbing the last 18 compat/mvel3 adapted test files into 16 TCK classes |
 | [2026-12-06-mdp06-the-redundancy-discovery.md](2026-12-06-mdp06-the-redundancy-discovery.md) | 2026-12-06 | All 285 unique mvel2 compat tests were already in TCK — annotation was misleading. Deleted entire compat directory (-16,758 lines), moved domain objects to test.res, final package cleanup. |
 | [2026-12-06-mdp07-closing-interpreter-gaps.md](2026-12-06-mdp07-closing-interpreter-gaps.md) | 2026-12-06 | Closed 118 INTERPRETED mode test gaps — the biggest turned out to be a one-line grammar fix |
+| [2026-12-06-mdp08-interpreter-parity.md](2026-12-06-mdp08-interpreter-parity.md) | 2026-12-06 | Closing the final 49 INTERPRETED mode gaps — ClassRef dispatch, grammar misparse, scope isolation, inner class resolution |
