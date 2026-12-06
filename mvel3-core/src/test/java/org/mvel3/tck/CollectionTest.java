@@ -675,7 +675,6 @@ void toList(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayAccessorAssign(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     assertEval(mode, "var a = new String[] {\"f00\", \"bar\"}; a[0] = \"foo\"; return a[0];", "foo");
 }
 
@@ -1065,21 +1064,18 @@ void arrayConstructionSupport1(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayConstructionSupport2(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array .length");
     assertEval(mode, "var xStr = new String[5]; return xStr.length == 5;", true);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayConstructionSupport3(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     assertEval(mode, "var xStr = new String[5][5]; xStr[4][0] = \"foo\"; return xStr[4][0];", "foo");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayConstructionSupport4(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     assertEval(mode, "var xStr = new String[5][10]; xStr[4][0] = \"foo\"; return xStr[4].length;", 10);
 }
 
@@ -1156,7 +1152,6 @@ void arrayCreation2dNoSpace(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void arrayCoercion1(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     Foo foo = new Foo();
     Map<String, Object> vars = new HashMap<>();
     vars.put("foo", foo);
@@ -1184,7 +1179,6 @@ void multiDimensionalArrayType() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void assignmentOnTwoDimensionalArrayUsingIndexedInput(ExecutionMode mode) {
-    assumeTrue(mode != ExecutionMode.INTERPRETED, "Requires #539 array indexed assignment");
     Map<String, Object> vars = new HashMap<>();
     vars.put("array", new Double[2][2]);
     assertEval(mode, "array[1][1] = 42.0;\nreturn array[1][1];", vars, 42.0);

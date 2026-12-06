@@ -262,7 +262,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private Object handleAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
-        String                        varName  = extractAssignmentTarget(leftExpr);
+
+        if (leftExpr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
+            Object value = visit(ctx.expression(1));
+            return handleIndexedAssignment(sbec, value, ctx);
+        }
+
+        String varName = extractAssignmentTarget(leftExpr);
         if (varName == null) {
             throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
         }
@@ -270,6 +276,32 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         evalContext.setVariable(varName, value);
         return value;
     }
+
+    @SuppressWarnings("unchecked")
+    private Object handleIndexedAssignment(Mvel3Parser.SquareBracketExpressionContext sbec,
+                                           Object value,
+                                           ParserRuleContext ctx) {
+        Object target = visit(sbec.expression(0));
+        Object index  = visit(sbec.expression(1));
+        if (target == null) {
+            throw createException("Cannot index into null for assignment", ctx);
+        }
+        if (target.getClass().isArray()) {
+            int idx = ((Number) index).intValue();
+            java.lang.reflect.Array.set(target, idx, coerceArrayElement(target.getClass().getComponentType(), value));
+            return value;
+        }
+        if (target instanceof java.util.List list) {
+            list.set(((Number) index).intValue(), value);
+            return value;
+        }
+        if (target instanceof java.util.Map map) {
+            map.put(index, value);
+            return value;
+        }
+        throw createException("Cannot assign to indexed target of type " + target.getClass().getName(), ctx);
+    }
+
 
     private Object handleCompoundAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx, String op) {
         String varName = extractAssignmentTarget(ctx.expression(0));
@@ -729,8 +761,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return buildArrayFromInitializer(actualType, acr.arrayInitializer());
             }
             if (!acr.expression().isEmpty()) {
-                int size = ((Number) visit(acr.expression(0))).intValue();
-                return java.lang.reflect.Array.newInstance(componentType, size);
+                int[] dims = new int[acr.expression().size()];
+                for (int i = 0; i < dims.length; i++) {
+                    dims[i] = ((Number) visit(acr.expression(i))).intValue();
+                }
+                return java.lang.reflect.Array.newInstance(componentType, dims);
             }
         }
         throw createException("Unsupported object creation: " + ctx.getText(), ctx);
