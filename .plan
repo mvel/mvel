@@ -1,23 +1,13 @@
 # Work Plan — issue-533-decouple-fork-printer
 
 ## State
-branch: 
 state: scaffolded
 project-sha: 
 date: 
-issue-repo: mvel/mvel
-covers: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
+status: drained
 
 ## Queue
-- [ ] mvel/mvel#533 — Issue #533 ← done on issue-533-decouple-fork-printer
-  - [x] Batch 1: Fork-DPPV
-    - [x] Task 1: Delete extension visit methods and imports
-  - [x] Batch 2: Fork-CSM
-    - [x] Task 2: Delete stubs and make forClass extension-tolerant
-  - [x] Batch 3: MVEL3
-    - [x] Task 3: Audit and clean MVELPrintVisitor
-  - [x] Batch 4: Verification
-    - [x] Task 4: Cross-repo integration test
+- [x] mvel/mvel#533 — Issue #533
