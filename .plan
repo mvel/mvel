@@ -6,14 +6,16 @@ state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#548
+covers: mvel/mvel#549
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 
 ## Queue
 - [x] mvel/mvel#535 — Issue #535
-- [ ] mvel/mvel#548 — close-remaining-interpreted-gaps ← active
-- [ ] mvel/mvel#549 — generics-inner-class-resolution
-- [ ] mvel/mvel#550 — array-indexed-assignment
-- [ ] mvel/mvel#551 — misc-interpreter-gaps
+- [ ] mvel/mvel#548 — close-remaining-interpreted-gaps ← done on issue-548-close-interpreted-gaps
+- [x] mvel/mvel#549 — generics-inner-class-resolution
+- [x] mvel/mvel#550 — array-indexed-assignment
+- [x] mvel/mvel#551 — misc-interpreter-gaps
+- [ ] mvel/mvel#552 — close-compiled-mode-gaps ← active
+- [ ] mvel/mvel#553 — classref-leak-fix
