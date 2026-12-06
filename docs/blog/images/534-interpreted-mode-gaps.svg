@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420">
   <style>
     text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
     .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }

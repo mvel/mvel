@@ -2,23 +2,26 @@
 
 ## Last Session
 
-Completed Batch 4 of #534 test TCK reorganization. Migrated MVELCompilerTest (30 tests) into MapContextTest, ListContextTest, PojoContextTest (API), plus MethodInvocationTest and OperatorTest (TCK). Migrated TypesAndInferenceTest (72 tests) across 9 TCK/API classes. Created ExpressionAnalyzerTest for the 16 `ExpressionAnalyzer` API tests. Moved 4 standalone test classes to target packages (MVELExceptionHierarchyTest, ClassFilterTest, MVELPersistenceTest → `api/`; CrossPathConsistencyTest → `tck/`).
+Completed Task 6 of Batch 5 (#534 test TCK reorganization). Absorbed ~330 adapted compat/mvel3 test methods from 10 source classes into 6 TCK target classes, then deleted the originals. 719 TCK tests pass, 0 failures, 0 errors, 102 skipped (INTERPRETED mode limitations).
 
-Discovered accessibility trap: package-private test classes with `public static` inner classes used as POJO contexts fail when moved to a different package — the generated evaluator code can't access the inner classes. Fix: make the enclosing test class `public`. Hit on both PojoContextTest and MVELPersistenceTest.
+Source classes deleted: ArithmeticAdaptedTest (123), ComparisonAdaptedTest (69), CompoundAssignmentOperatorAdaptedTest (19), LiteralParsingAdaptedTest (17), LiteralBooleanPrecedenceAdaptedTest (12), CompileArithmeticIdentifierAdaptedTest (10), RelationalComparisonAdaptedTest (6), EqualityComparisonAdaptedTest (3), TernaryOpPriorityAdaptedTest (2), PrimitiveTypesAdaptedTest (2).
 
-Also discovered `List.of()` returns `ImmutableCollections.List12` (package-private), which breaks MVEL's type inference in compiled mode. Fix: use `new ArrayList<>(List.of(...))`.
+Target growth: OperatorTest (+170 → 257 total), ArithmeticTest (+120 → 233 total), AssignmentTest (+35 → 66 total), TypeCoercionTest (+3 → 33), StringTest (+6 → 31), MutationBlockTest (+1 → 9).
+
+Key discovery: INTERPRETED mode covers only ~86% of TCK test surface. Gaps: power operator (`**`), shift operators, block expressions with `var`/`return`, cast annotations (`#double#`), string escape sequences, some static method resolution patterns. Each gap documented with `assumeTrue` and a specific skip reason.
 
 ## Immediate Next Step
 
-Resume from Batch 5 of the plan. Run `work continue` and follow `docs/plans/2026-12-06-test-tck-reorg.md`.
+Resume from Task 7 of Batch 5. Run `work continue` and follow `docs/plans/2026-12-06-test-tck-reorg.md`.
 
-Remaining batches:
-- **Batch 5:** Absorb compat/mvel3 adapted tests (~830 tests) → TCK (3 tasks)
+Remaining work:
+- **Task 7:** Absorb property access, control flow, collections adapted tests (~290 tests)
+- **Task 8:** Absorb remaining adapted tests (operators, types, strings, functions, misc, ~210 tests)
 - **Batch 6:** Handle compat/mvel2 remnants → `tck.compat` for limbo features
 - **Batch 7:** Reorganize non-behaviour test packages (internal, parser, lambda)
-- **Batch 8:** Final verification + cleanup
+- **Batch 8:** Final verification + cleanup (includes dedup of helper methods)
 
-Batch 5 is the largest remaining batch. Each adapted test class follows the same conversion pattern: strip `test` prefix, replace `executeExpression()` with `assertEval()`, add `@ParameterizedTest @EnumSource(ExecutionMode.class)`, delete the adapted source class. Task 6 (arithmetic/comparison/assignment, ~330 tests), Task 7 (property/control/collections, ~290 tests), Task 8 (remaining ~210 tests).
+Task 7 sources: PropertyAccessAdaptedTest (66), ControlFlowAdaptedTest (52), CoreMethodResolutionAdaptedTest (50), InlineCollectionsAdaptedTest (39), CoreCollectionsAndMapsAdaptedTest (32), ArraysAdaptedTest (18), VarargAdaptedTest (5), TrailingBlanksAdaptedTest (3), ScopeAdaptedTest (2), CollectionElementByIndexAdaptedTest (1).
 
 ## Key Decisions
 
@@ -27,15 +30,17 @@ Batch 5 is the largest remaining batch. Each adapted test class follows the same
 - compat/mvel2 and compat/mvel3 adapted are 1:1 pairs (both by Toshiya, same PRs #460-#470) — adapted versions are primary, mvel2 originals serve as reference only
 - No tests deleted during reorg — dedup later with 100% overlap confirmation
 - 2 pre-existing errors in `ImportTest` (FQCN resolution in COMPILED mode) — not a regression
-- 3 intentional duplicate removals from TypesAndInferenceTest (testTypeCoercion2, testJIRA151d, testJIRA165b)
 - Tests using POJO inner classes must be in `public` test classes when outside `org.mvel3` package
 - Tests passing immutable collections as vars need `new ArrayList<>(List.of(...))` wrapper
+- INTERPRETED mode skips use `assumeTrue(mode != ExecutionMode.INTERPRETED, "specific reason")` — 102 skips documented across 719 tests
 
 ## Key Gotchas for Next Session
 
-1. **Helper method duplication** — `getTypesTestImports()`, `executeExpression()`, `createTestMap()` are duplicated across 8 TCK classes. Code review flagged as Note — address in Batch 8 cleanup.
-2. **PojoContextTest.pojoEvaluatorInputs** pre-existing failure — same-type pojo declarations cause `__context` method signature collision in generated code. Not a regression.
-3. **compat adapted tests** use `executeExpressionWithDefaultVariables()` and `createTestMap()` extensively — the conversion to TCK needs to inline or replicate these helpers.
+1. **Helper method duplication** — `createTestMap()`, `createComparisonTestMap()`, `getTypesTestImports()`, `executeExpression()` duplicated across TCK classes. Address in Batch 8 cleanup.
+2. **PojoContextTest.pojoEvaluatorInputs** pre-existing failure — same-type pojo declarations cause `__context` method signature collision. Not a regression.
+3. **Conversion pattern for Task 7/8** — same as Task 6: strip `test` prefix, `@Test` → `@ParameterizedTest @EnumSource`, replace helper calls with `mode.eval()` or `assertEval()`. Tests with POJO property access or block expressions may need INTERPRETED skip.
+4. **ComparisonAdaptedTest tests used POJO access** — stayed as `@Test` (not dual-mode). Task 7's PropertyAccessAdaptedTest will face the same pattern.
+5. **Accessibility trap** — ArithmeticTest and TypeCoercionTest already made `public` for inner class access. Any new TCK class with inner POJO types needs the same.
 
 ## References
 
@@ -46,7 +51,10 @@ Batch 5 is the largest remaining batch. Each adapted test class follows the same
 
 ## Previous Sessions
 
-### Session 13 (this session)
+### Session 14 (this session)
+#534 Batch 5 Task 6. Absorbed ~330 adapted tests from 10 compat/mvel3 classes into 6 TCK targets. Deleted originals. 719 TCK tests green. Discovered INTERPRETED mode covers 86% of test surface.
+
+### Session 13
 #534 Batch 4. Migrated MVELCompilerTest (30 tests) + TypesAndInferenceTest (72 tests). Created MapContextTest, ListContextTest, PojoContextTest, ExpressionAnalyzerTest. Moved 4 standalone classes. Discovered accessibility trap + ImmutableCollections quirk.
 
 ### Session 12
