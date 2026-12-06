@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 10px; fill: #1a1a2e; }
+    .count { font-size: 9px; fill: #666; }
+    .source { fill: #fce4ec; stroke: #e57373; stroke-width: 1; }
+    .target { fill: #e3f2fd; stroke: #42a5f5; stroke-width: 1; }
+    .arrow { stroke: #999; stroke-width: 1; fill: none; marker-end: url(#arrowhead); }
+    .deleted { fill: #ffcdd2; stroke: #e57373; stroke-dasharray: 4,2; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="24" text-anchor="middle" class="title">Task 6: Adapted Test Absorption (10 classes → 6 TCK targets)</text>
+
+  <!-- Source classes (left) -->
+  <text x="20" y="52" class="label" font-weight="600">compat/mvel3/ (deleted)</text>
+
+  <rect x="10" y="60" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="76" class="label">ArithmeticAdaptedTest</text>
+  <text x="175" y="76" class="count">123</text>
+
+  <rect x="10" y="88" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="104" class="label">ComparisonAdaptedTest</text>
+  <text x="183" y="104" class="count">69</text>
+
+  <rect x="10" y="116" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="132" class="label">CompoundAssignmentAdaptedTest</text>
+  <text x="183" y="132" class="count">19</text>
+
+  <rect x="10" y="144" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="160" class="label">LiteralParsingAdaptedTest</text>
+  <text x="183" y="160" class="count">17</text>
+
+  <rect x="10" y="172" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="188" class="label">LiteralBooleanPrecedenceAdaptedTest</text>
+  <text x="183" y="188" class="count">12</text>
+
+  <rect x="10" y="200" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="216" class="label">CompileArithmeticIdentifierAdapted</text>
+  <text x="183" y="216" class="count">10</text>
+
+  <rect x="10" y="228" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="244" class="label">RelationalComparisonAdaptedTest</text>
+  <text x="190" y="244" class="count">6</text>
+
+  <rect x="10" y="256" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="272" class="label">EqualityComparisonAdaptedTest</text>
+  <text x="190" y="272" class="count">3</text>
+
+  <rect x="10" y="284" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="300" class="label">TernaryOpPriorityAdaptedTest</text>
+  <text x="190" y="300" class="count">2</text>
+
+  <rect x="10" y="312" width="200" height="22" rx="3" class="source"/>
+  <text x="18" y="328" class="label">PrimitiveTypesAdaptedTest</text>
+  <text x="190" y="328" class="count">2</text>
+
+  <!-- Target classes (right) -->
+  <text x="510" y="52" class="label" font-weight="600">TCK targets (grew)</text>
+
+  <rect x="500" y="60" width="210" height="36" rx="3" class="target"/>
+  <text x="508" y="78" class="label" font-weight="600">OperatorTest</text>
+  <text x="508" y="91" class="count">+170 methods → 257 total tests</text>
+
+  <rect x="500" y="104" width="210" height="36" rx="3" class="target"/>
+  <text x="508" y="122" class="label" font-weight="600">ArithmeticTest</text>
+  <text x="508" y="135" class="count">+120 methods → 233 total tests</text>
+
+  <rect x="500" y="148" width="210" height="36" rx="3" class="target"/>
+  <text x="508" y="166" class="label" font-weight="600">AssignmentTest</text>
+  <text x="508" y="179" class="count">+35 methods → 66 total tests</text>
+
+  <rect x="500" y="192" width="210" height="36" rx="3" class="target"/>
+  <text x="508" y="210" class="label" font-weight="600">TypeCoercionTest</text>
+  <text x="508" y="223" class="count">+3 methods → 33 total tests</text>
+
+  <rect x="500" y="236" width="210" height="36" rx="3" class="target"/>
+  <text x="508" y="254" class="label" font-weight="600">StringTest</text>
+  <text x="508" y="267" class="count">+6 methods → 31 total tests</text>
+
+  <rect x="500" y="280" width="210" height="36" rx="3" class="target"/>
+  <text x="508" y="298" class="label" font-weight="600">MutationBlockTest</text>
+  <text x="508" y="311" class="count">+1 method → 9 total tests</text>
+
+  <!-- Arrows (representative flows) -->
+  <path d="M 210 71 Q 350 71 500 78" class="arrow"/>
+  <path d="M 210 71 Q 400 90 500 122" class="arrow"/>
+  <path d="M 210 99 Q 350 99 500 78" class="arrow"/>
+  <path d="M 210 127 Q 400 150 500 166" class="arrow"/>
+  <path d="M 210 155 Q 400 170 500 122" class="arrow"/>
+  <path d="M 210 155 Q 400 200 500 254" class="arrow"/>
+  <path d="M 210 183 Q 350 183 500 78" class="arrow"/>
+  <path d="M 210 211 Q 400 180 500 122" class="arrow"/>
+  <path d="M 210 239 Q 350 239 500 78" class="arrow"/>
+  <path d="M 210 267 Q 350 267 500 78" class="arrow"/>
+  <path d="M 210 323 Q 400 290 500 210" class="arrow"/>
+
+  <!-- Summary bar -->
+  <rect x="10" y="350" width="700" height="24" rx="4" fill="#f5f5f5" stroke="#ddd" stroke-width="1"/>
+  <text x="360" y="367" text-anchor="middle" class="label">~330 methods absorbed • 10 source files deleted (2,778 lines) • 6 targets grew (2,032 lines) • net −746 lines</text>
+</svg>

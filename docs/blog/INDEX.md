@@ -13,3 +13,4 @@
 | [2026-12-06-mdp01-printer-decoupling.md](2026-12-06-mdp01-printer-decoupling.md) | 2026-12-06 | Removed all org.mvel3 references from fork printer — 463 lines deleted, dispatch moved to MVELPrintVisitor |
 | [2026-12-06-mdp02-naming-things.md](2026-12-06-mdp02-naming-things.md) | 2026-12-06 | Test architecture redesign — discovered the whole test suite had only two real patterns, misnamed as compiler/interpreter/compat. TCK-style reorganisation by specification area. |
 | [2026-12-06-mdp03-the-accessibility-trap.md](2026-12-06-mdp03-the-accessibility-trap.md) | 2026-12-06 | Batch 4 TCK migration — accessibility trap when moving tests across packages, ImmutableCollections type inference quirk |
+| [2026-12-06-mdp04-the-interpreter-gap.md](2026-12-06-mdp04-the-interpreter-gap.md) | 2026-12-06 | Task 6 of Batch 5: absorbed 330 adapted tests into TCK, discovered INTERPRETED mode covers only 86% of test surface |
