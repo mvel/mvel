@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Base;
+import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MyEnum;
@@ -362,4 +363,16 @@ class MutationBlockTest implements DualModeTest {
 
 
 
+
+// --- from CoreMiscAdaptedTest ---
+
+@Test
+void withInsideBlock() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
+            "var f = new Foo(); f.setBoolTest(true); return f.isBoolTest();",
+            Boolean.class,
+            Set.of(Foo.class.getCanonicalName()),
+            Map.of());
+    assertThat(eval.eval(Map.of())).isTrue();
+}
 }

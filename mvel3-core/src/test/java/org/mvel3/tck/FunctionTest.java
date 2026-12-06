@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.api.Test;
+import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
@@ -11,6 +13,7 @@ import org.mvel3.test.ExecutionMode;
 import java.util.HashSet;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class FunctionTest implements DualModeTest {
@@ -173,4 +176,23 @@ public class FunctionTest implements DualModeTest {
         assertEval(mode, "String x__0 = \"\"; return \"boob\".equals(Funcs.identity(x__0 = \"boob\")) "
                          + "&& x__0.equals(\"boob\");", true);
     }
+
+// --- from FailureAdaptedTest ---
+
+@Test
+void shouldFailBadFunctionCall() {
+    assertThatThrownBy(() -> {
+        if ("def foo() { \"bar\" }; foo(123);".indexOf(';') > 0) {
+            new MVEL().compileMapBlock("def foo() { \"bar\" }; foo(123);", Object.class, java.util.Set.of(), java.util.Map.of());
+        } else {
+            new MVEL().compileMapExpression("def foo() { \"bar\" }; foo(123);", Object.class, java.util.Set.of(), java.util.Map.of());
+        }
+    }).isInstanceOf(Exception.class);
+}
+
+@Test
+void shouldFailBadFunctionDef() {
+    assertThatThrownBy(() -> new MVEL().compileMapExpression("def x(_", Object.class, java.util.Set.of(), java.util.Map.of()))
+            .isInstanceOf(Exception.class);
+}
 }

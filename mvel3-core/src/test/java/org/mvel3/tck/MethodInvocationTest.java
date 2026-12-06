@@ -11,8 +11,12 @@ import org.mvel3.Bar;
 import org.mvel3.Base;
 import org.mvel3.Cheese;
 import org.mvel3.Foo;
+import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Person;
+import org.mvel3.Type;
+import org.mvel3.compat.mvel2.res.res2.ClassProvider;
+import org.mvel3.compat.mvel3.CoreRegressionAdaptedTest;
 import org.mvel3.SampleBean;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
@@ -949,4 +953,173 @@ void varargCtor() {
         assertThat(result.intValue()).isEqualTo(10);
     }
 
+
+// --- from CoreMiscAdaptedTest ---
+
+@Test
+void staticMethodInvocationOnInnerClass() {
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("value", "1234");
+
+    Evaluator<Map<String, Object>, Void, Integer> evalA = new MVEL().compileMapExpression(
+            "MiscARef.getSize(value)", Integer.class,
+            Set.of(MiscARef.class.getCanonicalName()),
+            Map.of("value", Type.type(String.class)));
+    Evaluator<Map<String, Object>, Void, Integer> evalB = new MVEL().compileMapExpression(
+            "MiscBRef.getSize(value)", Integer.class,
+            Set.of(MiscBRef.class.getCanonicalName()),
+            Map.of("value", Type.type(String.class)));
+    assertThat(evalA.eval(vars)).isEqualTo(0);
+    assertThat(evalB.eval(vars)).isEqualTo(4);
+}
+
+@Test
+void arrayMethodParameters() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "MiscTestHelper.method(1, new String[]{\"a\", \"b\"});"
+            + " MiscTestHelper.method(2, new String[]{new String(\"a\"), new String(\"b\")});"
+            + " MiscTestHelper.method(3, new MiscFooz[]{new MiscFooz(\"a\"), new MiscFooz(\"b\")});"
+            + " return null;",
+            Object.class,
+            Set.of(MiscTestHelper.class.getCanonicalName(), MiscFooz.class.getCanonicalName()),
+            Map.of());
+    eval.eval(Map.of());
+}
+
+@Test
+void arrayMethodParameters2() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "MiscTestHelper.method(1, new String[]{\"a\", \"b\"});"
+            + " MiscTestHelper.method(2, new String[]{\"a\", \"b\"});"
+            + " MiscTestHelper.method(3, new MiscFooz[]{new MiscFooz(\"a\"), new MiscFooz(\"b\")});"
+            + " return null;",
+            Object.class,
+            Set.of(MiscTestHelper.class.getCanonicalName(), MiscFooz.class.getCanonicalName()),
+            Map.of());
+    eval.eval(Map.of());
+}
+
+// --- from CoreRegressionAdaptedTest ---
+
+@Test
+void jira103bOverloadedSetter() {
+    CoreRegressionAdaptedTest.MvelContext mvelContext = new CoreRegressionAdaptedTest.MvelContext();
+    Map<String, Object> map = new HashMap<>();
+    map.put("ctx", mvelContext);
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "ctx.setRegkeys(\"foo\"); return null;",
+            Object.class, Set.of(), Map.of("ctx", Type.type(CoreRegressionAdaptedTest.MvelContext.class)));
+    eval.eval(map);
+    eval.eval(map);
+    assertThat(mvelContext.regkeys).isEqualTo(new String[]{"foo"});
+}
+
+@Test
+void jira113StaticMethodByFqn() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "org.mvel3.compat.mvel3.CoreRegressionAdaptedTest.minim(new double[] {456.2, 2.3}) == 2.3",
+            Boolean.class, Set.of(), Map.of());
+    assertThat(eval.eval(Map.of())).isTrue();
+}
+
+@Test
+void jira151MethodOnSupertype() {
+    CoreRegressionAdaptedTest.Bz b = new CoreRegressionAdaptedTest.Bz();
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "a.foo(value); return null;",
+            Object.class, Set.of(),
+            Map.of("a", Type.type(CoreRegressionAdaptedTest.Bz.class), "value", Type.type(String.class)));
+    Map<String, Object> variables = new HashMap<>();
+    variables.put("a", b);
+    variables.put("value", "123");
+    for (int i = 0; i < 100; i++) {
+        eval.eval(variables);
+    }
+}
+
+@Test
+void jira151bMethodOnSupertype() {
+    CoreRegressionAdaptedTest.Bz b = new CoreRegressionAdaptedTest.Bz();
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "a.foo(value); return null;",
+            Object.class, Set.of(),
+            Map.of("a", Type.type(CoreRegressionAdaptedTest.Bz.class), "value", Type.type(String.class)));
+    Map<String, Object> variables = new HashMap<>();
+    variables.put("a", b);
+    variables.put("value", "123");
+    for (int i = 0; i < 100; i++) {
+        eval.eval(variables);
+    }
+}
+
+@Test
+void jira156PackagePrivateClass() {
+    ClassProvider provider = new ClassProvider();
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "provider.getPrivate().foo(); return null;",
+            Object.class, Set.of(), Map.of("provider", Type.type(ClassProvider.class)));
+    HashMap<String, Object> vars = new HashMap<>();
+    vars.put("provider", provider);
+    eval.eval(vars);
+}
+
+@Test
+void jira156bPackagePrivateClass() {
+    ClassProvider provider = new ClassProvider();
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "provider.getPrivate().foo(); return null;",
+            Object.class, Set.of(), Map.of("provider", Type.type(ClassProvider.class)));
+    HashMap<String, Object> vars = new HashMap<>();
+    vars.put("provider", provider);
+    eval.eval(vars);
+    eval.eval(vars);
+}
+
+@Test
+void jira156cPublicClass() {
+    ClassProvider provider = new ClassProvider();
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "provider.getPublic().foo(); return null;",
+            Object.class, Set.of(), Map.of("provider", Type.type(ClassProvider.class)));
+    HashMap<String, Object> vars = new HashMap<>();
+    vars.put("provider", provider);
+    eval.eval(vars);
+    eval.eval(vars);
+}
+
+// --- from FailureAdaptedTest ---
+
+@Test
+void errorUtilShouldNotThrowNPE() {
+    assertThatThrownBy(() -> new MVEL().compileMapExpression(
+            "new org.mvel3.compat.mvel3.FailureAdaptedTest$Person()",
+            Object.class, Set.of(), Map.of()))
+            .isInstanceOf(Exception.class)
+            .isNotInstanceOf(NullPointerException.class);
+}
+
+public static class MiscARef {
+    public static int getSize(String s) { return 0; }
+}
+
+public static class MiscBRef extends MiscARef {
+    public static int getSize(String s) { return s.length(); }
+}
+
+public static class MiscTestHelper {
+    public static void method(int id, Object[] arr) {
+        System.out.println(id + " -> " + arr.length);
+    }
+    public static void method(Object obj1, Object obj2) {
+        System.out.println(obj1 + "-> " + obj2);
+    }
+}
+
+public static class MiscFooz {
+    public MiscFooz(String id) {}
+}
 }

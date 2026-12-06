@@ -1115,4 +1115,5 @@ public class TypeCoercionTest implements DualModeTest {
             this.addresses = addresses;
         }
     }
+
 }

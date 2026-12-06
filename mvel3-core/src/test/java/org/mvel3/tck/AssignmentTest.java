@@ -446,4 +446,5 @@ class AssignmentTest implements DualModeTest {
         assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = [1,1,qq,zz]", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
+
 }

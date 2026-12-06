@@ -10,6 +10,7 @@ import org.mvel3.Address;
 import org.mvel3.Bar;
 import org.mvel3.Base;
 import org.mvel3.Cheese;
+import org.mvel3.compat.mvel3.CoreRegressionAdaptedTest;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
@@ -1196,4 +1197,144 @@ public class PropertyAccessTest implements DualModeTest {
 
 
 
+
+// --- from CoreMiscAdaptedTest ---
+
+@Test
+void differentImplSameCompile() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+            "a.funMap[\"hello\"]",
+            Object.class, Set.of(), Map.of("a", Type.type(Base.class)));
+    Map<String, Object> testMap = new HashMap<>();
+
+    for (int i = 0; i < 100; i++) {
+        Base b = new Base();
+        b.funMap.put("hello", "dog");
+        testMap.put("a", b);
+        assertThat(eval.eval(testMap)).isEqualTo("dog");
+
+        b = new Base();
+        b.funMap.put("hello", "cat");
+        testMap.put("a", b);
+        assertThat(eval.eval(testMap)).isEqualTo("cat");
+    }
+}
+
+@Test
+void deepProperty() {
+    MiscMyBean bean = new MiscMyBean();
+    bean.setVar(4);
+    Map<String, Object> innerMap = new HashMap<>();
+    innerMap.put("bean", bean);
+    Map<String, Object> context = new HashMap<>();
+    context.put("map", innerMap);
+
+    Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapExpression(
+            "((MiscMyBean) map[\"bean\"]).getVar()",
+            Integer.class,
+            Set.of(MiscMyBean.class.getCanonicalName()),
+            Map.of("map", Type.type(Map.class)));
+    assertThat(eval.eval(context)).isEqualTo(4);
+}
+
+@Test
+void deepProperty2() {
+    MiscMyBean bean = new MiscMyBean();
+    bean.setVar(4);
+    Map<String, Object> innerMap = new HashMap<>();
+    innerMap.put("bean", bean);
+    Map<String, Object> context = new HashMap<>();
+    context.put("map", innerMap);
+
+    Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapExpression(
+            "((MiscMyBean) map[\"bean\"]).getVar()",
+            Integer.class,
+            Set.of(MiscMyBean.class.getCanonicalName()),
+            Map.of("map", Type.type(Map.class)));
+    assertThat(eval.eval(context)).isEqualTo(4);
+}
+
+@Test
+void nullSafe() {
+    Foo foo = new Foo();
+
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "foo.getBar() == null || foo.getBar().getName() == null",
+            Boolean.class, Set.of(), Map.of("foo", Type.type(Foo.class)));
+
+    Map<String, Object> map = new HashMap<>();
+    foo.setBar(new Bar());
+    map.put("foo", foo);
+    assertThat(eval.eval(map)).isFalse();
+
+    foo.setBar(null);
+    assertThat(eval.eval(map)).isTrue();
+}
+
+@Test
+void nullSafe2() {
+    Foo foo = new Foo();
+    Bar bar = new Bar();
+    foo.setBar(bar);
+    bar.setName(null);
+
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "foo.getBar() == null || foo.getBar().getName() == null",
+            Boolean.class, Set.of(), Map.of("foo", Type.type(Foo.class)));
+
+    Map<String, Object> map = new HashMap<>();
+    map.put("foo", foo);
+    assertThat(eval.eval(map)).isTrue();
+
+    bar.setName("x");
+    assertThat(eval.eval(map)).isFalse();
+}
+
+@Test
+void contextAssignments() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "foo.setName(\"bar\"); return null;",
+            Object.class, Set.of(), Map.of("foo", Type.type(Foo.class)));
+    Foo foo = new Foo();
+    eval.eval(Map.of("foo", foo));
+    assertThat(foo.getName()).isEqualTo("bar");
+}
+
+@Test
+void fieldNameWithUnderscore() {
+    MiscUnderscore underscore = new MiscUnderscore();
+
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "u.get_id() == \"test\"",
+            Boolean.class,
+            Set.of(MiscUnderscore.class.getCanonicalName()),
+            Map.of("u", Type.type(MiscUnderscore.class)));
+    assertThat(eval.eval(Map.of("u", underscore))).isTrue();
+}
+
+// --- from CoreRegressionAdaptedTest ---
+
+@Test
+void mvel221NullSafe() {
+    CoreRegressionAdaptedTest.A221 a1 = new CoreRegressionAdaptedTest.A221();
+    a1.setB(new CoreRegressionAdaptedTest.B221());
+    CoreRegressionAdaptedTest.A221 a2 = new CoreRegressionAdaptedTest.A221();
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+            "a.getB() != null ? a.getB().getC() : null",
+            Object.class, Set.of(), Map.of("a", Type.type(CoreRegressionAdaptedTest.A221.class)));
+
+    assertThat(eval.eval(Map.of("a", a2))).isNull();
+    assertThat(eval.eval(Map.of("a", a1))).isEqualTo("something");
+}
+
+public static class MiscMyBean {
+    private int var;
+    public int getVar() { return var; }
+    public void setVar(int var) { this.var = var; }
+}
+
+public static class MiscUnderscore {
+    public String get_id() { return "test"; }
+}
 }

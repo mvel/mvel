@@ -960,4 +960,5 @@ void noTrailingBlank(ExecutionMode mode) {
         assertThatThrownBy(() -> new MVEL().compileMapBlock("for (int i = 0; i--; i++) {}", Object.class, Set.of(), java.util.Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
+
 }

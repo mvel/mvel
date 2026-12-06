@@ -1433,4 +1433,81 @@ void getElementByIndexInSet(ExecutionMode mode) {
     }
 
 
+
+// --- from CoreMiscAdaptedTest ---
+
+@Test
+void genericsMap() {
+    MiscTriangle triangle = new MiscTriangle();
+    triangle.getDeliveries().add(new HashMap<>());
+
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "triangle.getDeliveries().get(0).get(\"x\") != null",
+            Boolean.class, Set.of(), Map.of("triangle", Type.type(MiscTriangle.class)));
+    assertThat(eval.eval(Map.of("triangle", triangle))).isFalse();
+}
+
+@Test
+void arrays() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+            "Object[] a = new Object[3]; a[0] = \"a\"; a[1] = \"b\"; a[2] = \"c\";"
+            + " System.out.println(java.util.Arrays.toString(a)); return null;",
+            Object.class, Set.of(), Map.of());
+    eval.eval(Map.of());
+}
+
+// --- from CoreRegressionAdaptedTest ---
+
+@Test
+void jira176MapAccessWithBracketKey() {
+    Map<String, Object> vars = new HashMap<>();
+    Map<String, String> innerMap = new HashMap<>();
+    innerMap.put("testKey[MyValue=newValue]", "test");
+    vars.put("mappo", innerMap);
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+            "mappo[\"testKey[MyValue=newValue]\"]",
+            Object.class, Set.of(), Map.of("mappo", Type.type(Map.class)));
+    assertThat(eval.eval(vars)).isEqualTo("test");
+}
+
+@Test
+void jira176bMapAccessWithBracketKey() {
+    Map<String, Object> vars = new HashMap<>();
+    Map<String, String> innerMap = new HashMap<>();
+    innerMap.put("testKey[MyValue=newValue]", "test");
+    vars.put("mappo", innerMap);
+
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+            "mappo[\"testKey[MyValue=newValue]\"]",
+            Object.class, Set.of(), Map.of("mappo", Type.type(Map.class)));
+    assertThat(eval.eval(vars)).isEqualTo("test");
+    assertThat(eval.eval(vars)).isEqualTo("test");
+}
+
+// --- from FailureAdaptedTest ---
+
+@Test
+void shouldFailBadCollectionLiteral() {
+    assertThatThrownBy(() -> new MVEL().executeExpression("[", Set.of(), Map.of()))
+            .isInstanceOf(Exception.class);
+}
+
+@Test
+void shouldFailBadArrayInit() {
+    assertThatThrownBy(() -> new MVEL().compileMapExpression("new int[] {1.5}", Object.class, Set.of(), Map.of()))
+            .isInstanceOf(Exception.class);
+}
+
+@Test
+void shouldFailTypeMismatchInArray() {
+    assertThatThrownBy(() -> new MVEL().executeExpression(
+            "String x = \"foo\"; int y = 2; return new int[] { x, y };", Set.of(), Map.of()))
+            .isInstanceOf(Exception.class);
+}
+
+public static class MiscTriangle {
+    private java.util.List<Map<String, Object>> deliveries = new java.util.ArrayList<>();
+    public java.util.List<Map<String, Object>> getDeliveries() { return deliveries; }
+}
 }
