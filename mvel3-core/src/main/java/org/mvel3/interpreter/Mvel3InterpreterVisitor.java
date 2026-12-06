@@ -1055,7 +1055,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         Object result   = null;
         if (iterable instanceof Iterable<?> iter) {
             for (Object item : iter) {
-                evalContext.setVariable(varName, item);
+                evalContext.declareVariable(varName, item);
                 try {
                     result = visit(body);
                 } catch (BreakSignal e) {
@@ -1067,7 +1067,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         } else if (iterable != null && iterable.getClass().isArray()) {
             int len = java.lang.reflect.Array.getLength(iterable);
             for (int i = 0; i < len; i++) {
-                evalContext.setVariable(varName, java.lang.reflect.Array.get(iterable, i));
+                evalContext.declareVariable(varName, java.lang.reflect.Array.get(iterable, i));
                 try {
                     result = visit(body);
                 } catch (BreakSignal e) {
@@ -1123,7 +1123,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             boolean   caught = false;
             for (Mvel3Parser.CatchClauseContext cc : ctx.catchClause()) {
                 if (matchesCatchType(cc.catchType(), actual)) {
-                    evalContext.setVariable(cc.identifier().getText(), actual);
+                    evalContext.declareVariable(cc.identifier().getText(), actual);
                     try {
                         result = visit(cc.block());
                     } catch (RuntimeException catchEx) {
