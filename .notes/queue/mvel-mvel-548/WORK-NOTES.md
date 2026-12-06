@@ -20,8 +20,27 @@ This epic picks up where #535 left off. 49 genuine interpreter gaps remain (118 
 - `MethodInvoker` has two-pass resolution (exact match, then numeric widening)
 - `Mvel2UnportedTest` holds .class literals and def tests — don't port those
 
-### Design decisions not yet made
+### Session 2 — completed
 
-- OOPath (#545) grammar placement: new expression alternative vs separate grammar
-- Traits (#546) scope: interpreter-only or dual-mode from the start
-- Whether MVEL2 projection syntax `(x in list)` should exist alongside OOPath (decided: no)
+All 49 INTERPRETED mode gaps closed. Zero `assumeTrue(mode != ExecutionMode.INTERPRETED)` skips remain.
+
+**What was done:**
+- #550 (6 tests): array indexed assignment, multi-dim array creation
+- #551 (16 tests): property assignment via setters, block scope isolation, nested type dispatch, Map fallback, ClassRef wrapper, InfixOperatorExpression grammar misparse handling
+- #549 (27 tests): inner class $-separator fallback, generics stripping in resolveClass
+- #546 (2 tests): resolved as part of #551 (mapAccessProperty, nestedNumInMapKey)
+- Review finding: for-each and catch variables changed to declareVariable
+
+**Key implementation decisions:**
+- `ClassRef` wrapper distinguishes class references from `Class<?>` instances — prevents static dispatch on method return values
+- `InfixOperatorExpression` visitor detects cast+indexed-access grammar misparse (mirrors `InfixOperatorExpressionConverter` in compiled path)
+- `EvalContext.setVariable` walks parent scope chain; `declareVariable` always writes current scope
+- `resolveClass` strips generics at entry; `loadClassWithInnerFallback` handles all forName paths
+
+**Filed:**
+- #552 — epic: close COMPILED mode gaps (153 tests)
+- #553 — ClassRef wrapper leak in method arguments (low priority)
+
+### What's next
+
+#552 is queued. Focus shifts to transpiler/compiler pipeline — completely different codebase area (MVELTranspiler, Mvel3ToJavaParserVisitor, KieMemoryCompiler). Fresh session recommended.
