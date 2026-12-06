@@ -1,25 +1,88 @@
 package org.mvel3.tck;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Base;
+import org.mvel3.Evaluator;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
+import org.mvel3.compat.mvel2.res.PDFFieldUtil;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.transpiler.context.Declaration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class ControlFlowTest implements DualModeTest {
+public class ControlFlowTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
         MvelParser.Factory.USE_ANTLR = true;
     }
+public static class TargetClass {
+    private final short targetValue = 5;
+    public short getTargetValue() { return targetValue; }
+}
+
+private static final Set<String> CF_IMPORTS = Set.of(
+    Foo.class.getCanonicalName(),
+    Base.class.getCanonicalName(),
+    TargetClass.class.getCanonicalName(),
+    PDFFieldUtil.class.getCanonicalName(),
+    "java.util.List",
+    "java.util.ArrayList");
+
+private static Map<String, Object> createControlFlowVars() {
+    Map<String, Object> map = new HashMap<>();
+    Base base = new Base();
+    map.put("base", base);
+    map.put("foo", new Foo());
+    map.put("c", "cat");
+    map.put("pi", "3.14");
+    map.put("hour", 60);
+    map.put("zero", 0);
+    map.put("fun", base.fun);
+    return map;
+}
+
+private Object evalCF(ExecutionMode mode, String expr, Map<String, Object> vars) {
+    return mode.eval(expr, CF_IMPORTS, vars);
+}
+
+private Object evalCF(ExecutionMode mode, String expr) {
+    return evalCF(mode, expr, createControlFlowVars());
+}
+
+private void assertEvalCF(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
+    Object result = evalCF(mode, expr, vars);
+    assertThat(result).as("[%s] %s", mode, expr).isEqualTo(expected);
+}
+
+private void assertEvalCF(ExecutionMode mode, String expr, Object expected) {
+    assertEvalCF(mode, expr, createControlFlowVars(), expected);
+}
+
+private static Object ternary(ExecutionMode mode, String expression, boolean testValue) {
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("testValue", testValue);
+    return mode.eval(expression, CF_IMPORTS, vars);
+}
+
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -425,4 +488,145 @@ class ControlFlowTest implements DualModeTest {
                 new HashMap<>()))
                 .isEqualTo(42);
     }
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void andOperator(ExecutionMode mode) {
+    assertEvalCF(mode, "c != null && foo.bar.name == \"dog\" && foo.bar.woof", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void andOperatorNoSpaces(ExecutionMode mode) {
+    assertEvalCF(mode, "c!=null&&foo.bar.name==\"dog\"&&foo.bar.woof", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void complexAnd(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: #type# cast annotation not supported");
+    assertEvalCF(mode, "(pi#double# * hour) > 0 && foo.happy() == \"happyBar\"", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void shortPathOrTrue(ExecutionMode mode) {
+    assertEvalCF(mode, "4 > 3 || foo.toUC(\"test\").isEmpty()", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void shortPathOrTrueNoSpaces(ExecutionMode mode) {
+    assertEvalCF(mode, "4>3||foo.toUC(\"test\").isEmpty()", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void orOperator(ExecutionMode mode) {
+    assertEvalCF(mode, "fun || true", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void orOperatorBothTrue(ExecutionMode mode) {
+    assertEvalCF(mode, "true||true", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void orOperatorComparison(ExecutionMode mode) {
+    assertEvalCF(mode, "2 > 3 || 3 > 2", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void orOperatorMultiple(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: #type# cast annotation not supported");
+    assertEvalCF(mode, "pi#double# > 5 || pi#double# > 6 || pi#double# > 3", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ternaryMatchZero(ExecutionMode mode) {
+    assertEvalCF(mode, "zero==0?\"foobie\":zero", "foobie");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ternaryNoMatchZero(ExecutionMode mode) {
+    assertEvalCF(mode, "zero==1?\"foobie\":\"blimpie\"", "blimpie");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ternaryStringConcat(ExecutionMode mode) {
+    assertEvalCF(mode, "zero==1?\"foobie\":\"foobie\"+\"barbie\"", "foobiebarbie");
+}
+
+@Test
+@Disabled("isdef-operator: not representable in MVEL3")
+void ternaryIsdef() {
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ternaryHtmlEntities(ExecutionMode mode) {
+    assertEvalCF(mode, "true ? \"<test>\" : \"<poo>\"", "<test>");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void precedenceOrder(ExecutionMode mode) {
+    assertEvalCF(mode, "50 > 60 && 20 < 10 || 100 > 90", true);
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void subEvaluation(ExecutionMode mode) {
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("EV_BER_BER_NR", "12345");
+    vars.put("EV_BER_BER_PRIV", Boolean.FALSE);
+    String expression = "EV_BER_BER_NR + ((EV_BER_BER_PRIV == true) ? \"/PRIVAT\" : \"\")";
+    assertEvalCF(mode, expression, vars, "12345");
+    vars.put("EV_BER_BER_PRIV", Boolean.TRUE);
+    assertEvalCF(mode, expression, vars, "12345/PRIVAT");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void ternaryStringConcatPrecedence(ExecutionMode mode) {
+    assertThat(ternary(mode, "testValue == true ? \"A\" :  \"B\" + \"C\"", true)).isEqualTo("A");
+    assertThat(ternary(mode, "testValue ? \"A\" +  \"B\" : \"C\"", true)).isEqualTo("AB");
+    assertThat(ternary(mode, "(testValue ? \"A\" :  \"B\" + \"C\")", true)).isEqualTo("A");
+    assertThat(ternary(mode, "(testValue ? \"A\" +  \"B\" : \"C\")", true)).isEqualTo("AB");
+    assertThat(ternary(mode, "(testValue ? \"A\" :  (\"B\" + \"C\"))", true)).isEqualTo("A");
+    assertThat(ternary(mode, "(testValue ? (\"A\" + \"B\") : \"C\")", true)).isEqualTo("AB");
+    assertThat(ternary(mode, "testValue ? \"A\" :  \"B\" + \"C\"", false)).isEqualTo("BC");
+    assertThat(ternary(mode, "testValue ? \"A\" +  \"B\" : \"C\"", false)).isEqualTo("C");
+    assertThat(ternary(mode, "(testValue ? \"A\" :  \"B\" + \"C\")", false)).isEqualTo("BC");
+    assertThat(ternary(mode, "(testValue ? \"A\" +  \"B\" : \"C\")", false)).isEqualTo("C");
+    assertThat(ternary(mode, "(testValue ? \"A\" :  (\"B\" + \"C\"))", false)).isEqualTo("BC");
+    assertThat(ternary(mode, "(testValue ? (\"A\" + \"B\") : \"C\")", false)).isEqualTo("C");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void trailingNewLine(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assertEval(mode, "if (true) { return \"ok\"; } else if (false) { return \"ko\"; } else { return \"ko\"; }\n", "ok");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void trailingBlank(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assertEval(mode, "if (true) { return \"ok\"; } else if (false) { return \"ko\"; } else { return \"ko\"; } ", "ok");
+}
+
+@ParameterizedTest
+@EnumSource(ExecutionMode.class)
+void noTrailingBlank(ExecutionMode mode) {
+    Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED: block with return not supported");
+    assertEval(mode, "if (true) { return \"ok\"; } else if (false) { return \"ko\"; } else { return \"ko\"; }", "ok");
+}
+
 }
