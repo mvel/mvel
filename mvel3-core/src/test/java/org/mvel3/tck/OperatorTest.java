@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.fail;
 
-class OperatorTest implements DualModeTest {
+public class OperatorTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
