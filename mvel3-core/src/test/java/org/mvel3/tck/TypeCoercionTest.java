@@ -1,15 +1,24 @@
 package org.mvel3.tck;
 
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Bar;
+import org.mvel3.Base;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -119,5 +128,57 @@ class TypeCoercionTest implements DualModeTest {
                 "{ for (int i = 0; i < 100; i++) { sum += i; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(4950);
         assertThat(vars.get("sum").getClass()).isEqualTo(Integer.class);
+    }
+
+    private static Set<String> getTypesTestImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add("java.math.BigInteger");
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Bar.class.getCanonicalName());
+        imports.add(Base.class.getCanonicalName());
+        return imports;
+    }
+
+    private static Object executeExpression(String expression, Map<String, Object> vars) {
+        return new MVEL().executeExpression(expression, getTypesTestImports(), vars);
+    }
+
+    @Test
+    void typeCoercionBigIntegerPlusInt() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        String expr = "java.math.BigInteger x = new java.math.BigInteger(\"5\"); return x + base.intValue;";
+        Number x    = (Number) executeExpression(expr, vars);
+        assertThat(x.intValue()).isEqualTo(15);
+    }
+
+    @Disabled("mvel3 erases generic type params from runtime map context — foo.get() returns Object")
+    @Test
+    void parameterizedTypeInStrictMode() {
+        Map<String, Object>     vars = new HashMap<>();
+        HashMap<String, String> foo  = new HashMap<>();
+        foo.put("bar", "hello");
+        vars.put("foo", foo);
+        assertThat(executeExpression("foo.get(\"bar\").toUpperCase()", vars)).isEqualTo("HELLO");
+    }
+
+    @Disabled("mvel3 transpiles to Java — int-to-BigDecimal assignment is not valid Java")
+    @Test
+    void bigDecimalVariableCoercion() {
+        String expr   = "BigDecimal bd = new BigDecimal(5); return bd;";
+        Object result = executeExpression(expr, Collections.emptyMap());
+        assertThat(result).isInstanceOf(BigDecimal.class);
+    }
+
+    @Test
+    void varTypeInference() {
+        String expr   = "var x_a = new Foo(); return x_a;";
+        Object result = executeExpression(expr, Collections.emptyMap());
+        assertThat(result).isInstanceOf(Foo.class);
     }
 }

@@ -1,17 +1,22 @@
 package org.mvel3.tck;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Bar;
+import org.mvel3.Base;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -227,5 +232,49 @@ class CollectionTest implements DualModeTest {
         eval(mode, 
                 "{ for (int i = 0; i < 3; i++) { sum += list[i]; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(60);
+    }
+
+    private static Set<String> getTypesTestImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Bar.class.getCanonicalName());
+        imports.add(Base.class.getCanonicalName());
+        return imports;
+    }
+
+    private static Object executeExpression(String expression, Map<String, Object> vars) {
+        return new MVEL().executeExpression(expression, getTypesTestImports(), vars);
+    }
+
+    @Test
+    void listGenericTypePreservation() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        Object result = executeExpression("base.list.get(0)", vars);
+        assertThat(result).isInstanceOf(String.class);
+        assertThat(result).isEqualTo("Happy");
+    }
+
+    @Test
+    void mapAccessReturnsCorrectType() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        Object result = executeExpression("base.fooMap.get(\"foo\").bar.age", vars);
+        assertThat(result).isEqualTo(14);
+    }
+
+    @Test
+    void mapWithStrictTyping() {
+        Map<String, Object> vars = new HashMap<>();
+        Map<String, String> map  = new HashMap<>();
+        map.put("KEY1", "MSGONE");
+        vars.put("map", map);
+        vars.put("msg", "MSGONE");
+        assertThat(executeExpression("map[\"KEY1\"] == msg", vars)).isEqualTo(true);
     }
 }

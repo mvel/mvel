@@ -1,14 +1,25 @@
 package org.mvel3.tck;
 
-import java.util.HashMap;
-import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Bar;
+import org.mvel3.Base;
+import org.mvel3.Cheese;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -41,5 +52,61 @@ class CastAndConversionTest implements DualModeTest {
         assertThat(eval(mode, "(String) x",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo("42");
+    }
+
+    private static Set<String> getTypesTestImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add("java.math.BigInteger");
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Bar.class.getCanonicalName());
+        imports.add(Base.class.getCanonicalName());
+        imports.add(Cheese.class.getCanonicalName());
+        return imports;
+    }
+
+    private static Object executeExpression(String expression, Map<String, Object> vars) {
+        return new MVEL().executeExpression(expression, getTypesTestImports(), vars);
+    }
+
+    @Test
+    void typeCast3() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertThat(executeExpression("((Bar) foo.getBar()).name != null", vars)).isEqualTo(true);
+    }
+
+    @Test
+    void autoBoxing() {
+        String  expr = "List list = new ArrayList(); list.add(5); return list;";
+        List<?> list = (List<?>) executeExpression(expr, Collections.emptyMap());
+        assertThat(list).hasSize(1);
+    }
+
+    @Test
+    void autoBoxing2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("base", new Base());
+        String  expr = "List list = new ArrayList(); list.add(base.intValue); return list;";
+        List<?> list = (List<?>) executeExpression(expr, vars);
+        assertThat(list).hasSize(1);
+    }
+
+    @Test
+    void forLoopTypeCoercion() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("type", "pc!!");
+        List<Object> list = new ArrayList<>();
+        vars.put("l", list);
+        executeExpression("for (byte bt : type.getBytes()) { l.add(bt); } return l;", vars);
+        byte[] expected = "pc!!".getBytes();
+        assertThat(list).hasSize(expected.length);
+        for (int i = 0; i < expected.length; i++) {
+            assertThat(list.get(i)).isEqualTo(expected[i]);
+        }
     }
 }

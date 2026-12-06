@@ -1,14 +1,27 @@
 package org.mvel3.tck;
 
-import java.util.HashMap;
-import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Address;
+import org.mvel3.Bar;
+import org.mvel3.Base;
+import org.mvel3.Cheese;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
+import org.mvel3.Person;
+import org.mvel3.SampleBean;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -115,5 +128,74 @@ class AssignmentTest implements DualModeTest {
         org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
         assertThat(eval(mode, "{ y = x++; y + x; }", vars)).isEqualTo(11);
+    }
+
+    private static Set<String> getTypesTestImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add("java.math.BigInteger");
+        imports.add("java.text.SimpleDateFormat");
+        imports.add(Address.class.getCanonicalName());
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Bar.class.getCanonicalName());
+        imports.add(Base.class.getCanonicalName());
+        imports.add(Cheese.class.getCanonicalName());
+        imports.add(Person.class.getCanonicalName());
+        imports.add(SampleBean.class.getCanonicalName());
+        return imports;
+    }
+
+    private static Object executeExpression(String expression, Map<String, Object> vars) {
+        return new MVEL().executeExpression(expression, getTypesTestImports(), vars);
+    }
+
+    @Test
+    void strictTypingCompilation3() {
+        String expr = "var message = \"Hello\"; int b = 7; return b;";
+        assertThat(executeExpression(expr, Collections.emptyMap())).isEqualTo(7);
+    }
+
+    @Test
+    void fieldCoercion1() {
+        Map<String, Object> vars = new HashMap<>();
+        Foo                 foo  = new Foo();
+        vars.put("foo", foo);
+        executeExpression("foo.bar.assignTest = \"12\"; return foo.bar.assignTest;", vars);
+        assertThat(foo.getBar().getAssignTest()).isEqualTo("12");
+    }
+
+    @Test
+    void setCoercion() {
+        Map<String, Object> vars = new HashMap<>();
+        Foo                 foo  = new Foo();
+        vars.put("foo", foo);
+        executeExpression("foo.name = \"12\"; return foo.name;", vars);
+        assertThat(foo.getName()).isEqualTo("12");
+    }
+
+    @Test
+    void setAccessorOverloadedEqualsStrictMode2() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        executeExpression("foo.aValue = \"bar\"; return foo.aValue;", vars);
+    }
+
+    @Test
+    void bigDecimalAssignment() {
+        String expr   = "BigDecimal bd = new BigDecimal(\"5\"); return bd;";
+        Object result = executeExpression(expr, Collections.emptyMap());
+        assertThat(result).isEqualTo(new BigDecimal("5"));
+        assertThat(result).isInstanceOf(BigDecimal.class);
+    }
+
+    @Test
+    void collectionVariableAssignment() {
+        String expr   = "java.util.Collection c = new ArrayList(); c = new java.util.HashSet(); return c;";
+        Object result = executeExpression(expr, Collections.emptyMap());
+        assertThat(result).isInstanceOf(java.util.HashSet.class);
     }
 }

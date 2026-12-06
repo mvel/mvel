@@ -353,11 +353,11 @@ git commit -m "feat(test): migrate MVELCompilerTest → TCK and API classes  Ref
 - Create: `mvel3-core/src/test/java/org/mvel3/api/BatchCompilationTest.java` (move + merge BatchCompilationTest and MVELBatchCompilerTest)
 - Create: `mvel3-core/src/test/java/org/mvel3/api/PersistenceTest.java` (move from MVELPersistenceTest)
 - Modify/Delete: `mvel3-core/src/test/java/org/mvel3/TypesAndInferenceTest.java`
-- Modify/Delete: `mvel3-core/src/test/java/org/mvel3/MVELExceptionHierarchyTest.java`
-- Modify/Delete: `mvel3-core/src/test/java/org/mvel3/ClassFilterTest.java`
+- Modify/Delete: `../../mvel3-core/src/test/java/org/mvel3/api/MVELExceptionHierarchyTest.java`
+- Modify/Delete: `../../mvel3-core/src/test/java/org/mvel3/api/ClassFilterTest.java`
 - Modify/Delete: `mvel3-core/src/test/java/org/mvel3/BatchCompilationTest.java`
 - Modify/Delete: `mvel3-core/src/test/java/org/mvel3/MVELBatchCompilerTest.java`
-- Modify/Delete: `mvel3-core/src/test/java/org/mvel3/MVELPersistenceTest.java`
+- Modify/Delete: `../../mvel3-core/src/test/java/org/mvel3/api/MVELPersistenceTest.java`
 
 TypesAndInferenceTest (~75 methods) is primarily behaviour tests that run COMPILED-only. Categorize each method into its TCK category and convert to dual-mode. The method mapping:
 - ~40 → TypeCoercionTest

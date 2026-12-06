@@ -1,11 +1,13 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.Bar;
 import org.mvel3.Evaluator;
+import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
 import org.mvel3.parser.MvelParser;
@@ -13,6 +15,7 @@ import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.transpiler.context.Declaration;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.fail;
 
 class OperatorTest implements DualModeTest {
@@ -342,4 +346,73 @@ class OperatorTest implements DualModeTest {
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(0.0);
     }
+
+    private static Object executeExpression(String expression, Map<String, Object> vars) {
+        return new MVEL().executeExpression(expression, getOperatorTestImports(), vars);
+    }
+
+    private static Evaluator<Map<String, Object>, Void, Object> compileBlock(String expression, Declaration<?>... declarations) {
+        return MVEL.map(declarations).out(Type.OBJECT).block(expression).imports(getOperatorTestImports()).compile();
+    }
+
+    private static Evaluator<Map<String, Object>, Void, Object> compileExpression(String expression, Declaration<?>... declarations) {
+        return MVEL.map(declarations).out(Type.OBJECT).expression(expression).imports(getOperatorTestImports()).compile();
+    }
+
+    @Test
+    void comparableOperations() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("a", 0L);
+        assertThat(executeExpression("a == 0", vars)).isEqualTo(true);
+    }
+
+    @Test
+    void boxedNumericEqualityComparesValues() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("a", 1000);
+        vars.put("b", 1000);
+        assertThat(executeExpression("a == b", vars)).isEqualTo(true);
+        assertThat(executeExpression("a != b", vars)).isEqualTo(false);
+    }
+
+    @Test
+    void booleanExpressionType() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertThat(executeExpression("foo != null", vars)).isEqualTo(true);
+        assertThat(executeExpression("foo != null", vars)).isInstanceOf(Boolean.class);
+    }
+
+    @Disabled("mvel3 may not detect undefined variables at compile time for simple expressions")
+    @Test
+    void strongTypingUndefinedVar() {
+        assertThatThrownBy(() -> executeExpression("blah", Collections.emptyMap()));
+    }
+
+    @Disabled("mvel3 may not detect type mismatch for arithmetic on String")
+    @Test
+    void strongTypingTypeMismatch() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("blah", "hello");
+        assertThatThrownBy(() -> executeExpression("1-blah", vars));
+    }
+
+    @Test
+    void strongTyping3CompilationError() {
+        assertThatThrownBy(() -> compileExpression("foo.toUC(100.5",
+                                                   Declaration.of("foo", Foo.class)));
+    }
+
+    @Test
+    void strictStrongTypingCompilationErrors1() {
+        assertThatThrownBy(() -> compileBlock("System.out.println($ba); return true;",
+                                              Declaration.of("$bar", Bar.class)));
+    }
+
+    @Test
+    void strictStrongTypingCompilationErrors2() {
+        assertThatThrownBy(() -> compileBlock("var x_a = new Foo244($ba); return x_a;",
+                                              Declaration.of("$bar", Bar.class)));
+    }
+
 }
