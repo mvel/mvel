@@ -198,4 +198,100 @@ class AssignmentTest implements DualModeTest {
         Object result = executeExpression(expr, Collections.emptyMap());
         assertThat(result).isInstanceOf(java.util.HashSet.class);
     }
+
+    private static final Set<String> COMPOUND_ASSIGN_IMPORTS = Set.of(
+            BigDecimal.class.getCanonicalName(),
+            org.mvel3.compat.mvel2.res.NumberHolder.class.getCanonicalName());
+
+    private Map<String, Object> createCompoundAssignVarMap() {
+        Map<String, Object>                     varMap = new HashMap<>();
+        org.mvel3.compat.mvel2.res.NumberHolder holder = new org.mvel3.compat.mvel2.res.NumberHolder();
+        holder.setIntPrimitive(120);
+        holder.setBigDecimal(new BigDecimal("120"));
+        varMap.put("holder", holder);
+        varMap.put("myIntValue", 10);
+        varMap.put("myBigDecimalValue", 10);
+        return varMap;
+    }
+
+    private static Object runCompoundAssign(String expression, Map<String, Object> vars) {
+        return new MVEL().executeExpression(expression, COMPOUND_ASSIGN_IMPORTS, vars);
+    }
+
+    private void assertCompoundInt(String op, String operand, int expected) {
+        Map<String, Object> varMap = createCompoundAssignVarMap();
+        Object              result = runCompoundAssign("holder.intPrimitive " + op + " " + operand + "; return holder.intPrimitive;", varMap);
+        assertThat(result).isEqualTo(expected);
+        assertThat(((org.mvel3.compat.mvel2.res.NumberHolder) varMap.get("holder")).getIntPrimitive()).isEqualTo(expected);
+    }
+
+    private void assertCompoundBigDecimal(String op, String operand, String expected) {
+        Map<String, Object> varMap = createCompoundAssignVarMap();
+        Object              result = runCompoundAssign("holder.bigDecimal " + op + " " + operand + "; return holder.bigDecimal;", varMap);
+        assertThat((BigDecimal) result).isEqualByComparingTo(new BigDecimal(expected));
+        assertThat(((org.mvel3.compat.mvel2.res.NumberHolder) varMap.get("holder")).getBigDecimal()).isEqualByComparingTo(new BigDecimal(expected));
+    }
+
+    @Test
+    void simpleIntAddNum() {
+        Map<String, Object> varMap = new HashMap<>();
+        varMap.put("simpleInteger", Integer.valueOf(120));
+        Object result = runCompoundAssign("simpleInteger += 10", varMap);
+        assertThat(result).isEqualTo(130);
+        assertThat(varMap.get("simpleInteger")).isEqualTo(130);
+    }
+
+    @Test
+    void intAddNum() {assertCompoundInt("+=", "10", 130);}
+
+    @Test
+    void intSubNum() {assertCompoundInt("-=", "10", 110);}
+
+    @Test
+    void intMultNum() {assertCompoundInt("*=", "10", 1200);}
+
+    @Test
+    void intDivNum() {assertCompoundInt("/=", "10", 12);}
+
+    @Test
+    void intAddVar() {assertCompoundInt("+=", "myIntValue", 130);}
+
+    @Test
+    void intSubVar() {assertCompoundInt("-=", "myIntValue", 110);}
+
+    @Test
+    void intMultVar() {assertCompoundInt("*=", "myIntValue", 1200);}
+
+    @Test
+    void intDivVar() {assertCompoundInt("/=", "myIntValue", 12);}
+
+    @Test
+    void bigDecimalAddNum() {assertCompoundBigDecimal("+=", "10", "130");}
+
+    @Test
+    void bigDecimalSubNum() {assertCompoundBigDecimal("-=", "10", "110");}
+
+    @Test
+    void bigDecimalMultNum() {assertCompoundBigDecimal("*=", "10", "1200");}
+
+    @Test
+    void bigDecimalDivNum() {assertCompoundBigDecimal("/=", "10", "12");}
+
+    @Test
+    void bigDecimalAddVar() {assertCompoundBigDecimal("+=", "myBigDecimalValue", "130");}
+
+    @Test
+    void bigDecimalSubVar() {assertCompoundBigDecimal("-=", "myBigDecimalValue", "110");}
+
+    @Test
+    void bigDecimalMultVar() {assertCompoundBigDecimal("*=", "myBigDecimalValue", "1200");}
+
+    @Test
+    void bigDecimalDivVar() {assertCompoundBigDecimal("/=", "myBigDecimalValue", "12");}
+
+    @Test
+    void bigDecimalAddNumStrictType() {assertCompoundBigDecimal("+=", "10", "130");}
+
+    @Test
+    void bigDecimalAddVarStrictType() {assertCompoundBigDecimal("+=", "myBigDecimalValue", "130");}
 }

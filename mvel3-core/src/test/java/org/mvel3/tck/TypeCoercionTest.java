@@ -181,4 +181,39 @@ class TypeCoercionTest implements DualModeTest {
         Object result = executeExpression(expr, Collections.emptyMap());
         assertThat(result).isInstanceOf(Foo.class);
     }
+
+    public static class FactWithFloat {
+        private final float floatValue;
+        private final Float floatObjectValue;
+
+        public FactWithFloat(float floatValue) {
+            this.floatValue       = floatValue;
+            this.floatObjectValue = floatValue;
+        }
+
+        public float getFloatValue()       {return floatValue;}
+
+        public Float getFloatObjectValue() {return floatObjectValue;}
+    }
+
+    @Test
+    void floatPrimitiveComparison() {
+        Set<String> imports = new HashSet<>(getTypesTestImports());
+        imports.add(FactWithFloat.class.getCanonicalName());
+        Map<String, Object> vars = Collections.singletonMap("fact", new FactWithFloat(15.1f));
+        assertThat(new MVEL().executeExpression("fact.floatValue == 15.1f", imports, vars)).isEqualTo(true);
+    }
+
+    @Test
+    void floatObjectComparison() {
+        Set<String> imports = new HashSet<>(getTypesTestImports());
+        imports.add(FactWithFloat.class.getCanonicalName());
+        Map<String, Object> vars = Collections.singletonMap("fact", new FactWithFloat(15.1f));
+        assertThat(new MVEL().executeExpression("fact.floatObjectValue == 15.1f", imports, vars)).isEqualTo(true);
+    }
+
+    @Test
+    void classLiteral() {
+        assertThat(new MVEL().executeExpression("String.class")).isEqualTo(String.class);
+    }
 }

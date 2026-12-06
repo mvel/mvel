@@ -7,8 +7,10 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
 branch: wip/test-tck-reorg
+covers: mvel/mvel#534
 
 ## Queue
 - [x] mvel/mvel#533 — Issue #533
+- [ ] mvel/mvel#534 — Reorganize test suite into TCK-style architecture ← active

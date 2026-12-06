@@ -1,14 +1,14 @@
 package org.mvel3.tck;
 
-import java.util.HashMap;
-import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -72,5 +72,29 @@ class StringTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void semicolonInStringConcatenation(ExecutionMode mode) {
         assertEval(mode, "\"a; b\" + \"c; d\"", "a; bc; d");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void octalEscape(ExecutionMode mode) {
+        assertEval(mode, "\"\\344\"", "\344");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void octalEscapeBel(ExecutionMode mode) {
+        assertEval(mode, "\"\\7\"", "\7");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void octalEscapeOverflow(ExecutionMode mode) {
+        assertEval(mode, "\"\\777\"", "\777");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unicodeEscape(ExecutionMode mode) {
+        assertEval(mode, "\"\\uFFFF::\"", "\uFFFF::");
     }
 }

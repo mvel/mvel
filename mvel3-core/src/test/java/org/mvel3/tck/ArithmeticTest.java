@@ -202,4 +202,130 @@ class ArithmeticTest implements DualModeTest {
         String expr = "int sum = 0; for (int i = 0; i < 5; i++) { sum = sum + i; } return sum;";
         assertThat(executeExpression(expr, Collections.emptyMap())).isEqualTo(10);
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void hexLiteral(ExecutionMode mode) {
+        assertEval(mode, "0x0A", 0x0A);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void scientificNotationFloat(ExecutionMode mode) {
+        assertEval(mode, "1e1f", 1e1f);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void trailingDotFloat(ExecutionMode mode) {
+        assertEval(mode, "2.f", 2.f);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void leadingDotFloat(ExecutionMode mode) {
+        assertEval(mode, ".3f", .3f);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void piFloat(ExecutionMode mode) {
+        assertEval(mode, "3.14f", 3.14f);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void scientificNotationDouble(ExecutionMode mode) {
+        assertEval(mode, "1e1", 1e1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void trailingDotDouble(ExecutionMode mode) {
+        assertEval(mode, "2.", 2.);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void leadingDotDouble(ExecutionMode mode) {
+        assertEval(mode, ".3", .3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void scientificNotationNegativeExponent(ExecutionMode mode) {
+        assertEval(mode, "1e-9d", 1e-9d);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void hexLongLiteral(ExecutionMode mode) {
+        assertEval(mode, "0x400921FB54442D18L", 0x400921FB54442D18L);
+    }
+
+    public static class Bag {
+        public int bar = 7;
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void literalPlusTwoLiteralMulsThenIdentifier(ExecutionMode mode) {
+        assertEval(mode, "1 + 1 * 1 * D", Map.of("D", 10), 11);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void literalPlusTwoNonOneLiteralMulsThenIdentifier(ExecutionMode mode) {
+        assertEval(mode, "1 + 2 * 3 * D", Map.of("D", 10), 61);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void literalPlusThreeLiteralMulsThenIdentifier(ExecutionMode mode) {
+        assertEval(mode, "1 + 1 * 1 * 1 * D", Map.of("D", 10), 11);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void previouslyWorkingVariants(ExecutionMode mode) {
+        assertEval(mode, "1 * 1 * D", Map.of("D", 10), 10);
+        assertEval(mode, "1 + 1 * D", Map.of("D", 10), 11);
+        assertEval(mode, "1 + D * 1 * 1", Map.of("D", 10), 11);
+        assertEval(mode, "1 + 1 + 1 * D", Map.of("D", 10), 12);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void deferredIdentifierWithLowerPrecedenceOp(ExecutionMode mode) {
+        assertEval(mode, "1 + 2 * 3 * D + 4", Map.of("D", 10), 65);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void deferredIdentifierWithSamePrecedenceOp(ExecutionMode mode) {
+        assertEval(mode, "1 + 2 * 3 * D * 4", Map.of("D", 10), 241);
+    }
+
+    @Test
+    void deferredPropertyAccessor() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Bag());
+        assertThat(executeExpression("1 + 2 * 3 * foo.bar", vars)).isEqualTo(43);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void unboundIdentifierThrows(ExecutionMode mode) {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                   () -> eval(mode, "1 + 1 * 1 * D", new HashMap<>()))
+                                       .isInstanceOf(Exception.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void literalOnlyConstantFolding(ExecutionMode mode) {
+        assertEval(mode, "1 + 1 * 1 * 1", 2);
+        assertEval(mode, "1 + 2 * 3", 7);
+        assertEval(mode, "1 + 2 * 2 * 3", 13);
+    }
 }

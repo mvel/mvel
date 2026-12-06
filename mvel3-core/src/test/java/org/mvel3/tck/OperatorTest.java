@@ -415,4 +415,16 @@ class OperatorTest implements DualModeTest {
                                               Declaration.of("$bar", Bar.class)));
     }
 
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void andOpLiteral(ExecutionMode mode) {
+        assertEval(mode, "true && true", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void literalUnionWithComparison(ExecutionMode mode) {
+        assertEval(mode, "1 == 1 && (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", true);
+    }
 }
