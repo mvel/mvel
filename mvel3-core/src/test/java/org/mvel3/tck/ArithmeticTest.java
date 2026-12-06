@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 public class ArithmeticTest implements DualModeTest {
@@ -1026,4 +1027,134 @@ public class ArithmeticTest implements DualModeTest {
     }
 
 
+// --- from CoreMiscAdaptedTest ---
+
+    @Test
+    void multiplyIntByDouble() {
+        Evaluator<Map<String, Object>, Void, Double> eval = new MVEL().compileMapExpression(
+                "i * d", Double.class, Set.of(),
+                Map.of("i", Type.type(Integer.class), "d", Type.type(Double.class)));
+        assertThat(eval.eval(Map.of("i", 10, "d", 0.3))).isEqualTo(3.0);
+
+        Evaluator<Map<String, Object>, Void, Double> eval2 = new MVEL().compileMapExpression(
+                "i * 0.3", Double.class, Set.of(), Map.of("i", Type.type(Integer.class)));
+        assertThat(eval2.eval(Map.of("i", 10))).isEqualTo(3.0);
+    }
+
+    @Test
+    void nullBigDecimal() {
+        checkBigDecimalOpMisc("a + b", new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"));
+        checkBigDecimalOpMisc("a - b", new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("2"));
+        checkBigDecimalOpMisc("a * b", new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("6"));
+        checkBigDecimalOpMisc("a / b", new BigDecimal("6"), new BigDecimal("3"), new BigDecimal("2"));
+
+        checkBigDecimalOpNullMisc("a + b");
+        checkBigDecimalOpNullMisc("a - b");
+        checkBigDecimalOpNullMisc("a * b");
+        checkBigDecimalOpNullMisc("a / b");
+    }
+
+    private void checkBigDecimalOpMisc(String expr, BigDecimal a, BigDecimal b, BigDecimal expected) {
+        Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapExpression(
+                expr, BigDecimal.class,
+                Set.of("java.math.BigDecimal"),
+                Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
+        assertThat(eval.eval(Map.of("a", a, "b", b))).isEqualByComparingTo(expected);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void checkBigDecimalOpNullMisc(String expr) {
+        Evaluator<Map<String, Object>, Void, ?> eval = new MVEL().compileMapExpression(
+                expr, BigDecimal.class,
+                Set.of("java.math.BigDecimal"),
+                Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
+
+        Map<String, Object> varsANull = new HashMap<>();
+        varsANull.put("a", null);
+        varsANull.put("b", new BigDecimal("2"));
+        assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsANull));
+
+        Map<String, Object> varsBNull = new HashMap<>();
+        varsBNull.put("a", new BigDecimal("1"));
+        varsBNull.put("b", null);
+        assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsBNull));
+    }
+
+// --- from CoreMiscAdaptedTest ---
+
+@Test
+void multiplyIntByDouble() {
+    Evaluator<Map<String, Object>, Void, Double> eval = new MVEL().compileMapExpression(
+            "i * d", Double.class, Set.of(),
+            Map.of("i", Type.type(Integer.class), "d", Type.type(Double.class)));
+    assertThat(eval.eval(Map.of("i", 10, "d", 0.3))).isEqualTo(3.0);
+
+    Evaluator<Map<String, Object>, Void, Double> eval2 = new MVEL().compileMapExpression(
+            "i * 0.3", Double.class, Set.of(), Map.of("i", Type.type(Integer.class)));
+    assertThat(eval2.eval(Map.of("i", 10))).isEqualTo(3.0);
+}
+
+@Test
+void nullBigDecimalOperations() {
+    checkBigDecimalOpMisc("a + b", new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"));
+    checkBigDecimalOpMisc("a - b", new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("2"));
+    checkBigDecimalOpMisc("a * b", new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("6"));
+    checkBigDecimalOpMisc("a / b", new BigDecimal("6"), new BigDecimal("3"), new BigDecimal("2"));
+
+    checkBigDecimalOpNullMisc("a + b");
+    checkBigDecimalOpNullMisc("a - b");
+    checkBigDecimalOpNullMisc("a * b");
+    checkBigDecimalOpNullMisc("a / b");
+}
+
+private void checkBigDecimalOpMisc(String expr, BigDecimal a, BigDecimal b, BigDecimal expected) {
+    Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapExpression(
+            expr, BigDecimal.class,
+            Set.of("java.math.BigDecimal"),
+            Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
+    assertThat(eval.eval(Map.of("a", a, "b", b))).isEqualByComparingTo(expected);
+}
+
+@SuppressWarnings("unchecked")
+private void checkBigDecimalOpNullMisc(String expr) {
+    Evaluator<Map<String, Object>, Void, ?> eval = new MVEL().compileMapExpression(
+            expr, BigDecimal.class,
+            Set.of("java.math.BigDecimal"),
+            Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
+
+    Map<String, Object> varsANull = new HashMap<>();
+    varsANull.put("a", null);
+    varsANull.put("b", new BigDecimal("2"));
+    assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsANull));
+
+    Map<String, Object> varsBNull = new HashMap<>();
+    varsBNull.put("a", new BigDecimal("1"));
+    varsBNull.put("b", null);
+    assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsBNull));
+}
+
+// --- from CoreRegressionAdaptedTest ---
+
+@Test
+void jira209BigDecimalBooleanExpressions() {
+    Map<String, Object> vars = new HashMap<>();
+    vars.put("bal", new BigDecimal("999.99"));
+
+    String[][] testCases = {
+            {"bal > 200 || bal < 100", "true"},
+            {"bal < 100 && bal > 200", "false"},
+            {"bal > 200 && bal < 100", "false"},
+    };
+
+    for (String[] tc : testCases) {
+        String expr = tc[0];
+        boolean expected = Boolean.parseBoolean(tc[1]);
+        Evaluator<Map<String, Object>, Void, Boolean> e = new MVEL().compileMapExpression(
+                expr, Boolean.class, Set.of("java.math.BigDecimal"),
+                Map.of("bal", Type.type(BigDecimal.class)));
+        assertThat(e.eval(vars))
+                .as("expression did not evaluate correctly: " + expr)
+                .isEqualTo(expected);
+    }
+}
 }

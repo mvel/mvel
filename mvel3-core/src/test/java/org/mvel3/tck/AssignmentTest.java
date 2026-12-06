@@ -9,8 +9,10 @@ import org.mvel3.Bar;
 import org.mvel3.Base;
 import org.mvel3.Cheese;
 import org.mvel3.Foo;
+import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Person;
+import org.mvel3.Type;
 import org.mvel3.SampleBean;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
@@ -24,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AssignmentTest implements DualModeTest {
 
@@ -398,4 +401,49 @@ class AssignmentTest implements DualModeTest {
     }
 
 
+// --- from CoreMiscAdaptedTest ---
+
+    @Test
+    void useOfVarKeyword() {
+        Evaluator<Map<String, Object>, Void, String> eval = new MVEL().compileMapBlock(
+                "var barfoo = \"FOO_BAR\"; return barfoo;",
+                String.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isEqualTo("FOO_BAR");
+    }
+
+    @Test
+    void assignment5() {
+        Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapBlock(
+                "var x = (10) + (5); return x;",
+                Integer.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isEqualTo(15);
+    }
+
+    @Test
+    void duplicateVariableDeclaration() {
+        assertThatThrownBy(() -> new MVEL().compileMapBlock(
+                "String x = \"abc\"; Integer x = new Integer(10); return x;",
+                Object.class, Set.of(), Map.of()))
+                .isInstanceOf(Exception.class);
+    }
+
+// --- from FailureAdaptedTest ---
+
+    @Test
+    void badParserConstruct() {
+        assertThatThrownBy(() -> new MVEL().compileMapBlock("a = 0; a =+++ 5;", Object.class, Set.of(), Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void shouldFail9() {
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = ", Object.class, Set.of(), Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void shouldFail10() {
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = [1,1,qq,zz]", Object.class, Set.of(), Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
 }

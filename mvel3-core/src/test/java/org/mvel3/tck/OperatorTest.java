@@ -8,8 +8,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mvel3.Bar;
 import org.mvel3.Base;
-import org.mvel3.Evaluator;
 import org.mvel3.Cheese;
+import org.mvel3.compat.mvel3.CoreRegressionAdaptedTest;
+import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MiscTestClass;
@@ -1700,4 +1701,286 @@ public class OperatorTest implements DualModeTest {
         }
     }
 
+
+// --- from CoreMiscAdaptedTest ---
+
+    @Test
+    void parsingStability1() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "order.number == 1 || order.number == (1 + 1) || order.number == $id",
+                Boolean.class, Set.of(),
+                Map.of("order", Type.type(MiscOrder.class), "$id", Type.type(Integer.class)));
+        assertThat(eval.eval(Map.of("order", new MiscOrder(), "$id", 20))).isTrue();
+    }
+
+    @Test
+    void instanceofOnInnerClass() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "value instanceof MiscARef", Boolean.class,
+                Set.of(MiscARef.class.getCanonicalName()),
+                Map.of("value", Type.type(Object.class)));
+        assertThat(eval.eval(Map.of("value", new MiscARef()))).isTrue();
+    }
+
+    @Test
+    void instanceofWithPackageImport() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "value instanceof OperatorTest", Boolean.class,
+                Set.of(OperatorTest.class.getCanonicalName()),
+                Map.of("value", Type.type(Object.class)));
+        assertThat(eval.eval(Map.of("value", new OperatorTest()))).isTrue();
+    }
+
+    @Test
+    void instanceofWithPackageImportAndInnerClass() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "value instanceof MiscARef", Boolean.class,
+                Set.of(MiscARef.class.getCanonicalName()),
+                Map.of("value", Type.type(Object.class)));
+        assertThat(eval.eval(Map.of("value", new MiscARef()))).isTrue();
+    }
+
+    @Test
+    void compilerExceptionFormatting() {
+        assertThatThrownBy(() -> new MVEL().executeExpression("\n2x * 3\n", Set.of(), Map.of()))
+                .isInstanceOf(Exception.class);
+    }
+
+// --- from CoreRegressionAdaptedTest ---
+
+    @Test
+    void jIRA167() {
+        Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+                "bean.property1 == null ? bean.isProperty2() : bean.isProperty3()",
+                Object.class, Set.of(), Map.of("bean", Type.type(Beano.class)));
+        assertThat(eval.eval(Map.of("bean", new Beano()))).isEqualTo(true);
+    }
+
+    @Test
+    void jIRA167b() {
+        Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+                "current.parent == null ? node.isServer() : (node == current.parent)",
+                Object.class, Set.of(),
+                Map.of("current", Type.type(JIRA167Step.class), "node", Type.type(JIRA167Node.class)));
+        assertThat(eval.eval(Map.of("current", new JIRA167Step(), "node", new JIRA167Node()))).isEqualTo(true);
+    }
+
+    @Test
+    void jIRA167c() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "true ? true : (false)", Boolean.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isTrue();
+    }
+
+    @Test
+    void jIRA209() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("bal", new BigDecimal("999.99"));
+
+        String[][] testCases = {
+                {"bal > 200 || bal < 100", "true"},
+                {"bal < 100 && bal > 200", "false"},
+                {"bal > 200 && bal < 100", "false"},
+                };
+
+        for (String[] tc : testCases) {
+            String  expr     = tc[0];
+            boolean expected = Boolean.parseBoolean(tc[1]);
+            Evaluator<Map<String, Object>, Void, Boolean> e = new MVEL().compileMapExpression(
+                    expr, Boolean.class, Set.of("java.math.BigDecimal"),
+                    Map.of("bal", Type.type(BigDecimal.class)));
+            assertThat(e.eval(vars))
+                    .as("expression did not evaluate correctly: " + expr)
+                    .isEqualTo(expected);
+        }
+    }
+
+    @Test
+    void mVEL224() {
+        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+                "(pin == 1)", Boolean.class, Set.of(), Map.of("pin", Type.type(Integer.class)));
+        assertThat(eval.eval(Map.of("pin", 1))).isTrue();
+    }
+
+// --- from FailureAdaptedTest ---
+
+    @Test
+    void shouldFail() {
+        assertThatThrownBy(() -> new MVEL().executeExpression("i = 0; i < 99 dksadlka", Set.of(), new HashMap<>()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void shouldFail2() {
+        assertThatThrownBy(() -> new MVEL().compileMapBlock("i = 0; i < 99 dksadlka", Object.class, Set.of(), Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void shouldFail4() {
+        assertThatThrownBy(() -> new MVEL().executeExpression("hour zzz", Set.of(), Map.of("hour", 60)))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void shouldFailCleanly() {
+        assertThatThrownBy(() -> new MVEL().executeExpression("6:f-\t\n" +
+                                                              "r:wsGbL%X5&wb<C.8n(\n" +
+                                                              "1X-;zUX-L<%<TG)S#z1fh69:tn`#eH9XneL8XFIB94-z*XzQ-RPhX{&bbp{fLDe@`3<-\tZp9_k*Xo\tDy36t15XX>-75EArR]6`**<kw}P<FpD-+XA-<+K!\n" +
+                                                              "Rb9n)zA-<L9pIIbHb?!b-bO%n<zLFqzbmm-n#~-zL`5Fq_PYD+9`NPt4Tnt\tvT-L[d\n" +
+                                                              "<b<9l9XV9-9 X9h7#9Ln?FnnLXLkg5<V-Z%bb-n&Et<B-X[n\"jbvg&@b{X0?*9eC{%zU\n" +
+                                                              "L\t{RPX\tbwhY&L`z<`Oh`<8pH\n" +
+                                                              "b:y:#H-;&,PzXw\ttHicFbs", Set.of(), Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
+
+// --- inner classes from CoreMiscAdaptedTest ---
+
+    public static class MiscOrder {
+        private int number = 20;
+
+        public int getNumber()            {return number;}
+
+        public void setNumber(int number) {this.number = number;}
+    }
+
+    public static class MiscARef {
+        public static int getSize(String s) {return 0;}
+    }
+
+// --- inner classes from CoreRegressionAdaptedTest ---
+
+    public static class Beano {
+        public String getProperty1() {return null;}
+
+        public boolean isProperty2() {return true;}
+
+        public boolean isProperty3() {return false;}
+    }
+
+    public static class JIRA167Step {
+        public String getParent() {return null;}
+    }
+
+    public static class JIRA167Node {
+        public boolean isServer() {return true;}
+    }
+
+// --- from CoreMiscAdaptedTest ---
+
+@Test
+void parsingStability1() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "order.number == 1 || order.number == (1 + 1) || order.number == $id",
+            Boolean.class, Set.of(),
+            Map.of("order", Type.type(MiscOrder.class), "$id", Type.type(Integer.class)));
+    assertThat(eval.eval(Map.of("order", new MiscOrder(), "$id", 20))).isTrue();
+}
+
+@Test
+void instanceofOnInnerClass() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "value instanceof MiscARef", Boolean.class,
+            Set.of(MiscARef.class.getCanonicalName()),
+            Map.of("value", Type.type(Object.class)));
+    assertThat(eval.eval(Map.of("value", new MiscARef()))).isTrue();
+}
+
+@Test
+void instanceofWithPackageImportAndInnerClassMisc() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "value instanceof MiscARef", Boolean.class,
+            Set.of(MiscARef.class.getCanonicalName()),
+            Map.of("value", Type.type(Object.class)));
+    assertThat(eval.eval(Map.of("value", new MiscARef()))).isTrue();
+}
+
+@Test
+void compilerExceptionFormatting() {
+    assertThatThrownBy(() -> new MVEL().executeExpression("\n2x * 3\n", Set.of(), Map.of()))
+            .isInstanceOf(Exception.class);
+}
+
+// --- from CoreRegressionAdaptedTest ---
+
+@Test
+void jira167TernaryWithNull() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+            "bean.property1 == null ? bean.isProperty2() : bean.isProperty3()",
+            Object.class, Set.of(), Map.of("bean", Type.type(CoreRegressionAdaptedTest.Beano.class)));
+    assertThat(eval.eval(Map.of("bean", new CoreRegressionAdaptedTest.Beano()))).isEqualTo(true);
+}
+
+@Test
+void jira167bTernaryWithNull() {
+    Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
+            "current.parent == null ? node.isServer() : (node == current.parent)",
+            Object.class, Set.of(),
+            Map.of("current", Type.type(CoreRegressionAdaptedTest.JIRA167Step.class),
+                   "node", Type.type(CoreRegressionAdaptedTest.JIRA167Node.class)));
+    assertThat(eval.eval(Map.of("current", new CoreRegressionAdaptedTest.JIRA167Step(),
+                                "node", new CoreRegressionAdaptedTest.JIRA167Node()))).isEqualTo(true);
+}
+
+@Test
+void jira167cTernary() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "true ? true : (false)", Boolean.class, Set.of(), Map.of());
+    assertThat(eval.eval(Map.of())).isTrue();
+}
+
+@Test
+void mvel224SimpleComparison() {
+    Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
+            "(pin == 1)", Boolean.class, Set.of(), Map.of("pin", Type.type(Integer.class)));
+    assertThat(eval.eval(Map.of("pin", 1))).isTrue();
+}
+
+// --- from FailureAdaptedTest ---
+
+@Test
+void shouldFailBadExpression() {
+    assertThatThrownBy(() -> new MVEL().executeExpression("i = 0; i < 99 dksadlka", Set.of(), new HashMap<>()))
+            .isInstanceOf(Exception.class);
+}
+
+@Test
+void shouldFailBadExpressionCompile() {
+    assertThatThrownBy(() -> {
+        String expr = "i = 0; i < 99 dksadlka";
+        if (expr.indexOf(';') > 0) {
+            new MVEL().compileMapBlock(expr, Object.class, Set.of(), Map.of());
+        } else {
+            new MVEL().compileMapExpression(expr, Object.class, Set.of(), Map.of());
+        }
+    }).isInstanceOf(Exception.class);
+}
+
+@Test
+void shouldFailBadTrailingToken() {
+    assertThatThrownBy(() -> new MVEL().executeExpression("hour zzz", Set.of(), Map.of("hour", 60)))
+            .isInstanceOf(Exception.class);
+}
+
+@Test
+void shouldFailCleanly() {
+    assertThatThrownBy(() -> new MVEL().executeExpression("6:f-\t\n" +
+            "r:wsGbL%X5&wb<C.8n(\n" +
+            "1X-;zUX-L<%<TG)S#z1fh69:tn`#eH9XneL8XFIB94-z*XzQ-RPhX{&bbp{fLDe@`3<-\tZp9_k*Xo\tDy36t15XX>-75EArR]6`**<kw}P<FpD-+XA-<+K!\n" +
+            "Rb9n)zA-<L9pIIbHb?!b-bO%n<zLFqzbmm-n#~-zL`5Fq_PYD+9`NPt4Tnt\tvT-L[d\n" +
+            "<b<9l9XV9-9 X9h7#9Ln?FnnLXLkg5<V-Z%bb-n&Et<B-X[n\"jbvg&@b{X0?*9eC{%zU\n" +
+            "L\t{RPX\tbwhY&L`z<`Oh`<8pH\n" +
+            "b:y:#H-;&,PzXw\ttHicFbs", Set.of(), Map.of()))
+            .isInstanceOf(Exception.class);
+}
+
+public static class MiscOrder {
+    private int number = 20;
+    public int getNumber() { return number; }
+    public void setNumber(int number) { this.number = number; }
+}
+
+public static class MiscARef {
+    public static int getSize(String s) { return 0; }
+}
 }

@@ -1,13 +1,5 @@
 package org.mvel3.tck;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Calendar;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
@@ -24,6 +16,14 @@ import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.transpiler.context.Declaration;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -898,4 +898,66 @@ void noTrailingBlank(ExecutionMode mode) {
     assertEval(mode, "if (true) { return \"ok\"; } else if (false) { return \"ko\"; } else { return \"ko\"; }", "ok");
 }
 
+
+// --- from CoreMiscAdaptedTest ---
+
+    @Test
+    void assertKeyword() {
+        assertThatThrownBy(() -> {
+            Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+                    "assert 1 == 2; return null;", Object.class, Set.of(), Map.of());
+            eval.eval(Map.of());
+        }).isInstanceOf(AssertionError.class);
+    }
+
+// --- from CoreRegressionAdaptedTest ---
+
+    @Test
+    void jIRA166() {
+        Evaluator<Map<String, Object>, Void, String> eval = new MVEL().compileMapBlock(
+                "if (java.util.regex.Pattern.compile(\"hoge\").matcher(\"hogehogehoge\").find()) { return \"foo\"; } else { return \"bar\"; }",
+                String.class, Set.of(), Map.of());
+        assertThat(eval.eval(Map.of())).isEqualTo("foo");
+    }
+
+    @Test
+    void mVEL222() {
+        Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+                "for (int i = 0; i < 10; i++) { values[i] = 1.0; } return null;",
+                Object.class, Set.of(), Map.of("values", Type.type(double[].class)));
+        double[]            values     = new double[10];
+        Map<String, Object> scriptVars = new HashMap<>();
+        scriptVars.put("values", values);
+        for (int i = 0; i < 6; i++) {
+            eval.eval(scriptVars);
+        }
+        assertThat(values[0]).isEqualTo(1.0);
+    }
+
+    @Test
+    void parsingRegression() {
+        Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
+                "if (false) { System.out.println(\" foo\"); } else { System.out.println(\" bar\"); } return null;",
+                Object.class, Set.of(), Map.of());
+        eval.eval(Map.of());
+    }
+
+    @Disabled("inline-import: original uses inline import and references Grid/Model classes that do not exist")
+    @Test
+    void jIRA140() {
+    }
+
+// --- from FailureAdaptedTest ---
+
+    @Test
+    void shouldFail8() {
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("for (String s : new java.util.HashMap()) { }", Object.class, Set.of(), java.util.Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void shouldFail11() {
+        assertThatThrownBy(() -> new MVEL().compileMapBlock("for (int i = 0; i--; i++) {}", Object.class, Set.of(), java.util.Collections.emptyMap()))
+                .isInstanceOf(Exception.class);
+    }
 }
