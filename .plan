@@ -13,17 +13,17 @@ flyway-next-v: unknown
 
 ## Queue
 - [ ] mvel/mvel#535 — Issue #535 ← active
-  - [ ] Batch 1: Block parsing
-    - [ ] Task 1: Extend mvelStart grammar rule
-    - [ ] Task 2: Remove block assumeTrue skips and fix visitor bugs
-  - [ ] Batch 2: Import resolution
-    - [ ] Task 3: Implement wildcard import resolution
-  - [ ] Batch 3: Easy operators
-    - [ ] Task 4: Add shift operators
-    - [ ] Task 5: Add power operator
-    - [ ] Task 6: Implement escape sequences
-    - [ ] Task 7: Array .length and 2D arrays
-  - [ ] Batch 4: Medium gaps
-    - [ ] Task 8: Implement cast annotation
-    - [ ] Task 9: Fix static method resolution
-    - [ ] Task 10: Fix cast/null-arg/nested-method gaps
+  - [x] Batch 1: Block parsing
+    - [x] Task 1: Extend mvelStart grammar rule
+    - [x] Task 2: Remove block assumeTrue skips and fix visitor bugs
+  - [x] Batch 2: Import resolution
+    - [x] Task 3: Implement wildcard import resolution
+  - [x] Batch 3: Easy operators
+    - [x] Task 4: Add shift operators
+    - [x] Task 5: Add power operator
+    - [x] Task 6: Implement escape sequences
+    - [x] Task 7: Array .length and 2D arrays
+  - [x] Batch 4: Medium gaps
+    - [x] Task 8: Implement cast annotation
+    - [x] Task 9: Fix static method resolution
+    - [x] Task 10: Fix cast/null-arg/nested-method gaps
