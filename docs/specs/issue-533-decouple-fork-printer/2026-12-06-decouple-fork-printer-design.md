@@ -48,11 +48,14 @@ chain).
   runtime crashes when the CSM infrastructure (CsmSingleReference, CsmList)
   walks into extension nodes during tree traversal.
 
-Alternatively, since extension nodes are only in `MetaModelRegistry` (not in
+Since extension nodes are only in `MetaModelRegistry` (not in
 `JavaParserMetaModel.getNodeMetaModels()`), the validation at line 236 already
 excludes them. The `none()` stubs exist purely to prevent `forClass()` crashes.
-Making `forClass()` return `none()` for unregistered classes is the cleaner fix —
-no extension-specific knowledge needed.
+
+The fix: in `forClass()`, when a class is not in the map, check
+`MetaModelRegistry.getInstance().getAllNodeMetaModels()` to see if it is a
+registered extension node. If so, return `none()`. If not, throw as before.
+This keeps the error for genuinely unknown nodes while tolerating extensions.
 
 ## MVEL3 changes
 
