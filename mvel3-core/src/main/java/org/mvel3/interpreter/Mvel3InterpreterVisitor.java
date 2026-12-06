@@ -1101,8 +1101,28 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     case '\'' -> sb.append('\'');
                     case '"' -> sb.append('"');
                     default -> {
-                        sb.append('\\');
-                        sb.append(next);
+                        if (next >= '0' && next <= '7') {
+                            int maxDigits = (next <= '3') ? 2 : 1;
+                            StringBuilder octal = new StringBuilder();
+                            octal.append(next);
+                            for (int j = 0; j < maxDigits && i + 1 < s.length(); j++) {
+                                char peek = s.charAt(i + 1);
+                                if (peek >= '0' && peek <= '7') {
+                                    octal.append(peek);
+                                    i++;
+                                } else {
+                                    break;
+                                }
+                            }
+                            sb.append((char) Integer.parseInt(octal.toString(), 8));
+                        } else if (next == 'u' && i + 4 < s.length()) {
+                            String hex = s.substring(i + 1, i + 5);
+                            sb.append((char) Integer.parseInt(hex, 16));
+                            i += 4;
+                        } else {
+                            sb.append('\\');
+                            sb.append(next);
+                        }
                     }
                 }
             } else {

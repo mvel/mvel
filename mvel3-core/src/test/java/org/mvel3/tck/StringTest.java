@@ -101,28 +101,28 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void octalEscape(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
+
         assertEval(mode, "\"\\344\"", "\344");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void octalEscapeBel(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
+
         assertEval(mode, "\"\\7\"", "\7");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void octalEscapeOverflow(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
+
         assertEval(mode, "\"\\777\"", "\777");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unicodeEscape(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.INTERPRETED, "INTERPRETED does not process Java escape sequences");
+
         assertEval(mode, "\"\\uFFFF::\"", "\uFFFF::");
     }
 
