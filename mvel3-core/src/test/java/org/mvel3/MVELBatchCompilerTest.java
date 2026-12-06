@@ -1,13 +1,14 @@
 package org.mvel3;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,7 +32,7 @@ class MVELBatchCompilerTest {
         CompilerParameters<Map<String, Object>, Void, String> params = MVEL.<Object>map(Declaration.from(types))
                 .<String>out(String.class)
                 .expression("foo.getName() + bar.getName()")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
@@ -63,7 +64,7 @@ class MVELBatchCompilerTest {
         CompilerParameters<Map<String, Integer>, Void, Integer> params1 = MVEL.<Integer>map(Declaration.from(types1))
                 .<Integer>out(Integer.class)
                 .expression("a + b")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
@@ -74,7 +75,7 @@ class MVELBatchCompilerTest {
         CompilerParameters<Map<String, Integer>, Void, Integer> params2 = MVEL.<Integer>map(Declaration.from(types2))
                 .<Integer>out(Integer.class)
                 .expression("x * y")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
@@ -109,14 +110,14 @@ class MVELBatchCompilerTest {
         CompilerParameters<Map<String, Integer>, Void, Integer> params1 = MVEL.<Integer>map(Declaration.from(types))
                 .<Integer>out(Integer.class)
                 .expression("a + b")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
         CompilerParameters<Map<String, Integer>, Void, Integer> params2 = MVEL.<Integer>map(Declaration.from(types))
                 .<Integer>out(Integer.class)
                 .expression("a + b")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
@@ -151,7 +152,7 @@ class MVELBatchCompilerTest {
         CompilerParameters<Map<String, Integer>, Void, Integer> params = MVEL.<Integer>map(Declaration.from(types))
                 .<Integer>out(Integer.class)
                 .expression("a")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
@@ -174,7 +175,7 @@ class MVELBatchCompilerTest {
         CompilerParameters<Map<String, Integer>, Void, Integer> params = MVEL.<Integer>map(Declaration.from(types))
                 .<Integer>out(Integer.class)
                 .block("int c = a + b; return c * 2;")
-                .imports(MVELCompilerTest.getImports())
+                .imports(getImports())
                 .classManager(classManager)
                 .build();
 
@@ -204,5 +205,18 @@ class MVELBatchCompilerTest {
         MVELBatchCompiler batchCompiler = new MVELBatchCompiler(classManager);
 
         assertThat(batchCompiler.getClassManager()).isSameAs(classManager);
+    }
+
+    static Set<String> getImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add(Address.class.getCanonicalName());
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Person.class.getCanonicalName());
+        return imports;
     }
 }

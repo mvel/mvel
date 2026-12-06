@@ -1,9 +1,5 @@
 package org.mvel3.tck;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +9,11 @@ import org.mvel3.Foo;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -116,4 +117,27 @@ class MethodInvocationTest implements DualModeTest {
         assertThat(eval(mode, "Integer.MAX_VALUE", new HashMap<>()))
                 .isEqualTo(Integer.MAX_VALUE);
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listContainsMethodCall(ExecutionMode mode) {
+        Map<String, Object> vars1 = new HashMap<>();
+        vars1.put("list", new ArrayList<>(List.of("hello", "world")));
+        assertThat(eval(mode, "list.contains(\"hello\")", vars1)).isEqualTo(true);
+
+        Map<String, Object> vars2 = new HashMap<>();
+        vars2.put("list", new ArrayList<>(List.of("foo", "bar")));
+        assertThat(eval(mode, "list.contains(\"hello\")", vars2)).isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringMatchesMethodCall(ExecutionMode mode) {
+        assertThat(eval(mode, "s.matches(\"[a-z]+\")", new HashMap<>(Map.of("s", "hello"))))
+                .isEqualTo(true);
+        assertThat(eval(mode, "s.matches(\"[a-z]+\")", new HashMap<>(Map.of("s", "HELLO"))))
+                .isEqualTo(false);
+    }
+
+
 }

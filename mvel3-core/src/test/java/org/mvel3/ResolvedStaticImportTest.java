@@ -22,8 +22,7 @@ import java.util.Set;
 import static com.github.javaparser.ParserConfiguration.LanguageLevel.JAVA_15;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatException;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mvel3.MVELCompilerTest.getImports;
+
 
 class ResolvedStaticImportTest {
 
@@ -201,5 +200,18 @@ class ResolvedStaticImportTest {
         TranspilerContext context = new TranspilerContext(parser, typeSolver, evalInfo);
         context.setUnit(new CompilationUnit("org.dummy"));
         return context;
+    }
+
+    static Set<String> getImports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("java.util.List");
+        imports.add("java.util.ArrayList");
+        imports.add("java.util.HashMap");
+        imports.add("java.util.Map");
+        imports.add("java.math.BigDecimal");
+        imports.add(Address.class.getCanonicalName());
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Person.class.getCanonicalName());
+        return imports;
     }
 }
