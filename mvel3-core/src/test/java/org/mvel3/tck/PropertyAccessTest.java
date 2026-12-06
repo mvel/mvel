@@ -10,7 +10,6 @@ import org.mvel3.Address;
 import org.mvel3.Bar;
 import org.mvel3.Base;
 import org.mvel3.Cheese;
-import org.mvel3.compat.mvel3.CoreRegressionAdaptedTest;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
@@ -1316,13 +1315,13 @@ void fieldNameWithUnderscore() {
 
 @Test
 void mvel221NullSafe() {
-    CoreRegressionAdaptedTest.A221 a1 = new CoreRegressionAdaptedTest.A221();
-    a1.setB(new CoreRegressionAdaptedTest.B221());
-    CoreRegressionAdaptedTest.A221 a2 = new CoreRegressionAdaptedTest.A221();
+    RegressionA221 a1 = new RegressionA221();
+    a1.setB(new RegressionB221());
+    RegressionA221 a2 = new RegressionA221();
 
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
             "a.getB() != null ? a.getB().getC() : null",
-            Object.class, Set.of(), Map.of("a", Type.type(CoreRegressionAdaptedTest.A221.class)));
+            Object.class, Set.of(), Map.of("a", Type.type(RegressionA221.class)));
 
     assertThat(eval.eval(Map.of("a", a2))).isNull();
     assertThat(eval.eval(Map.of("a", a1))).isEqualTo("something");
@@ -1336,5 +1335,16 @@ public static class MiscMyBean {
 
 public static class MiscUnderscore {
     public String get_id() { return "test"; }
+}
+
+public static class RegressionA221 {
+    private RegressionB221 b;
+    public RegressionB221 getB() { return b; }
+    public void setB(RegressionB221 b) { this.b = b; }
+}
+
+public static class RegressionB221 {
+    private String c = "something";
+    public String getC() { return c; }
 }
 }

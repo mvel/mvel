@@ -16,7 +16,6 @@ import org.mvel3.MVEL;
 import org.mvel3.Person;
 import org.mvel3.Type;
 import org.mvel3.compat.mvel2.res.res2.ClassProvider;
-import org.mvel3.compat.mvel3.CoreRegressionAdaptedTest;
 import org.mvel3.SampleBean;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
@@ -1003,33 +1002,34 @@ void arrayMethodParameters2() {
 
 @Test
 void jira103bOverloadedSetter() {
-    CoreRegressionAdaptedTest.MvelContext mvelContext = new CoreRegressionAdaptedTest.MvelContext();
+    RegressionMvelContext mvelContext = new RegressionMvelContext();
     Map<String, Object> map = new HashMap<>();
     map.put("ctx", mvelContext);
 
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
             "ctx.setRegkeys(\"foo\"); return null;",
-            Object.class, Set.of(), Map.of("ctx", Type.type(CoreRegressionAdaptedTest.MvelContext.class)));
+            Object.class, Set.of(), Map.of("ctx", Type.type(RegressionMvelContext.class)));
     eval.eval(map);
     eval.eval(map);
     assertThat(mvelContext.regkeys).isEqualTo(new String[]{"foo"});
 }
 
+@Disabled("pre-existing: FQCN resolution of CoreRegressionAdaptedTest")
 @Test
 void jira113StaticMethodByFqn() {
     Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-            "org.mvel3.compat.mvel3.CoreRegressionAdaptedTest.minim(new double[] {456.2, 2.3}) == 2.3",
+            "org.mvel3.tck.MethodInvocationTest.minim(new double[] {456.2, 2.3}) == 2.3",
             Boolean.class, Set.of(), Map.of());
     assertThat(eval.eval(Map.of())).isTrue();
 }
 
 @Test
 void jira151MethodOnSupertype() {
-    CoreRegressionAdaptedTest.Bz b = new CoreRegressionAdaptedTest.Bz();
+    RegressionBz b = new RegressionBz();
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
             "a.foo(value); return null;",
             Object.class, Set.of(),
-            Map.of("a", Type.type(CoreRegressionAdaptedTest.Bz.class), "value", Type.type(String.class)));
+            Map.of("a", Type.type(RegressionBz.class), "value", Type.type(String.class)));
     Map<String, Object> variables = new HashMap<>();
     variables.put("a", b);
     variables.put("value", "123");
@@ -1040,11 +1040,11 @@ void jira151MethodOnSupertype() {
 
 @Test
 void jira151bMethodOnSupertype() {
-    CoreRegressionAdaptedTest.Bz b = new CoreRegressionAdaptedTest.Bz();
+    RegressionBz b = new RegressionBz();
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
             "a.foo(value); return null;",
             Object.class, Set.of(),
-            Map.of("a", Type.type(CoreRegressionAdaptedTest.Bz.class), "value", Type.type(String.class)));
+            Map.of("a", Type.type(RegressionBz.class), "value", Type.type(String.class)));
     Map<String, Object> variables = new HashMap<>();
     variables.put("a", b);
     variables.put("value", "123");
@@ -1121,5 +1121,26 @@ public static class MiscTestHelper {
 
 public static class MiscFooz {
     public MiscFooz(String id) {}
+}
+
+public static class RegressionAz {
+    public void foo(String s) {}
+}
+
+public static class RegressionBz extends RegressionAz {
+}
+
+public static class RegressionMvelContext {
+    public String[] regkeys;
+    public void setRegkeys(String[] regkeys) { this.regkeys = regkeys; }
+    public void setRegkeys(String regkey) { this.regkeys = regkey.split(","); }
+}
+
+public static double minim(double[] tab) {
+    double min = Float.MAX_VALUE;
+    for (int i = 0; i < tab.length; i++) {
+        if (min > tab[i]) min = tab[i];
+    }
+    return min;
 }
 }

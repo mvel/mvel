@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mvel3.Bar;
 import org.mvel3.Base;
 import org.mvel3.Cheese;
-import org.mvel3.compat.mvel3.CoreRegressionAdaptedTest;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
