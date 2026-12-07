@@ -120,7 +120,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundAddPreservesIntType(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
         eval(mode, "{ x += 5; }", vars);
         assertThat(vars.get("x")).isEqualTo(15);
@@ -148,7 +148,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forLoopIncrementStaysInt(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("sum", 0));
         eval(mode,
                 "{ for (int i = 0; i < 100; i++) { sum += i; } }", vars);

@@ -87,7 +87,7 @@ public class MethodInvocationTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void newObjectCreationAndMethodCall(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", new java.util.ArrayList<>());
         eval(mode, "{ list.add(new ArrayList()); list.add(new HashMap()); }", vars);

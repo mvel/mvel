@@ -241,7 +241,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void indexAccessInLoop(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "bracket indexing on context var");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(10, 20, 30));
         vars.put("sum", 0);

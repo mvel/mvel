@@ -309,7 +309,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnFromOuterBlockDoesNotAffectLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "implicit variable creation");
         assertThat(eval(mode, 
                 "{ result = list.stream().map(x -> { return x * 2; }).toList(); return result; }",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))

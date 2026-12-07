@@ -64,7 +64,7 @@ public class MutationBlockTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void withExecutesBodyStatements(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
         eval(mode, 
