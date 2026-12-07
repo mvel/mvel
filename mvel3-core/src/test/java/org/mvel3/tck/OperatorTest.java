@@ -404,7 +404,6 @@ public class OperatorTest implements DualModeTest {
         assertThatThrownBy(() -> executeExpression("blah", Collections.emptyMap()));
     }
 
-    @Disabled("mvel3 may not detect type mismatch for arithmetic on String")
     @Test
     void strongTypingTypeMismatch() {
         Map<String, Object> vars = new HashMap<>();
