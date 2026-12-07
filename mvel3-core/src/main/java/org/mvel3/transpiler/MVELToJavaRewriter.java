@@ -548,6 +548,9 @@ public class MVELToJavaRewriter {
             case "InlineCastExpr":
                 processInlineCastExpr((InlineCastExpr) node);
                 break;
+            case "CastExpr":
+                processCastExpr((CastExpr) node);
+                break;
             case "AssignExpr":
                 processAssignExpr((AssignExpr) node);
                 break;
@@ -908,6 +911,23 @@ public class MVELToJavaRewriter {
         }
 
         return expr;
+    }
+
+    private void processCastExpr(CastExpr node) {
+        rewriteNode(node.getExpression());
+
+        ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
+        ResolvedType sourceType = node.getExpression().calculateResolvedType();
+
+        Expression result = coercer.coerce(sourceType, node.getExpression(), targetType);
+        if (result != null) {
+            node.replace(result);
+            return;
+        }
+
+        if (isAssignableBy(sourceType, targetType)) {
+            return;
+        }
     }
 
     public boolean isPublicField(ResolvedReferenceTypeDeclaration d, String name) {

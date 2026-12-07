@@ -2,6 +2,8 @@ package org.mvel3.transpiler;
 
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ast.NodeList;
+import com.github.javaparser.ast.expr.CastExpr;
+import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
@@ -11,6 +13,7 @@ import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
+import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.ast.type.PrimitiveType.Primitive;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.transpiler.context.TranspilerContext;
@@ -64,6 +67,7 @@ public class CoerceRewriter {
 
         numberToStringCoercion();
         stringToNumberCoercion();
+        boxedNumberToNarrowerPrimitiveCoercion();
 
     }
 
@@ -263,6 +267,30 @@ public class CoerceRewriter {
 
             coercions.put(key(string, "java.math." + p.getNameAsString()), toBigNumber);
         });
+    }
+
+    private void boxedNumberToNarrowerPrimitiveCoercion() {
+        String[][] boxedToTargets = {
+            {"java.lang.Double", "INT", "SHORT", "LONG", "FLOAT"},
+            {"java.lang.Float", "INT", "SHORT", "LONG"},
+            {"java.lang.Long", "INT", "SHORT"},
+            {"java.lang.Integer", "SHORT"},
+        };
+
+        for (String[] entry : boxedToTargets) {
+            String boxedType = entry[0];
+            for (int i = 1; i < entry.length; i++) {
+                String target = entry[i];
+                String methodName = target.toLowerCase() + "Value";
+                Function<Expression, Expression> toNarrower = e -> {
+                    return new MethodCallExpr(
+                        new EnclosedExpr(new CastExpr(
+                            new ClassOrInterfaceType(null, "Number"), e.clone())),
+                        methodName);
+                };
+                coercions.put(key(boxedType, target), toNarrower);
+            }
+        }
     }
 
     Key key(String sourceType, String targetType) {

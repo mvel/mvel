@@ -40,7 +40,6 @@ class CastAndConversionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void castDoubleToInt(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "cast conversions");
         assertThat(eval(mode, "(int) x",
                                                   new HashMap<>(Map.of("x", 3.14))))
                 .isEqualTo(3);
@@ -48,7 +47,6 @@ class CastAndConversionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void castToString(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "cast conversions");
         assertThat(eval(mode, "(String) x",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo("42");
