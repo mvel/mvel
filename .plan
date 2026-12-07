@@ -38,3 +38,4 @@ status: drained
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [x] mvel/mvel#574 — platform-classloading-edges
 - [ ] mvel/mvel#575 — remaining-fixable-tck-skips
+- [ ] mvel/mvel#576 — triage-mvelparsertest
