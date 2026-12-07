@@ -249,7 +249,8 @@ public class MVELCompiler {
                 String varName = expr.asVariableDeclarationExpr().getVariable(0).getNameAsString();
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
             } else if (expr.isAssignExpr()) {
-                String varName = expr.asAssignExpr().getTarget().toString();
+                com.github.javaparser.ast.expr.Expression target = expr.asAssignExpr().getTarget();
+                String varName = target.isNameExpr() ? target.asNameExpr().getNameAsString() : PrintUtil.printNode(target);
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
             } else {
                 last.replace(new com.github.javaparser.ast.stmt.ReturnStmt(expr));
