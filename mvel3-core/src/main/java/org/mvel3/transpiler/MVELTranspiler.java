@@ -212,72 +212,9 @@ public class MVELTranspiler {
         emitStringArrayMethod(classDeclaration, "getDeclaredVariables", declaredVars);
         emitGetReturnTypeOverride(classDeclaration, evalInfo.outType());
 
-        if (evalInfo.contentType() == ContentType.BLOCK) {
-            injectBlockReturn(method, evalInfo);
-        }
-
         logger.debug("Generated compilation unit:\n{}", PrintUtil.printNode(unit));
 
         return new TranspiledBlockResult(unit, classDeclaration, method, context);
-    }
-
-
-    private static <T, K, R> void injectBlockReturn(MethodDeclaration method, CompilerParameters<T, K, R> evalInfo) {
-        BlockStmt           body  = method.getBody().orElseThrow();
-        NodeList<Statement> stmts = body.getStatements();
-
-        if (stmts.isEmpty()) {
-            body.addStatement(new ReturnStmt(new NullLiteralExpr()));
-            return;
-        }
-
-        Statement last = stmts.get(stmts.size() - 1);
-
-        if (definitelyReturns(last)) {
-            return;
-        }
-
-        if (evalInfo.outType().isVoid()) {
-            body.addStatement(new ReturnStmt(new NullLiteralExpr()));
-        } else if (last.isExpressionStmt()) {
-            Expression expr = last.asExpressionStmt().getExpression();
-            if (expr.isVariableDeclarationExpr()) {
-                String varName = expr.asVariableDeclarationExpr().getVariable(0).getNameAsString();
-                body.addStatement(new ReturnStmt(new NameExpr(varName)));
-            } else if (expr.isAssignExpr()) {
-                String varName = expr.asAssignExpr().getTarget().toString();
-                body.addStatement(new ReturnStmt(new NameExpr(varName)));
-            } else {
-                last.replace(new ReturnStmt(expr));
-            }
-        } else {
-            body.addStatement(new ReturnStmt(new NullLiteralExpr()));
-        }
-    }
-
-    private static boolean definitelyReturns(Statement stmt) {
-        if (stmt.isReturnStmt() || stmt.isThrowStmt()) {
-            return true;
-        }
-        if (stmt.isBlockStmt()) {
-            NodeList<Statement> stmts = stmt.asBlockStmt().getStatements();
-            return !stmts.isEmpty() && definitelyReturns(stmts.get(stmts.size() - 1));
-        }
-        if (stmt.isIfStmt()) {
-            com.github.javaparser.ast.stmt.IfStmt ifStmt = stmt.asIfStmt();
-            if (ifStmt.getElseStmt().isEmpty()) {
-                return false;
-            }
-            return definitelyReturns(ifStmt.getThenStmt()) && definitelyReturns(ifStmt.getElseStmt().get());
-        }
-        if (stmt.isTryStmt()) {
-            com.github.javaparser.ast.stmt.TryStmt tryStmt = stmt.asTryStmt();
-            if (!definitelyReturns(tryStmt.getTryBlock())) {
-                return false;
-            }
-            return tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
-        }
-        return false;
     }
 
 

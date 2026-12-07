@@ -37,15 +37,15 @@ import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclar
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.javacompiler.KieMemoryCompiler;
 import org.mvel3.javacompiler.KieMemoryCompilerException;
-import org.mvel3.lambdaextractor.LambdaCatalog;
-import org.mvel3.lambdaextractor.LambdaKey;
 import org.mvel3.lambdaextractor.ArtifactRef;
 import org.mvel3.lambdaextractor.LambdaArtifactLoader;
+import org.mvel3.lambdaextractor.LambdaCatalog;
+import org.mvel3.lambdaextractor.LambdaKey;
 import org.mvel3.lambdaextractor.LambdaRuntime;
 import org.mvel3.lambdaextractor.LambdaUtils;
-import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.transpiler.EvalPre;
+import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.MVELTranspiler;
 import org.mvel3.transpiler.TranspiledResult;
 import org.mvel3.transpiler.context.Declaration;
@@ -55,7 +55,6 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -217,12 +216,74 @@ public class MVELCompiler {
     private <T, K, R> CompilationUnit compileNoLoad(CompilerParameters<T, K, R> info) {
         TranspiledResult input = transpile(info);
 
+        if (info.contentType() == ContentType.BLOCK) {
+            injectBlockReturn(input.getBlock(), info);
+        }
+
         CompilationUnit unit = new CompilationUnitGenerator(input.getTranspilerContext().getParser()).createCompilationUnit(input, info);
 
         ClassFilterValidator.validate(unit, info.classFilter(), info.classLoader());
 
         return unit;
     }
+
+    static <T, K, R> void injectBlockReturn(com.github.javaparser.ast.stmt.BlockStmt body, CompilerParameters<T, K, R> evalInfo) {
+        NodeList<Statement> stmts = body.getStatements();
+
+        if (stmts.isEmpty()) {
+            body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
+            return;
+        }
+
+        Statement last = stmts.get(stmts.size() - 1);
+
+        if (definitelyReturns(last)) {
+            return;
+        }
+
+        if (evalInfo.outType().isVoid()) {
+            body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
+        } else if (last.isExpressionStmt()) {
+            com.github.javaparser.ast.expr.Expression expr = last.asExpressionStmt().getExpression();
+            if (expr.isVariableDeclarationExpr()) {
+                String varName = expr.asVariableDeclarationExpr().getVariable(0).getNameAsString();
+                body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
+            } else if (expr.isAssignExpr()) {
+                String varName = expr.asAssignExpr().getTarget().toString();
+                body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
+            } else {
+                last.replace(new com.github.javaparser.ast.stmt.ReturnStmt(expr));
+            }
+        } else {
+            body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
+        }
+    }
+
+    static boolean definitelyReturns(Statement stmt) {
+        if (stmt.isReturnStmt() || stmt.isThrowStmt()) {
+            return true;
+        }
+        if (stmt.isBlockStmt()) {
+            NodeList<Statement> stmts = stmt.asBlockStmt().getStatements();
+            return !stmts.isEmpty() && definitelyReturns(stmts.get(stmts.size() - 1));
+        }
+        if (stmt.isIfStmt()) {
+            com.github.javaparser.ast.stmt.IfStmt ifStmt = stmt.asIfStmt();
+            if (ifStmt.getElseStmt().isEmpty()) {
+                return false;
+            }
+            return definitelyReturns(ifStmt.getThenStmt()) && definitelyReturns(ifStmt.getElseStmt().get());
+        }
+        if (stmt.isTryStmt()) {
+            com.github.javaparser.ast.stmt.TryStmt tryStmt = stmt.asTryStmt();
+            if (!definitelyReturns(tryStmt.getTryBlock())) {
+                return false;
+            }
+            return tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
+        }
+        return false;
+    }
+
 
     private <C, W, O> Evaluator<C, W, O> compileEvaluator(CompilationUnit unit, CompilerParameters<C, W, O> info) {
         String javaFQN = evaluatorFullQualifiedName(unit);
