@@ -1376,7 +1376,7 @@ public class MVELToJavaRewriter {
             ResolvedType rightType = valueType;
             ResolvedType leftType = targetType;
 
-            Expression overloaded = overloader.overload(leftType, left, right, getOperator(assignExpr));
+            Expression overloaded = overloader.overload(leftType, left, right, getOperator(assignExpr), rightType);
             if (overloaded != null) {
                 value = overloaded;
             } else {
@@ -1560,7 +1560,7 @@ public class MVELToJavaRewriter {
             binExprTypes.binaryExpr.setLeft(left);
         }
 
-        Expression rewritten = overloader.overload(leftType, left, right, binExprTypes.binaryExpr.getOperator());
+        Expression rewritten = overloader.overload(leftType, left, right, binExprTypes.binaryExpr.getOperator(), rightType);
         if (rewritten == null) {
             rewritten = rewriteReferenceEquality(binExprTypes);
         }

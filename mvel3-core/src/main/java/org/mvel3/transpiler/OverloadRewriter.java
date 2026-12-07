@@ -58,11 +58,11 @@ public class OverloadRewriter {
 //
     private void bigDecimalOverload() {
         Function<Holder, Expression> overloadBigDecimal = e -> {
-            return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), true, BigDecimal.class.getSimpleName());
+            return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), true, BigDecimal.class.getSimpleName(), e.needsCast());
         };
 
         Function<Holder, Expression> overloadBigInteger = e -> {
-            return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), false, BigInteger.class.getSimpleName());
+            return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), false, BigInteger.class.getSimpleName(), e.needsCast());
         };
 
         String bigDecimal = BigDecimal.class.getCanonicalName();
@@ -163,10 +163,15 @@ public class OverloadRewriter {
 //    };
 
     public Expression overload(ResolvedType subject, Expression left, Expression right, BinaryExpr.Operator op) {
+        return overload(subject, left, right, op, null);
+    }
+
+    public Expression overload(ResolvedType subject, Expression left, Expression right, BinaryExpr.Operator op, ResolvedType rightType) {
         Function<Holder, Expression>  overload = overloads.get(describe(subject));
 
         if (overload != null) {
-            return overload.apply(new Holder(left, right, op));
+            boolean needsCast = rightType != null && !subject.equals(rightType);
+            return overload.apply(new Holder(left, right, op, needsCast));
         }
 
         return null;
@@ -176,11 +181,13 @@ public class OverloadRewriter {
         Expression left;
         Expression right;
         BinaryExpr.Operator op;
+        boolean needsCast;
 
-        public Holder(Expression left, Expression right, Operator op) {
+        public Holder(Expression left, Expression right, Operator op, boolean needsCast) {
             this.left  = left;
             this.right = right;
             this.op    = op;
+            this.needsCast = needsCast;
         }
 
         public Expression getLeft() {
@@ -194,13 +201,17 @@ public class OverloadRewriter {
         public Operator getOperator() {
             return op;
         }
+
+        public boolean needsCast() {
+            return needsCast;
+        }
     }
 
     public String describe(ResolvedType type) {
         return type.isPrimitive() ? type.describe().toUpperCase() : type.describe();
     }
 
-    private Expression rewriteBigNumberOperator(Expression e1, Expression e2, BinaryExpr.Operator opEnum, boolean addMathContext, String typeName) {
+    private Expression rewriteBigNumberOperator(Expression e1, Expression e2, BinaryExpr.Operator opEnum, boolean addMathContext, String typeName, boolean needsCast) {
         String op;
         Expression result;
 
@@ -221,7 +232,7 @@ public class OverloadRewriter {
         }
 
         Expression e2Clone = e2.clone();
-        if (op.equals("compareTo")) {
+        if (op.equals("compareTo") && needsCast) {
             e2Clone = new CastExpr(new ClassOrInterfaceType(null, typeName), e2Clone);
         }
 
@@ -242,7 +253,7 @@ public class OverloadRewriter {
         if (op.equals("compareTo")) {
             result = new BinaryExpr(methodCallExpr, new IntegerLiteralExpr("0"), opEnum);
 
-            if (opEnum == BinaryExpr.Operator.EQUALS || opEnum == BinaryExpr.Operator.NOT_EQUALS) {
+            if (needsCast && (opEnum == BinaryExpr.Operator.EQUALS || opEnum == BinaryExpr.Operator.NOT_EQUALS)) {
                 BinaryExpr e1Null = new BinaryExpr(e1.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
                 BinaryExpr e2Null = new BinaryExpr(e2.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
                 Expression nullCheck = new BinaryExpr(e1Null, e2Null, BinaryExpr.Operator.OR);
