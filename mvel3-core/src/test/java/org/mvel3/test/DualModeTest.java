@@ -32,7 +32,6 @@ public interface DualModeTest {
         return mode.eval(expr, getImports(), types, vars);
     }
 
-
     default Object eval(ExecutionMode mode, String expr) {
         return eval(mode, expr, new HashMap<>());
     }
