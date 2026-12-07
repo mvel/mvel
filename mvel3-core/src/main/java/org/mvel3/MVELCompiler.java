@@ -23,6 +23,7 @@ import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.CastExpr;
+import com.github.javaparser.ast.expr.InstanceOfExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.Name;
@@ -133,12 +134,25 @@ public class MVELCompiler {
                 case "Map":
                     evalPre = (evalInfo, context, statements) -> {
                         NodeList tempStmts = new NodeList<Statement>();
+
+                        java.util.Set<String> instanceofVars = new java.util.HashSet<>();
+                        statements.forEach(stmt -> ((Statement) stmt).walk(InstanceOfExpr.class, iof -> {
+                            if (iof.getExpression() instanceof NameExpr ne) {
+                                instanceofVars.add(ne.getNameAsString());
+                            }
+                        }));
+
                         context.getInputs().stream().forEach(var -> {
                             Declaration declr = evalInfo.allVars().get(var);
 
                             MethodCallExpr methodCallExpr = new MethodCallExpr(new NameExpr(evalInfo.contextDeclaration().name()),
                                                                                "get", NodeList.nodeList(new StringLiteralExpr(declr.name())));
-                            Type castType = handleParserResult(context.getParser().parseType(declr.type().getCanonicalGenericsName()));
+                            Type castType;
+                            if (instanceofVars.contains(declr.name())) {
+                                castType = handleParserResult(context.getParser().parseType("Object"));
+                            } else {
+                                castType = handleParserResult(context.getParser().parseType(declr.type().getCanonicalGenericsName()));
+                            }
                             CastExpr castExpr = new CastExpr(castType.clone(),
                                                              methodCallExpr);
 

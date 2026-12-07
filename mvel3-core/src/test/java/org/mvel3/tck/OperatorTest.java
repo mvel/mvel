@@ -154,7 +154,6 @@ public class OperatorTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void instanceOfFalse(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "instanceof type checking");
         assertThat(eval(mode, "x instanceof String",
                                                   new HashMap<>(Map.of("x", 42))))
                 .isEqualTo(false);
