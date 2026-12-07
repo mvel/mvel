@@ -14,7 +14,7 @@ covers: mvel/mvel#580
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
 - [x] mvel/mvel#578 — relabel-disabled-never-future
-- [ ] mvel/mvel#575 — remaining-fixable-tck-skips ← done on issue-575-remaining-fixable-tck-skips
+- [x] mvel/mvel#575 — remaining-fixable-tck-skips
 - [ ] mvel/mvel#579 — port-operator-tests ← done on issue-579-port-operator-tests
 - [x] mvel/mvel#535 — Issue #535
 - [x] mvel/mvel#548 — close-remaining-interpreted-gaps
