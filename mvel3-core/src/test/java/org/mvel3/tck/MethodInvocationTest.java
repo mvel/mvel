@@ -545,7 +545,6 @@ void setAccessorOverloadedEqualsStrictMode(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void issue286CharacterMethod(ExecutionMode mode) {
-    Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "COMPILED: unresolved FQ static method call on java.lang.Character");
     assertEval(mode, "java.lang.Character.toLowerCase(name.charAt(0)) == 'a'", new HashMap<>(Map.of("name", "Adam")), true);
 }
 
@@ -1018,7 +1017,7 @@ void jira103bOverloadedSetter() {
     assertThat(mvelContext.regkeys).isEqualTo(new String[]{"foo"});
 }
 
-@Disabled("pre-existing: FQCN resolution of CoreRegressionAdaptedTest")
+
 @Test
 void jira113StaticMethodByFqn() {
     Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(

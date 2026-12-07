@@ -45,7 +45,6 @@ public class ImportTest implements DualModeTest {
         return new LinkedHashSet<>(List.of(names));
     }
 
-    @Disabled("pre-existing: Unsolved symbol List — FQCN resolution in COMPILED mode")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void fullyQualifiedStaticMethodCall(ExecutionMode mode) {
@@ -61,7 +60,6 @@ public class ImportTest implements DualModeTest {
                 .isEqualTo(Integer.MAX_VALUE);
     }
 
-    @Disabled("pre-existing: Unsolved symbol List — FQCN resolution in COMPILED mode")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void fullyQualifiedChainedMethodCall(ExecutionMode mode) {
@@ -194,7 +192,7 @@ public class ImportTest implements DualModeTest {
                 .isEqualTo("foobar");
     }
 
-    @Disabled("pre-existing: FQCN resolution of Integer.MIN_VALUE")
+    @Disabled("var type inference with FQCN in list literal — symbol solver needs FQCN support for VarType")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void fqcnWithStaticInList(ExecutionMode mode) {
@@ -241,7 +239,6 @@ public class ImportTest implements DualModeTest {
     void classAliasing() {
     }
 
-    @Disabled("pre-existing: FQCN resolution")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void fullyQualifiedTypeAndCast(ExecutionMode mode) {
@@ -317,7 +314,7 @@ public class ImportTest implements DualModeTest {
                 new LinkedHashMap<>(), new ClassManager(), loader);
     }
 
-    @Disabled("pre-existing: FQCN enum resolution")
+
     @Test
     void fullyQualifiedEnums() {
         final String str = "System.out.println( STATIC_ENUM.FOO ); \n" +

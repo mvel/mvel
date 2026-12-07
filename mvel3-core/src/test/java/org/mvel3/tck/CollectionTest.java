@@ -1418,7 +1418,7 @@ void genericsMapGetNotNull() {
     assertThat(eval.eval(Map.of("triangle", triangle))).isFalse();
 }
 
-@Disabled("pre-existing: FQCN resolution of java.util.Arrays")
+
 @Test
 void arrays() {
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(

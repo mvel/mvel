@@ -179,6 +179,7 @@ public class MVELToJavaRewriter {
     private void rewriteNode(Node node) {
         BinaryExpr binExpr = null;
 
+        try {
         switch (node.getClass().getSimpleName())  {
             case "BigDecimalLiteralExpr" : {
                 BigDecimalLiteralExpr n = (BigDecimalLiteralExpr) node;
@@ -617,16 +618,19 @@ public class MVELToJavaRewriter {
                         scope = methodCall.getScope().get();
                     }
 
-                    ResolvedType scopeType = scope.calculateResolvedType();
+                    try {
+                        ResolvedType scopeType = scope.calculateResolvedType();
 
-                    if (languageFeatures.autoWrapPrimitiveWithMethod && scopeType.isPrimitive()) {
-                        // scope is a primitive, so need to replace with Number object wrapper for it to work.
-                        MethodCallExpr wrapperMethodCall = new MethodCallExpr(new NameExpr(scopeType.asPrimitive().getBoxTypeClass().getSimpleName()),
-                                                                              "valueOf");
-                        methodCall.removeScope();
-                        methodCall.setScope(wrapperMethodCall);
+                        if (languageFeatures.autoWrapPrimitiveWithMethod && scopeType.isPrimitive()) {
+                            MethodCallExpr wrapperMethodCall = new MethodCallExpr(new NameExpr(scopeType.asPrimitive().getBoxTypeClass().getSimpleName()),
+                                                                                  "valueOf");
+                            methodCall.removeScope();
+                            methodCall.setScope(wrapperMethodCall);
 
-                        wrapperMethodCall.addArgument(scope);
+                            wrapperMethodCall.addArgument(scope);
+                        }
+                    } catch (Exception e) {
+                        // FQCN scope (e.g. java.lang.Math) — leave as-is for javac
                     }
                 }
 
@@ -663,12 +667,15 @@ public class MVELToJavaRewriter {
                 break;
         }
 
+        } catch (com.github.javaparser.resolution.UnsolvedSymbolException e) {
+            // FQCN (e.g. java.lang.Math.abs) — leave as-is for javac
+        }
+
         if ( binExpr != null) {
             lastBinaryExpr = binExpr;
         }
 
         if (node == rootBinaryExpr) {
-            // the whole of the tree for rootBinaryExpr has been visited, so null
             rootBinaryExpr = null;
         }
 
@@ -707,8 +714,12 @@ public class MVELToJavaRewriter {
         ResolvedType                          resolvedScope = null;
         Collection<ResolvedMethodDeclaration> methods;
         if ( methodCall.getScope().isPresent()) {
-            scope = context.getFacade().getType(methodCall.getScope().get());
-            resolvedScope = methodCall.getScope().get().calculateResolvedType();
+            try {
+                scope = context.getFacade().getType(methodCall.getScope().get());
+                resolvedScope = methodCall.getScope().get().calculateResolvedType();
+            } catch (Exception e) {
+                return;
+            }
             methods = scope.asReferenceType().getAllMethods();
         } else {
             // static methods

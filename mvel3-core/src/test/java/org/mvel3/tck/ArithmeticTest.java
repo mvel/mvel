@@ -987,7 +987,7 @@ public class ArithmeticTest implements DualModeTest {
         assertEval(mode, "Math.ceil( x/3 ) == 1", vars, true);
     }
 
-    @Disabled("pre-existing: Unsolved symbol Math in block expression with java.lang.Math FQCN")
+
     @Test
     void staticMathCeil() {
         Map<String, Object> vars = new HashMap<>();
@@ -995,7 +995,7 @@ public class ArithmeticTest implements DualModeTest {
         assertThat(executeExpression("int m = (int) java.lang.Math.ceil( x/3 ); return m;", vars)).isEqualTo(Integer.valueOf(1));
     }
 
-    @Disabled("pre-existing: Unsolved symbol Math with java.lang.Math FQCN in simple expression")
+
     @Test
     void staticMathCeilWithJavaClassStyleLiterals() {
         Map<String, Object> vars = new HashMap<>();

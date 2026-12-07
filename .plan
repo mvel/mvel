@@ -1,12 +1,12 @@
 # Work Plan — issue-535-close-interpreted-mode-gaps
 
 ## State
-branch: issue-554-statement-block-transpilation
+branch: issue-555-fqcn-resolution
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#554
+covers: mvel/mvel#555
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
@@ -19,8 +19,8 @@ flyway-next-v: unknown
 - [x] mvel/mvel#551 — misc-interpreter-gaps
 - [x] mvel/mvel#552 — close-compiled-mode-gaps
 - [ ] mvel/mvel#553 — classref-leak-fix ← done on issue-553-classref-leak-fix
-- [ ] mvel/mvel#554 — statement-block-transpilation ← active
-- [ ] mvel/mvel#555 — fqcn-resolution
+- [ ] mvel/mvel#554 — statement-block-transpilation ← done on issue-554-statement-block-transpilation
+- [ ] mvel/mvel#555 — fqcn-resolution ← active
 - [ ] mvel/mvel#556 — hidden-class-visibility
 - [ ] mvel/mvel#557 — internal-jdk-type-inference
 - [ ] mvel/mvel#558 — lambda-type-inference

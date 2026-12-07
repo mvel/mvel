@@ -299,7 +299,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval.eval(Map.of())).isTrue();
     }
 
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
+
     @Test
     void jIRA100() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapBlock(
@@ -308,7 +308,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval.eval(Map.of())).isEqualTo(new BigDecimal(20));
     }
 
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
+
     @Test
     void jIRA100b() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapBlock(
@@ -332,7 +332,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval.eval(Map.of())).isEqualTo((char) 100);
     }
 
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
+
     @Test
     void bigDecimalOutput() {
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
@@ -513,7 +513,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval.eval(Map.of("a", new BigDecimal("0.0")))).isTrue();
     }
 
-    @Disabled("pre-existing: Unsolved symbol DECIMAL128 — BigDecimal operator rewriting")
+
     @Test
     void divisionType() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapExpression(
@@ -554,7 +554,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval3.eval(Map.of("a", 10)).intValue()).isEqualTo(20);
     }
 
-    @Disabled("pre-existing: Unsolved symbol Pattern — FQCN resolution")
+
     @Test
     void regExWithCast() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
@@ -787,7 +787,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(runTypesInference(script, new HashMap<>())).isEqualTo(true);
     }
 
-    @Disabled("pre-existing: Unsolved symbol Pattern — FQCN resolution in COMPILED mode")
+
     @Test
     void mVEL234() {
         final String script = "if (java.util.regex.Pattern.compile(\"^[0-9]$\").matcher(\"test\").find()) {"

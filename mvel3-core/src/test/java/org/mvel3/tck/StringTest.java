@@ -276,7 +276,7 @@ public class StringTest implements DualModeTest {
         assertThat(evaluator.eval(Map.of("fooString", new String[]{"abc"}))).isEqualTo("ABC");
     }
 
-    @Disabled("pre-existing: Unsolved symbol Character — FQCN resolution")
+
     @Test
     void jira122() {
         Evaluator<Map<String, Object>, Void, Object> evaluator = new MVEL().compileMapBlock(
@@ -287,7 +287,7 @@ public class StringTest implements DualModeTest {
         assertThat(evaluator.eval(Map.of("name", "Adam"))).isEqualTo(true);
     }
 
-    @Disabled("pre-existing: Unsolved symbol Character — FQCN resolution")
+
     @Test
     void jira122b() {
         Evaluator<Map<String, Object>, Void, Object> evaluator = new MVEL().compileMapBlock(
