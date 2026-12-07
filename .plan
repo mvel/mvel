@@ -37,5 +37,5 @@ covers:
 - [x] mvel/mvel#570 — fqcn-resolution-gaps
 - [x] mvel/mvel#571 — type-member-resolution-edges
 - [x] mvel/mvel#572 — bignumber-null-comparison
-- [ ] mvel/mvel#573 — compile-time-undefined-symbols ← done on issue-563-void-foreach-return
+- [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [ ] mvel/mvel#574 — platform-classloading-edges ← done on issue-563-void-foreach-return
