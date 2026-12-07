@@ -149,7 +149,7 @@ public class MVELToJavaRewriter {
         mapType = solver.classToResolvedType(Map.class);
         listType = solver.classToResolvedType(List.class);
 
-        mathContext = handleParserResult(context.getParser().parseExpression("java.math.MathContext.DECIMAL128"));
+        mathContext = handleParserResult(context.getParser().parseExpression("MathContext.DECIMAL128"));
 
         if (!context.getEvaluatorInfo().withDeclaration().type().isVoid()) {
             Class cls = context.getEvaluatorInfo().withDeclaration().type().getClazz();

@@ -203,7 +203,7 @@ class MVELTranspilerTest implements TranspilerTest {
         for(Primitive p : CoerceRewriter.DECIMAL_PRIMITIVES) {
             test("var x = 10B * " + p.toBoxedType() + ".MAX_VALUE;",
                  "var x = BigDecimal.valueOf(10)." +
-                 "multiply(BigDecimal.valueOf(" + p.toBoxedType() + ".MAX_VALUE), java.math.MathContext.DECIMAL128);");
+                 "multiply(BigDecimal.valueOf(" + p.toBoxedType() + ".MAX_VALUE), MathContext.DECIMAL128);");
         }
     }
 
@@ -212,7 +212,7 @@ class MVELTranspilerTest implements TranspilerTest {
         for(Primitive p : CoerceRewriter.DECIMAL_PRIMITIVES) {
             String value = (p == Primitive.CHAR) ? "'9'" : "\"9\"";
             test("var x = 10B * " + p.toBoxedType() + ".valueOf(" + value + ");",
-                 "var x = BigDecimal.valueOf(10).multiply(BigDecimal.valueOf(" + p.toBoxedType() + ".valueOf(" + value + ")), java.math.MathContext.DECIMAL128);");
+                 "var x = BigDecimal.valueOf(10).multiply(BigDecimal.valueOf(" + p.toBoxedType() + ".valueOf(" + value + ")), MathContext.DECIMAL128);");
         }
     }
 
@@ -220,7 +220,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testBoxTypeWithBigDecimalAndDecimalValue() {
         for(Primitive p : CoerceRewriter.DECIMAL_ONLY_PRIMITIVES) {
             test("var x = 10.1B * " + p.toBoxedType() + ".valueOf(\"10.2\");",
-                 "var x = new BigDecimal(\"10.1\").multiply(BigDecimal.valueOf(" + p.toBoxedType() + ".valueOf(\"10.2\")), java.math.MathContext.DECIMAL128);");
+                 "var x = new BigDecimal(\"10.1\").multiply(BigDecimal.valueOf(" + p.toBoxedType() + ".valueOf(\"10.2\")), MathContext.DECIMAL128);");
         }
     }
 
@@ -407,7 +407,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testSetterBigDecimal() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "$p.salary = $p.salary + 50000;",
-             "$p.setSalary($p.getSalary().add(BigDecimal.valueOf(50000), java.math.MathContext.DECIMAL128));");
+             "$p.setSalary($p.getSalary().add(BigDecimal.valueOf(50000), MathContext.DECIMAL128));");
     }
 
     @Test
@@ -526,7 +526,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testBigDecimalModulo() {
         test(ctx -> ctx.addDeclaration("$b1", BigDecimal.class),
              "java.math.BigDecimal result = $b1 % 2;",
-             "java.math.BigDecimal result = $b1.remainder(BigDecimal.valueOf(2), java.math.MathContext.DECIMAL128);");
+             "java.math.BigDecimal result = $b1.remainder(BigDecimal.valueOf(2), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -542,7 +542,7 @@ class MVELTranspilerTest implements TranspilerTest {
                  ctx.addDeclaration("$b2", BigDecimal.class);
              },
              "java.math.BigDecimal result = $b1 % $b2;",
-             "java.math.BigDecimal result = $b1.remainder($b2, java.math.MathContext.DECIMAL128);");
+             "java.math.BigDecimal result = $b1.remainder($b2, MathContext.DECIMAL128);");
     }
 
     @Test
@@ -553,7 +553,7 @@ class MVELTranspilerTest implements TranspilerTest {
                  ctx.addDeclaration("$p", Person.class);
              },
              "$p.salary = $p.salary + (bd1.multiply(bd2));",
-             "$p.setSalary($p.getSalary().add(bd1.multiply(bd2), java.math.MathContext.DECIMAL128));\n");
+             "$p.setSalary($p.getSalary().add(bd1.multiply(bd2), MathContext.DECIMAL128));\n");
     }
 
     @Test
@@ -651,7 +651,7 @@ class MVELTranspilerTest implements TranspilerTest {
                      ctx.addDeclaration("b", BigDecimal.class);
                  },
                  "b " + op + "= 10;",
-                 MVELBuilder.CONTEXT_NAME + ".put(\"b\", b = b." + method + "(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128));"
+                 MVELBuilder.CONTEXT_NAME + ".put(\"b\", b = b." + method + "(BigDecimal.valueOf(10), MathContext.DECIMAL128));"
                 );
 
         }
@@ -673,7 +673,7 @@ class MVELTranspilerTest implements TranspilerTest {
                      ctx.addDeclaration("p", Person.class);
                  },
                  "var x = 10" + op + "p.salary;",
-                 "var x = BigDecimal.valueOf(10)." + method + "(p.getSalary(), java.math.MathContext.DECIMAL128);"
+                 "var x = BigDecimal.valueOf(10)." + method + "(p.getSalary(), MathContext.DECIMAL128);"
                 );
         }
     }
@@ -916,8 +916,8 @@ class MVELTranspilerTest implements TranspilerTest {
 
                      "   BigDecimal sum = BigDecimal.valueOf(0);\n" +
                      "   BigDecimal money =  BigDecimal.valueOf(10);\n" +
-                     "   sum = sum.add(money, java.math.MathContext.DECIMAL128);\n" +
-                     "   sum = sum.subtract(money, java.math.MathContext.DECIMAL128);");
+                     "   sum = sum.add(money, MathContext.DECIMAL128);\n" +
+                     "   sum = sum.subtract(money, MathContext.DECIMAL128);");
     }
 
     @Test
@@ -980,42 +980,42 @@ class MVELTranspilerTest implements TranspilerTest {
     void testBigDecimalCompoundOperatorOnField() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "$p.salary += 50000B;",
-             "$p.setSalary($p.getSalary().add(BigDecimal.valueOf(50000), java.math.MathContext.DECIMAL128));");
+             "$p.setSalary($p.getSalary().add(BigDecimal.valueOf(50000), MathContext.DECIMAL128));");
     }
 
     @Test
     void testBigDecimalCompoundOperatorWithOnField() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "$p.salary += $p.salary;",
-             "$p.setSalary($p.getSalary().add($p.getSalary(), java.math.MathContext.DECIMAL128));");
+             "$p.setSalary($p.getSalary().add($p.getSalary(), MathContext.DECIMAL128));");
     }
 
     @Test
     void testBigDecimalArithmetic() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "java.math.BigDecimal operation = $p.salary + $p.salary;",
-             "java.math.BigDecimal operation = $p.getSalary().add($p.getSalary(), java.math.MathContext.DECIMAL128);");
+             "java.math.BigDecimal operation = $p.getSalary().add($p.getSalary(), MathContext.DECIMAL128);");
     }
 
     @Test
     void testBigDecimalArithmeticWithConversionIntegerLiteral() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "java.math.BigDecimal operation = $p.salary + 10B;",
-             "java.math.BigDecimal operation = $p.getSalary().add(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);");
+             "java.math.BigDecimal operation = $p.getSalary().add(BigDecimal.valueOf(10), MathContext.DECIMAL128);");
     }
 
     @Test
     void testBigDecimalArithmeticWithConversionDecimalLiteral() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "java.math.BigDecimal operation = $p.salary + 10.0B;",
-             "java.math.BigDecimal operation = $p.getSalary().add(new BigDecimal(\"10.0\"), java.math.MathContext.DECIMAL128);");
+             "java.math.BigDecimal operation = $p.getSalary().add(new BigDecimal(\"10.0\"), MathContext.DECIMAL128);");
     }
 
     @Test
     void testBigDecimalArithmeticWithConversionFromInteger() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "java.math.BigDecimal operation = $p.salary + 10;",
-             "java.math.BigDecimal operation = $p.getSalary().add(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);");
+             "java.math.BigDecimal operation = $p.getSalary().add(BigDecimal.valueOf(10), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1030,11 +1030,11 @@ class MVELTranspilerTest implements TranspilerTest {
                      "    result *= $p.salary;\n" +
                      "    $p.salary = result;",
              "BigDecimal result = BigDecimal.valueOf(0);\n" +
-                     "        result = result.add(BigDecimal.valueOf(50000), java.math.MathContext.DECIMAL128);\n" +
-                     "        result = result.subtract(BigDecimal.valueOf(10000), java.math.MathContext.DECIMAL128);\n" +
-                     "        result = result.divide(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);\n" +
-                     "        result = result.multiply(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);\n" +
-                     "        result = result.multiply($p.getSalary(), java.math.MathContext.DECIMAL128);\n" +
+                     "        result = result.add(BigDecimal.valueOf(50000), MathContext.DECIMAL128);\n" +
+                     "        result = result.subtract(BigDecimal.valueOf(10000), MathContext.DECIMAL128);\n" +
+                     "        result = result.divide(BigDecimal.valueOf(10), MathContext.DECIMAL128);\n" +
+                     "        result = result.multiply(BigDecimal.valueOf(10), MathContext.DECIMAL128);\n" +
+                     "        result = result.multiply($p.getSalary(), MathContext.DECIMAL128);\n" +
                      "        $p.setSalary(result);");
     }
 
@@ -1045,7 +1045,7 @@ class MVELTranspilerTest implements TranspilerTest {
                      "    result += anotherVariable;",
              "BigDecimal result = BigDecimal.valueOf(0);\n" +
                      "     int anotherVariable = 20;\n" +
-                     "     result = result.add(BigDecimal.valueOf(anotherVariable), java.math.MathContext.DECIMAL128);");
+                     "     result = result.add(BigDecimal.valueOf(anotherVariable), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1055,7 +1055,7 @@ class MVELTranspilerTest implements TranspilerTest {
                      "    $p.salary += anotherVariable;",
              "" +
                      "        int anotherVariable = 20;\n" +
-                     "        $p.setSalary($p.getSalary().add(BigDecimal.valueOf(anotherVariable), java.math.MathContext.DECIMAL128));\n" +
+                     "        $p.setSalary($p.getSalary().add(BigDecimal.valueOf(anotherVariable), MathContext.DECIMAL128));\n" +
                      "");
     }
 
@@ -1181,8 +1181,8 @@ class MVELTranspilerTest implements TranspilerTest {
     @Test
     void testSetterOnMethodReturnRewrite() {
         test(
-                MVELTranspilerTest.class.getCanonicalName() + ".createPerson(\"yoda\").age = 100;\n",
-                 "    " + MVELTranspilerTest.class.getCanonicalName() + ".createPerson(\"yoda\").setAge(100);\n"
+                "new Person(\"yoda\").age = 100;\n",
+                "new Person(\"yoda\").setAge(100);\n"
             );
     }
 
@@ -1366,7 +1366,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testNameExprBigIntegerAssignOperatorCoerceOverloadRewrite() {
         test( "BigDecimal bd = 10B;" +
               "bd += 20;",
-              "BigDecimal bd = BigDecimal.valueOf(10);bd = bd.add(BigDecimal.valueOf(20), java.math.MathContext.DECIMAL128);");
+              "BigDecimal bd = BigDecimal.valueOf(10);bd = bd.add(BigDecimal.valueOf(20), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1374,8 +1374,8 @@ class MVELTranspilerTest implements TranspilerTest {
         test( "BigDecimal bd = 10B;" +
               "bd += 20 + 20 + 40B;",
               "BigDecimal bd = BigDecimal.valueOf(10);" +
-              "bd = bd.add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), " +
-              "                                            java.math.MathContext.DECIMAL128);");
+              "bd = bd.add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), " +
+              "                                            MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1383,7 +1383,7 @@ class MVELTranspilerTest implements TranspilerTest {
         test( "Map<String, BigDecimal> map = new HashMap<>();map[\"bd\"] = 10B;"  +
               "map[\"bd\"] += 20 + 20 + 40B;",
               "Map<String, BigDecimal> map = new HashMap<>();map.put(\"bd\", BigDecimal.valueOf(10));"  +
-              "map.put(\"bd\", map.get(\"bd\").add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), java.math.MathContext.DECIMAL128));");
+              "map.put(\"bd\", map.get(\"bd\").add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), MathContext.DECIMAL128));");
     }
 
     @Test
@@ -1391,7 +1391,7 @@ class MVELTranspilerTest implements TranspilerTest {
         test( "BigDecimal[] map = new BigDecimal[] {10B};"  +
               "map[2] += 20 + 20 + 40B;",
               "BigDecimal[] map = new BigDecimal[] {BigDecimal.valueOf(10)};"  +
-              "map[2] = map[2].add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), java.math.MathContext.DECIMAL128);");
+              "map[2] = map[2].add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1535,7 +1535,7 @@ class MVELTranspilerTest implements TranspilerTest {
         test( ctx -> ctx.addDeclaration("p", Person.class),
               "p.publicBigDec = 10B;" +
               "p.publicBigDec += 20;",
-              "p.publicBigDec = BigDecimal.valueOf(10);p.publicBigDec = p.publicBigDec.add(BigDecimal.valueOf(20), java.math.MathContext.DECIMAL128);");
+              "p.publicBigDec = BigDecimal.valueOf(10);p.publicBigDec = p.publicBigDec.add(BigDecimal.valueOf(20), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1544,8 +1544,8 @@ class MVELTranspilerTest implements TranspilerTest {
               "p.publicBigDec = 10B;" +
               "p.publicBigDec += 20 + 20 + 40B;",
               "p.publicBigDec = BigDecimal.valueOf(10);" +
-              "p.publicBigDec = p.publicBigDec.add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), " +
-              "                                            java.math.MathContext.DECIMAL128);");
+              "p.publicBigDec = p.publicBigDec.add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), " +
+              "                                            MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1554,7 +1554,7 @@ class MVELTranspilerTest implements TranspilerTest {
               "p.publicMapBigDec[\"bd\"] = 10B;"  +
               "p.publicMapBigDec[\"bd\"] += 20 + 20 + 40B;",
               "p.publicMapBigDec.put(\"bd\", BigDecimal.valueOf(10));"  +
-              "p.publicMapBigDec.put(\"bd\", p.publicMapBigDec.get(\"bd\").add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), java.math.MathContext.DECIMAL128));");
+              "p.publicMapBigDec.put(\"bd\", p.publicMapBigDec.get(\"bd\").add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), MathContext.DECIMAL128));");
     }
 
     @Test
@@ -1563,7 +1563,7 @@ class MVELTranspilerTest implements TranspilerTest {
               "p.publicArrayBigDec = new BigDecimal[] {10B};"  +
               "p.publicArrayBigDec[2] += 20 + 20 + 40B;",
               "p.publicArrayBigDec = new BigDecimal[] {BigDecimal.valueOf(10)};"  +
-              "p.publicArrayBigDec[2] = p.publicArrayBigDec[2].add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), java.math.MathContext.DECIMAL128);");
+              "p.publicArrayBigDec[2] = p.publicArrayBigDec[2].add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), MathContext.DECIMAL128);");
     }
 
     @Test
@@ -1670,7 +1670,7 @@ class MVELTranspilerTest implements TranspilerTest {
         test( ctx -> ctx.addDeclaration("p", Person.class),
               "p.salary = 10B;" +
               "p.salary += 20;",
-              "p.setSalary(BigDecimal.valueOf(10));p.setSalary(p.getSalary().add(BigDecimal.valueOf(20), java.math.MathContext.DECIMAL128));");
+              "p.setSalary(BigDecimal.valueOf(10));p.setSalary(p.getSalary().add(BigDecimal.valueOf(20), MathContext.DECIMAL128));");
     }
 
     @Test
@@ -1679,8 +1679,8 @@ class MVELTranspilerTest implements TranspilerTest {
               "p.salary = 10B;" +
               "p.salary += 20 + 20 + 40B;",
               "p.setSalary(BigDecimal.valueOf(10));" +
-              "p.setSalary(p.getSalary().add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), " +
-              "                                            java.math.MathContext.DECIMAL128));");
+              "p.setSalary(p.getSalary().add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), " +
+              "                                            MathContext.DECIMAL128));");
     }
 
     @Test
@@ -1690,7 +1690,7 @@ class MVELTranspilerTest implements TranspilerTest {
               "p.bigDecimalMap[\"bd\"] += 20 + 20 + 40.0B;",
               "p.getBigDecimalMap().put(\"bd\", new BigDecimal(\"10.0\"));"  +
               "p.getBigDecimalMap().put(\"bd\", p.getBigDecimalMap().get(\"bd\").add(BigDecimal.valueOf(20 + 20).add(new BigDecimal(\"40.0\"), " +
-              "java.math.MathContext.DECIMAL128), java.math.MathContext.DECIMAL128));");
+              "MathContext.DECIMAL128), MathContext.DECIMAL128));");
     }
 
     @Test
@@ -1699,8 +1699,8 @@ class MVELTranspilerTest implements TranspilerTest {
               "p.publicArrayBigDec = new BigDecimal[] {10B};"  +
               "p.publicArrayBigDec[2] += 20 + 20 + 40B;",
               "p.publicArrayBigDec = new BigDecimal[] {BigDecimal.valueOf(10)};"  +
-              "p.publicArrayBigDec[2] = p.publicArrayBigDec[2].add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), java.math.MathContext.DECIMAL128), " +
-              "java.math.MathContext.DECIMAL128);");
+              "p.publicArrayBigDec[2] = p.publicArrayBigDec[2].add(BigDecimal.valueOf(20 + 20).add(BigDecimal.valueOf(40), MathContext.DECIMAL128), " +
+              "MathContext.DECIMAL128);");
     }
 
     @Test

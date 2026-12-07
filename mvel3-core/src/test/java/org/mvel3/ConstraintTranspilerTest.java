@@ -38,7 +38,7 @@ class ConstraintTranspilerTest implements TranspilerTest {
     @Test
     void testBigDecimalPromotion() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = salary + salary;}",
-                       "{var x = _this.getSalary().add(_this.getSalary(), java.math.MathContext.DECIMAL128);}");
+                       "{var x = _this.getSalary().add(_this.getSalary(), MathContext.DECIMAL128);}");
     }
 
     @Test
@@ -62,43 +62,43 @@ class ConstraintTranspilerTest implements TranspilerTest {
     @Test
     void testBigDecimalMultiplyInt() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 * 10;}",
-                       "{var x = $bd1.multiply(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.multiply(BigDecimal.valueOf(10), MathContext.DECIMAL128);}");
     }
 
     @Test
     void testBigDecimalMultiplyNegativeInt() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 * -1;}",
-                       "{var x = $bd1.multiply(BigDecimal.valueOf(-1), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.multiply(BigDecimal.valueOf(-1), MathContext.DECIMAL128);}");
     }
 
     @Test
     void testBigDecimalAddInt() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 + 10;}",
-                       "{var x = $bd1.add(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.add(BigDecimal.valueOf(10), MathContext.DECIMAL128);}");
     }
 
     @Test
     void testBigDecimalAddIntWithDecimal() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 + 10.0;}",
-                       "{var x = $bd1.add(new BigDecimal(\"10.0\"), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.add(new BigDecimal(\"10.0\"), MathContext.DECIMAL128);}");
     }
 
     @Test
     void testBigDecimalSubtractInt() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 - 10;}",
-                       "{var x = $bd1.subtract(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.subtract(BigDecimal.valueOf(10), MathContext.DECIMAL128);}");
     }
 
     @Test
     void testBigDecimalDivideInt() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 / 10;}",
-                       "{var x = $bd1.divide(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.divide(BigDecimal.valueOf(10), MathContext.DECIMAL128);}");
     }
 
     @Test
     void testBigDecimalModInt() {
         testExpression(c -> c.addDeclaration("$bd1", BigDecimal.class), "{var x = $bd1 % 10;}",
-                       "{var x = $bd1.remainder(BigDecimal.valueOf(10), java.math.MathContext.DECIMAL128);}");
+                       "{var x = $bd1.remainder(BigDecimal.valueOf(10), MathContext.DECIMAL128);}");
     }
 
     @Test

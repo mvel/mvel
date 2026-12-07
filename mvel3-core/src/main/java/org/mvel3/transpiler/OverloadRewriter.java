@@ -40,7 +40,7 @@ public class OverloadRewriter {
 
         bigDecimalType = solver.classToResolvedType(BigDecimal.class);
         bigIntegerType = solver.classToResolvedType(BigInteger.class);
-        mathContext = handleParserResult(context.getParser().parseExpression("java.math.MathContext.DECIMAL128"));
+        mathContext = handleParserResult(context.getParser().parseExpression("MathContext.DECIMAL128"));
 
         bigDecimalOverload();
 
