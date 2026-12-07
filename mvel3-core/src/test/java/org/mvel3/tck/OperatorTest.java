@@ -738,6 +738,7 @@ public class OperatorTest implements DualModeTest {
         imports.add("java.math.BigDecimal");
         imports.add(Foo.class.getCanonicalName());
         imports.add(Base.class.getCanonicalName());
+        imports.add(org.mvel3.operators.Operators.class.getCanonicalName());
         return imports;
     }
 
@@ -973,19 +974,19 @@ public class OperatorTest implements DualModeTest {
         assertThat(evalWithComparisonTestMap("sentence.contains(\"fox\")")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support soundslike operator")
     @Test
     void soundex() {
+        assertThat(evalWithComparisonTestMap("Operators.soundslike(\"Robert\", \"Rupert\")")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support soundslike operator")
     @Test
     void soundex2() {
+        assertThat(evalWithComparisonTestMap("Operators.soundslike(\"cat\", \"kat\")")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support soundslike operator")
     @Test
     void soundex3() {
+        assertThat(evalWithComparisonTestMap("Operators.soundslike(\"Mark\", \"Marque\")")).isEqualTo(true);
     }
 
     @Disabled("Mvel3 doesn't support strsim operator")
@@ -993,14 +994,14 @@ public class OperatorTest implements DualModeTest {
     void similarity1() {
     }
 
-    @Disabled("Mvel3 doesn't support soundslike operator")
     @Test
     void soundex4() {
+        assertThat(evalWithComparisonTestMap("Operators.soundslike(\"cat\", \"dog\")")).isEqualTo(false);
     }
 
-    @Disabled("Mvel3 doesn't support soundslike operator")
     @Test
     void soundex5() {
+        assertThat(evalWithComparisonTestMap("Operators.soundslike(\"hello\", \"jello\")")).isEqualTo(false);
     }
 
     @Disabled("In MVEL3 'this' refers to Evaluator instance, not root context")
