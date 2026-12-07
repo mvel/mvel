@@ -8,14 +8,14 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-branch: issue-579-port-operator-tests
-covers: mvel/mvel#579
+branch: 
+covers: mvel/mvel#580
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
 - [x] mvel/mvel#578 — relabel-disabled-never-future
 - [ ] mvel/mvel#575 — remaining-fixable-tck-skips ← done on issue-575-remaining-fixable-tck-skips
-- [ ] mvel/mvel#579 — port-operator-tests ← active
+- [ ] mvel/mvel#579 — port-operator-tests ← done on issue-579-port-operator-tests
 - [x] mvel/mvel#535 — Issue #535
 - [x] mvel/mvel#548 — close-remaining-interpreted-gaps
 - [x] mvel/mvel#549 — generics-inner-class-resolution
@@ -43,5 +43,5 @@ covers: mvel/mvel#579
 - [x] mvel/mvel#572 — bignumber-null-comparison
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [x] mvel/mvel#574 — platform-classloading-edges
-- [ ] mvel/mvel#580 — importable-operator-functions
+- [ ] mvel/mvel#580 — importable-operator-functions ← active
 - [ ] mvel/mvel#581 — triage-remaining-skipped-tests
