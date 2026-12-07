@@ -257,6 +257,13 @@ class DrlCatchAllTest {
         String expr = "{modify( (BooleanEvent)$toEdit.get(0) ){  }}";
     }
 
+    @Disabled("future: modify — method expression as modify target (cast + method call)")
+    @Test
+    void testUncompiledMethod() {
+        String expr = "modify( (List)$toEdit.get(0) ){ setEnabled( true ) }";
+    }
+
+
     @Disabled("future: modify — lambda inside modify block")
     @Test
     void testModifyLambda() {

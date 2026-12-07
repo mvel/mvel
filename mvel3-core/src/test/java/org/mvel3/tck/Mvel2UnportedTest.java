@@ -1,21 +1,19 @@
 package org.mvel3.tck;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.MVEL;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -137,5 +135,46 @@ public class Mvel2UnportedTest implements DualModeTest {
     void shouldFailBadFunctionDef() {
         assertThatThrownBy(() -> new MVEL().compileMapExpression("def x(_", Object.class, java.util.Set.of(), java.util.Map.of()))
                 .isInstanceOf(Exception.class);
+    }
+
+// ---- Unportable MVEL2 features (session 21) ----
+
+    @Disabled("MVEL2 feature — def function declarations superseded by lambdas")
+    @Test
+    void functionCall() {
+    }
+
+    @Disabled("MVEL2 feature — def function declarations superseded by lambdas")
+    @Test
+    void multipleArgumentsInFunction() {
+    }
+
+    @Disabled("MVEL2 feature — def function declarations superseded by lambdas")
+    @Test
+    void recursiveFunction() {
+    }
+
+    @Disabled("MVEL2 feature — single-quote string literals not supported in MVEL3")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringAppendSingleQuote(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("c", "cat");
+        assertEval(mode, "c + 'bar'", vars, "catbar");
+    }
+
+    @Disabled("MVEL2 feature — class aliasing (Foo244 = String) has no MVEL3 equivalent")
+    @Test
+    void classAliasing() {
+    }
+
+    @Disabled("MVEL2 feature — Java does not support > operator on null")
+    @Test
+    void jira92() {
+    }
+
+    @Disabled("MVEL2 feature — inline import with nonexistent classes")
+    @Test
+    void jIRA140() {
     }
 }

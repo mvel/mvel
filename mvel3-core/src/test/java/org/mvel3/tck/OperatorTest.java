@@ -1056,11 +1056,6 @@ public class OperatorTest implements DualModeTest {
         assertEval(mode, "(8 / 10) * 100 <= 80", (8 / 10) * 100 <= 80);
     }
 
-    @Disabled("Java doesn't support > operator on null")
-    @Test
-    void jira92() {
-    }
-
     @Test
     void isDefOperator() {
         assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx)")).isEqualTo(true);

@@ -759,22 +759,7 @@ void forEachTerminateFlow(ExecutionMode mode) {
     assertEvalCF(mode, "for(int i=0;i<5;i++) {\nSystem.out.println(\"LOOP\" + i);\nreturn true;\n}\nSystem.out.println(\"END\");\nreturn false;", true);
 }
 
-@Test
-@Disabled("function-declaration: not representable in MVEL3")
-void functionCall() {
-}
-
-@Test
-@Disabled("function-declaration: not representable in MVEL3")
-void multipleArgumentsInFunction() {
-}
-
-@Test
-@Disabled("function-declaration: not representable in MVEL3")
-void recursiveFunction() {
-}
-
-@ParameterizedTest
+    @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void listConcatViaAddAll(ExecutionMode mode) {
     assertEvalCF(mode, "var x = 1; var y = 2; List<Integer> l = new ArrayList<>(); l.add(x); l.add(y); l.addAll([3, 4]); return l;", Arrays.asList(1, 2, 3, 4));
@@ -891,12 +876,7 @@ void noTrailingBlank(ExecutionMode mode) {
         eval.eval(Map.of());
     }
 
-    @Disabled("inline-import: original uses inline import and references Grid/Model classes that do not exist")
-    @Test
-    void jIRA140() {
-    }
-
-// --- from FailureAdaptedTest ---
+    // --- from FailureAdaptedTest ---
 
     @Test
     void shouldFail8() {

@@ -229,11 +229,6 @@ public class ImportTest implements DualModeTest {
                                      imports(Foo.class.getCanonicalName()), new HashMap<>()));
     }
 
-    @Disabled("class-alias: `Foo244 = String; new Foo244(..)` has no MVEL3 equivalent")
-    @Test
-    void classAliasing() {
-    }
-
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void fullyQualifiedTypeAndCast(ExecutionMode mode) {

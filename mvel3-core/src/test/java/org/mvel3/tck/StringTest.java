@@ -133,15 +133,6 @@ public class StringTest implements DualModeTest {
         assertEval(mode, "\"foo\" + true", "footrue");
     }
 
-    @Disabled("Mvel3 doesn't support single quotes string literals")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void stringAppendSingleQuote(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("c", "cat");
-        assertEval(mode, "c + 'bar'", vars, "catbar");
-    }
-
     // --- from CoreStringAdaptedTest ---
 
     public interface Services {
