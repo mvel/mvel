@@ -2063,13 +2063,13 @@ public class MVELToJavaRewriter {
         evalArgs[desc.leftParamIndex()] = infixExpr.getLeft();
         evalArgs[desc.rightParamIndex()] = infixExpr.getRight();
         int[] argIndices = desc.argParamIndices();
-        for (int i = 0; i < argIndices.length; i++) {
+        for (int i = 0; i < argIndices.length && i < inlineArgs.size(); i++) {
             evalArgs[argIndices[i]] = inlineArgs.get(i);
         }
 
         NodeList<Expression> methodArgs = new NodeList<>();
         for (Expression arg : evalArgs) {
-            methodArgs.add(arg);
+            methodArgs.add(arg != null ? arg : new NullLiteralExpr());
         }
 
         MethodCallExpr methodCall = new MethodCallExpr(
@@ -2085,7 +2085,7 @@ public class MVELToJavaRewriter {
     private void rewriteInstanceInfixOperator(InfixOperatorExpr infixExpr, OperatorDescriptor desc, NodeList<Expression> inlineArgs) {
         NodeList<Expression> constructorArgs = new NodeList<>();
         int[] ctorArgIndices = desc.constructorArgIndices();
-        for (int i = 0; i < ctorArgIndices.length; i++) {
+        for (int i = 0; i < ctorArgIndices.length && i < inlineArgs.size(); i++) {
             constructorArgs.add(inlineArgs.get(i));
         }
 
