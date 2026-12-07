@@ -401,7 +401,6 @@ public class OperatorTest implements DualModeTest {
         assertThat(executeExpression("foo != null", vars)).isInstanceOf(Boolean.class);
     }
 
-    @Disabled("mvel3 may not detect undefined variables at compile time for simple expressions")
     @Test
     void strongTypingUndefinedVar() {
         assertThatThrownBy(() -> executeExpression("blah", Collections.emptyMap()));

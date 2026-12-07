@@ -463,7 +463,6 @@ public class StringTest implements DualModeTest {
         mode.eval("new String/*XXX*/(\"foo\")", Set.of(), new HashMap<>());
     }
 
-    @Disabled("pre-existing: Unsolved symbol Arrays in COMPILED, block syntax in INTERPRETED")
     @Test
     void comments6() {
         ExecutionMode mode = ExecutionMode.COMPILED;
@@ -483,7 +482,6 @@ public class StringTest implements DualModeTest {
 
     // --- from I18nAdaptedTest ---
 
-    @Disabled("windows-encoding: KieMemoryCompiler mangles non-ASCII identifiers on Windows (MVEL3 bug)")
     @Test
     void i18nProperties() {
         I18nPerson p = new I18nPerson();

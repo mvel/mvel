@@ -529,7 +529,6 @@ void contextObjMethodCall(ExecutionMode mode) {
 }
 
 @Test
-@Disabled("pre-existing: FQ java.math.BigDecimal not resolved by type solver")
 void primitiveSubtyping() {
     java.math.BigDecimal result = (java.math.BigDecimal) runExpr("java.math.BigDecimal.valueOf(100)");
     assertThat(result).hasToString("100");
@@ -919,14 +918,12 @@ void varargCtor() {
         assertThat(executeExpression(script, Collections.emptyMap())).isEqualTo("01");
     }
 
-    @Disabled("mvel3 does not yet support string literal member reference: \"test\".matches")
     @Test
     void stringLiteralMemberReference() {
         String script = "if (\"test\".matches(\"[0-9]\")) { return false; } else { var sqf = new SimpleDateFormat(\"yyyyMMdd\"); return true; }";
         assertThat(executeExpression(script, Collections.emptyMap())).isEqualTo(true);
     }
 
-    @Disabled("mvel3 may not detect undefined method at compile time for simple expressions")
     @Test
     void undefinedMethodDetection() {
         Map<String, Object> vars = new HashMap<>();

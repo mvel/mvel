@@ -250,7 +250,6 @@ public class ImportTest implements DualModeTest {
     void innerClassReference() {
     }
 
-    @Disabled("pre-existing: cannot resolve enum constant MY_ENUM on interface")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enumSupport(ExecutionMode mode) {
