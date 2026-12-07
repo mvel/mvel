@@ -239,6 +239,8 @@ public class MVELCompiler {
             injectBlockReturn(input.getBlock(), info);
         }
 
+        fixVoidReturns(input.getBlock());
+
         CompilationUnit unit = new CompilationUnitGenerator(input.getTranspilerContext().getParser()).createCompilationUnit(input, info);
 
         ClassFilterValidator.validate(unit, info.classFilter(), info.classLoader());
@@ -285,6 +287,8 @@ public class MVELCompiler {
                 com.github.javaparser.ast.expr.Expression target  = expr.asAssignExpr().getTarget();
                 String                                    varName = target.isNameExpr() ? target.asNameExpr().getNameAsString() : PrintUtil.printNode(target);
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
+            } else if (isVoidExpression(expr)) {
+                body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
             } else {
                 last.replace(new com.github.javaparser.ast.stmt.ReturnStmt(expr));
             }
@@ -292,6 +296,31 @@ public class MVELCompiler {
             body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
         }
     }
+
+    private static boolean isVoidExpression(com.github.javaparser.ast.expr.Expression expr) {
+        try {
+            return expr.calculateResolvedType().isVoid();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static void fixVoidReturns(com.github.javaparser.ast.stmt.BlockStmt body) {
+        NodeList<Statement> stmts = body.getStatements();
+        for (int i = 0; i < stmts.size(); i++) {
+            Statement stmt = stmts.get(i);
+            if (stmt.isReturnStmt()) {
+                com.github.javaparser.ast.stmt.ReturnStmt ret = stmt.asReturnStmt();
+                if (ret.getExpression().isPresent() && isVoidExpression(ret.getExpression().get())) {
+                    com.github.javaparser.ast.expr.Expression expr = ret.getExpression().get();
+                    stmts.set(i, new ExpressionStmt(expr));
+                    stmts.add(i + 1, new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
+                    i++;
+                }
+            }
+        }
+    }
+
 
     static boolean definitelyReturns(Statement stmt) {
         if (stmt.isReturnStmt() || stmt.isThrowStmt()) {

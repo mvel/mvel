@@ -67,7 +67,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaForEachSideEffect(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void forEach return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -139,7 +138,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaReturnVoid(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void lambda return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -186,7 +184,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodySideEffectsThenReturn(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void lambda return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b"));
         vars.put("log", new java.util.ArrayList<>());
@@ -250,7 +247,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceForEach(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void forEach return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -332,7 +328,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaCaptureMutatedBySiblingLambda(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void forEach return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("counter", new java.util.concurrent.atomic.AtomicInteger(0));
