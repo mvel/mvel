@@ -66,8 +66,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedListLiteral(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED,
-                "Compiled path cannot handle nested list literals yet");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "nested list literal parse error");
         assertEval(mode, "[[1, 2], [3, 4]]", List.of(List.of(1, 2), List.of(3, 4)));
     }
     @ParameterizedTest
@@ -231,7 +230,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedIndexAccess(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "nested index access — List.get() returns Object, second index fails");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("matrix", List.of(List.of(1, 2), List.of(3, 4)));
         assertThat(eval(mode, "matrix[1][0]", vars))
@@ -240,7 +239,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void indexAccessInLoop(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "bracket indexing on context var");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(10, 20, 30));
         vars.put("sum", 0);
