@@ -76,7 +76,7 @@ class EvalContextTest {
     void childScopeLocalShadowsParent() {
         var parent = new EvalContext(new HashMap<>(Map.of("x", 1)));
         var child  = new EvalContext(parent);
-        child.setVariable("x", 99);
+        child.declareVariable("x", 99);
         assertThat(child.getVariable("x")).isEqualTo(99);
         assertThat(parent.getVariable("x")).isEqualTo(1);
     }
