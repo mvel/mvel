@@ -32,7 +32,7 @@ covers:
 - [x] mvel/mvel#565 — lambda body type resolution NPE (~3 tests)
 - [x] mvel/mvel#566 — implicit variable creation in lambda body (~3 tests)
 - [x] mvel/mvel#567 — implicit-variable-creation-blocks
-- [ ] mvel/mvel#568 — foreach-type-erasure ← done on issue-563-void-foreach-return
+- [x] mvel/mvel#568 — foreach-type-erasure
 - [ ] mvel/mvel#569 — collection-literal-bracket-indexing ← done on issue-563-void-foreach-return
 - [ ] mvel/mvel#570 — fqcn-resolution-gaps ← done on issue-563-void-foreach-return
 - [ ] mvel/mvel#571 — type-member-resolution-edges ← done on issue-563-void-foreach-return
