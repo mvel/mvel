@@ -1,10 +1,5 @@
 package org.mvel3.tck;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +8,10 @@ import org.mvel3.Foo;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -195,13 +194,14 @@ class LambdaTest implements DualModeTest {
                 "list.forEach(x -> { log.add(x); log.add(x.toUpperCase()); })", vars);
         assertThat(vars.get("log")).isEqualTo(List.of("a", "A", "b", "B"));
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unboundMethodReference(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
-        assertThat(eval(mode, 
-                "list.stream().map(String::toUpperCase).toList()",
-                new HashMap<>(Map.of("list", List.of("hello", "world")))))
+        assertThat(eval(mode,
+                        "list.stream().map(String::toUpperCase).toList()",
+                        new HashMap<>(Map.of("list", List.of("hello", "world")))))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
     @ParameterizedTest
@@ -226,23 +226,25 @@ class LambdaTest implements DualModeTest {
                 new HashMap<>(Map.of("list", List.of("1", "2", "3")))))
                 .isEqualTo(List.of(1, 2, 3));
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceWithFilter(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("hello", "", "world", ""));
-        assertThat(eval(mode, 
-                "list.stream().filter(s -> s.length() > 0).map(String::toUpperCase).toList()", vars))
+        assertThat(eval(mode,
+                        "list.stream().filter(s -> s.length() > 0).map(String::toUpperCase).toList()", vars))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceChained(ExecutionMode mode) {
         Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
-        assertThat(eval(mode, 
-                "list.stream().map(String::trim).map(String::toUpperCase).toList()",
-                new HashMap<>(Map.of("list", List.of(" hello ", " world ")))))
+        assertThat(eval(mode,
+                        "list.stream().map(String::trim).map(String::toUpperCase).toList()",
+                        new HashMap<>(Map.of("list", List.of(" hello ", " world ")))))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
     @ParameterizedTest
@@ -275,13 +277,13 @@ class LambdaTest implements DualModeTest {
                 new HashMap<>(Map.of("list", List.of(1, 2, 3), "offset", 100))))
                 .isEqualTo(List.of(102, 104, 106));
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithMethodRefInChain(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
-        assertThat(eval(mode, 
-                "list.stream().map(x -> { return x + suffix; }).map(String::toUpperCase).toList()",
-                new HashMap<>(Map.of("list", List.of("hello", "world"), "suffix", "!"))))
+        assertThat(eval(mode,
+                        "list.stream().map(x -> { return x + suffix; }).map(String::toUpperCase).toList()",
+                        new HashMap<>(Map.of("list", List.of("hello", "world"), "suffix", "!"))))
                 .isEqualTo(List.of("HELLO!", "WORLD!"));
     }
     @ParameterizedTest
@@ -339,17 +341,17 @@ class LambdaTest implements DualModeTest {
         assertThat(((java.util.concurrent.atomic.AtomicInteger) vars.get("counter")).get())
                 .isEqualTo(3);
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceAndBlockBodyMixed(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
-        assertThat(eval(mode, 
-                "list.stream()" +
-                "    .map(String::trim)" +
-                "    .filter(s -> { return s.length() > 0; })" +
-                "    .map(String::toUpperCase)" +
-                "    .toList()",
-                new HashMap<>(Map.of("list", List.of(" hello ", "  ", " world ", "")))))
+        assertThat(eval(mode,
+                        "list.stream()" +
+                        "    .map(String::trim)" +
+                        "    .filter(s -> { return s.length() > 0; })" +
+                        "    .map(String::toUpperCase)" +
+                        "    .toList()",
+                        new HashMap<>(Map.of("list", List.of(" hello ", "  ", " world ", "")))))
                 .isEqualTo(List.of("HELLO", "WORLD"));
     }
     @ParameterizedTest

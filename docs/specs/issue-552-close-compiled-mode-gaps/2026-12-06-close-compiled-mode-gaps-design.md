@@ -163,18 +163,24 @@ confirm lambda tests pass in COMPILED mode.
 
 ### 6. Method Reference Handling (~7 tests)
 
-**Root cause:** `MethodReferenceExpr` not handled in
-`MVELToJavaRewriter.rewriteNode()`. The scope expression isn't rewritten
-(`ctx::methodName` where `ctx` needs map extraction fails).
+**Root cause:** The javaparser symbol solver throws
+`UnsupportedOperationException` when resolving unbound method references
+(e.g. `String::toUpperCase`). This propagated through `calculateResolvedType()`
+calls in `maybeCoerceArguments` (argument type resolution), scope resolution
+in `MethodCallExpr` handling, and variable initializer resolution.
 
-**Fix approach:** Add `MethodReferenceExpr` case to `rewriteNode()`.
-Rewrite the scope expression the same way method calls are rewritten.
-Shares the type-inference infrastructure from lambda work.
+**Fix approach:** Skip `calculateResolvedType()` for `MethodReferenceExpr`
+arguments in `maybeCoerceArguments` (they don't need coercion — javac handles
+type inference). Catch `UnsupportedOperationException` at targeted
+`calculateResolvedType()` sites — not the outer `rewriteNode` catch, which
+would swallow the deliberate `UnsupportedOperationException` from the
+BigDecimal bitwise complement case.
 
 **Depends on:** Lambda type inference (child 5) — same type resolution
 machinery needed.
 
-**Affected tests:** 7 `assumeTrue` in LambdaTest.
+**Affected tests:** 2 tests enabled by #559, 3 more by #564 (same root cause).
+5 remaining skips are for other issues (#563, #565, #566).
 
 ### 7. Null-Safe `!.` Operator (4 tests)
 

@@ -21,6 +21,7 @@ import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.LiteralStringValueExpr;
 import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.MethodReferenceExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
@@ -88,6 +89,7 @@ import java.util.function.Supplier;
 import static org.mvel3.transpiler.MVELTranspiler.handleParserResult;
 
 public class MVELToJavaRewriter {
+
     private static final Logger logger = LoggerFactory.getLogger(MVELToJavaRewriter.class);
 
     public static class LanguageFeatures {
@@ -629,8 +631,8 @@ public class MVELToJavaRewriter {
 
                             wrapperMethodCall.addArgument(scope);
                         }
-                    } catch (UnsolvedSymbolException e) {
-                        // FQCN scope (e.g. java.lang.Math) — leave as-is for javac
+                    } catch (UnsolvedSymbolException | UnsupportedOperationException e) {
+                        // FQCN scope or unresolvable method reference — leave as-is for javac
                     }
                 }
 
@@ -652,11 +654,14 @@ public class MVELToJavaRewriter {
                     Type type = declr.getType();
                     if (!(initializer instanceof TextBlockLiteralExpr) &&
                         !(type.isClassOrInterfaceType() && type.asClassOrInterfaceType().getNameAsString().equals("var"))) {
-                        // This may not resolve, there is invalid syntax or types do not match parameters.
-                        ResolvedType initType = initializer.calculateResolvedType();
-                        Expression result =  coercer.coerce(initType, initializer, declr.getType().resolve());
-                        if (result != null) {
-                            declr.setInitializer(result);
+                        try {
+                            ResolvedType initType = initializer.calculateResolvedType();
+                            Expression result = coercer.coerce(initType, initializer, declr.getType().resolve());
+                            if (result != null) {
+                                declr.setInitializer(result);
+                            }
+                        } catch (UnsupportedOperationException e) {
+                            // unresolvable method reference in initializer — leave as-is for javac
                         }
                     }
                 }
@@ -723,14 +728,14 @@ public class MVELToJavaRewriter {
 
         // Get the Method declaration and it's resolved types.
         // @TODO this currently does not work for method calls without scopes, i.e. member methods or static methods (mdp)
-        ResolvedType scope = null;
+        ResolvedType                          scope         = null;
         ResolvedType                          resolvedScope = null;
         Collection<ResolvedMethodDeclaration> methods;
-        if ( methodCall.getScope().isPresent()) {
+        if (methodCall.getScope().isPresent()) {
             try {
-                scope = context.getFacade().getType(methodCall.getScope().get());
+                scope         = context.getFacade().getType(methodCall.getScope().get());
                 resolvedScope = methodCall.getScope().get().calculateResolvedType();
-            } catch (UnsolvedSymbolException e) {
+            } catch (UnsolvedSymbolException | UnsupportedOperationException e) {
                 return;
             }
             methods = scope.asReferenceType().getAllMethods();
@@ -744,8 +749,13 @@ public class MVELToJavaRewriter {
         }
 
         List<ResolvedType> argTypes = Arrays.asList(new ResolvedType[methodCall.getArguments().size()]);
-        for (int i = 0; i < methodCall.getArguments().size(); i++ ) {
-            argTypes.set(i, methodCall.getArguments().get(i).calculateResolvedType());
+        for (int i = 0; i < methodCall.getArguments().size(); i++) {
+            Expression arg = methodCall.getArguments().get(i);
+            if (arg instanceof MethodReferenceExpr) {
+                argTypes.set(i, null);
+            } else {
+                argTypes.set(i, arg.calculateResolvedType());
+            }
         }
 
         class Holder {
@@ -765,23 +775,23 @@ public class MVELToJavaRewriter {
 
         // This will record all candidate methods that require one ore more coercions.
         // It will then select the candidate with the least number of coercions
-        for ( ResolvedMethodDeclaration methodDeclr : methods) {
+        for (ResolvedMethodDeclaration methodDeclr : methods) {
             // Find the method with same name and number of arguments
             // Then find the first subset of those, that all arguments either match or
             // can be coerced
 
-            boolean isVariadic = false;
-            int declrParamSize = methodDeclr.getNumberOfParams();
-            int callArgSize = methodCall.getArguments().size();
-            if ( declrParamSize > 0) {
-                if ( methodDeclr.getName().startsWith("process")) {
+            boolean isVariadic     = false;
+            int     declrParamSize = methodDeclr.getNumberOfParams();
+            int     callArgSize    = methodCall.getArguments().size();
+            if (declrParamSize > 0) {
+                if (methodDeclr.getName().startsWith("process")) {
                     logger.debug("methodDeclr: {}", methodDeclr);
                 }
-                isVariadic = methodDeclr.getLastParam().getType().isArray();
-                declrParamSize = isVariadic ? methodDeclr.getNumberOfParams()-1 : methodDeclr.getNumberOfParams();
+                isVariadic     = methodDeclr.getLastParam().getType().isArray();
+                declrParamSize = isVariadic ? methodDeclr.getNumberOfParams() - 1 : methodDeclr.getNumberOfParams();
             }
 
-            if (((isVariadic && declrParamSize <= callArgSize )|| declrParamSize == callArgSize) &&
+            if (((isVariadic && declrParamSize <= callArgSize) || declrParamSize == callArgSize) &&
                 methodDeclr.getName().equals(methodCall.getNameAsString())) {
                 // copy the list of original args, coerced ones will replace this.
                 // only when we have a full match of args, will it replace the coerced ones in the methodCall
@@ -790,7 +800,7 @@ public class MVELToJavaRewriter {
                 int coercionCount = 0;
                 // check each arg, see if not assignable, see it can coerce.
                 for (int i = 0; i < declrParamSize; i++) {
-                    coercionCount += matchCandidateParams(methodCall, methodDeclr, resolvedScope, i,i+1, argTypes, newArgs);
+                    coercionCount += matchCandidateParams(methodCall, methodDeclr, resolvedScope, i, i + 1, argTypes, newArgs);
                 }
                 if (isVariadic) {
                     // process the vararg
@@ -798,7 +808,7 @@ public class MVELToJavaRewriter {
                 }
                 if (coercionCount > 0) {
                     candidates.add(new Holder(methodDeclr, newArgs, coercionCount));
-                } else if (coercionCount == 0){
+                } else if (coercionCount == 0) {
                     // no coercions needed, this is the selected and no other candidates are irrrelevant, so clear and break
                     candidates.clear();
                     break;
@@ -807,7 +817,7 @@ public class MVELToJavaRewriter {
         }
 
         // There are coercion candidates, find the best one and apply it's coercions
-        if ( !candidates.isEmpty()) {
+        if (!candidates.isEmpty()) {
             Holder bestMatch = candidates.get(0);
             for (Holder candidate : candidates) {
                 if (candidate.coercionCount < bestMatch.coercionCount) {
@@ -828,7 +838,7 @@ public class MVELToJavaRewriter {
     private int matchCandidateParams(MethodCallExpr methodCall, ResolvedMethodDeclaration methodDeclr, ResolvedType resolvedScope, int startIndex, int endIndex, List<ResolvedType> argTypes, List<Expression> newArgs) {
         ResolvedType paramType = methodDeclr.getParam(startIndex).getType();
 
-        if (startIndex == methodDeclr.getNumberOfParams()-1 && paramType.isArray()) {
+        if (startIndex == methodDeclr.getNumberOfParams() - 1 && paramType.isArray()) {
             // if vararg then unwrap to the component type
             paramType = paramType.asArrayType().getComponentType();
         }
@@ -839,7 +849,10 @@ public class MVELToJavaRewriter {
         }
 
         int coercionCount = 0;
-        for(int i = startIndex; i < endIndex; i++) {
+        for (int i = startIndex; i < endIndex; i++) {
+            if (argTypes.get(i) == null) {
+                continue;
+            }
             if (!isAssignableBy(paramType, argTypes.get(i))) {
                 // else try coercion
                 Expression result = coercer.coerce(argTypes.get(i), methodCall.getArguments().get(i), paramType);
