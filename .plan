@@ -8,14 +8,14 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-branch: issue-575-remaining-fixable-tck-skips
-covers: mvel/mvel#575
+branch: issue-579-port-operator-tests
+covers: mvel/mvel#579
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
 - [x] mvel/mvel#578 — relabel-disabled-never-future
-- [ ] mvel/mvel#575 — remaining-fixable-tck-skips ← active
-- [ ] mvel/mvel#579 — port-operator-tests
+- [ ] mvel/mvel#575 — remaining-fixable-tck-skips ← done on issue-575-remaining-fixable-tck-skips
+- [ ] mvel/mvel#579 — port-operator-tests ← active
 - [x] mvel/mvel#535 — Issue #535
 - [x] mvel/mvel#548 — close-remaining-interpreted-gaps
 - [x] mvel/mvel#549 — generics-inner-class-resolution

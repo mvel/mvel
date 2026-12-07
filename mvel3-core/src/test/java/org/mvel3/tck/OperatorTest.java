@@ -363,6 +363,99 @@ public class OperatorTest implements DualModeTest {
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(0.0);
     }
 
+    // --- Ported temporal/in/matches operator tests (from DrlCatchAllTest #579) ---
+
+    @Test
+    void temporalAfterOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("a after b")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isTrue();
+        assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isFalse();
+        assertThat(evaluator.eval(Map.of("a", 5L, "b", 5L))).isFalse();
+    }
+
+    @Test
+    void temporalBeforeOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("a before b")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.BeforeOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isTrue();
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isFalse();
+    }
+
+    @Test
+    void temporalAfterWithOr() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+        types.put("c", Type.type(long.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("(a after b) || (a after c)")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L, "c", 20L))).isTrue();
+        assertThat(evaluator.eval(Map.of("a", 1L, "b", 5L, "c", 10L))).isFalse();
+    }
+
+    @Test
+    void matchesOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name matches \"[a-z]+\"")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.MatchesOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "hello"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "Hello123"))).isFalse();
+    }
+
+    @Test
+    void inOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("item", Type.type(String.class));
+        types.put("items", Type.type(List.class, "<String>"));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("item in items")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.ContainsOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("item", "b", "items", List.of("a", "b", "c")))).isTrue();
+        assertThat(evaluator.eval(Map.of("item", "z", "items", List.of("a", "b", "c")))).isFalse();
+    }
+
     private static Object executeExpression(String expression, Map<String, Object> vars) {
         return new MVEL().executeExpression(expression, getOperatorTestImports(), vars);
     }
