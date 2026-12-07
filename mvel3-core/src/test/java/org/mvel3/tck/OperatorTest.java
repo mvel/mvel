@@ -758,8 +758,9 @@ public class OperatorTest implements DualModeTest {
         map.put("$id", 20);
         map.put("five", 5);
         map.put("testImpl", new TestInterface() {
-            public String getName() { return "FOOBAR!"; }
-            public boolean isFoo() { return true; }
+            public String getName() {return "FOOBAR!";}
+
+            public boolean isFoo()  {return true;}
         });
         map.put("ipaddr", "10.1.1.2");
         map.put("dt1", new Date(System.currentTimeMillis() - 100000));
@@ -773,6 +774,7 @@ public class OperatorTest implements DualModeTest {
         map.put("data", base.data);
         map.put("things", base.things);
         map.put("this", base);
+        map.put("ctx", map);
         return map;
     }
 
@@ -989,9 +991,9 @@ public class OperatorTest implements DualModeTest {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"Mark\", \"Marque\")")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support strsim operator")
     @Test
     void similarity1() {
+        assertThat((float) evalWithComparisonTestMap("Operators.strsim(\"foobar\", \"fubar\")")).isGreaterThan(0.0f);
     }
 
     @Test
@@ -1024,9 +1026,9 @@ public class OperatorTest implements DualModeTest {
         assertThat(evalWithComparisonTestMap("dt1.before(dt2)")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support convertable_to operator")
     @Test
     void convertableTo() {
+        assertThat(evalWithComparisonTestMap("Operators.convertableTo(42, String.class)")).isEqualTo(false);
     }
 
     @Test
@@ -1057,34 +1059,34 @@ public class OperatorTest implements DualModeTest {
     void jira92() {
     }
 
-    @Disabled("Mvel3 doesn't support isdef operator")
     @Test
     void isDefOperator() {
+        assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx)")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support isdef operator")
     @Test
     void isDefOperator2() {
+        assertThat(evalWithComparisonTestMap("Operators.isdef(\"nonexistent\", ctx)")).isEqualTo(false);
     }
 
-    @Disabled("Mvel3 doesn't support isdef operator")
     @Test
     void isDefOperator3() {
+        assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx) && data == \"cat\"")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support isdef operator")
     @Test
     void isDefOperator4() {
+        assertThat(evalWithComparisonTestMap("!Operators.isdef(\"nonexistent\", ctx)")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 doesn't support isdef operator")
     @Test
     void isDefOperator5() {
+        assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx) ? data : \"default\"")).isEqualTo("cat");
     }
 
-    @Disabled("Mvel3 doesn't support isdef operator")
     @Test
     void isDefOperator6() {
+        assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx) && Operators.isdef(\"sentence\", ctx)")).isEqualTo(true);
     }
 
     @ParameterizedTest

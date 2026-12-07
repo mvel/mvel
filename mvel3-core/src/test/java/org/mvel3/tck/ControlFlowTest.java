@@ -1,6 +1,5 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -11,10 +10,9 @@ import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.test.res.PDFFieldUtil;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.PDFFieldUtil;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.ArrayList;
@@ -38,26 +36,29 @@ public static class TargetClass {
     public short getTargetValue() { return targetValue; }
 }
 
-private static final Set<String> CF_IMPORTS = Set.of(
-    Foo.class.getCanonicalName(),
-    Base.class.getCanonicalName(),
-    TargetClass.class.getCanonicalName(),
-    PDFFieldUtil.class.getCanonicalName(),
-    "java.util.List",
-    "java.util.ArrayList");
+    private static final Set<String> CF_IMPORTS = Set.of(
+            Foo.class.getCanonicalName(),
+            Base.class.getCanonicalName(),
+            TargetClass.class.getCanonicalName(),
+            PDFFieldUtil.class.getCanonicalName(),
+            org.mvel3.operators.Operators.class.getCanonicalName(),
+            "java.util.List",
+            "java.util.ArrayList");
 
-private static Map<String, Object> createControlFlowVars() {
-    Map<String, Object> map = new HashMap<>();
-    Base base = new Base();
-    map.put("base", base);
-    map.put("foo", new Foo());
-    map.put("c", "cat");
-    map.put("pi", "3.14");
-    map.put("hour", 60);
-    map.put("zero", 0);
-    map.put("fun", base.fun);
-    return map;
-}
+    private static Map<String, Object> createControlFlowVars() {
+        Map<String, Object> map  = new HashMap<>();
+        Base                base = new Base();
+        map.put("base", base);
+        map.put("foo", new Foo());
+        map.put("c", "cat");
+        map.put("pi", "3.14");
+        map.put("hour", 60);
+        map.put("zero", 0);
+        map.put("fun", base.fun);
+        map.put("name", "Mark");
+        map.put("ctx", map);
+        return map;
+    }
 
 private Object evalCF(ExecutionMode mode, String expr, Map<String, Object> vars) {
     return mode.eval(expr, CF_IMPORTS, vars);
@@ -540,10 +541,11 @@ void ternaryStringConcat(ExecutionMode mode) {
     assertEvalCF(mode, "zero==1?\"foobie\":\"foobie\"+\"barbie\"", "foobiebarbie");
 }
 
-@Test
-@Disabled("isdef-operator: not representable in MVEL3")
-void ternaryIsdef() {
-}
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void ternaryIsdef(ExecutionMode mode) {
+        assertEvalCF(mode, "Operators.isdef(\"name\", ctx) ? name : \"unknown\"", "Mark");
+    }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
