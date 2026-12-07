@@ -24,7 +24,7 @@ status: active
 - [x] mvel/mvel#555 — fqcn-resolution
 - [x] mvel/mvel#556 — hidden-class-visibility
 - [x] mvel/mvel#557 — internal-jdk-type-inference
-- [ ] mvel/mvel#558 — lambda-type-inference ← done on issue-558-lambda-type-inference
+- [x] mvel/mvel#558 — lambda-type-inference
 - [ ] mvel/mvel#559 — method-reference-handling ← active
 - [ ] mvel/mvel#560 — null-safe-operator
 - [ ] mvel/mvel#561 — misc-compiled-gaps
