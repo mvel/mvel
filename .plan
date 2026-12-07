@@ -18,10 +18,10 @@ flyway-next-v: unknown
 - [x] mvel/mvel#550 — array-indexed-assignment
 - [x] mvel/mvel#551 — misc-interpreter-gaps
 - [x] mvel/mvel#552 — close-compiled-mode-gaps
-- [ ] mvel/mvel#553 — classref-leak-fix ← done on issue-553-classref-leak-fix
-- [ ] mvel/mvel#554 — statement-block-transpilation ← done on issue-554-statement-block-transpilation
-- [ ] mvel/mvel#555 — fqcn-resolution ← done on issue-555-fqcn-resolution
-- [ ] mvel/mvel#556 — hidden-class-visibility ← done on issue-556-hidden-class-visibility
+- [x] mvel/mvel#553 — classref-leak-fix
+- [x] mvel/mvel#554 — statement-block-transpilation
+- [x] mvel/mvel#555 — fqcn-resolution
+- [x] mvel/mvel#556 — hidden-class-visibility
 - [ ] mvel/mvel#557 — internal-jdk-type-inference ← done on issue-557-internal-jdk-type-inference
 - [ ] mvel/mvel#558 — lambda-type-inference ← active
 - [ ] mvel/mvel#559 — method-reference-handling
