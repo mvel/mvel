@@ -2,6 +2,7 @@ package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.BinaryExpr.Operator;
+import com.github.javaparser.ast.expr.BooleanLiteralExpr;
 import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.EnclosedExpr;
@@ -212,21 +213,43 @@ public class OverloadRewriter {
     }
 
     private Expression rewriteBigNumberOperator(Expression e1, Expression e2, BinaryExpr.Operator opEnum, boolean addMathContext, String typeName, boolean needsCast) {
-        String op;
+        String     op;
         Expression result;
 
         switch (opEnum) {
-            case MULTIPLY : op = "multiply"; break;
-            case DIVIDE : op = "divide"; break;
-            case PLUS : op = "add"; break;
-            case MINUS : op = "subtract"; break;
-            case REMAINDER : op = "remainder"; break;
-            case EQUALS : op = "compareTo"; break;
-            case NOT_EQUALS : op = "compareTo"; break;
-            case GREATER : op = "compareTo"; break;
-            case GREATER_EQUALS : op = "compareTo"; break;
-            case LESS : op = "compareTo"; break;
-            case LESS_EQUALS : op = "compareTo"; break;
+            case MULTIPLY:
+                op = "multiply";
+                break;
+            case DIVIDE:
+                op = "divide";
+                break;
+            case PLUS:
+                op = "add";
+                break;
+            case MINUS:
+                op = "subtract";
+                break;
+            case REMAINDER:
+                op = "remainder";
+                break;
+            case EQUALS:
+                op = "compareTo";
+                break;
+            case NOT_EQUALS:
+                op = "compareTo";
+                break;
+            case GREATER:
+                op = "compareTo";
+                break;
+            case GREATER_EQUALS:
+                op = "compareTo";
+                break;
+            case LESS:
+                op = "compareTo";
+                break;
+            case LESS_EQUALS:
+                op = "compareTo";
+                break;
             default:
                 throw new RuntimeException("Overloading not supported for the operator: " + opEnum);
         }
@@ -253,10 +276,17 @@ public class OverloadRewriter {
         if (op.equals("compareTo")) {
             result = new BinaryExpr(methodCallExpr, new IntegerLiteralExpr("0"), opEnum);
 
-            if (needsCast && (opEnum == BinaryExpr.Operator.EQUALS || opEnum == BinaryExpr.Operator.NOT_EQUALS)) {
-                BinaryExpr e1Null = new BinaryExpr(e1.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
-                BinaryExpr e2Null = new BinaryExpr(e2.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+            boolean isRelational = opEnum != BinaryExpr.Operator.EQUALS && opEnum != BinaryExpr.Operator.NOT_EQUALS;
+
+            if (isRelational) {
+                BinaryExpr e1Null    = new BinaryExpr(e1.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+                BinaryExpr e2Null    = new BinaryExpr(e2.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
                 Expression nullCheck = new BinaryExpr(e1Null, e2Null, BinaryExpr.Operator.OR);
+                result = new EnclosedExpr(new ConditionalExpr(nullCheck, new BooleanLiteralExpr(false), result));
+            } else if (needsCast) {
+                BinaryExpr e1Null     = new BinaryExpr(e1.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+                BinaryExpr e2Null     = new BinaryExpr(e2.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+                Expression nullCheck  = new BinaryExpr(e1Null, e2Null, BinaryExpr.Operator.OR);
                 Expression refCompare = new BinaryExpr(e1.clone(), e2.clone(), opEnum);
                 result = new EnclosedExpr(new ConditionalExpr(nullCheck, refCompare, result));
             }

@@ -1429,22 +1429,47 @@ public class OperatorTest implements DualModeTest {
         assertThat(result).as(expression).isEqualTo(expected);
     }
 
-    @Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @Disabled("null-relational: Object type from map context cannot use relational operators — needs type coercion")
     @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
     @MethodSource("relationalNullPrimitiveParams")
     void relationalCompareWithNullPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+        String propertyName        = getPropertyName(type);
+        String instanceValueString = "new " + type.getSimpleName() + "(\"1\")";
+        String expression = nullPropertyOnLeft
+                            ? propertyName + " " + operator + " " + instanceValueString
+                            : instanceValueString + " " + operator + " " + propertyName;
+        Map<String, Object> vars = new HashMap<>();
+        vars.put(propertyName, null);
+        Object result = new MVEL().executeExpression(expression, Set.of(), vars);
+        assertThat(result).as(expression).isEqualTo(false);
     }
 
-    @Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @Disabled("null-relational: Character from map context typed as Object — needs type coercion")
     @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
     @MethodSource("relationalNullCharacterParams")
     void relationalCompareWithNullCharacter(String operator, boolean nullPropertyOnLeft) {
+        String expression = nullPropertyOnLeft
+                            ? "charValue " + operator + " 'a'"
+                            : "'a' " + operator + " charValue";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("charValue", null);
+        Object result = new MVEL().executeExpression(expression, Collections.emptySet(), vars);
+        assertThat(result).as(expression).isEqualTo(false);
     }
 
-    @Disabled("null-relational-comparison: MVEL3/Java throws NPE when comparing null with relational operators")
+    @Disabled("null-relational: map context types null variables as Object — needs type coercion for relational operators")
     @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
     @MethodSource("relationalNullBigNumberParams")
     void relationalCompareWithNullBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+        String propertyName        = getPropertyName(type);
+        String instanceValueString = "new " + type.getSimpleName() + "(\"1\")";
+        String expression = nullPropertyOnLeft
+                            ? propertyName + " " + operator + " " + instanceValueString
+                            : instanceValueString + " " + operator + " " + propertyName;
+        Map<String, Object> vars = new HashMap<>();
+        vars.put(propertyName, null);
+        Object result = new MVEL().executeExpression(expression, RELATIONAL_IMPORTS, vars);
+        assertThat(result).as(expression).isEqualTo(false);
     }
 
 
