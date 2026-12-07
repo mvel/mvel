@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1a1a2e">Three Code Fixes in the Compilation Pipeline</text>
+
+  <!-- Pipeline boxes -->
+  <rect x="30" y="55" width="120" height="40" rx="6" fill="#e8f4f8" stroke="#2d6a8a" stroke-width="1.5"/>
+  <text x="90" y="80" text-anchor="middle" font-size="11" fill="#1a1a2e">MVEL Expression</text>
+
+  <rect x="180" y="55" width="120" height="40" rx="6" fill="#e8f4f8" stroke="#2d6a8a" stroke-width="1.5"/>
+  <text x="240" y="80" text-anchor="middle" font-size="11" fill="#1a1a2e">ANTLR4 Parser</text>
+
+  <rect x="330" y="55" width="120" height="40" rx="6" fill="#e8f4f8" stroke="#2d6a8a" stroke-width="1.5"/>
+  <text x="390" y="80" text-anchor="middle" font-size="11" fill="#1a1a2e">JavaParser AST</text>
+
+  <rect x="480" y="55" width="120" height="40" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+  <text x="540" y="73" text-anchor="middle" font-size="11" font-weight="bold" fill="#e65100">MVELToJava</text>
+  <text x="540" y="87" text-anchor="middle" font-size="11" font-weight="bold" fill="#e65100">Rewriter</text>
+
+  <rect x="630" y="55" width="60" height="40" rx="6" fill="#e8f4f8" stroke="#2d6a8a" stroke-width="1.5"/>
+  <text x="660" y="80" text-anchor="middle" font-size="11" fill="#1a1a2e">javac</text>
+
+  <!-- Arrows between pipeline -->
+  <line x1="150" y1="75" x2="176" y2="75" stroke="#555" marker-end="url(#arrowhead)"/>
+  <line x1="300" y1="75" x2="326" y2="75" stroke="#555" marker-end="url(#arrowhead)"/>
+  <line x1="450" y1="75" x2="476" y2="75" stroke="#555" marker-end="url(#arrowhead)"/>
+  <line x1="600" y1="75" x2="626" y2="75" stroke="#555" marker-end="url(#arrowhead)"/>
+
+  <!-- Fix 1: Void Return (MVELCompiler) -->
+  <rect x="30" y="130" width="210" height="110" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="135" y="152" text-anchor="middle" font-size="12" font-weight="bold" fill="#e65100">Fix 1: Void Return Handling</text>
+  <text x="135" y="170" text-anchor="middle" font-size="10" fill="#555">MVELCompiler.fixVoidReturns()</text>
+  <line x1="50" y1="180" x2="220" y2="180" stroke="#ddd"/>
+  <text x="45" y="197" font-size="10" fill="#c62828">Before: return list.forEach(…)</text>
+  <text x="45" y="212" font-size="10" fill="#c62828">→ javac: void ≠ Object</text>
+  <text x="45" y="230" font-size="10" fill="#2e7d32">After:  list.forEach(…);</text>
+  <text x="45" y="245" font-size="10" fill="#2e7d32">        return null;</text>
+
+  <!-- Fix 2: Lambda NPE (Rewriter) -->
+  <rect x="255" y="130" width="210" height="110" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="360" y="152" text-anchor="middle" font-size="12" font-weight="bold" fill="#e65100">Fix 2: Lambda Body NPE</text>
+  <text x="360" y="170" text-anchor="middle" font-size="10" fill="#555">MVELToJavaRewriter catch blocks</text>
+  <line x1="275" y1="180" x2="445" y2="180" stroke="#ddd"/>
+  <text x="270" y="197" font-size="10" fill="#c62828">Before: NPE in TypeExtractor</text>
+  <text x="270" y="212" font-size="10" fill="#c62828">→ if/else lambda unresolvable</text>
+  <text x="270" y="230" font-size="10" fill="#2e7d32">After:  catch RuntimeException</text>
+  <text x="270" y="245" font-size="10" fill="#2e7d32">        → leave for javac</text>
+
+  <!-- Fix 3: Implicit Var (Rewriter) -->
+  <rect x="480" y="130" width="210" height="110" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="585" y="152" text-anchor="middle" font-size="12" font-weight="bold" fill="#e65100">Fix 3: Implicit Variables</text>
+  <text x="585" y="170" text-anchor="middle" font-size="10" fill="#555">processAssignExpr()</text>
+  <line x1="500" y1="180" x2="670" y2="180" stroke="#ddd"/>
+  <text x="495" y="197" font-size="10" fill="#c62828">Before: y = x * 2;</text>
+  <text x="495" y="212" font-size="10" fill="#c62828">→ javac: cannot find y</text>
+  <text x="495" y="230" font-size="10" fill="#2e7d32">After:  var y = x * 2;</text>
+  <text x="495" y="245" font-size="10" fill="#2e7d32">        (auto-declared)</text>
+
+  <!-- Skip reduction summary -->
+  <rect x="30" y="270" width="660" height="130" rx="8" fill="#f3f8f3" stroke="#4caf50" stroke-width="1.5"/>
+  <text x="360" y="295" text-anchor="middle" font-size="14" font-weight="bold" fill="#2e7d32">Test Skip Reduction: 197 → 170</text>
+
+  <!-- Bar chart -->
+  <rect x="80" y="310" width="197" height="24" rx="3" fill="#ef9a9a"/>
+  <text x="85" y="326" font-size="11" fill="#fff" font-weight="bold">197 skipped (before)</text>
+
+  <rect x="80" y="340" width="170" height="24" rx="3" fill="#81c784"/>
+  <text x="85" y="356" font-size="11" fill="#fff" font-weight="bold">170 skipped (after)</text>
+
+  <rect x="250" y="340" width="27" height="24" rx="3" fill="#fff59d" stroke="#f9a825"/>
+  <text x="263" y="356" text-anchor="middle" font-size="10" fill="#333">27</text>
+
+  <!-- Legend -->
+  <text x="400" y="318" font-size="11" fill="#555">3 real code fixes → 11 tests</text>
+  <text x="400" y="336" font-size="11" fill="#555">9 stale skips removed → 16 tests</text>
+  <text x="400" y="354" font-size="11" fill="#555">12 issues closed in one session</text>
+
+  <!-- Remaining breakdown -->
+  <text x="400" y="385" font-size="10" fill="#888">Remaining 170: 109 non-TCK + 46 by-design + 15 fixable</text>
+</svg>
