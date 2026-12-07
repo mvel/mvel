@@ -59,4 +59,4 @@ The generics fix was even simpler. `resolveClass("List<Thing>")` failed because 
 
 ## What's next
 
-The interpreter has parity. The 191 remaining skips in the test suite are all on the compiled side — tests that pass in INTERPRETED mode but fail when transpiled to Java. The biggest buckets are statement blocks (~45 tests) and block-body lambdas (~15 tests). Filed as #552.
+The interpreter has parity. The 191 remaining skips in the test suite are all on the compiled side — tests that pass in INTERPRETED mode but fail when transpiled to Java. The biggest buckets are statement blocks (~45 tests) and block-body lambdas (~15 tests). Filed as #552.'
