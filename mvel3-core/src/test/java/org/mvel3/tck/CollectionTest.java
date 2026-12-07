@@ -216,7 +216,6 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringCharAccess(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "string indexing via []");
         assertThat(eval(mode, "s[0]",
                                                   new HashMap<>(Map.of("s", "hello"))))
                 .isEqualTo('h');

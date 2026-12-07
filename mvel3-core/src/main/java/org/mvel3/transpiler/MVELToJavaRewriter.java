@@ -1687,6 +1687,14 @@ public class MVELToJavaRewriter {
             return null;
         }
 
+        if (resolvedType.isReferenceType() &&
+            resolvedType.asReferenceType().getQualifiedName().equals("java.lang.String")) {
+            MethodCallExpr methodCallExpr = new MethodCallExpr("charAt", n.getIndex());
+            methodCallExpr.setScope(n.getName());
+            n.replace(methodCallExpr);
+            return methodCallExpr;
+        }
+
         MethodCallExpr methodCallExpr = new MethodCallExpr("get", n.getIndex());
         methodCallExpr.setScope(n.getName());
 
