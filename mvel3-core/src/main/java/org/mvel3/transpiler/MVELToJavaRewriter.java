@@ -1251,7 +1251,7 @@ public class MVELToJavaRewriter {
     }
 
     public void addSetterMethod(NameExpr nameExpr) {
-        MethodDeclaration methodDeclr = context.getClassDeclaration().addMethod(MVELBuilder.CONTEXT_NAME + nameExpr);
+        MethodDeclaration methodDeclr = context.getClassDeclaration().addMethod(MVELBuilder.CONTEXT_NAME + nameExpr.getNameAsString());
         methodDeclr.setStatic(true);
         methodDeclr.setPublic(true);
 
