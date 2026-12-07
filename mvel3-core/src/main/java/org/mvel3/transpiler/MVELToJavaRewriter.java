@@ -629,7 +629,7 @@ public class MVELToJavaRewriter {
 
                             wrapperMethodCall.addArgument(scope);
                         }
-                    } catch (Exception e) {
+                    } catch (UnsolvedSymbolException e) {
                         // FQCN scope (e.g. java.lang.Math) — leave as-is for javac
                     }
                 }
@@ -717,7 +717,7 @@ public class MVELToJavaRewriter {
             try {
                 scope = context.getFacade().getType(methodCall.getScope().get());
                 resolvedScope = methodCall.getScope().get().calculateResolvedType();
-            } catch (Exception e) {
+            } catch (UnsolvedSymbolException e) {
                 return;
             }
             methods = scope.asReferenceType().getAllMethods();
