@@ -34,7 +34,6 @@ public class Mvel2UnportedTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     private static Set<String> imports(final String... names) {

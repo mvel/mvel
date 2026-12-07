@@ -17,7 +17,6 @@ class MVELBatchCompilerTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     @Test

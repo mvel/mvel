@@ -29,7 +29,6 @@ class ResolvedStaticImportTest {
     // To switch between JavaParser and ANTLR4 parsers. This will be removed once ANTLR4 is the only parser.
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     public <T, R> CompilerParameters<Map<String, T>, Void, R> compileMapEvaluator(final String content, final Class<R> outClass, final Set<String> imports, Set<String> staticImports, final Map<String, Type<?>> types) {

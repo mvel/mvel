@@ -26,7 +26,6 @@ public class MutationBlockTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     @ParameterizedTest

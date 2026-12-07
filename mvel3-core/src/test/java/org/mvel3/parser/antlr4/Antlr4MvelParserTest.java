@@ -21,7 +21,6 @@ import java.util.concurrent.TimeUnit;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.mvel3.parser.DrlxParser;
 import org.mvel3.parser.ast.expr.TemporalLiteralChunkExpr;
 import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
 

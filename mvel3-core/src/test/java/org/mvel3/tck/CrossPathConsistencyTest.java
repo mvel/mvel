@@ -18,7 +18,6 @@ class CrossPathConsistencyTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     static Set<String> imports() {

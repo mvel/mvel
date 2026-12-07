@@ -24,7 +24,6 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.mvel3.parser.ParseException;
 
 /**
  * The start production for Antlr.
@@ -33,7 +32,7 @@ import org.mvel3.parser.ParseException;
 @FunctionalInterface
 public interface Antlr4ParseStart {
 
-    ParseTree parse(Mvel3Parser parser) throws ParseException;
+    ParseTree parse(Mvel3Parser parser);
 
     Antlr4ParseStart COMPILATION_UNIT = Mvel3Parser::compilationunit;
     Antlr4ParseStart CLASS_OR_INTERFACE_TYPE = Mvel3Parser::classOrInterfaceType;

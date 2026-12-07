@@ -40,7 +40,6 @@ public class TypeCoercionTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     @ParameterizedTest

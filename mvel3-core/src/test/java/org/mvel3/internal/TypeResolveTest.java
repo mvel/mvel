@@ -75,8 +75,6 @@ class TypeResolveTest {
     // At the moment, I want to test legacy JavaParser first to check how type resolution works with custom AST nodes.
     @BeforeAll
     public static void chooseParser() {
-//        MvelParser.Factory.USE_ANTLR = false;
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     @BeforeAll

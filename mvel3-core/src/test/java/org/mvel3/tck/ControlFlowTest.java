@@ -32,7 +32,6 @@ public class ControlFlowTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 public static class TargetClass {
     private final short targetValue = 5;

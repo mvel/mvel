@@ -41,7 +41,6 @@ class ClassFilterTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     private Evaluator<Map<String, Object>, Void, Object> compile(String expression, ClassFilter filter) {

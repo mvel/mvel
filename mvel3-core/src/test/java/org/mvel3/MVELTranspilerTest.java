@@ -37,7 +37,6 @@ class MVELTranspilerTest implements TranspilerTest {
     // To switch between JavaParser and ANTLR4 parsers. This will be removed once ANTLR4 is the only parser.
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     @Test

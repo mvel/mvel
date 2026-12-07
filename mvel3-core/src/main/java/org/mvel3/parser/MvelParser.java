@@ -394,34 +394,23 @@ public interface MvelParser {
      */
     class Factory {
 
-        // for test convenience. we will eventually remove JavaParserMvelParser and use Antlr4MvelParser only.
-        public static boolean USE_ANTLR = true;
-
         /**
          * Get the default MvelParser implementation.
-         * 
+         *
          * @return the default parser implementation
          */
         public static MvelParser get() {
-            if (USE_ANTLR) {
-                return new Antlr4MvelParser();
-            } else {
-                return new JavaParserMvelParser();
-            }
+            return new Antlr4MvelParser();
         }
 
         /**
          * Get MvelParser implementation with custom configuration.
-         * 
+         *
          * @param configuration the parser configuration
          * @return the parser implementation with given configuration
          */
         public static MvelParser get(ParserConfiguration configuration) {
-            if (USE_ANTLR) {
-                return new Antlr4MvelParser(configuration);
-            } else {
-                return new JavaParserMvelParser(configuration);
-            }
+            return new Antlr4MvelParser(configuration);
         }
     }
 }

@@ -43,7 +43,6 @@ public class PropertyAccessTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     @ParameterizedTest

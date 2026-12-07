@@ -27,7 +27,6 @@ class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
     // Use 'false' when you want to test the legacy JavaCC parser
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     // --- additional tests for Antlr based transpiler. Basically, smaller and more focused tests

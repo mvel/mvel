@@ -18,7 +18,6 @@ class MvelValidationTest {
 
     @BeforeAll
     static void enableAntlrParser() {
-        MvelParser.Factory.USE_ANTLR = true;
     }
 
     enum Mode {
