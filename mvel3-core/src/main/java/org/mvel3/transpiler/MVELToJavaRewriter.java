@@ -919,14 +919,16 @@ public class MVELToJavaRewriter {
         ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
         ResolvedType sourceType = node.getExpression().calculateResolvedType();
 
-        Expression result = coercer.coerce(sourceType, node.getExpression(), targetType);
-        if (result != null) {
-            node.replace(result);
+        if (sourceType.isPrimitive() && targetType.isPrimitive()) {
             return;
         }
 
-        if (isAssignableBy(sourceType, targetType)) {
-            return;
+        if (sourceType.isReferenceType() || (targetType.isPrimitive() && !sourceType.isPrimitive())) {
+            Expression result = coercer.coerce(sourceType, node.getExpression(), targetType);
+            if (result != null) {
+                node.replace(result);
+                return;
+            }
         }
     }
 
