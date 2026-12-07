@@ -25,7 +25,7 @@ covers: mvel/mvel#561
 - [x] mvel/mvel#557 — internal-jdk-type-inference
 - [x] mvel/mvel#558 — lambda-type-inference
 - [x] mvel/mvel#559 — method-reference-handling
-- [ ] mvel/mvel#560 — null-safe-operator ← done on issue-560-null-safe-operator
+- [x] mvel/mvel#560 — null-safe-operator
 - [ ] mvel/mvel#561 — misc-compiled-gaps ← active
 - [ ] mvel/mvel#563 — void forEach return (~4 tests)
 - [ ] mvel/mvel#564 — overloaded method reference resolution (~3 tests)
