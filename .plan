@@ -22,7 +22,7 @@ flyway-next-v: unknown
 - [x] mvel/mvel#554 — statement-block-transpilation
 - [x] mvel/mvel#555 — fqcn-resolution
 - [x] mvel/mvel#556 — hidden-class-visibility
-- [ ] mvel/mvel#557 — internal-jdk-type-inference ← done on issue-557-internal-jdk-type-inference
+- [x] mvel/mvel#557 — internal-jdk-type-inference
 - [ ] mvel/mvel#558 — lambda-type-inference ← active
 - [ ] mvel/mvel#559 — method-reference-handling
 - [ ] mvel/mvel#560 — null-safe-operator
