@@ -79,13 +79,14 @@ in `MVEL.java`, called from `getTypeMap()`.
 **What:** Add a `"LambdaExpr"` case to the switch. When entering a lambda:
 
 1. Extract parameter names from the `LambdaExpr`
-2. Add them to `declaredVars`
-3. Recurse into the lambda body via `rewriteChildren()`
-4. Remove the parameter names from `declaredVars` after recursion
+2. Record which names are new (not already in `declaredVars`)
+3. Add new names to `declaredVars`
+4. Recurse into the lambda body via `rewriteChildren()`
+5. Remove only the names that were new (from step 2)
 
-Step 4 ensures lambda parameter names don't leak into the outer scope
-(relevant for nested lambdas or when a lambda param shadows an outer
-variable).
+Step 5 ensures lambda parameter names don't leak into the outer scope
+while preserving any outer declarations that a lambda param might shadow.
+This handles nested lambdas correctly.
 
 **Method references:** `MethodReferenceExpr` has no parameters to track.
 The rewriter's `default` branch already recurses into children, which
