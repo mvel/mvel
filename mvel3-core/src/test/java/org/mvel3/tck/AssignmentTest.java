@@ -72,28 +72,28 @@ class AssignmentTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundAddAssignment(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "compound assignment to context var in block");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
         assertThat(eval(mode, "{ x += 5; x; }", vars)).isEqualTo(15);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundSubtractAssignment(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "compound assignment to context var in block");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
         assertThat(eval(mode, "{ x -= 3; x; }", vars)).isEqualTo(7);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundMultiplyAssignment(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "compound assignment to context var in block");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 4));
         assertThat(eval(mode, "{ x *= 3; x; }", vars)).isEqualTo(12);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundStringConcatAssignment(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "compound assignment to context var in block");
+
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello"));
         assertThat(eval(mode, "{ s += \" world\"; s; }", vars)).isEqualTo("hello world");
     }

@@ -236,6 +236,20 @@ public class MVELCompiler {
         }
 
         Statement last = stmts.get(stmts.size() - 1);
+        if (last.isBlockStmt()) {
+            com.github.javaparser.ast.stmt.BlockStmt innerBlock = last.asBlockStmt();
+            stmts.remove(stmts.size() - 1);
+            stmts.addAll(innerBlock.getStatements());
+            last = stmts.isEmpty() ? null : stmts.get(stmts.size() - 1);
+        }
+
+        if (last == null) {
+            body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
+            return;
+        }
+
+        stripUnreachable(body);
+        last = stmts.get(stmts.size() - 1);
 
         if (definitelyReturns(last)) {
             return;
@@ -249,8 +263,8 @@ public class MVELCompiler {
                 String varName = expr.asVariableDeclarationExpr().getVariable(0).getNameAsString();
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
             } else if (expr.isAssignExpr()) {
-                com.github.javaparser.ast.expr.Expression target = expr.asAssignExpr().getTarget();
-                String varName = target.isNameExpr() ? target.asNameExpr().getNameAsString() : PrintUtil.printNode(target);
+                com.github.javaparser.ast.expr.Expression target  = expr.asAssignExpr().getTarget();
+                String                                    varName = target.isNameExpr() ? target.asNameExpr().getNameAsString() : PrintUtil.printNode(target);
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
             } else {
                 last.replace(new com.github.javaparser.ast.stmt.ReturnStmt(expr));
@@ -283,6 +297,22 @@ public class MVELCompiler {
             return tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
         }
         return false;
+    }
+
+    static void stripUnreachable(com.github.javaparser.ast.stmt.BlockStmt block) {
+        NodeList<Statement> stmts = block.getStatements();
+        for (int i = 0; i < stmts.size(); i++) {
+            Statement stmt = stmts.get(i);
+            if (stmt.isBlockStmt()) {
+                stripUnreachable(stmt.asBlockStmt());
+            }
+            if (definitelyReturns(stmt)) {
+                while (stmts.size() > i + 1) {
+                    stmts.remove(stmts.size() - 1);
+                }
+                break;
+            }
+        }
     }
 
 

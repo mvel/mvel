@@ -374,6 +374,10 @@ public class MVEL {
 
 
     static boolean containsBlockSemicolon(String expr) {
+        String trimmed = expr.trim();
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+            return true;
+        }
         boolean inString = false;
         char    quote    = 0;
         for (int i = 0; i < expr.length(); i++) {

@@ -144,7 +144,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockReturnShortCircuits(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "unreachable code after return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("result", new java.util.ArrayList<>());
         assertThat(eval(mode, 
@@ -169,7 +168,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void emptyBlockReturnsNull(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks: empty block parsed as expression");
         assertThat(eval(mode, "{ }", new HashMap<>()))
                 .isNull();
     }
