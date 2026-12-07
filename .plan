@@ -10,6 +10,10 @@ flyway-next-v: unknown
 status: drained
 
 ## Queue
+- [ ] mvel/mvel#576 — triage-mvelparsertest ← active
+- [ ] mvel/mvel#578 — relabel-disabled-never-future
+- [ ] mvel/mvel#575 — remaining-fixable-tck-skips
+- [ ] mvel/mvel#579 — port-operator-tests
 - [x] mvel/mvel#535 — Issue #535
 - [x] mvel/mvel#548 — close-remaining-interpreted-gaps
 - [x] mvel/mvel#549 — generics-inner-class-resolution
@@ -37,5 +41,3 @@ status: drained
 - [x] mvel/mvel#572 — bignumber-null-comparison
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [x] mvel/mvel#574 — platform-classloading-edges
-- [ ] mvel/mvel#575 — remaining-fixable-tck-skips
-- [ ] mvel/mvel#576 — triage-mvelparsertest
