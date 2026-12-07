@@ -964,14 +964,12 @@ public class PropertyAccessTest implements DualModeTest {
         assertThat(executeExpression("var x = 2; return --x;", new HashMap<>())).isEqualTo(1);
     }
 
-    @Disabled("pre-existing: NoClassDefFoundError OperatorDescriptor — BigDecimal operator rewriting")
     @Test
     void qualifiedStaticTyping() {
         Object val = executeExpression("java.math.BigDecimal a = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal b = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal c = a + b; return c; ", new HashMap<>());
         assertThat(val).isEqualTo(new java.math.BigDecimal(20));
     }
 
-    @Disabled("pre-existing: NoClassDefFoundError OperatorDescriptor — BigDecimal operator rewriting")
     @Test
     void unQualifiedStaticTyping() {
         Object val = executeExpression("BigDecimal a = new BigDecimal( 10.0 ); BigDecimal b = new BigDecimal( 10.0 ); BigDecimal c = a + b; return c; ", new HashMap<>());

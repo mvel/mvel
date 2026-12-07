@@ -434,7 +434,6 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval3.eval(Map.of())).isTrue();
     }
 
-    @Disabled("pre-existing: NoClassDefFoundError SourcePositionMap")
     @Test
     void arrayCreation() {
         Evaluator<Map<String, Object>, Void, Object> eval0 = new MVEL().compileMapExpression(
