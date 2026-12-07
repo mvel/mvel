@@ -1508,9 +1508,15 @@ public class MVELToJavaRewriter {
         }
 
         Expression coerced;
-        // Always attempt to coerce to the right to the left first
-        // for widening like BigDecimal this is
-        if ((coerced = coercer.coerce(rightType, right, leftType)) != null)  {
+        BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
+        boolean isArithmetic = op == BinaryExpr.Operator.PLUS || op == BinaryExpr.Operator.MINUS
+                || op == BinaryExpr.Operator.MULTIPLY || op == BinaryExpr.Operator.DIVIDE
+                || op == BinaryExpr.Operator.REMAINDER;
+
+        if (isArithmetic && isStandardNumericType(leftType) && isStandardNumericType(rightType)) {
+            // Java handles numeric promotion (int→double, etc.) automatically.
+            // Don't coerce — narrowing (Double→int) causes wrong results (e.g. integer division).
+        } else if ((coerced = coercer.coerce(rightType, right, leftType)) != null)  {
             right     = coerced;
             rightType = leftType;
             binExprTypes.setRight(right, rightType);
@@ -1591,6 +1597,17 @@ public class MVELToJavaRewriter {
         }
         return false;
     }
+
+    private boolean isStandardNumericType(ResolvedType type) {
+        if (type == null) {return false;}
+        if (type.isPrimitive()) {return type.asPrimitive().isNumeric();}
+        if (type.isReferenceType()) {
+            String qname = type.asReferenceType().getQualifiedName();
+            return NUMERIC_BOX_TYPES.contains(qname);
+        }
+        return false;
+    }
+
 
     public static boolean isAssignableBy(ResolvedType target, ResolvedType source) {
         if (target.isNumericType() && source.isNumericType()) {
