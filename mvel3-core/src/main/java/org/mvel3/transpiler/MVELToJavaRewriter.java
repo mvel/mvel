@@ -640,8 +640,8 @@ public class MVELToJavaRewriter {
 
                             wrapperMethodCall.addArgument(scope);
                         }
-                    } catch (UnsolvedSymbolException | UnsupportedOperationException e) {
-                        // FQCN scope or unresolvable method reference — leave as-is for javac
+                    } catch (RuntimeException e) {
+                        // FQCN scope, unresolvable method reference, or type inference failure — leave as-is for javac
                     }
                 }
 
@@ -763,7 +763,11 @@ public class MVELToJavaRewriter {
             if (arg instanceof MethodReferenceExpr) {
                 argTypes.set(i, null);
             } else {
-                argTypes.set(i, arg.calculateResolvedType());
+                try {
+                    argTypes.set(i, arg.calculateResolvedType());
+                } catch (Exception e) {
+                    argTypes.set(i, null);
+                }
             }
         }
 

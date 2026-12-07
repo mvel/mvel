@@ -93,7 +93,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaIfElseReturn(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda body type resolution");
         assertThat(eval(mode, 
                 "list.stream().map(x -> { if (x > 0) { return x; } else { return -x; } }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, -1, 2, 5)))))
@@ -102,7 +101,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaIfWithoutElseFallThrough(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda body type resolution");
         assertThat(eval(mode, 
                 "list.stream().map(x -> { if (x > 0) { return x; } return -x; }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, 2)))))
@@ -349,7 +347,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyReduceWithAccumulator(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda body type resolution");
         assertThat(eval(mode, 
                 "list.stream().reduce(\"\", (acc, x) -> { " +
                 "  if (acc.length() > 0) { return acc + \",\" + x; } " +
