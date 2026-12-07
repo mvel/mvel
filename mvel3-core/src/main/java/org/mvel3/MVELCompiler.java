@@ -58,8 +58,10 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.mvel3.transpiler.MVELTranspiler.handleParserResult;
 
@@ -138,7 +140,7 @@ public class MVELCompiler {
                     evalPre = (evalInfo, context, statements) -> {
                         NodeList tempStmts = new NodeList<Statement>();
 
-                        java.util.Set<String> instanceofVars = new java.util.HashSet<>();
+                        Set<String> instanceofVars = new HashSet<>();
                         statements.forEach(stmt -> ((Statement) stmt).walk(InstanceOfExpr.class, iof -> {
                             if (iof.getExpression() instanceof NameExpr ne) {
                                 instanceofVars.add(ne.getNameAsString());
