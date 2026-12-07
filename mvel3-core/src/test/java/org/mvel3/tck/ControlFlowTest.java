@@ -125,7 +125,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockCompletionValue(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "implicit variable creation");
         assertThat(eval(mode, "{ x = 1; x + 2; }", new HashMap<>()))
                 .isEqualTo(3);
     }
