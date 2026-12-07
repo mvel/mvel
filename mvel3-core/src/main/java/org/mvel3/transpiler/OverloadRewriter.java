@@ -2,9 +2,14 @@ package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.BinaryExpr.Operator;
+import com.github.javaparser.ast.expr.CastExpr;
+import com.github.javaparser.ast.expr.ConditionalExpr;
+import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.NullLiteralExpr;
+import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.resolution.Solver;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.transpiler.context.TranspilerContext;
@@ -53,13 +58,11 @@ public class OverloadRewriter {
 //
     private void bigDecimalOverload() {
         Function<Holder, Expression> overloadBigDecimal = e -> {
-            Expression rewrite = rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), true);
-            return rewrite;
+            return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), true, BigDecimal.class.getSimpleName());
         };
 
         Function<Holder, Expression> overloadBigInteger = e -> {
-            Expression rewrite = rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), false);
-            return rewrite;
+            return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), false, BigInteger.class.getSimpleName());
         };
 
         String bigDecimal = BigDecimal.class.getCanonicalName();
@@ -197,7 +200,7 @@ public class OverloadRewriter {
         return type.isPrimitive() ? type.describe().toUpperCase() : type.describe();
     }
 
-    private Expression rewriteBigNumberOperator(Expression e1,  Expression e2, BinaryExpr.Operator opEnum, boolean addMathContext) {
+    private Expression rewriteBigNumberOperator(Expression e1, Expression e2, BinaryExpr.Operator opEnum, boolean addMathContext, String typeName) {
         String op;
         Expression result;
 
@@ -217,9 +220,14 @@ public class OverloadRewriter {
                 throw new RuntimeException("Overloading not supported for the operator: " + opEnum);
         }
 
+        Expression e2Clone = e2.clone();
+        if (op.equals("compareTo")) {
+            e2Clone = new CastExpr(new ClassOrInterfaceType(null, typeName), e2Clone);
+        }
+
         MethodCallExpr methodCallExpr;
 
-        List<Expression> children = getArgumentsWithUnwrap(e2.clone());
+        List<Expression> children = getArgumentsWithUnwrap(e2Clone);
         if (!op.equals("compareTo") && addMathContext) {
             if (context.getUnit() != null) {
                 context.getUnit().addImport("java.math.MathContext");
@@ -227,12 +235,20 @@ public class OverloadRewriter {
             children.add(mathContext.clone());
         }
 
-        methodCallExpr = new MethodCallExpr(op, children.toArray( new Expression[0]));
+        methodCallExpr = new MethodCallExpr(op, children.toArray(new Expression[0]));
         methodCallExpr.setScope(e1.clone());
         result = methodCallExpr;
 
         if (op.equals("compareTo")) {
             result = new BinaryExpr(methodCallExpr, new IntegerLiteralExpr("0"), opEnum);
+
+            if (opEnum == BinaryExpr.Operator.EQUALS || opEnum == BinaryExpr.Operator.NOT_EQUALS) {
+                BinaryExpr e1Null = new BinaryExpr(e1.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+                BinaryExpr e2Null = new BinaryExpr(e2.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+                Expression nullCheck = new BinaryExpr(e1Null, e2Null, BinaryExpr.Operator.OR);
+                Expression refCompare = new BinaryExpr(e1.clone(), e2.clone(), opEnum);
+                result = new EnclosedExpr(new ConditionalExpr(nullCheck, refCompare, result));
+            }
         }
 
         return result;

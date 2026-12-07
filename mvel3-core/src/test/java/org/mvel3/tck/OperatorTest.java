@@ -23,7 +23,6 @@ import org.mvel3.internal.TestInstanceStrsimOperator;
 import org.mvel3.internal.TestManagedStrsimOperator;
 import org.mvel3.internal.TestMultiArgStrsimOperator;
 import org.mvel3.internal.TestStrsimOperator;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.transpiler.context.Declaration;
@@ -1010,10 +1009,19 @@ public class OperatorTest implements DualModeTest {
         assertThat(result).isEqualTo(expected);
     }
 
-    @Disabled("big-number-null-comparison: MVEL3 transpiles == on BigDecimal/BigInteger to .compareTo() == 0, which throws NPE when null")
     @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
     @MethodSource("equalityBigNumberParams")
     void equalityCompareWithNullBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
+        String propertyName        = getPropertyName(type);
+        String instanceValueString = "new " + type.getSimpleName() + "(\"0\")";
+        String expression = nullPropertyOnLeft
+                            ? propertyName + " " + operator + " " + instanceValueString
+                            : instanceValueString + " " + operator + " " + propertyName;
+        Map<String, Object> vars = new HashMap<>();
+        vars.put(propertyName, null);
+        Object  result   = new MVEL().executeExpression(expression, EQUALITY_IMPORTS, vars);
+        boolean expected = "!=".equals(operator);
+        assertThat(result).isEqualTo(expected);
     }
 
     // --- from RelationalComparisonAdaptedTest ---
