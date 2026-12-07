@@ -22,48 +22,22 @@ import org.junit.jupiter.api.Test;
 class DrlCatchAllTest {
 
     // ---- Temporal operators: after, before, includes ----
+    // Basic after, before, after-with-args, after-with-or, negated after
+    // ported to OperatorTest as pluggable operators (#579)
 
-    @Disabled("future: temporal operators — this after $a")
-    @Test
-    void testTemporalAfter() {
-        String expr = "this after $a";
-        // PointFreeExpr with operator "after"
-    }
-
-    @Disabled("future: temporal operators — (this after $a) || (this after $b)")
-    @Test
-    void testTemporalAfterWithOr() {
-        String expr = "this after $a || this after $b";
-        // BinaryExpr(OR) of two PointFreeExprs
-    }
-
-    @Disabled("future: temporal operators — this after[5,8] $a → after[5ms,8ms]")
-    @Test
-    void testTemporalAfterWithArgs() {
-        String expr = "this after[5,8] $a";
-        // PointFreeExpr, normalized to "this after[5ms,8ms] $a"
-    }
-
-    @Disabled("future: temporal operators — this after[5s,*] $a")
+    @Disabled("future #577: temporal operators with time-unit args — this after[5s,*] $a")
     @Test
     void testTemporalAfterWithArgsInfinite() {
         String expr = "this after[5s,*] $a";
     }
 
-    @Disabled("future: temporal operators — this after[*,*,*,2s] $a")
+    @Disabled("future #577: temporal operators with time-unit args — this after[*,*,*,2s] $a")
     @Test
     void testTemporalAfterWithThreeArgsInfinite() {
         String expr = "this after[*,*,*,2s] $a";
     }
 
-    @Disabled("future: temporal operators — this not after[5,8] $a (negated)")
-    @Test
-    void testTemporalAfterNegated() {
-        String expr = "this not after[5,8] $a";
-        // PointFreeExpr with isNegated()=true, normalized to "this not after[5ms,8ms] $a"
-    }
-
-    @Disabled("future: temporal operators — this after[5ms,8d] $a")
+    @Disabled("future #577: temporal operators with time-unit args — this after[5ms,8d] $a")
     @Test
     void testTemporalAfterWithTemporalArgs() {
         String expr = "this after[5ms,8d] $a";
@@ -82,28 +56,15 @@ class DrlCatchAllTest {
         // HalfPointFreeExpr
     }
 
-    @Disabled("future: temporal operators — this after[5ms,8f] should fail")
+    @Disabled("future #577: temporal operators — this after[5ms,8f] should fail (invalid time unit)")
     @Test
     void testInvalidTemporalArgs() {
         String expr = "this after[5ms,8f] $a";
-        // Should throw parse error — 'f' is not a valid time unit
     }
 
     // ---- in / matches / str[op] operators ----
 
-    @Disabled("future: in operator — this in ()")
-    @Test
-    void testInExpression() {
-        String expr = "this in ()";
-        // PointFreeExpr with operator "in"
-    }
-
-    @Disabled("future: matches operator — name matches \"[a-z]*\"")
-    @Test
-    void testMatchesOperator() {
-        String expr = "name matches \"[a-z]*\"";
-        // PointFreeExpr with operator "matches"
-    }
+    // Basic in and matches operators ported to OperatorTest (#579)
 
     @Disabled("future: matches operator — name matches ... || matches ... (implicit)")
     @Test
