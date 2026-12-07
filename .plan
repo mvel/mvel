@@ -41,3 +41,5 @@ status: active
 - [x] mvel/mvel#572 — bignumber-null-comparison
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [x] mvel/mvel#574 — platform-classloading-edges
+- [ ] mvel/mvel#580 — importable-operator-functions
+- [ ] mvel/mvel#581 — triage-remaining-skipped-tests
