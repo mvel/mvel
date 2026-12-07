@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: 'Segoe UI', system-ui, sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #333; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #666; stroke-width: 1.2; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title" font-size="15">MVEL Expression → Transpiled Java: Where Each Fix Lands</text>
+
+  <!-- Pipeline boxes -->
+  <rect x="20" y="50" width="130" height="50" class="box" fill="#e8f4fd" stroke="#4a90d9"/>
+  <text x="85" y="72" text-anchor="middle" class="label" font-weight="600">ANTLR4 Parser</text>
+  <text x="85" y="86" text-anchor="middle" class="sublabel">expression → AST</text>
+
+  <rect x="180" y="50" width="130" height="50" class="box" fill="#e8f4fd" stroke="#4a90d9"/>
+  <text x="245" y="72" text-anchor="middle" class="label" font-weight="600">JavaParser AST</text>
+  <text x="245" y="86" text-anchor="middle" class="sublabel">visitor conversion</text>
+
+  <rect x="340" y="50" width="150" height="50" class="box" fill="#fff3e0" stroke="#e67e22"/>
+  <text x="415" y="72" text-anchor="middle" class="label" font-weight="600">MVELToJavaRewriter</text>
+  <text x="415" y="86" text-anchor="middle" class="sublabel">type coercion + transforms</text>
+
+  <rect x="520" y="50" width="90" height="50" class="box" fill="#e8f4fd" stroke="#4a90d9"/>
+  <text x="565" y="72" text-anchor="middle" class="label" font-weight="600">evalPre</text>
+  <text x="565" y="86" text-anchor="middle" class="sublabel">var declarations</text>
+
+  <rect x="640" y="50" width="60" height="50" class="box" fill="#e8f4fd" stroke="#4a90d9"/>
+  <text x="670" y="72" text-anchor="middle" class="label" font-weight="600">javac</text>
+  <text x="670" y="86" text-anchor="middle" class="sublabel">compile</text>
+
+  <!-- Arrows between pipeline -->
+  <path d="M150,75 L175,75" class="arrow"/>
+  <path d="M310,75 L335,75" class="arrow"/>
+  <path d="M490,75 L515,75" class="arrow"/>
+  <path d="M610,75 L635,75" class="arrow"/>
+
+  <!-- Fix boxes hanging below pipeline stages -->
+  <!-- Rewriter fixes (4 of them) -->
+  <rect x="310" y="130" width="200" height="38" class="box" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="316" y="148" class="label" font-weight="600">① String indexing</text>
+  <text x="316" y="161" class="sublabel">s[0] → s.charAt(0)</text>
+
+  <rect x="310" y="178" width="200" height="38" class="box" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="316" y="196" class="label" font-weight="600">③ CastExpr coercion</text>
+  <text x="316" y="209" class="sublabel">(int) Double → ((Number)x).intValue()</text>
+
+  <rect x="310" y="226" width="200" height="38" class="box" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="316" y="244" class="label" font-weight="600">④ Variable creation</text>
+  <text x="316" y="257" class="sublabel">x = 10 → Object x = 10; map.put(…)</text>
+
+  <rect x="310" y="274" width="200" height="38" class="box" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="316" y="292" class="label" font-weight="600">⑤ Compact-with</text>
+  <text x="316" y="305" class="sublabel">foo{name="x"} in return context</text>
+
+  <rect x="310" y="322" width="200" height="38" class="box" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="316" y="340" class="label" font-weight="600">⑥ Modify suppress update()</text>
+  <text x="316" y="353" class="sublabel">standalone MVEL ≠ Drools</text>
+
+  <!-- evalPre fix -->
+  <rect x="520" y="130" width="130" height="38" class="box" fill="#e8f5e9" stroke="#43a047"/>
+  <text x="526" y="148" class="label" font-weight="600">② instanceof widening</text>
+  <text x="526" y="161" class="sublabel">Integer x → Object x</text>
+
+  <!-- javac fix -->
+  <rect x="600" y="178" width="110" height="38" class="box" fill="#fce4ec" stroke="#e53935"/>
+  <text x="606" y="196" class="label" font-weight="600">⑦ Error messages</text>
+  <text x="606" y="209" class="sublabel">aligned to interpreted</text>
+
+  <!-- Connecting lines from pipeline to fix boxes -->
+  <line x1="415" y1="100" x2="415" y2="127" stroke="#e67e22" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="565" y1="100" x2="565" y2="127" stroke="#43a047" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="670" y1="100" x2="670" y2="175" stroke="#e53935" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- Legend -->
+  <rect x="20" y="380" width="14" height="14" fill="#fff8e1" stroke="#f9a825" rx="2"/>
+  <text x="40" y="392" class="sublabel">Rewriter (5 fixes)</text>
+  <rect x="160" y="380" width="14" height="14" fill="#e8f5e9" stroke="#43a047" rx="2"/>
+  <text x="180" y="392" class="sublabel">evalPre (1 fix)</text>
+  <rect x="280" y="380" width="14" height="14" fill="#fce4ec" stroke="#e53935" rx="2"/>
+  <text x="300" y="392" class="sublabel">Error catch (1 fix)</text>
+  <text x="440" y="392" class="sublabel" font-weight="600">10 tests enabled across 7 fixes</text>
+</svg>
