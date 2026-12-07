@@ -182,7 +182,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void listIndexAccess(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+
         assertThat(eval(mode, "list[0]",
                                                   new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
                 .isEqualTo("a");
@@ -190,7 +190,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void listIndexAccessLastElement(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+
         assertThat(eval(mode, "list[2]",
                                                   new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
                 .isEqualTo("c");
@@ -198,7 +198,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mapKeyAccess(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+
         assertThat(eval(mode, "map[\"key\"]",
                                                   new HashMap<>(Map.of("map", Map.of("key", "value")))))
                 .isEqualTo("value");
@@ -206,7 +206,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mapKeyAccessWithVariable(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("map", Map.of("name", "alice"));
         vars.put("k", "name");
@@ -232,7 +232,7 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedIndexAccess(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "nested index access — List.get() returns Object, second index fails");
         Map<String, Object> vars = new HashMap<>();
         vars.put("matrix", List.of(List.of(1, 2), List.of(3, 4)));
         assertThat(eval(mode, "matrix[1][0]", vars))

@@ -258,7 +258,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void capturedVariableLiveReference(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda capture + List type inference");
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 10);
         vars.put("list", List.of(1, 2, 3));
@@ -330,7 +330,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaCaptureMutatedBySiblingLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda + List.forEach type inference");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("counter", new java.util.concurrent.atomic.AtomicInteger(0));
@@ -367,7 +367,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaParameter(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda + List type inference");
         assertThat(eval(mode, 
                 "list.stream().map((String x) -> x.toUpperCase()).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world")))))
@@ -376,7 +376,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaMultipleParams(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "type inference exposes internal JDK types");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda + List type inference");
         assertThat(eval(mode, 
                 "list.stream().reduce(0, (Integer a, Integer b) -> a + b)",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))

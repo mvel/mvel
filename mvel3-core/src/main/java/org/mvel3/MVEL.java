@@ -192,7 +192,7 @@ public class MVEL {
         Map<String, Type<?>> types = getTypeMap(vars);
         for (Map.Entry<String, Object> o : vars.entrySet()) {
             if (types.containsKey(o.getKey())) {
-                Class type = o.getValue() == null ? Object.class : o.getValue().getClass();
+                Class type = o.getValue() == null ? Object.class : org.mvel3.util.ClassUtils.publicType(o.getValue().getClass());
                 types.put(o.getKey(), Type.type(type));
             }
         }
@@ -246,7 +246,7 @@ public class MVEL {
         MvelValidation.validateNotEmpty(expr);
         for (Map.Entry<String, Object> o : vars.entrySet()) {
             if (types.keySet().contains(o.getKey())) {
-                Class type = o.getValue() == null ? Object.class : o.getValue().getClass();
+                Class type = o.getValue() == null ? Object.class : org.mvel3.util.ClassUtils.publicType(o.getValue().getClass());
                 types.put(o.getKey(), Type.type(type));
             }
         }
@@ -276,7 +276,7 @@ public class MVEL {
         Map<String, Type<?>> types = new HashMap<>();
 
         for (Map.Entry<String, ?> o : vars.entrySet()) {
-            types.put(o.getKey(), Type.type(o.getValue() != null ? o.getValue().getClass() : null));
+            types.put(o.getKey(), Type.type(o.getValue() != null ? org.mvel3.util.ClassUtils.publicType(o.getValue().getClass()) : null));
         }
 
         return types;

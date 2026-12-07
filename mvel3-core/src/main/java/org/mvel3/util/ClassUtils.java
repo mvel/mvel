@@ -913,4 +913,29 @@ public final class ClassUtils {
     public static boolean isNumericClass(Class<?> clazz) {
         return numericClasses.contains(clazz);
     }
+
+    public static Class<?> publicType(Class<?> clazz) {
+        if (clazz == null || java.lang.reflect.Modifier.isPublic(clazz.getModifiers())) {
+            return clazz;
+        }
+        Class<?> best = null;
+        for (Class<?> iface : getAllImplementedInterfaceNames(clazz)) {
+            if (java.lang.reflect.Modifier.isPublic(iface.getModifiers())
+                && (best == null || iface.getMethods().length > best.getMethods().length)) {
+                best = iface;
+            }
+        }
+        if (best != null) {
+            return best;
+        }
+        Class<?> sup = clazz.getSuperclass();
+        while (sup != null && sup != Object.class) {
+            if (java.lang.reflect.Modifier.isPublic(sup.getModifiers())) {
+                return sup;
+            }
+            sup = sup.getSuperclass();
+        }
+        return Object.class;
+    }
+
 }
