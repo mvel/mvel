@@ -125,7 +125,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockCompletionValue(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "implicit variable creation");
         assertThat(eval(mode, "{ x = 1; x + 2; }", new HashMap<>()))
                 .isEqualTo(3);
     }
@@ -144,7 +144,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockReturnShortCircuits(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "unreachable code after return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("result", new java.util.ArrayList<>());
         assertThat(eval(mode, 
@@ -189,7 +189,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void classicForLoop(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
         eval(mode, "{ for (int i = 0; i < 5; i++) { sum += i; } }", vars);
@@ -198,7 +197,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forLoopWithBreak(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
         eval(mode, 
@@ -208,7 +206,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forLoopWithContinue(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
         eval(mode, 
@@ -239,7 +236,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForWithVar(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "var type inference in for-each");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -250,7 +247,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForOverPrimitiveArray(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("arr", new int[]{10, 20, 30});
         vars.put("sum", 0);
@@ -261,7 +258,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedForLoops(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("sum", 0);
         eval(mode, 
@@ -271,7 +267,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedForBreakOnlyInner(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>();
         vars.put("count", 0);
         eval(mode, 
@@ -281,7 +276,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void whileLoop(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
         eval(mode, "{ while (x < 5) { sum += x; x++; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
@@ -289,7 +283,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void whileWithBreak(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
         eval(mode, 
                 "{ while (true) { if (x >= 5) { break; } sum += x; x++; } }", vars);
@@ -298,7 +291,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void doWhileLoop(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
         eval(mode, "{ do { sum += x; x++; } while (x < 5); }", vars);
         assertThat(vars.get("sum")).isEqualTo(10);
@@ -306,7 +298,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void doWhileExecutesAtLeastOnce(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         Map<String, Object> vars = new HashMap<>(Map.of("x", 0));
         eval(mode, "{ do { x = 42; } while (false); }", vars);
         assertThat(vars.get("x")).isEqualTo(42);
@@ -314,7 +305,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchMatchesCorrectCase(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 2, "result", ""));
         eval(mode, 
                 "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; case 3: result = \"three\"; break; } }", vars);
@@ -323,7 +314,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchDefaultWhenNoMatch(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 99, "result", ""));
         eval(mode, 
                 "{ switch (x) { case 1: result = \"one\"; break; default: result = \"other\"; break; } }", vars);
@@ -332,7 +323,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchEmptyLabelFallThrough(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "result", ""));
         eval(mode, 
                 "{ switch (x) { case 1: case 2: result = \"one or two\"; break; case 3: result = \"three\"; break; } }", vars);
@@ -341,7 +332,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchFallThroughExecutesBothBlocks(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "count", 0));
         eval(mode, 
                 "{ switch (x) { case 1: count = count + 10; case 2: count = count + 1; break; case 3: count = count + 100; break; } }", vars);
@@ -350,7 +341,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchWithStringSelector(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello", "result", 0));
         eval(mode, 
                 "{ switch (s) { case \"hello\": result = 1; break; case \"world\": result = 2; break; } }", vars);
@@ -359,7 +350,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchNoMatchLeavesUnchanged(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5, "result", "none"));
         eval(mode, 
                 "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; } }", vars);
@@ -368,7 +359,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchNoException(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
         eval(mode, 
                 "{ try { result = \"tried\"; } catch (Exception e) { result = \"caught\"; } }", vars);
@@ -377,7 +368,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchCatchesException(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
         vars.put("obj", null);
         eval(mode, 
@@ -387,7 +378,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryFinallyAlwaysRuns(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
         eval(mode, 
                 "{ try { result = \"tried\"; } finally { cleanup = true; } }", vars);
@@ -397,7 +388,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchFinallyAllExecute(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
         vars.put("obj", null);
         eval(mode, 
@@ -408,7 +399,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchExceptionVariableAccessible(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "throw string not valid Java");
         Map<String, Object> vars = new HashMap<>(Map.of("msg", ""));
         eval(mode, 
                 "{ try { throw \"boom\"; } catch (Exception e) { msg = e.getMessage(); } }", vars);
@@ -417,7 +408,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenExceptionPropagates(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "caught", false));
         vars.put("obj", null);
         eval(mode, 
@@ -428,7 +419,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenCatchBodyReturns(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
         vars.put("obj", null);
         Object result = eval(mode, 
@@ -439,7 +430,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenCatchBodyThrows(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "throw string not valid Java");
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "outerCaught", false));
         vars.put("obj", null);
         eval(mode, 
@@ -465,7 +456,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forLoopBuildingListWithLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "var type inference in for-each");
         Map<String, Object> vars = new HashMap<>();
         vars.put("names", List.of("alice", "bob", "charlie"));
         vars.put("result", new java.util.ArrayList<>());
