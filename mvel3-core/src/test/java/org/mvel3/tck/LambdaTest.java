@@ -86,7 +86,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithReturn(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map(x -> { return x + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -95,7 +95,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaIfElseReturn(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda body type resolution");
         assertThat(eval(mode, 
                 "list.stream().map(x -> { if (x > 0) { return x; } else { return -x; } }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, -1, 2, 5)))))
@@ -104,7 +104,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaIfWithoutElseFallThrough(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda body type resolution");
         assertThat(eval(mode, 
                 "list.stream().map(x -> { if (x > 0) { return x; } return -x; }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, 2)))))
@@ -113,7 +113,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnDoesNotLeakFromInnerLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map(x -> { return x * 2; }).map(x -> { return x + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -122,7 +122,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaMultipleStatements(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "implicit variable in lambda");
         assertThat(eval(mode, 
                 "list.stream().map(x -> { y = x * 2; return y + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -131,7 +131,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaLocalVarDeclaration(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map(x -> { int y = x * 2; return y + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -140,7 +140,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaReturnVoid(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void lambda return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -151,7 +151,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithFilterAndReturn(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().filter(x -> { return x > 2; }).map(x -> { return x * 10; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3, 4)))))
@@ -160,7 +160,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaMultiParamReduce(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().reduce(0, (a, b) -> { return a + b; })",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5)))))
@@ -169,7 +169,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaParamMutation(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map(x -> { x = x + 10; return x; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -178,7 +178,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mixedExpressionAndBlockBodyLambdas(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().filter(x -> x > 1).map(x -> { return x * 10; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -187,7 +187,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodySideEffectsThenReturn(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void lambda return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b"));
         vars.put("log", new java.util.ArrayList<>());
@@ -269,7 +269,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedBlockLambdasWithCapture(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map(x -> { int doubled = x * 2; return doubled + offset; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3), "offset", 100))))
@@ -278,7 +278,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithMethodRefInChain(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
         assertThat(eval(mode, 
                 "list.stream().map(x -> { return x + suffix; }).map(String::toUpperCase).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world"), "suffix", "!"))))
@@ -287,7 +287,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void deeplyNestedIfElseInLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         Map<String, Object> vars = new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5, 6)));
         assertThat(eval(mode, 
                 "list.stream().map(x -> { " +
@@ -300,7 +300,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaMultipleLocalVars(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map(x -> { int a = x + 1; int b = a * 2; return b; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -309,7 +309,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnFromOuterBlockDoesNotAffectLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "implicit variable creation");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "implicit variable in lambda");
         assertThat(eval(mode, 
                 "{ result = list.stream().map(x -> { return x * 2; }).toList(); return result; }",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -318,7 +318,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnInFilterBlockDoesNotLeakToMap(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream()" +
                 "    .filter(x -> { if (x > 2) { return true; } return false; })" +
@@ -342,7 +342,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceAndBlockBodyMixed(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
         assertThat(eval(mode, 
                 "list.stream()" +
                 "    .map(String::trim)" +
@@ -355,7 +355,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyReduceWithAccumulator(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda body type resolution");
         assertThat(eval(mode, 
                 "list.stream().reduce(\"\", (acc, x) -> { " +
                 "  if (acc.length() > 0) { return acc + \",\" + x; } " +
@@ -385,7 +385,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaWithBlockBody(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "block-body lambdas");
+
         assertThat(eval(mode, 
                 "list.stream().map((String x) -> { return x.length(); }).toList()",
                 new HashMap<>(Map.of("list", List.of("hi", "hello", "!")))))

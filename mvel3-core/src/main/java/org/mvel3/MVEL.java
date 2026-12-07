@@ -384,6 +384,7 @@ public class MVEL {
         }
         boolean inString = false;
         char    quote    = 0;
+        int     parenDepth = 0;
         for (int i = 0; i < expr.length(); i++) {
             char c = expr.charAt(i);
             if (inString) {
@@ -396,7 +397,13 @@ public class MVEL {
                 if (c == '"' || c == '\'') {
                     inString = true;
                     quote    = c;
-                } else if (c == ';') {return true;}
+                } else if (c == '(') {
+                    parenDepth++;
+                } else if (c == ')') {
+                    parenDepth--;
+                } else if (c == ';' && parenDepth == 0) {
+                    return true;
+                }
             }
         }
         return false;
