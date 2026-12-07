@@ -1,5 +1,40 @@
 # Work Notes — mvel/mvel#552: close COMPILED mode gaps
 
+## Session 3 — 2026-12-07: Five Boundary Fixes (#553-#557)
+
+### What was done
+
+- **#553 — ClassRef leak fix** (interpreter): Added `unwrapClassRef()` at three value boundaries (arguments, assignment, local var declaration). 3 tests added.
+- **#554 — Block transpilation** (transpiler): Flatten double-brace nesting in `injectBlockReturn`, strip unreachable code recursively, detect brace-wrapped content as BLOCK mode. 6 tests enabled.
+- **#555 — FQCN resolution** (transpiler): Catch `UnsolvedSymbolException` in MethodCallExpr scope resolution and `maybeCoerceArguments`. Narrowed to specific exception type after code review. 19 tests enabled across 8 classes.
+- **#556 — Hidden class visibility**: Already fixed by #555. Removed 3 `@Disabled` annotations.
+- **#557 — Internal JDK type inference**: Added `ClassUtils.publicType()` — walks full interface hierarchy, picks most specific public interface by method count. 4 tests enabled, 7 re-guarded with accurate skip reasons.
+- **#562 filed**: Block-level context writeback optimization (deferred — per-assignment writeback works, batch writeback is a future optimization).
+- Design decision: Java semantics for variable declarations in compiled mode — `var` minimum, no implicit variable creation.
+- Catalogued all 237 remaining skips by category.
+- Code review: narrowed FQCN catches from Exception to UnsolvedSymbolException.
+- Wrote diary entry.
+
+### Current state
+
+**Branch:** `issue-557-internal-jdk-type-inference` (last active branch)
+**Done items:** #553, #554, #555, #556, #557 — all on separate branches, not yet landed on main
+**Active item:** mvel/mvel#558 (lambda-type-inference — not started)
+**Test count:** 2628 pass, 0 fail, 237 skip
+
+### What is next
+
+1. Next session picks up #558 (lambda-type-inference)
+2. Done items (#553-#557) need landing via `work end`
+3. Remaining skip breakdown: 98 old parser, 13 MVEL2 unported, 15 dropped operators, 37 lambda/method refs, 14 actual bugs, rest are semantic differences
+
+### Key context for next session
+
+- `publicType()` uses method count as specificity proxy — coincidentally correct for JDK collections, not deterministic for equal-count interfaces
+- FQCN fix only catches `UnsolvedSymbolException` — the rewriter leaves FQCNs unchanged for javac to resolve
+- Block flattening is single-level in `injectBlockReturn` — `parseBlock` always adds exactly one extra wrapping layer
+- `containsBlockSemicolon` was renamed conceptually but not in code — still named `containsBlockSemicolon` but also checks for brace wrapping
+
 ## Session 2 — 2026-12-07: Return Injection + Pre-existing Fixes
 
 ### What was done
