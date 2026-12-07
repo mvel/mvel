@@ -212,7 +212,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForLoop(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "for-each over List<Integer> — Object cannot be converted to int");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(1, 2, 3, 4, 5));
         vars.put("sum", 0);
@@ -222,7 +221,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForWithBreak(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "for-each over List<Integer> — Object cannot be converted to int");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of(1, 2, 3, 4, 5));
         vars.put("sum", 0);
@@ -233,7 +231,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForWithVar(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "var type inference in for-each");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -453,7 +450,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forLoopBuildingListWithLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "var type inference in for-each");
         Map<String, Object> vars = new HashMap<>();
         vars.put("names", List.of("alice", "bob", "charlie"));
         vars.put("result", new java.util.ArrayList<>());
