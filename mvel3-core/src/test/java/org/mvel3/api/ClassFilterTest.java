@@ -92,7 +92,7 @@ class ClassFilterTest {
     void blocklist_rejectsRuntime() {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("java.lang.Runtime.getRuntime()", filter))
+                .isThrownBy(() -> compile("Runtime.getRuntime()", filter))
                 .satisfies(ex -> {
                     assertThat(ex.getMessage()).contains("java.lang.Runtime");
                     assertThat(ex.getViolations()).isNotEmpty();
@@ -131,7 +131,7 @@ class ClassFilterTest {
                 compile("new ArrayList()", ClassFilter.SAFE_PRESET, imports));
 
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("java.lang.Runtime.getRuntime()", ClassFilter.SAFE_PRESET));
+                .isThrownBy(() -> compile("Runtime.getRuntime()", ClassFilter.SAFE_PRESET));
     }
 
     // 6. Import-level rejection. Note: JavaParser silently drops java.lang
@@ -227,7 +227,7 @@ class ClassFilterTest {
                 compile("new ArrayList()", filter, imports));
         // Runtime -> accepted by allowlist but in blocklist -> rejected
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("java.lang.Runtime.getRuntime()", filter));
+                .isThrownBy(() -> compile("Runtime.getRuntime()", filter));
     }
 
     // 15. Violations carry source position
@@ -235,7 +235,7 @@ class ClassFilterTest {
     void violation_hasSourcePosition() {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("java.lang.Runtime.getRuntime()", filter))
+                .isThrownBy(() -> compile("Runtime.getRuntime()", filter))
                 .satisfies(ex -> {
                     List<ClassFilterException.Violation> vs = ex.getViolations();
                     assertThat(vs).isNotEmpty();

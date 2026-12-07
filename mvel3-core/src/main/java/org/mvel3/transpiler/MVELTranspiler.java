@@ -133,7 +133,6 @@ public class MVELTranspiler {
         context.setUnit(unit);
 
         evalInfo.imports().stream().forEach(s -> unit.addImport(s));
-        unit.addImport("java.math.MathContext");
 
         evalInfo.staticImports().stream().forEach(s -> unit.addImport(s, true, false));
 

@@ -221,7 +221,9 @@ public class OverloadRewriter {
 
         List<Expression> children = getArgumentsWithUnwrap(e2.clone());
         if (!op.equals("compareTo") && addMathContext) {
-            // an array is used, because BigDecimal takes a second argument for the mathContext
+            if (context.getUnit() != null) {
+                context.getUnit().addImport("java.math.MathContext");
+            }
             children.add(mathContext.clone());
         }
 
