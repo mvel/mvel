@@ -35,7 +35,7 @@ covers:
 - [x] mvel/mvel#568 — foreach-type-erasure
 - [x] mvel/mvel#569 — collection-literal-bracket-indexing
 - [x] mvel/mvel#570 — fqcn-resolution-gaps
-- [ ] mvel/mvel#571 — type-member-resolution-edges ← done on issue-563-void-foreach-return
+- [x] mvel/mvel#571 — type-member-resolution-edges
 - [ ] mvel/mvel#572 — bignumber-null-comparison ← done on issue-563-void-foreach-return
 - [ ] mvel/mvel#573 — compile-time-undefined-symbols ← done on issue-563-void-foreach-return
 - [ ] mvel/mvel#574 — platform-classloading-edges ← done on issue-563-void-foreach-return
