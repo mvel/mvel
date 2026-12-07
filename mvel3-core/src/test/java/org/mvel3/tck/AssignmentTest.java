@@ -126,8 +126,7 @@ class AssignmentTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void incrementInExpression(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "post-increment x++ not propagated in block");
-        assertThat(eval(mode, "{ y = x++; y + x; }", vars)).isEqualTo(11);
+        assertThat(eval(mode, "{ int y = x++; y + x; }", vars)).isEqualTo(11);
     }
 
     private static Set<String> getTypesTestImports() {

@@ -1235,6 +1235,7 @@ public class MVELToJavaRewriter {
                 helper.addArgument(new NameExpr(context.getEvaluatorInfo().contextDeclaration().name()));
                 helper.addArgument(new StringLiteralExpr(name));
                 helper.addArgument(varRef);
+                syncLocalVarAfterPostfixOp(helper, name, isIncrement);
             } else {
                 ensurePrefixForm(unaryExpr);
                 Expression scope = handleParserResult(context.getParser().parseExpression(MVEL.class.getCanonicalName()));
@@ -1260,6 +1261,7 @@ public class MVELToJavaRewriter {
                 helper.addArgument(MVELBuilder.CONTEXT_NAME);
                 helper.addArgument(new IntegerLiteralExpr(context.getEvaluatorInfo().indexOf(name)));
                 helper.addArgument(varRef);
+                syncLocalVarAfterPostfixOp(helper, name, isIncrement);
             } else {
                 ensurePrefixForm(unaryExpr);
                 Expression scope = handleParserResult(context.getParser().parseExpression(MVEL.class.getCanonicalName()));
@@ -1270,6 +1272,31 @@ public class MVELToJavaRewriter {
                 setMethod.addArgument(unaryExpr);
             }
         }
+    }
+
+    private static void syncLocalVarAfterPostfixOp(Node node, String varName, boolean isIncrement) {
+        Node current = node;
+        while (current != null && !(current instanceof Statement)) {
+            current = current.getParentNode().orElse(null);
+        }
+        if (current == null) return;
+
+        Statement stmt = (Statement) current;
+        if (stmt instanceof ReturnStmt) return;
+
+        Node parent = stmt.getParentNode().orElse(null);
+        if (!(parent instanceof BlockStmt)) return;
+
+        BlockStmt block = (BlockStmt) parent;
+        int idx = block.getStatements().indexOf(stmt);
+        if (idx < 0) return;
+
+        AssignExpr.Operator assignOp = isIncrement ? AssignExpr.Operator.PLUS : AssignExpr.Operator.MINUS;
+        AssignExpr syncExpr = new AssignExpr(
+                new NameExpr(varName),
+                new IntegerLiteralExpr("1"),
+                assignOp);
+        block.addStatement(idx + 1, new ExpressionStmt(syncExpr));
     }
 
     private static void ensurePrefixForm(UnaryExpr unaryExpr) {
