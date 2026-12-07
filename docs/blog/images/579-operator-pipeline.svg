@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; rx: 6; }
+      .accent { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 6; }
+      .label { font-size: 12px; fill: #475569; font-weight: 500; }
+      .title { font-size: 11px; fill: #64748b; }
+      .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 11px; fill: #1e293b; }
+      .arrow { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .heading { font-size: 15px; font-weight: 600; fill: #1e293b; }
+    </style>
+  </defs>
+
+  <text x="360" y="24" text-anchor="middle" class="heading">Pluggable Operator Pipeline</text>
+
+  <!-- MVEL expression -->
+  <rect x="20" y="45" width="160" height="50" class="box"/>
+  <text x="100" y="65" text-anchor="middle" class="title">MVEL expression</text>
+  <text x="100" y="82" text-anchor="middle" class="code">a after(3L,10L) b</text>
+
+  <line x1="180" y1="70" x2="210" y2="70" class="arrow"/>
+
+  <!-- ANTLR4 Parser -->
+  <rect x="215" y="45" width="130" height="50" class="box"/>
+  <text x="280" y="65" text-anchor="middle" class="title">ANTLR4 Parser</text>
+  <text x="280" y="82" text-anchor="middle" class="label">Mvel3Parser.g4</text>
+
+  <line x1="345" y1="70" x2="375" y2="70" class="arrow"/>
+
+  <!-- InfixOperatorExpr -->
+  <rect x="380" y="45" width="150" height="50" class="accent"/>
+  <text x="455" y="65" text-anchor="middle" class="title">AST Node</text>
+  <text x="455" y="82" text-anchor="middle" class="code">InfixOperatorExpr</text>
+
+  <line x1="530" y1="70" x2="560" y2="70" class="arrow"/>
+
+  <!-- Rewriter -->
+  <rect x="565" y="45" width="140" height="50" class="box"/>
+  <text x="635" y="65" text-anchor="middle" class="title">MVELToJavaRewriter</text>
+  <text x="635" y="82" text-anchor="middle" class="label">rewriteInfixOperator</text>
+
+  <!-- Registry lookup -->
+  <line x1="635" y1="95" x2="635" y2="125" class="arrow"/>
+
+  <rect x="540" y="130" width="165" height="50" class="accent"/>
+  <text x="622" y="150" text-anchor="middle" class="title">OperatorRegistry</text>
+  <text x="622" y="167" text-anchor="middle" class="code">@InfixOperator("after")</text>
+
+  <!-- Generated Java -->
+  <line x1="622" y1="180" x2="455" y2="210" class="arrow"/>
+
+  <rect x="310" y="215" width="290" height="50" class="box"/>
+  <text x="455" y="235" text-anchor="middle" class="title">Generated Java</text>
+  <text x="455" y="252" text-anchor="middle" class="code">AfterOperator.after(a, b, 3L, 10L)</text>
+
+  <!-- javac -->
+  <line x1="455" y1="265" x2="455" y2="285" class="arrow"/>
+
+  <rect x="380" y="290" width="150" height="40" class="box"/>
+  <text x="455" y="315" text-anchor="middle" class="label">javac → bytecode → eval</text>
+
+  <!-- Operator class detail -->
+  <rect x="20" y="130" width="260" height="110" class="accent"/>
+  <text x="150" y="150" text-anchor="middle" class="title">AfterOperator.java</text>
+  <text x="30" y="170" class="code">@InfixOperator("after")</text>
+  <text x="30" y="186" class="code">static boolean after(</text>
+  <text x="30" y="202" class="code">  @Left long a, @Right long b,</text>
+  <text x="30" y="218" class="code">  @Arg Long min, @Arg Long max)</text>
+
+  <line x1="280" y1="170" x2="540" y2="155" class="arrow" stroke-dasharray="4"/>
+</svg>
