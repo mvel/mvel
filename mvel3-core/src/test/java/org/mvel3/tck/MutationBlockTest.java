@@ -51,7 +51,6 @@ public class MutationBlockTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void modifyExecutesBodyStatements(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "MVEL compact-with/modify/with syntax");
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
         eval(mode, 

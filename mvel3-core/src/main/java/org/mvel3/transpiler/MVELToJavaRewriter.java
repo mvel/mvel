@@ -1013,7 +1013,7 @@ public class MVELToJavaRewriter {
         withContextType = contextName.calculateResolvedType();
         statements.forEach(s -> outputBlock.addStatement(s));
         outputBlock.getStatements().forEach(this::rewriteNode);
-        if (addUpdateCall) {
+        if (addUpdateCall && context.getEvaluatorInfo().generatedSuperName() != null) {
             outputBlock.addStatement(
                     new MethodCallExpr("update", new NameExpr(contextName.getNameAsString())));
         }
