@@ -1,4 +1,5 @@
 package org.mvel3.transpiler;
+import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.visitor.DrlVoidVisitorAdapter;
@@ -19,12 +20,29 @@ public class VariableAnalyser extends DrlVoidVisitorAdapter<Void> {
     // Consumers filter against the actual settable-property set of the context type.
     private Set<String> readProperties = new LinkedHashSet<>();
 
+    private Set<String> lambdaParams = new HashSet<>();
+
     public VariableAnalyser(Set<String> available) {
         this.available = available;
     }
 
+    public void visit(LambdaExpr n, Void arg) {
+        Set<String> newParams = new HashSet<>();
+        for (com.github.javaparser.ast.body.Parameter param : n.getParameters()) {
+            String paramName = param.getNameAsString();
+            if (lambdaParams.add(paramName)) {
+                newParams.add(paramName);
+            }
+        }
+        super.visit(n, arg);
+        lambdaParams.removeAll(newParams);
+    }
+
     public void visit(NameExpr n, Void arg) {
         String name = n.getNameAsString();
+        if (lambdaParams.contains(name)) {
+            return;
+        }
         if (available.contains(name)) {
             used.add(name);
         }
@@ -33,6 +51,9 @@ public class VariableAnalyser extends DrlVoidVisitorAdapter<Void> {
 
     public void visit(DrlNameExpr n, Void arg) {
         String name = n.getNameAsString();
+        if (lambdaParams.contains(name)) {
+            return;
+        }
         if (available.contains(name)) {
             used.add(name);
         } else {

@@ -44,8 +44,6 @@ public interface DualModeTest {
     }
 
     default void assertEvalLambda(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED,
-                "Compiled path cannot resolve lambda param types in map context yet");
         assertEval(mode, expr, vars, expected);
     }
 }

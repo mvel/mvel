@@ -190,12 +190,6 @@ public class MVEL {
             return new org.mvel3.interpreter.InterpretedEvaluator<>(expr, imports);
         }
         Map<String, Type<?>> types = getTypeMap(vars);
-        for (Map.Entry<String, Object> o : vars.entrySet()) {
-            if (types.containsKey(o.getKey())) {
-                Class type = o.getValue() == null ? Object.class : org.mvel3.util.ClassUtils.publicType(o.getValue().getClass());
-                types.put(o.getKey(), Type.type(type));
-            }
-        }
         ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types))
                                                                           .<R>out(outClass != null ? Type.type(outClass) : null);
         MVELBuilder<Map<String, Object>, Void, R> mvelBuilder;
@@ -244,12 +238,6 @@ public class MVEL {
                                    final Map<String, Object> vars,
                                    ClassManager clsManager, ClassLoader classLoader) {
         MvelValidation.validateNotEmpty(expr);
-        for (Map.Entry<String, Object> o : vars.entrySet()) {
-            if (types.keySet().contains(o.getKey())) {
-                Class type = o.getValue() == null ? Object.class : org.mvel3.util.ClassUtils.publicType(o.getValue().getClass());
-                types.put(o.getKey(), Type.type(type));
-            }
-        }
 
         ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types)).<R>out(outType);
 
@@ -276,7 +264,7 @@ public class MVEL {
         Map<String, Type<?>> types = new HashMap<>();
 
         for (Map.Entry<String, ?> o : vars.entrySet()) {
-            Class<?> rawType = o.getValue() != null ? org.mvel3.util.ClassUtils.publicType(o.getValue().getClass()) : null;
+            Class<?> rawType = o.getValue() != null ? org.mvel3.util.ClassUtils.publicType(o.getValue().getClass()) : Object.class;
             String generics = o.getValue() != null ? inferGenerics(o.getValue(), rawType) : "";
             types.put(o.getKey(), Type.type(rawType, generics));
         }
@@ -292,16 +280,9 @@ public class MVEL {
                 return "<" + elementType.getCanonicalName() + ">";
             }
         }
-        if (value instanceof java.util.Map<?, ?> map && !map.isEmpty()) {
-            java.util.Map.Entry<?, ?> first = map.entrySet().iterator().next();
-            String keyType = first.getKey() != null
-                    ? org.mvel3.util.ClassUtils.publicType(first.getKey().getClass()).getCanonicalName()
-                    : "Object";
-            String valType = first.getValue() != null
-                    ? org.mvel3.util.ClassUtils.publicType(first.getValue().getClass()).getCanonicalName()
-                    : "Object";
-            return "<" + keyType + ", " + valType + ">";
-        }
+        // Map generics not inferred — Maps used as MVEL context variables are
+        // typically heterogeneous (Map<String, Object>). Callers needing typed
+        // Maps should use the builder API with explicit declarations.
         return "";
     }
 
