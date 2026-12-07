@@ -2,61 +2,64 @@
 
 ## Last Session
 
-Completed #576: JavaCC parser removal and MvelParserTest triage.
+Completed #580 (importable operator functions). Specced #581 (triage remaining skipped tests).
 
-**What landed:**
-1. **Deleted JavaCC infrastructure** — DrlxParser, JavaParserMvelParser, StaticMvelParser,
-   ParseStart, TokenTypes, JavaTokenHelper, mvel.jj grammar (6,520 lines), all javacc-support
-   classes, ph-javacc-maven-plugin. Net: 10,430 lines deleted.
-2. **Moved Provider/StringProvider/StreamProvider** from generated to source (Antlr4MvelParser needs them).
-3. **Simplified MvelParser.Factory** — removed USE_ANTLR toggle from factory and 31 test files.
-4. **Created DrlCatchAllTest** — 53 disabled reference tests (temporal operators, in/matches/str[op],
-   OOPath, HalfBinaryExpr, modify, with).
-5. **Fixed mixed int/double arithmetic** — CoerceRewriter was narrowing Double→int via
-   .intValue() in arithmetic expressions, causing integer division. Fix: skip coercion when
-   both sides are standard numeric types; let Java handle promotion. Fixed 9 ArithmeticTest failures.
+**What landed on branch `issue-580-importable-operators`:**
+1. **Created `org.mvel3.operators` package** — `Soundex` (package-private, Knuth's algorithm ported
+   from MVEL2) and `Operators` (public utility class with 4 static methods).
+2. **Enabled 14 previously disabled tests** — 5 soundex, 1 similarity, 1 convertableTo, 6 isdef,
+   1 ternaryIsdef. All use function-call syntax (`Operators.soundslike("Robert", "Rupert")`).
+3. **Review fix** — empty-string division-by-zero in `strsim` (NaN → 1.0f), added positive
+   widening test for `convertableTo`.
 
-**Test results:** 2585 run, 0 failures, 126 skipped.
+**Specced on branch `issue-581-triage-skipped-tests` (stacked on #580):**
+1. Reconciled issue's 45 claim → actual count is 36 disabled tests.
+2. Full spec at `docs/specs/issue-581-triage-skipped-tests/2026-12-07-triage-skipped-tests-design.md`.
+3. Triaged 16 known limitations: 3 fix-now, 2 move to Mvel2UnportedTest, 11 defer as separate issues.
 
 ## Immediate Next Step
 
-Queue has 2 items:
+**Invoke writing-plans** for #581, then execute. Six categories:
 
-| # | Issue | What | Scale |
-|---|---|---|---|
-| 1 | #580 | Implement importable operator functions (soundslike, strsim, isdef, convertable_to) | M |
-| 2 | #581 | Fix all 45 remaining skipped tests: 11 bugs, 19 limitations, 8 moves, 3 with edges, 4 kept for #580 | L |
-
-After both: every skipped test outside DrlCatchAllTest and Mvel2UnportedTest is either green or has
-a clear tracking issue.
-
-## Key Decisions
-
-- Operators (soundslike, isdef, strsim, convertable_to) implemented as importable static methods NOW,
-  DRL infix syntax (`a soundslike b`) deferred to #505
-- `with` edge cases (variable capture, leading-dot, nested in map) are gaps in existing working
-  implementation, not DRL features — fix them
-- Void method as expression — detect void return, substitute null in transpiler
-- All 19 "known limitations" scheduled as fixes, not just relabels
-- Antlr4MvelParserTest temporal operator tests kept — will work after #580
+| Category | Count | Action |
+|----------|-------|--------|
+| Mechanical moves | 7 | Move to Mvel2UnportedTest (5+2) or DrlCatchAllTest (1) |
+| Relabel blocked | 4 | Update @Disabled with `blocked-by:#505` |
+| Bug fixes | 7 | 3 null-relational NPE, 3 foreach NPE, 1 static method override |
+| `with` edge cases | 3 | Need test code AND implementation |
+| Limitation fixes | 3 | instanceCheckStringNotInteger, nestedEnumFromJar, bigDecimalVariableCoercion |
+| File deferred issues | 11 | Create GitHub issues for each deferred limitation |
 
 ## Key Gotchas for Next Session
 
-1. **Hook blocks Edit/Write** on source files; use IntelliJ MCP tools.
-2. **Post-increment bug** — `{ int y = x++; y + x; }` returns 10 not 11 in COMPILED mode.
-3. **Nested list literals** — `[[1,2],[3,4]]` parse error in COMPILED mode.
-4. **foreach transpilation NPE** — 3 tests in MVELTranspilerTest.
+1. **Hook blocks Edit/Write** on source files; use IntelliJ MCP tools (may need reconnecting).
+2. **`testListCreationLiteral`** in Antlr4AdditionalMVELTranspilerTest is a **pre-existing** failure — not caused by any changes.
+3. **Blog entry** at `docs/blog/2026-12-07-mdp08-tck-fixes-and-operator-pipeline.md` revised with #580/#581 sections — not yet published.
+4. **#580 is done but not landed** — sitting on its branch, waiting for `work end`.
+
+## Key Decisions
+
+- Operators implemented as importable static methods NOW; DRL infix syntax deferred to #505
+- `strsim` returns `float` (0.0–1.0 ratio), not boolean
+- `isdef` takes explicit map parameter — no transpiler magic
+- `convertableTo` uses `isInstance` + JLS 5.1.2 widening primitives — no MVEL2 converter registry
+- 11 of 16 known limitations deferred as separate issues (cross-repo, grammar, or fundamental changes)
 
 ## References
 
-- Diary: `docs/blog/2026-12-07-mdp07-javacc-removal.md`
-- Issues: #580 (operator functions), #581 (fix remaining skips)
-- Prior queue (completed): #576 (JavaCC triage)
-- OOPath: #545, Pluggable infix operators: #505
+- Spec: `docs/specs/issue-581-triage-skipped-tests/2026-12-07-triage-skipped-tests-design.md`
+- Diary: `docs/blog/2026-12-07-mdp08-tck-fixes-and-operator-pipeline.md`
+- Issues: #580 (done), #581 (active), #505 (pluggable infix operators)
 
 ## Previous Sessions
 
-### Session 19 (this session)
+### Session 21 (this session)
+#580 importable operator functions — completed. Created org.mvel3.operators package (Soundex + Operators), enabled 14 tests, review fix for strsim NaN. #581 triage — specced, 36 tests categorized (not 45), 16 limitations triaged. Next: writing-plans → execute #581.
+
+### Session 20
+Completed #575 (TCK skip sweep, 7 of 14 fixed) and #579 (operator pipeline proving ground, 16 end-to-end tests). Filed #582 for deeper TCK issues.
+
+### Session 19
 #576 JavaCC parser removal. Deleted 10,430 lines of JavaCC infrastructure. Created DrlCatchAllTest (53 disabled reference tests). Fixed mixed int/double arithmetic bug in CoerceRewriter (9 ArithmeticTest fixes). Filed #580 (operator implementations) and #581 (fix 45 remaining skips). 2585 tests, 0 failures, 126 skipped.
 
 ### Session 18
