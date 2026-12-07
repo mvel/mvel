@@ -98,6 +98,9 @@ public class MVELCompiler {
         } catch (KieMemoryCompilerException e) {
             String expression = info.expression() != null ? info.expression() : "";
             String cleaned = org.mvel3.transpiler.SourcePositionMap.cleanJavacErrors(e.getMessage());
+            if (cleaned.contains("does not exist")) {
+                cleaned = "Cannot resolve type — " + cleaned;
+            }
             throw new MVELCompilationException(
                     "Compilation failed: " + cleaned,
                     expression, 0, 0, e.getMessage(), e);

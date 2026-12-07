@@ -70,7 +70,6 @@ public class ImportTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unresolvedFqcnThrows(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "different error message for unresolved FQCN");
         assertThat(catchThrowable(
                 () -> eval(mode, "com.nonexistent.Foo", new HashMap<>())))
                 .isInstanceOf(RuntimeException.class)
