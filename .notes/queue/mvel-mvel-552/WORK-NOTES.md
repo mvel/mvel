@@ -1,5 +1,47 @@
 # Work Notes — mvel/mvel#552: close COMPILED mode gaps
 
+## Session 2 — 2026-12-07: Return Injection + Pre-existing Fixes
+
+### What was done
+
+- Implemented `injectBlockReturn()` and `definitelyReturns()` in MVELCompiler (not MVELTranspiler — architectural decision to keep transpiler output testable)
+- Unguarded 31 TCK tests across 7 test classes (ControlFlowTest, AssignmentTest, MethodInvocationTest, MutationBlockTest, TypeCoercionTest, CollectionTest, LambdaTest)
+- TCK skips reduced from 191 to 160
+- Fixed 40 pre-existing test failures (full test suite now BUILD SUCCESS):
+  - 30 MathContext.DECIMAL128 unsolved symbol → lazy import in OverloadRewriter
+  - 5 ClassFilterTest FQCN → simple name `Runtime.getRuntime()`
+  - 4 ANTLR4 super suffix → safe name extraction from DrlNameExpr
+  - 1 POJO setter method name → `getNameAsString()` instead of `toString()`
+  - 1 EvalContextTest → `declareVariable()` for shadowing semantics
+- Code review caught `toString()` on assign target in `injectBlockReturn` — fixed
+- Wrote diary entry
+
+### Current state
+
+**Branch:** `issue-552-close-compiled-mode-gaps`
+**Active item:** mvel/mvel#553 (classref-leak-fix — not started)
+**Queue:** #553 through #561 waiting
+**#552 status:** done (design/planning complete, return injection implemented)
+
+### What is next
+
+1. Next session picks up #553 (classref-leak-fix) or skips to #555 (FQCN resolution)
+2. The 15 remaining ControlFlowTest skips are tagged with specific root causes:
+   - Implicit variable creation (`x = 1` without type): 2 tests
+   - Unreachable code after return: 1 test
+   - Empty block parsing: 1 test
+   - Var type inference in for-each: 2 tests
+   - Throw string not valid Java: 2 tests
+   - Type inference exposes internal JDK types: 5 tests
+   - Block-body lambda: 2 tests
+
+### Key context for next session
+
+- Return injection lives in `MVELCompiler.injectBlockReturn()` (line ~230), NOT in MVELTranspiler. The transpiler produces clean AST; the compiler adds returns before javac.
+- `DrlNameExpr.toString()` returns empty string — always use `getNameAsString()` or `PrintUtil.printNode()`. Root fix belongs in javaparser-mvel fork.
+- MathContext import is lazy — only added in `OverloadRewriter` when BigDecimal arithmetic is rewritten (line ~225). This avoids breaking ClassFilter allowlist tests.
+- The `.plan` queue has #552 marked done. #553 is next but was never started.
+
 ## Session 1 — 2026-12-07: Design and Planning
 
 ### What was done
@@ -12,21 +54,3 @@
 - Created 8 child issues on GitHub: #554-#561
 - Added all child issues to work queue
 - Wrote diary entry
-
-### Current state
-
-**Branch:** `issue-552-close-compiled-mode-gaps`
-**Active item:** mvel/mvel#552 (epic — not finished)
-**Queue position:** child issues #554-#561 queued after #552
-
-### What is next
-
-1. `work continue` — picks up #554 (statement block transpilation)
-2. Execute the plan in `workspace/plans/2026-12-07-close-compiled-mode-gaps.md`
-3. Start with Batch 1: return injection (uncomment MVELTranspiler lines 215-229)
-
-### Key context for next session
-
-- The `.plan` `covers:` field still says `mvel/mvel#549` (stale from prior epic). The `ISSUE_N=549` in pipeline output is from this — the actual active issue is #552.
-- Statement blocks have ~45 tests. The rewriter already has `declaredVars` (Set<String>) for block-local variable tracking. `CompilationUnitGenerator.repopulateMapBlock` shows the template for map write-back. The commented-out return injection code at MVELTranspiler:215-229 is the starting point.
-- IntelliJ was opened for this project — `mcp__intellij-index__ide_*` tools work with `project_path=/Users/mdproctor/dev/mvel`.
