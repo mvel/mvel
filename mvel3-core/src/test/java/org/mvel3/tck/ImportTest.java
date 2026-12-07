@@ -190,7 +190,6 @@ public class ImportTest implements DualModeTest {
                 .isEqualTo("foobar");
     }
 
-    @Disabled("var type inference with FQCN in list literal — symbol solver needs FQCN support for VarType")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void fqcnWithStaticInList(ExecutionMode mode) {
