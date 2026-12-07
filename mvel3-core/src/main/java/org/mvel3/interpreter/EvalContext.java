@@ -95,6 +95,16 @@ public class EvalContext {
         }
         Class<?> cls = loadClassWithInnerFallback(simpleName);
         if (cls != null) {return cls;}
+        int dotIdx = simpleName.indexOf('.');
+        if (dotIdx > 0) {
+            String outerName = simpleName.substring(0, dotIdx);
+            String innerPath = simpleName.substring(dotIdx + 1);
+            try {
+                Class<?> outer = resolveClass(outerName);
+                return Class.forName(outer.getName() + "$" + innerPath.replace('.', '$'));
+            } catch (IllegalArgumentException | ClassNotFoundException ignored) {
+            }
+        }
         throw new IllegalArgumentException("Cannot resolve type: " + simpleName);
     }
 

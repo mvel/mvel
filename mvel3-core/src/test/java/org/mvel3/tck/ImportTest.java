@@ -1,6 +1,5 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -9,7 +8,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.ClassManager;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.test.res.Cheese;
@@ -243,9 +241,12 @@ public class ImportTest implements DualModeTest {
                 Set.of(), new HashMap<>())).isEqualTo(1);
     }
 
-    @Disabled("MVEL3 reads Fruit.Apple (instance inner class) as a member of an instance; only .class works")
-    @Test
-    void innerClassReference() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void innerClassReference(ExecutionMode mode) {
+        Object result = mode.eval("new Fruit.Apple()",
+                                  imports(Fruit.class.getCanonicalName()), new HashMap<>());
+        assertThat(result).isInstanceOf(Fruit.Apple.class);
     }
 
     @ParameterizedTest
