@@ -2,82 +2,56 @@
 
 ## Last Session
 
-Completed Batches 6-8 of #534 (test TCK reorganization). All 11 tasks across 8 batches are now done.
+Completed 12 issues (#563-#574) in one session — TCK parity sweep. All landed on main.
 
-**Batch 6 (Task 9):** Discovered that ALL ~285 "unique" mvel2 compat tests were already in TCK — the adapted tests covered everything, not just @KnownCompatibility methods. No new tests needed. Moved 33 domain objects from compat/mvel2/res/ to org.mvel3.test.res/. Extracted AbstractTest.Message/Item and WithTests inner classes to standalone files. Updated 20+ FQCN string references. Deleted entire compat/ directory (73 files, -16,758 lines).
+**Three code fixes:**
+1. **Void return handling** (`MVELCompiler.fixVoidReturns`, `isVoidExpression`) — detects void-returning expressions via symbol solver, splits `return voidExpr;` into `voidExpr; return null;`. Handles both EXPRESSION and BLOCK content types.
+2. **Lambda body type resolution NPE** (`MVELToJavaRewriter`) — broadened catch blocks in scope type resolution (line 643) and `maybeCoerceArguments` to handle NPE from javaparser-mvel's `TypeExtractor.resolveLambda()` for block-body lambdas with branching returns.
+3. **Implicit variable creation** (`MVELToJavaRewriter.processAssignExpr`) — converts undeclared `y = expr` to `var y = expr`. Guarded: only simple `=`, only ExpressionStmt parent, not inside with-blocks.
 
-**Batch 7 (Task 10):** Reorganized internal test packages — moved EvalContextTest, PropertyResolverTest, TypeResolveTest, OperatorRegistryTest + operator fixtures, ReadPropertiesTest to org.mvel3.internal/. Deleted empty interpreter/, operator/, transpiler/ directories.
+**Stale skip removals (9 issues, no code changes):**
+- #564 overloaded method reference — already fixed
+- #567 implicit var in blocks — covered by #566 fix
+- #568 for-each type erasure — already fixed by getTypeMap generic inference
+- #569 collection bracket indexing — 2 of 4 already fixed
+- #570 FQCN resolution — 3 of 4 already fixed
+- #571 string literal member ref — already fixed
+- #573 undefined symbol detection — already works
+- #574 i18n encoding — macOS passes (Windows-only)
 
-**Batch 8 (Task 11):** Verified final package structure matches design spec. 1879 TCK tests, 0 failures, 357 skipped. 2625 total tests (pre-existing BigDecimal/ClassFilter failures not from this work).
+**Test skips: 197 → 170 (27 fewer)**
 
 ## Immediate Next Step
 
-#534 is complete. Run `work end` to land and close, or start next issue.
-
-No remaining work for #534.
+Queue is empty. Remaining fixable skips (~15 tests) could be filed as new issues.
 
 ## Key Decisions
 
-- TCK categories: Arithmetic, String, Collection, ControlFlow, Operator, PropertyAccess, MethodInvocation, TypeCoercion, Assignment, Lambda, Import, MutationBlock, CastAndConversion, Function, Regex + API
-- `empty`/`isdef` tests → `tck.compat/` as `@Disabled` (living feature-gap documentation)
-- compat/mvel2 and compat/mvel3 adapted are 1:1 pairs (both by Toshiya, same PRs #460-#470) — adapted versions are primary, mvel2 originals serve as reference only
-- No tests deleted during reorg — dedup later with 100% overlap confirmation
-- Tests using POJO inner classes must be in `public` test classes when outside `org.mvel3` package
-- INTERPRETED mode skips use `assumeTrue(mode != ExecutionMode.INTERPRETED, "specific reason")` — 357 skips documented across 1878 tests
-- Compilation API tests (`compileMapExpression/compileMapBlock` with `Type.type()`) kept as `@Test` (COMPILED-only), not `@ParameterizedTest`
-- Pre-existing FQCN resolution issues marked `@Disabled("pre-existing: FQCN resolution of ...")`
-- Inner classes renamed to avoid collisions: TypesA/B/C, TypeCoercionB, MiscTriangle, OperatorTriangle, MiscARef, RegressionAz/Bz, etc.
+- Broadened catch in MVELToJavaRewriter scope resolution from `UnsolvedSymbolException | UnsupportedOperationException` to `RuntimeException` — acceptable trade-off since the catch body is "leave for javac"
+- Implicit variable creation guarded with ExpressionStmt parent check to avoid breaking expression-mode `return x = 10;` semantics
+- Post-increment `x++` in block context returns wrong value — pre-existing, not addressed, needs its own issue
 
 ## Key Gotchas for Next Session
 
-1. **Helper method duplication** — `createTestMap()`, `createBaseVars()`, etc. duplicated across TCK classes. Known debt — not addressed in this reorg.
-2. **PojoContextTest.pojoEvaluatorInputs** pre-existing failure — same-type pojo declarations cause `__context` method signature collision. Not a regression.
-3. **Orphaned test/res/TestInterface.java** — zero references, harmless. May be needed by future FQCN-based tests.
-4. **FunctionTest** has 6 @Disabled tests (function-declaration syntax not representable in MVEL3).
-5. **Hook blocks Edit/Write** on source files; use IntelliJ MCP tools.
-6. **Pre-existing failures** — BigDecimal DECIMAL128 (ConstraintTranspilerTest, MVELTranspilerTest), ClassFilterTest Runtime symbol, Antlr4MvelParserJavaParserASTTest. None from this reorg.
+1. **Post-increment bug** — `{ int y = x++; y + x; }` returns 10 instead of 11 in COMPILED mode. Pre-existing, masked by the implicit-variable skip. x++ doesn't propagate the incremented value in block context.
+2. **Nested list literals** — `[[1,2],[3,4]]` parse error in COMPILED mode. Still disabled.
+3. **Mutable list guarantee** — `[1,2,3]` returns `Arrays$ArrayList` instead of `ArrayList` in COMPILED mode. Still disabled.
+4. **Hook blocks Edit/Write** on source files; use IntelliJ MCP tools.
+5. **Pre-existing failures** — BigDecimal DECIMAL128 (ArithmeticTest). Not from this work.
 
 ## References
 
-- `docs/plans/2026-12-06-test-tck-reorg.md` — implementation plan (8 batches, 11 tasks)
-- `docs/specs/test-tck-reorg/2026-12-06-test-tck-architecture-design.md` — design spec
-- `.plan` — queue (#534 active)
-- Branch: `wip/test-tck-reorg`, issue: mvel/mvel#534
+- Diary: `docs/blog/2026-12-07-mdp06-tck-parity-sweep.md`
+- Branch: `issue-563-void-foreach-return` (closed, landed on main)
+- Issues: #563-#574 (all closed)
 
 ## Previous Sessions
 
-### Session 17 (this session)
+### Session 18 (this session)
+TCK parity sweep. Filed 7 new issues (#567-#574). Completed all 12 (#563-#574): 3 code fixes (void return, lambda NPE, implicit variables), 9 stale skip removals. 197→170 test skips.
+
+### Session 17
 #534 Batches 6-8. Discovered all ~285 unique mvel2 tests already in TCK. Deleted entire compat/ directory (-16,758 lines). Moved 33 domain objects to org.mvel3.test.res/. Reorganized internal test packages. Final: 1879 TCK tests, 0 failures, clean package structure. All 11 tasks complete.
 
 ### Session 16
 #534 Batch 5 Task 8. Absorbed all 18 remaining compat/mvel3 adapted tests (~280 tests) into 16 TCK classes. Created FunctionTest and RegexTest. 1878 TCK tests green, 357 skipped.
-
-### Session 15
-#534 Batch 5 Task 7. Absorbed ~290 adapted tests from 10 compat/mvel3 classes into 5 TCK targets using 4 parallel forks. Deleted originals. 1469 TCK tests green, 257 INTERPRETED-mode skips.
-
-### Session 14
-#534 Batch 5 Task 6. Absorbed ~330 adapted tests from 10 compat/mvel3 classes into 6 TCK targets. Deleted originals. 719 TCK tests green. Discovered INTERPRETED mode covers 86% of test surface.
-
-### Session 13
-#534 Batch 4. Migrated MVELCompilerTest (30 tests) + TypesAndInferenceTest (72 tests). Created MapContextTest, ListContextTest, PojoContextTest, ExpressionAnalyzerTest. Moved 4 standalone classes. Discovered accessibility trap + ImmutableCollections quirk.
-
-### Session 12
-#534 test TCK reorganization. Full audit of 141 test files. Design spec + implementation plan. Batches 1-3 complete: infrastructure + Mvel3InterpreterTest → 14 TCK categories. 464 dual-mode tests passing.
-
-### Session 11
-#533 printer decoupling. Deleted extension visit methods from fork's DPPV (463 lines). Cleaned ConcreteSyntaxModel stubs. Added visitExtensionNode to MVELPrintVisitor.
-
-### Session 10
-Batch 3 of #532. Moved generators to mvel3-generators module. Closed #529, #530.
-
-### Session 9
-#529/#530/#532 combined. MetaModelRegistry. Three-module restructure.
-
-### Session 8
-#531 extension generator pipeline.
-
-### Session 7
-#528 move extension visitors.
-
-### Session 6
-#527 visitExtensionNode cascade.
