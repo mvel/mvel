@@ -105,7 +105,15 @@ public final class MemberReferenceExpressionConverter {
     private static com.github.javaparser.ast.expr.SuperExpr createSuperExpr(final Expression scope) {
         // Build SuperExpr with the scope as type name (e.g., Outer.super)
         // The scope expression should be a name (e.g., NameExpr("Outer"))
-        Name typeName = new Name(scope.toString());
+        String scopeName;
+        if (scope.isNameExpr()) {
+            scopeName = scope.asNameExpr().getNameAsString();
+        } else if (scope.isFieldAccessExpr()) {
+            scopeName = scope.asFieldAccessExpr().getNameAsString();
+        } else {
+            scopeName = scope.toString();
+        }
+        Name typeName = new Name(scopeName);
         return new com.github.javaparser.ast.expr.SuperExpr(typeName);
     }
 

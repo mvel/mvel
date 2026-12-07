@@ -136,7 +136,7 @@ class Antlr4MvelParserJavaParserASTTest {
 
         Expression expression = result.getResult().get();
         assertThat(expression).isInstanceOf(FieldAccessExpr.class);
-        assertThat(expression.toString()).isEqualTo("java.math.MathContext.DECIMAL128");
+        assertThat(toString(expression)).isEqualTo("java.math.MathContext.DECIMAL128");
     }
 
     @Test
