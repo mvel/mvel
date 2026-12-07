@@ -132,7 +132,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockWithLocalVar(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         assertThat(eval(mode, "{ int x = 5; x + 1; }", new HashMap<>()))
                 .isEqualTo(6);
     }
@@ -156,7 +155,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void varDeclarationInBlock(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         assertThat(eval(mode, 
                 "{ var x = 10; var y = 20; x + y; }", new HashMap<>()))
                 .isEqualTo(30);
@@ -164,7 +162,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void multipleVarDeclarationsInOneStatement(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         assertThat(eval(mode, 
                 "{ int x = 3, y = 4; x + y; }", new HashMap<>()))
                 .isEqualTo(7);
@@ -172,21 +169,19 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void emptyBlockReturnsNull(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks: empty block parsed as expression");
         assertThat(eval(mode, "{ }", new HashMap<>()))
                 .isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockWithOnlyLocalVarDeclaration(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         assertThat(eval(mode, "{ int x = 42; }", new HashMap<>()))
                 .isEqualTo(42);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void ifWithoutElseReturnsFalsePathNull(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "statement blocks");
         assertThat(eval(mode, 
                 "{ if (false) { return 42; } }", new HashMap<>()))
                 .isNull();

@@ -19,8 +19,6 @@ package org.mvel3.transpiler;
 import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
@@ -29,21 +27,23 @@ import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
-import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.stmt.Statement;
+import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ClassLoaderTypeSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
-import org.mvel3.ContentType;
 import org.mvel3.CompilerParameters;
+import org.mvel3.ContentType;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.transpiler.context.TranspilerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import static com.github.javaparser.ParserConfiguration.LanguageLevel.JAVA_15;
 
@@ -212,26 +212,74 @@ public class MVELTranspiler {
         emitStringArrayMethod(classDeclaration, "getDeclaredVariables", declaredVars);
         emitGetReturnTypeOverride(classDeclaration, evalInfo.outType());
 
-//        // Inject the "return" if one is needed and it's missing and it's a statement expression.
-//        // This will not check branchs of an if statement or for loop, those need explicit returns
-//        Statement stmt = method.getBody().get().getStatements().getLast().get();
-//        if (evalInfo.outType().isVoid()) {
-//            ReturnStmt returnStmt = new ReturnStmt(new NullLiteralExpr());
-//            method.getBody().get().getStatements().add(returnStmt);
-//        } else if (stmt.isExpressionStmt() && method.getType() != null) {
-//            if (stmt.asExpressionStmt().getExpression().isVariableDeclarationExpr()) {
-//                ReturnStmt returnStmt = new ReturnStmt( new NameExpr(stmt.asExpressionStmt().getExpression().asVariableDeclarationExpr().getVariables().get(0).getNameAsString()));
-//                method.getBody().get().getStatements().add(returnStmt);
-//            } else {
-//                ReturnStmt returnStmt = new ReturnStmt(stmt.asExpressionStmt().getExpression());
-//                stmt.replace(returnStmt);
-//            }
-//        }
+        if (evalInfo.contentType() == ContentType.BLOCK) {
+            injectBlockReturn(method, evalInfo);
+        }
 
         logger.debug("Generated compilation unit:\n{}", PrintUtil.printNode(unit));
 
         return new TranspiledBlockResult(unit, classDeclaration, method, context);
     }
+
+
+    private static <T, K, R> void injectBlockReturn(MethodDeclaration method, CompilerParameters<T, K, R> evalInfo) {
+        BlockStmt           body  = method.getBody().orElseThrow();
+        NodeList<Statement> stmts = body.getStatements();
+
+        if (stmts.isEmpty()) {
+            body.addStatement(new ReturnStmt(new NullLiteralExpr()));
+            return;
+        }
+
+        Statement last = stmts.get(stmts.size() - 1);
+
+        if (definitelyReturns(last)) {
+            return;
+        }
+
+        if (evalInfo.outType().isVoid()) {
+            body.addStatement(new ReturnStmt(new NullLiteralExpr()));
+        } else if (last.isExpressionStmt()) {
+            Expression expr = last.asExpressionStmt().getExpression();
+            if (expr.isVariableDeclarationExpr()) {
+                String varName = expr.asVariableDeclarationExpr().getVariable(0).getNameAsString();
+                body.addStatement(new ReturnStmt(new NameExpr(varName)));
+            } else if (expr.isAssignExpr()) {
+                String varName = expr.asAssignExpr().getTarget().toString();
+                body.addStatement(new ReturnStmt(new NameExpr(varName)));
+            } else {
+                last.replace(new ReturnStmt(expr));
+            }
+        } else {
+            body.addStatement(new ReturnStmt(new NullLiteralExpr()));
+        }
+    }
+
+    private static boolean definitelyReturns(Statement stmt) {
+        if (stmt.isReturnStmt() || stmt.isThrowStmt()) {
+            return true;
+        }
+        if (stmt.isBlockStmt()) {
+            NodeList<Statement> stmts = stmt.asBlockStmt().getStatements();
+            return !stmts.isEmpty() && definitelyReturns(stmts.get(stmts.size() - 1));
+        }
+        if (stmt.isIfStmt()) {
+            com.github.javaparser.ast.stmt.IfStmt ifStmt = stmt.asIfStmt();
+            if (ifStmt.getElseStmt().isEmpty()) {
+                return false;
+            }
+            return definitelyReturns(ifStmt.getThenStmt()) && definitelyReturns(ifStmt.getElseStmt().get());
+        }
+        if (stmt.isTryStmt()) {
+            com.github.javaparser.ast.stmt.TryStmt tryStmt = stmt.asTryStmt();
+            if (!definitelyReturns(tryStmt.getTryBlock())) {
+                return false;
+            }
+            return tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
+        }
+        return false;
+    }
+
 
     private static void emitGetReadPropertiesOverride(
             com.github.javaparser.ast.body.ClassOrInterfaceDeclaration classDeclaration,
