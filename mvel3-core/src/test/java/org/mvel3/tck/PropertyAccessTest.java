@@ -1,6 +1,5 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -99,13 +98,14 @@ public class PropertyAccessTest implements DualModeTest {
         assertEval(mode, "bar.age + 1", Map.of("bar", bar), 15);
         assertEval(mode, "bar.age * 2", Map.of("bar", bar), 28);
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullSafePropertyOnNull(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", null);
-        assertThat(eval(mode, "foo!.bar", vars)).isNull();
+        Map<String, Type<?>> types = Map.of("foo", Type.type(Foo.class));
+        assertThat(eval(mode, "foo!.bar", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -114,13 +114,14 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
         assertThat(eval(mode, "foo!.name", vars)).isEqualTo("dog");
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullSafeMethodOnNull(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("str", null);
-        assertThat(eval(mode, "str!.length()", vars)).isNull();
+        Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
+        assertThat(eval(mode, "str!.length()", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -128,13 +129,14 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
         assertThat(eval(mode, "str!.length()", vars)).isEqualTo(5);
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void chainedNullSafeAllNull(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", null);
-        assertThat(eval(mode, "foo!.bar!.name", vars)).isNull();
+        Map<String, Type<?>> types = Map.of("foo", Type.type(Foo.class));
+        assertThat(eval(mode, "foo!.bar!.name", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -145,13 +147,14 @@ public class PropertyAccessTest implements DualModeTest {
         vars.put("foo", foo);
         assertThat(eval(mode, "foo!.bar!.name", vars)).isNull();
     }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullSafeInTernary(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "null-safe !. operator");
         Map<String, Object> vars = new HashMap<>();
         vars.put("str", null);
-        assertThat(eval(mode, "str!.length() != null ? str!.length() : -1", vars))
+        Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
+        assertThat(eval(mode, "str!.length() != null ? str!.length() : -1", types, vars))
                 .isEqualTo(-1);
     }
     @ParameterizedTest

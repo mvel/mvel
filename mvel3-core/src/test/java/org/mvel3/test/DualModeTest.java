@@ -28,6 +28,11 @@ public interface DualModeTest {
         return mode.eval(expr, getImports(), vars);
     }
 
+    default Object eval(ExecutionMode mode, String expr, Map<String, org.mvel3.Type<?>> types, Map<String, Object> vars) {
+        return mode.eval(expr, getImports(), types, vars);
+    }
+
+
     default Object eval(ExecutionMode mode, String expr) {
         return eval(mode, expr, new HashMap<>());
     }

@@ -9,6 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 
+branch: issue-560-null-safe-operator
 ## Queue
 - [x] mvel/mvel#535 — Issue #535
 - [x] mvel/mvel#548 — close-remaining-interpreted-gaps
