@@ -27,7 +27,7 @@ covers:
 - [x] mvel/mvel#559 — method-reference-handling
 - [x] mvel/mvel#560 — null-safe-operator
 - [x] mvel/mvel#561 — misc-compiled-gaps
-- [ ] mvel/mvel#563 — void forEach return (~4 tests) ← done on issue-563-void-foreach-return
+- [x] mvel/mvel#563 — void forEach return (~4 tests)
 - [ ] mvel/mvel#564 — overloaded method reference resolution (~3 tests) ← done on issue-563-void-foreach-return
 - [ ] mvel/mvel#565 — lambda body type resolution NPE (~3 tests) ← done on issue-563-void-foreach-return
 - [ ] mvel/mvel#566 — implicit variable creation in lambda body (~3 tests) ← done on issue-563-void-foreach-return
