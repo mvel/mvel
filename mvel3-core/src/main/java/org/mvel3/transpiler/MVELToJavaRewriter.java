@@ -463,6 +463,12 @@ public class MVELToJavaRewriter {
                     parent.replace(blockStmt);
                     targetName.setParentNode(blockStmt);
                     expandContextBlock(targetName, expandedStmts, blockStmt, false);
+                } else if (parent instanceof ReturnStmt returnStmt) {
+                    BlockStmt blockStmt = new BlockStmt();
+                    returnStmt.replace(blockStmt);
+                    targetName.setParentNode(blockStmt);
+                    expandContextBlock(targetName, expandedStmts, blockStmt, false);
+                    blockStmt.addStatement(new ReturnStmt(new NameExpr(targetName.getNameAsString())));
                 } else {
                     Node current = parent;
                     while (current != null && !(current instanceof ExpressionStmt)) {
