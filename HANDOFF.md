@@ -2,55 +2,64 @@
 
 ## Last Session
 
-TCK parity sweep. Completed 12 issues (#563-#574), filed 7 more (#575-#579, plus #577 units).
+Completed #576: JavaCC parser removal and MvelParserTest triage.
 
-**Three code fixes landed on main:**
-1. **Void return handling** (`MVELCompiler.fixVoidReturns`) — void expressions get `expr; return null;`
-2. **Lambda body type resolution NPE** (`MVELToJavaRewriter`) — broadened catch for javaparser NPE
-3. **Implicit variable creation** (`processAssignExpr`) — undeclared `y = expr` becomes `var y = expr`
+**What landed:**
+1. **Deleted JavaCC infrastructure** — DrlxParser, JavaParserMvelParser, StaticMvelParser,
+   ParseStart, TokenTypes, JavaTokenHelper, mvel.jj grammar (6,520 lines), all javacc-support
+   classes, ph-javacc-maven-plugin. Net: 10,430 lines deleted.
+2. **Moved Provider/StringProvider/StreamProvider** from generated to source (Antlr4MvelParser needs them).
+3. **Simplified MvelParser.Factory** — removed USE_ANTLR toggle from factory and 31 test files.
+4. **Created DrlCatchAllTest** — 53 disabled reference tests (temporal operators, in/matches/str[op],
+   OOPath, HalfBinaryExpr, modify, with).
+5. **Fixed mixed int/double arithmetic** — CoerceRewriter was narrowing Double→int via
+   .intValue() in arithmetic expressions, causing integer division. Fix: skip coercion when
+   both sides are standard numeric types; let Java handle promotion. Fixed 9 ArithmeticTest failures.
 
-**Test skips: 197 → 170 (27 fewer)**
+**Test results:** 2585 run, 0 failures, 126 skipped.
 
 ## Immediate Next Step
 
-Queue has 4 items in order:
+Queue has 2 items:
 
 | # | Issue | What | Scale |
 |---|---|---|---|
-| 1 | #576 | Delete JavaCC parser, move ~55 tests to DrlCatchAllTest | M |
-| 2 | #578 | Relabel all @Disabled as never/future, audit 11 non-TCK skips | XS |
-| 3 | #575 | Fix remaining 14 TCK skips (collection literals, with-block, type resolution, etc.) | M |
-| 4 | #579 | Port temporal/in/matches operator tests to pluggable imports | S |
+| 1 | #580 | Implement importable operator functions (soundslike, strsim, isdef, convertable_to) | M |
+| 2 | #581 | Fix all 45 remaining skipped tests: 11 bugs, 19 limitations, 8 moves, 3 with edges, 4 kept for #580 | L |
 
-After all four: every skipped test has a clear "never" label, a "future" label with tracking issue, or is green.
+After both: every skipped test outside DrlCatchAllTest and Mvel2UnportedTest is either green or has
+a clear tracking issue.
 
 ## Key Decisions
 
-- JavaCC parser (`DrlxParser`, `JavaParserMvelParser`) is dead code — delete it (#576)
-- MvelParserTest tests split into: delete (bindings, already-covered), move to DrlCatchAllTest (future features)
-- @Disabled tests get "never:" or "future:" prefix convention (#578)
-- Temporal operators: phase 1 uses longs, units (#577) come later
-- `5l + 10p` unit-aware quantities tracked in #577 — needs runtime library consideration
-- OOPath planned for MVEL3 (#545)
-- `modify` kept as reference — with-block + action hook, needs design
-- Field bindings (`$toy : expr`) — DRL-only, delete
+- Operators (soundslike, isdef, strsim, convertable_to) implemented as importable static methods NOW,
+  DRL infix syntax (`a soundslike b`) deferred to #505
+- `with` edge cases (variable capture, leading-dot, nested in map) are gaps in existing working
+  implementation, not DRL features — fix them
+- Void method as expression — detect void return, substitute null in transpiler
+- All 19 "known limitations" scheduled as fixes, not just relabels
+- Antlr4MvelParserTest temporal operator tests kept — will work after #580
 
 ## Key Gotchas for Next Session
 
-1. **Post-increment bug** — `{ int y = x++; y + x; }` returns 10 not 11 in COMPILED mode. Pre-existing.
-2. **Nested list literals** — `[[1,2],[3,4]]` parse error in COMPILED mode.
-3. **Hook blocks Edit/Write** on source files; use IntelliJ MCP tools.
-4. **Pre-existing failures** — BigDecimal DECIMAL128 (ArithmeticTest). Not from this work.
+1. **Hook blocks Edit/Write** on source files; use IntelliJ MCP tools.
+2. **Post-increment bug** — `{ int y = x++; y + x; }` returns 10 not 11 in COMPILED mode.
+3. **Nested list literals** — `[[1,2],[3,4]]` parse error in COMPILED mode.
+4. **foreach transpilation NPE** — 3 tests in MVELTranspilerTest.
 
 ## References
 
-- Diary: `docs/blog/2026-12-07-mdp06-tck-parity-sweep.md`
-- Issues: #575 (fixable TCK), #576 (JavaCC triage), #577 (units), #578 (relabel), #579 (port operators)
-- OOPath: #545
+- Diary: `docs/blog/2026-12-07-mdp07-javacc-removal.md`
+- Issues: #580 (operator functions), #581 (fix remaining skips)
+- Prior queue (completed): #576 (JavaCC triage)
+- OOPath: #545, Pluggable infix operators: #505
 
 ## Previous Sessions
 
-### Session 18 (this session)
+### Session 19 (this session)
+#576 JavaCC parser removal. Deleted 10,430 lines of JavaCC infrastructure. Created DrlCatchAllTest (53 disabled reference tests). Fixed mixed int/double arithmetic bug in CoerceRewriter (9 ArithmeticTest fixes). Filed #580 (operator implementations) and #581 (fix 45 remaining skips). 2585 tests, 0 failures, 126 skipped.
+
+### Session 18
 TCK parity sweep. Filed 7 new issues (#567-#574). Completed all 12 (#563-#574): 3 code fixes (void return, lambda NPE, implicit variables), 9 stale skip removals. 197→170 test skips. Post-session: filed #575-#579, scheduled queue for JavaCC deletion → relabel → fix TCK → port operators.
 
 ### Session 17
