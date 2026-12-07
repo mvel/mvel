@@ -195,7 +195,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unboundMethodReference(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         assertThat(eval(mode,
                         "list.stream().map(String::toUpperCase).toList()",
                         new HashMap<>(Map.of("list", List.of("hello", "world")))))
@@ -227,7 +226,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceWithFilter(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("hello", "", "world", ""));
         assertThat(eval(mode,
@@ -238,7 +236,6 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceChained(ExecutionMode mode) {
-        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         assertThat(eval(mode,
                         "list.stream().map(String::trim).map(String::toUpperCase).toList()",
                         new HashMap<>(Map.of("list", List.of(" hello ", " world ")))))
