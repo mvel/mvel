@@ -43,18 +43,8 @@ class DrlCatchAllTest {
         String expr = "this after[5ms,8d] $a";
     }
 
-    @Disabled("future: temporal operators — this includes[1s,1m,1h,1d] $a")
-    @Test
-    void testTemporalIncludesWithFourArgs() {
-        String expr = "this includes[1s,1m,1h,1d] $a";
-    }
-
-    @Disabled("future: temporal operators — includes[1s,1m,1h,1d] $a (half)")
-    @Test
-    void testHalfTemporalIncludesWithFourArgs() {
-        String expr = "includes[1s,1m,1h,1d] $a";
-        // HalfPointFreeExpr
-    }
+    // includes operator ported to OperatorTest (#579)
+    // includes with time-unit args (1s,1m,1h,1d) depends on #577
 
     @Disabled("future #577: temporal operators — this after[5ms,8f] should fail (invalid time unit)")
     @Test
@@ -97,22 +87,7 @@ class DrlCatchAllTest {
         String expr5 = "someEntity.someString in (\"1.500\")";       // PointFreeExpr
     }
 
-    @Disabled("future: str[op] operators — str[startsWith], str[endsWith], str[length]")
-    @Test
-    void testMvelSquareBracketsOperators() {
-        // PointFreeExpr with operators like "str[startsWith]"
-        String expr1 = "this str[startsWith] \"M\"";       // not negated
-        String expr2 = "this not str[startsWith] \"M\"";   // negated
-        String expr3 = "this str[endsWith] \"K\"";
-        String expr4 = "this str[length] 17";
-    }
-
-    @Disabled("future: str[op] operators — half str[startsWith] with implicit OR")
-    @Test
-    void testHalfMvelSquareBracketsOperators() {
-        String expr = "this str[startsWith] \"M\" || str[startsWith] \"E\"";
-        // second clause is HalfPointFreeExpr
-    }
+    // str[op] operators ported to OperatorTest as startsWith/endsWith/strLength (#579)
 
     // ---- OOPath (#545) ----
 

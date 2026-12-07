@@ -493,6 +493,144 @@ public class OperatorTest implements DualModeTest {
     }
 
     @Test
+    void startsWithOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name startsWith \"M\"")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.StartsWithOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "John"))).isFalse();
+    }
+
+    @Test
+    void endsWithOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name endsWith \"K\"")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.EndsWithOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "MarK"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isFalse();
+    }
+
+    @Test
+    void strLengthOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name strLength 4")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.StrLengthOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "Jonathan"))).isFalse();
+    }
+
+    @Test
+    void strOperatorStartsWith() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name str(\"startsWith\") \"M\"")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.StrOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "John"))).isFalse();
+    }
+
+    @Test
+    void strOperatorEndsWith() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name str(\"endsWith\") \"rk\"")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.StrOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "John"))).isFalse();
+    }
+
+    @Test
+    void strOperatorLength() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name str(\"length\") 4")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.StrOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "Jonathan"))).isFalse();
+    }
+
+    @Test
+    void includesOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("a includes(5L) b")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.IncludesOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 12L))).isTrue();
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 20L))).isFalse();
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 10L))).isTrue();
+    }
+
+    @Test
+    void notStartsWithOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("!(name startsWith \"M\")")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.StartsWithOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "Mark"))).isFalse();
+        assertThat(evaluator.eval(Map.of("name", "John"))).isTrue();
+    }
+
+    @Test
     void negatedOperator() {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
