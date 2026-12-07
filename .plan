@@ -8,11 +8,13 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
+branch: 
+covers: mvel/mvel#575
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
-- [ ] mvel/mvel#578 — relabel-disabled-never-future ← active
-- [ ] mvel/mvel#575 — remaining-fixable-tck-skips
+- [x] mvel/mvel#578 — relabel-disabled-never-future
+- [ ] mvel/mvel#575 — remaining-fixable-tck-skips ← active
 - [ ] mvel/mvel#579 — port-operator-tests
 - [x] mvel/mvel#535 — Issue #535
 - [x] mvel/mvel#548 — close-remaining-interpreted-gaps
