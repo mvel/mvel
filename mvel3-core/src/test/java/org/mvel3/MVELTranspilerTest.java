@@ -20,15 +20,12 @@ import com.github.javaparser.ast.type.PrimitiveType.Primitive;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-
-import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.CoerceRewriter;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-import static com.github.javaparser.Providers.provider;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
@@ -1979,16 +1976,16 @@ class MVELTranspilerTest implements TranspilerTest {
     // regardless of whether a comment is present in the body.
     // -------------------------------------------------------------------------
 
-    @Test @Disabled("foreach-null-node: foreach transpilation triggers null-node NPE in MVEL3 transpiler - MVEL3 bug")
+    @Test
+    @Disabled("foreach-colon-syntax: ANTLR grammar does not support 'foreach ( item : expr )' — needs grammar extension")
     void testForeachWithoutComment() {
-        // foreach without any comment already fails — the bug is in foreach itself
         test("foreach ( item : 10 ) {\n" +
              "}",
              "for (var item : 10) {\n" +
              "}");
     }
 
-    @Test @Disabled("foreach-null-node: foreach transpilation triggers null-node NPE in MVEL3 transpiler - MVEL3 bug")
+    @Test @Disabled("foreach-colon-syntax: ANTLR grammar does not support 'foreach ( item : expr )' — needs grammar extension")
     void testForeachWithLineComment() {
         test("foreach ( item : 10 ) {\n" +
              "  // a comment\n" +
@@ -1998,7 +1995,7 @@ class MVELTranspilerTest implements TranspilerTest {
              "}");
     }
 
-    @Test @Disabled("foreach-null-node: foreach transpilation triggers null-node NPE in MVEL3 transpiler - MVEL3 bug")
+    @Test @Disabled("foreach-colon-syntax: ANTLR grammar does not support 'foreach ( item : expr )' — needs grammar extension")
     void testForeachWithQuoteInLineComment() {
         test("foreach ( item : 10 ) {\n" +
              "  // The ' character causes issues\n" +
