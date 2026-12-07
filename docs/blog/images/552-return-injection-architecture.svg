@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 13px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Header -->
+  <text x="360" y="24" text-anchor="middle" class="title" font-size="14">Return Injection — Transpiler vs Compiler Boundary</text>
+
+  <!-- Transpiler box -->
+  <rect x="20" y="45" width="320" height="130" class="box" fill="#f0f4ff" stroke="#4a6fa5"/>
+  <text x="180" y="65" text-anchor="middle" class="title" fill="#4a6fa5">MVELTranspiler.transpileContent()</text>
+
+  <rect x="40" y="80" width="130" height="35" class="box" fill="#fff" stroke="#4a6fa5"/>
+  <text x="105" y="102" text-anchor="middle" class="label">Parse Block</text>
+
+  <rect x="190" y="80" width="130" height="35" class="box" fill="#fff" stroke="#4a6fa5"/>
+  <text x="255" y="102" text-anchor="middle" class="label">Rewrite AST</text>
+
+  <rect x="40" y="130" width="280" height="35" class="box" fill="#fff" stroke="#4a6fa5"/>
+  <text x="180" y="152" text-anchor="middle" class="label">Emit metadata methods</text>
+
+  <path d="M 170 97 L 185 97" class="arrow" stroke="#4a6fa5"/>
+
+  <!-- Arrow between transpiler and compiler -->
+  <path d="M 180 175 L 180 195" class="arrow" stroke="#666"/>
+  <text x="250" y="190" class="sublabel">TranspiledResult (clean — no returns)</text>
+
+  <!-- Test box branching off -->
+  <rect x="400" y="120" width="180" height="50" class="box" fill="#fff9e6" stroke="#d4a017"/>
+  <text x="490" y="140" text-anchor="middle" class="label" fill="#8b6914">TranspilerTest asserts</text>
+  <text x="490" y="155" text-anchor="middle" class="sublabel">methodBodyAsString()</text>
+  <path d="M 340 155 L 395 145" class="arrow" stroke="#d4a017"/>
+
+  <!-- Compiler box -->
+  <rect x="20" y="200" width="320" height="120" class="box" fill="#f0fff0" stroke="#2d8659"/>
+  <text x="180" y="220" text-anchor="middle" class="title" fill="#2d8659">MVELCompiler.compileNoLoad()</text>
+
+  <rect x="40" y="235" width="130" height="35" class="box" fill="#d4edda" stroke="#2d8659"/>
+  <text x="105" y="250" text-anchor="middle" class="label">injectBlockReturn</text>
+  <text x="105" y="263" text-anchor="middle" class="sublabel">+ definitelyReturns</text>
+
+  <rect x="190" y="235" width="130" height="35" class="box" fill="#fff" stroke="#2d8659"/>
+  <text x="255" y="257" text-anchor="middle" class="label">javac compile</text>
+
+  <path d="M 170 252 L 185 252" class="arrow" stroke="#2d8659"/>
+
+  <!-- Result -->
+  <path d="M 255 275 L 255 310" class="arrow" stroke="#666"/>
+  <rect x="180" y="310" width="150" height="25" class="box" fill="#e8e8e8" stroke="#666"/>
+  <text x="255" y="327" text-anchor="middle" class="label">Evaluator bytecode</text>
+
+  <!-- Key insight callout -->
+  <rect x="410" y="230" width="290" height="70" class="box" fill="#fff0f0" stroke="#c44"/>
+  <text x="555" y="250" text-anchor="middle" class="label" fill="#c44">Key: return injection at compile time</text>
+  <text x="555" y="265" text-anchor="middle" class="sublabel">• Transpiler output stays testable</text>
+  <text x="555" y="278" text-anchor="middle" class="sublabel">• Returns added just before javac</text>
+  <text x="555" y="291" text-anchor="middle" class="sublabel">• 168 test regressions avoided</text>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 13px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .code { font-family: 'JetBrains Mono', monospace; font-size: 10px; fill: #333; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+    .strike { text-decoration: line-through; fill: #c44; }
+  </style>
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" class="title" font-size="14">DrlNameExpr.toString() Returns Empty — 36 of 40 Failures</text>
+
+  <!-- The chain -->
+  <rect x="20" y="45" width="200" height="45" class="box" fill="#fff0f0" stroke="#c44"/>
+  <text x="120" y="63" text-anchor="middle" class="label" fill="#c44">DrlNameExpr extends NameExpr</text>
+  <text x="120" y="78" text-anchor="middle" class="sublabel">accept() → visitExtensionNode()</text>
+
+  <path d="M 220 67 L 250 67" class="arrow" stroke="#c44"/>
+
+  <rect x="255" y="45" width="200" height="45" class="box" fill="#fff0f0" stroke="#c44"/>
+  <text x="355" y="63" text-anchor="middle" class="label" fill="#c44">Default pretty printer</text>
+  <text x="355" y="78" text-anchor="middle" class="sublabel">visitExtensionNode → returns ""</text>
+
+  <path d="M 455 67 L 485 67" class="arrow" stroke="#c44"/>
+
+  <rect x="490" y="45" width="170" height="45" class="box" fill="#fff0f0" stroke="#c44"/>
+  <text x="575" y="63" text-anchor="middle" class="code" fill="#c44">expr.toString() → ""</text>
+  <text x="575" y="78" text-anchor="middle" class="sublabel">Silent empty string</text>
+
+  <!-- Where it hit -->
+  <text x="20" y="120" class="title">Where the empty string caused failures:</text>
+
+  <rect x="20" y="135" width="200" height="30" class="box" fill="#f0f4ff" stroke="#4a6fa5"/>
+  <text x="120" y="155" text-anchor="middle" class="label">MathContext.DECIMAL128</text>
+
+  <rect x="240" y="135" width="200" height="30" class="box" fill="#f0f4ff" stroke="#4a6fa5"/>
+  <text x="340" y="155" text-anchor="middle" class="label">POJO setter method name</text>
+
+  <rect x="460" y="135" width="200" height="30" class="box" fill="#f0f4ff" stroke="#4a6fa5"/>
+  <text x="560" y="155" text-anchor="middle" class="label">SuperExpr scope name</text>
+
+  <text x="20" y="190" class="sublabel">FQCN → unsolved symbol (30 tests)</text>
+  <text x="240" y="190" class="sublabel">__context + "" → duplicate (1 test)</text>
+  <text x="460" y="190" class="sublabel">Name("") → assertion error (4 tests)</text>
+
+  <!-- Fix pattern -->
+  <text x="20" y="225" class="title">Fix pattern — always the same:</text>
+
+  <text x="30" y="248" class="code strike">scope.toString()                    // → ""</text>
+  <text x="30" y="268" class="code" fill="#2d8659">scope.asNameExpr().getNameAsString() // → "java"</text>
+</svg>
