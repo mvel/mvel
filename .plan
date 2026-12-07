@@ -1,7 +1,7 @@
 # Work Plan — issue-535-close-interpreted-mode-gaps
 
 ## State
-branch: 
+branch: issue-552-close-compiled-mode-gaps
 state: scaffolded
 project-sha: 
 date: 
@@ -18,4 +18,22 @@ flyway-next-v: unknown
 - [x] mvel/mvel#550 — array-indexed-assignment
 - [x] mvel/mvel#551 — misc-interpreter-gaps
 - [ ] mvel/mvel#552 — close-compiled-mode-gaps ← active
+  - [ ] Batch 1: Return injection
+    - [ ] Task 1: Uncomment return injection and pass simple blocks
+    - [ ] Task 2: Handle void blocks
+  - [ ] Batch 2: Write-back
+    - [ ] Task 3: Generate map.put for modified context vars
+    - [ ] Task 4: Handle method-call side effects
+  - [ ] Batch 3: Remaining
+    - [ ] Task 5: Clear ControlFlowTest statement block skips
+    - [ ] Task 6: Clear other test class skips
+    - [ ] Task 7: Final verification
 - [ ] mvel/mvel#553 — classref-leak-fix
+- [ ] mvel/mvel#554 — statement-block-transpilation
+- [ ] mvel/mvel#555 — fqcn-resolution
+- [ ] mvel/mvel#556 — hidden-class-visibility
+- [ ] mvel/mvel#557 — internal-jdk-type-inference
+- [ ] mvel/mvel#558 — lambda-type-inference
+- [ ] mvel/mvel#559 — method-reference-handling
+- [ ] mvel/mvel#560 — null-safe-operator
+- [ ] mvel/mvel#561 — misc-compiled-gaps
