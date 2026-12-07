@@ -54,7 +54,6 @@ class AssignmentTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void variableAssignmentCreatesNewVariable(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "in-expression variable assignment");
         Map<String, Object> vars   = new HashMap<>();
         Object              result = eval(mode, "x = 10", vars);
         assertThat(result).isEqualTo(10);
@@ -63,7 +62,6 @@ class AssignmentTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void variableAssignmentWithExpression(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "in-expression variable assignment");
         Map<String, Object> vars   = new HashMap<>(Map.of("a", 3, "b", 4));
         Object              result = eval(mode, "x = a + b", vars);
         assertThat(result).isEqualTo(7);

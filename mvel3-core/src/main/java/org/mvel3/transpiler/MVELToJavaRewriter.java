@@ -1136,6 +1136,38 @@ public class MVELToJavaRewriter {
                     setMethod.addArgument(new NameExpr(ctxDeclr.name()));
                     setMethod.addArgument(assignExpr);
                 }
+            } else if (!declaredVars.contains(nameExpr.getNameAsString())) {
+                Declaration<?> ctxDeclr = context.getEvaluatorInfo().contextDeclaration();
+                if (!ctxDeclr.type().isVoid() && ctxDeclr.type().getClazz().isAssignableFrom(Map.class)) {
+                    String varName = nameExpr.getNameAsString();
+                    Node parent = assignExpr.getParentNode().orElse(null);
+                    if (parent instanceof ReturnStmt returnStmt) {
+                        BlockStmt block = new BlockStmt();
+                        returnStmt.replace(block);
+                        Type objType = handleParserResult(context.getParser().parseType("Object"));
+                        VariableDeclarator varDecl = new VariableDeclarator(objType, varName, assignExpr.getValue().clone());
+                        block.addStatement(new ExpressionStmt(new VariableDeclarationExpr(varDecl)));
+                        MethodCallExpr putCall = new MethodCallExpr(new NameExpr(new SimpleName(ctxDeclr.name())), "put");
+                        putCall.addArgument(new StringLiteralExpr(varName));
+                        putCall.addArgument(new NameExpr(varName));
+                        block.addStatement(new ExpressionStmt(putCall));
+                        block.addStatement(new ReturnStmt(new NameExpr(varName)));
+                        declaredVars.add(varName);
+                        return;
+                    } else if (parent instanceof ExpressionStmt exprStmt) {
+                        BlockStmt block = new BlockStmt();
+                        exprStmt.replace(block);
+                        Type objType = handleParserResult(context.getParser().parseType("Object"));
+                        VariableDeclarator varDecl = new VariableDeclarator(objType, varName, assignExpr.getValue().clone());
+                        block.addStatement(new ExpressionStmt(new VariableDeclarationExpr(varDecl)));
+                        MethodCallExpr putCall = new MethodCallExpr(new NameExpr(new SimpleName(ctxDeclr.name())), "put");
+                        putCall.addArgument(new StringLiteralExpr(varName));
+                        putCall.addArgument(new NameExpr(varName));
+                        block.addStatement(new ExpressionStmt(putCall));
+                        declaredVars.add(varName);
+                        return;
+                    }
+                }
             }
 
             Expression value = assignExpr.getValue();
