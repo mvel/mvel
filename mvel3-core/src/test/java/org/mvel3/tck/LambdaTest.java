@@ -68,7 +68,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaForEachSideEffect(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void forEach return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -198,7 +198,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unboundMethodReference(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         assertThat(eval(mode, 
                 "list.stream().map(String::toUpperCase).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world")))))
@@ -207,7 +207,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void boundMethodReference(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+
         Foo foo = new Foo();
         foo.setName("test");
         Map<String, Object> vars = new HashMap<>();
@@ -220,7 +220,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticMethodReference(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+
         assertThat(eval(mode, 
                 "list.stream().map(Integer::parseInt).toList()",
                 new HashMap<>(Map.of("list", List.of("1", "2", "3")))))
@@ -229,7 +229,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceWithFilter(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("hello", "", "world", ""));
         assertThat(eval(mode, 
@@ -239,7 +239,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceChained(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "overloaded method reference resolution");
         assertThat(eval(mode, 
                 "list.stream().map(String::trim).map(String::toUpperCase).toList()",
                 new HashMap<>(Map.of("list", List.of(" hello ", " world ")))))
@@ -248,7 +248,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceForEach(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "method references");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void forEach return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -258,7 +258,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void capturedVariableLiveReference(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda capture + List type inference");
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 10);
         vars.put("list", List.of(1, 2, 3));
@@ -330,7 +330,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaCaptureMutatedBySiblingLambda(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda + List.forEach type inference");
+        Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "void forEach return");
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("counter", new java.util.concurrent.atomic.AtomicInteger(0));
@@ -367,7 +367,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaParameter(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda + List type inference");
+
         assertThat(eval(mode, 
                 "list.stream().map((String x) -> x.toUpperCase()).toList()",
                 new HashMap<>(Map.of("list", List.of("hello", "world")))))
@@ -376,7 +376,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaMultipleParams(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "lambda + List type inference");
+
         assertThat(eval(mode, 
                 "list.stream().reduce(0, (Integer a, Integer b) -> a + b)",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
