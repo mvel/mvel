@@ -8,8 +8,6 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: drained
-branch: 
-covers: 
 
 ## Queue
 - [x] mvel/mvel#535 — Issue #535
@@ -38,4 +36,4 @@ covers:
 - [x] mvel/mvel#571 — type-member-resolution-edges
 - [x] mvel/mvel#572 — bignumber-null-comparison
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
-- [ ] mvel/mvel#574 — platform-classloading-edges ← done on issue-563-void-foreach-return
+- [x] mvel/mvel#574 — platform-classloading-edges
