@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 branch: 
-covers: mvel/mvel#561
+covers: mvel/mvel#563
 
 ## Queue
 - [x] mvel/mvel#535 — Issue #535
@@ -26,8 +26,18 @@ covers: mvel/mvel#561
 - [x] mvel/mvel#558 — lambda-type-inference
 - [x] mvel/mvel#559 — method-reference-handling
 - [x] mvel/mvel#560 — null-safe-operator
-- [ ] mvel/mvel#561 — misc-compiled-gaps ← active
-- [ ] mvel/mvel#563 — void forEach return (~4 tests)
+- [ ] mvel/mvel#561 — misc-compiled-gaps ← done on issue-561-misc-compiled-gaps
+  - [x] Batch 1: Type-system-fixes
+    - [x] Task 1: String-indexing-charAt
+    - [x] Task 2: instanceof-Object-widening
+    - [x] Task 3: CastExpr-coercion
+  - [x] Batch 2: Assignment-and-errors
+    - [x] Task 4: In-expression-var-creation
+    - [x] Task 5: Error-message-alignment
+  - [x] Batch 3: Compact-with-modify
+    - [x] Task 6: compact-with-ReturnStmt
+    - [x] Task 7: modify-suppress-update
+- [ ] mvel/mvel#563 — void forEach return (~4 tests) ← active
 - [ ] mvel/mvel#564 — overloaded method reference resolution (~3 tests)
 - [ ] mvel/mvel#565 — lambda body type resolution NPE (~3 tests)
 - [ ] mvel/mvel#566 — implicit variable creation in lambda body (~3 tests)
