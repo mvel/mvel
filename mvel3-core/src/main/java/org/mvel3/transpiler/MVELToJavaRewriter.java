@@ -289,17 +289,17 @@ public class MVELToJavaRewriter {
                     NodeList<Expression> actualValues = new NodeList<>();
                     for (Expression expr : elements) {
                         if (expr instanceof ListCreationLiteralExpressionElement) {
-                            // Unwrap the element to get the actual value
                             ListCreationLiteralExpressionElement element =
                                 (ListCreationLiteralExpressionElement) expr;
+                            rewriteNode(element.getValue());
                             actualValues.add(element.getValue());
                         } else {
-                            // Shouldn't happen, but handle gracefully
+                            rewriteNode(expr);
                             actualValues.add(expr);
                         }
                     }
 
-                    // Replace with Arrays.asList(...)
+                    // Replace with new ArrayList<>(Arrays.asList(...))
                     MethodCallExpr asList = new MethodCallExpr(
                         listExpr.getTokenRange().orElse(null),
                         new FieldAccessExpr(
@@ -313,7 +313,12 @@ public class MVELToJavaRewriter {
                         new SimpleName("asList"),
                         actualValues
                     );
-                    node.replace(asList);
+                    ObjectCreationExpr arrayList = new ObjectCreationExpr(
+                        null,
+                        new ClassOrInterfaceType(null, "java.util.ArrayList"),
+                        NodeList.nodeList(asList)
+                    );
+                    node.replace(arrayList);
                 }
                 break;
             }

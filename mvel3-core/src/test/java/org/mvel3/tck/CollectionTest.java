@@ -65,7 +65,6 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedListLiteral(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "nested list literal parse error");
         assertEval(mode, "[[1, 2], [3, 4]]", List.of(List.of(1, 2), List.of(3, 4)));
     }
     @ParameterizedTest
@@ -86,7 +85,6 @@ public class CollectionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void listLiteralReturnsMutableList(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "list literal returns Arrays.ArrayList instead of ArrayList");
         Object result = eval(mode, "[1, 2, 3]", new HashMap<>());
         assertThat(result).isInstanceOf(java.util.ArrayList.class);
     }
