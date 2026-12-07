@@ -1,12 +1,12 @@
 # Work Plan — issue-535-close-interpreted-mode-gaps
 
 ## State
-branch: issue-558-lambda-type-inference
+branch: 
 state: scaffolded
 project-sha: 
 date: 
 issue-repo: mvel/mvel
-covers: mvel/mvel#558
+covers: mvel/mvel#559
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
@@ -24,8 +24,8 @@ status: active
 - [x] mvel/mvel#555 — fqcn-resolution
 - [x] mvel/mvel#556 — hidden-class-visibility
 - [x] mvel/mvel#557 — internal-jdk-type-inference
-- [ ] mvel/mvel#558 — lambda-type-inference ← active
-- [ ] mvel/mvel#559 — method-reference-handling
+- [ ] mvel/mvel#558 — lambda-type-inference ← done on issue-558-lambda-type-inference
+- [ ] mvel/mvel#559 — method-reference-handling ← active
 - [ ] mvel/mvel#560 — null-safe-operator
 - [ ] mvel/mvel#561 — misc-compiled-gaps
 - [ ] mvel/mvel#563 — void forEach return (~4 tests)
