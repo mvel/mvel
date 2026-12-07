@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-branch: issue-580-importable-operators
-covers: mvel/mvel#580
+branch: issue-581-triage-skipped-tests
+covers: mvel/mvel#581
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -43,9 +43,9 @@ covers: mvel/mvel#580
 - [x] mvel/mvel#572 — bignumber-null-comparison
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [x] mvel/mvel#574 — platform-classloading-edges
-- [ ] mvel/mvel#580 — importable-operator-functions ← active
+- [ ] mvel/mvel#580 — importable-operator-functions ← done on issue-580-importable-operators
   - [x] Batch 1: Implementation
     - [x] Task 1: Create Soundex and Operators classes
     - [x] Task 2: Rewrite soundex tests
     - [x] Task 3: Rewrite remaining operator tests
-- [ ] mvel/mvel#581 — triage-remaining-skipped-tests
+- [ ] mvel/mvel#581 — triage-remaining-skipped-tests ← active
