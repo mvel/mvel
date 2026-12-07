@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #1a1a2e; }
+    .sublabel { font-size: 11px; fill: #555; }
+    .code { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; fill: #1a1a2e; }
+    .box { rx: 6; ry: 6; }
+    .arrow { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .dimmed { opacity: 0.4; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Two Paths to MVEL2 Operators in MVEL3</text>
+
+  <!-- Available Now box -->
+  <rect x="40" y="50" width="300" height="260" fill="#e8f5e9" class="box" stroke="#43a047" stroke-width="1.5"/>
+  <text x="190" y="74" text-anchor="middle" class="title" fill="#2e7d32">Available Now (#580)</text>
+
+  <!-- Function call syntax -->
+  <text x="60" y="100" class="label" font-weight="600">Function-call syntax</text>
+  <rect x="60" y="110" width="260" height="28" fill="white" class="box" stroke="#ccc"/>
+  <text x="70" y="129" class="code">Operators.soundslike("Robert","Rupert")</text>
+
+  <rect x="60" y="148" width="260" height="28" fill="white" class="box" stroke="#ccc"/>
+  <text x="70" y="167" class="code">Operators.strsim("foo", "bar")</text>
+
+  <rect x="60" y="186" width="260" height="28" fill="white" class="box" stroke="#ccc"/>
+  <text x="70" y="205" class="code">Operators.isdef("name", ctx)</text>
+
+  <rect x="60" y="224" width="260" height="28" fill="white" class="box" stroke="#ccc"/>
+  <text x="70" y="243" class="code">Operators.convertableTo(val, Long.class)</text>
+
+  <text x="190" y="278" text-anchor="middle" class="sublabel">Import: org.mvel3.operators.Operators</text>
+  <text x="190" y="296" text-anchor="middle" class="sublabel">Plain static methods — no transpiler changes</text>
+
+  <!-- Future box -->
+  <rect x="380" y="50" width="300" height="260" fill="#fff3e0" class="box" stroke="#ef6c00" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="530" y="74" text-anchor="middle" class="title" fill="#e65100">Future (#505)</text>
+
+  <!-- Infix syntax -->
+  <text x="400" y="100" class="label dimmed" font-weight="600">Infix operator syntax</text>
+  <rect x="400" y="110" width="260" height="28" fill="white" class="box" stroke="#ccc" opacity="0.5"/>
+  <text x="410" y="129" class="code dimmed">"Robert" soundslike "Rupert"</text>
+
+  <rect x="400" y="148" width="260" height="28" fill="white" class="box" stroke="#ccc" opacity="0.5"/>
+  <text x="410" y="167" class="code dimmed">"foo" strsim "bar"</text>
+
+  <rect x="400" y="186" width="260" height="28" fill="white" class="box" stroke="#ccc" opacity="0.5"/>
+  <text x="410" y="205" class="code dimmed">isdef name</text>
+
+  <rect x="400" y="224" width="260" height="28" fill="white" class="box" stroke="#ccc" opacity="0.5"/>
+  <text x="410" y="243" class="code dimmed">val convertable_to Long</text>
+
+  <text x="530" y="278" text-anchor="middle" class="sublabel dimmed">Requires pluggable infix operators</text>
+  <text x="530" y="296" text-anchor="middle" class="sublabel dimmed">Grammar extension + @InfixOperator wiring</text>
+</svg>
