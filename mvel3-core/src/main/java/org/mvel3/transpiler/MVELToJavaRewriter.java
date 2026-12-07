@@ -2031,13 +2031,13 @@ public class MVELToJavaRewriter {
         args[desc.leftParamIndex()] = infixExpr.getLeft();
         args[desc.rightParamIndex()] = infixExpr.getRight();
         int[] argIndices = desc.argParamIndices();
-        for (int i = 0; i < argIndices.length; i++) {
+        for (int i = 0; i < argIndices.length && i < inlineArgs.size(); i++) {
             args[argIndices[i]] = inlineArgs.get(i);
         }
 
         NodeList<Expression> methodArgs = new NodeList<>();
         for (Expression arg : args) {
-            methodArgs.add(arg);
+            methodArgs.add(arg != null ? arg : new NullLiteralExpr());
         }
 
         MethodCallExpr methodCall = new MethodCallExpr(

@@ -422,6 +422,25 @@ public class OperatorTest implements DualModeTest {
     }
 
     @Test
+    void temporalAfterWithArgs() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("a after(3L, 10L) b")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isTrue();
+        assertThat(evaluator.eval(Map.of("a", 100L, "b", 5L))).isFalse();
+        assertThat(evaluator.eval(Map.of("a", 6L, "b", 5L))).isFalse();
+    }
+
+    @Test
     void matchesOperator() {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
@@ -454,6 +473,41 @@ public class OperatorTest implements DualModeTest {
 
         assertThat(evaluator.eval(Map.of("item", "b", "items", List.of("a", "b", "c")))).isTrue();
         assertThat(evaluator.eval(Map.of("item", "z", "items", List.of("a", "b", "c")))).isFalse();
+    }
+
+    @Test
+    void inOperatorWithListLiteral() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("name", Type.type(String.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("name in [\"alice\", \"bob\", \"charlie\"]")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.ContainsOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("name", "bob"))).isTrue();
+        assertThat(evaluator.eval(Map.of("name", "dave"))).isFalse();
+    }
+
+    @Test
+    void negatedOperator() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("!(a after b)")
+                    .imports(getOperatorTestImports())
+                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isFalse();
+        assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isTrue();
     }
 
     private static Object executeExpression(String expression, Map<String, Object> vars) {
