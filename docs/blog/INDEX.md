@@ -23,3 +23,4 @@
 | [2026-12-07-mdp03-boundary-fixes.md](2026-12-07-mdp03-boundary-fixes.md) | 2026-12-07 | Five boundary fixes — ClassRef leak, block transpilation, FQCN resolution, hidden class visibility, internal JDK type inference. 28 tests enabled. |
 | [2026-12-07-mdp04-lambda-type-inference.md](2026-12-07-mdp04-lambda-type-inference.md) | 2026-12-07 | Enabling lambda type inference in MVEL3 compiled mode — runtime generic recovery, lambda-aware rewriting, and block semicolon fix |
 | [2026-12-07-mdp05-misc-compiled-gaps.md](2026-12-07-mdp05-misc-compiled-gaps.md) | 2026-12-07 | Six independent transpiler fixes enabling 10 compiled-mode tests — cast coercion, instanceof widening, string indexing, variable creation, compact-with, and modify |
+| [2026-12-07-mdp06-tck-parity-sweep.md](2026-12-07-mdp06-tck-parity-sweep.md) | 2026-12-07 | Swept 12 issues (#563-#574): 3 code fixes, 9 stale skips removed. 197→170 test skips. |
