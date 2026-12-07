@@ -268,12 +268,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
 
         if (leftExpr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
-            Object value = visit(ctx.expression(1));
+            Object value = unwrapClassRef(visit(ctx.expression(1)));
             return handleIndexedAssignment(sbec, value, ctx);
         }
 
         if (leftExpr instanceof Mvel3Parser.MemberReferenceExpressionContext mrec) {
-            Object value = visit(ctx.expression(1));
+            Object value = unwrapClassRef(visit(ctx.expression(1)));
             return handlePropertyAssignment(mrec, value, ctx);
         }
 
@@ -281,7 +281,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (varName == null) {
             throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
         }
-        Object value = visit(ctx.expression(1));
+        Object value = unwrapClassRef(visit(ctx.expression(1)));
         evalContext.setVariable(varName, value);
         return value;
     }
@@ -1199,7 +1199,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     public Object visitLocalVariableDeclaration(Mvel3Parser.LocalVariableDeclarationContext ctx) {
         if (ctx.VAR() != null) {
             String name  = ctx.identifier().getText();
-            Object value = visit(ctx.expression());
+            Object value = unwrapClassRef(visit(ctx.expression()));
             evalContext.declareVariable(name, value);
             return value;
         }
@@ -1209,7 +1209,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 String name  = decl.variableDeclaratorId().identifier().getText();
                 Object value = null;
                 if (decl.variableInitializer() != null && decl.variableInitializer().expression() != null) {
-                    value = visit(decl.variableInitializer().expression());
+                    value = unwrapClassRef(visit(decl.variableInitializer().expression()));
                 }
                 evalContext.declareVariable(name, value);
                 lastValue = value;
@@ -1238,9 +1238,15 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return new Object[0];
         }
         return argsCtx.expressionList().expression().stream()
-                .map(this::visit)
-                .toArray();
+                      .map(this::visit)
+                      .map(Mvel3InterpreterVisitor::unwrapClassRef)
+                      .toArray();
     }
+
+    private static Object unwrapClassRef(Object value) {
+        return value instanceof ClassRef cr ? cr.cls() : value;
+    }
+
 
     protected EvalContext getEvalContext() {
         return evalContext;

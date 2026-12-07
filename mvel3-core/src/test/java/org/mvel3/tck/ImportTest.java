@@ -1,5 +1,25 @@
 package org.mvel3.tck;
 
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.ClassManager;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
+import org.mvel3.parser.MvelParser;
+import org.mvel3.test.DualModeTest;
+import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.Cheese;
+import org.mvel3.test.res.Cheesery;
+import org.mvel3.test.res.Foo;
+import org.mvel3.test.res.MyClass;
+import org.mvel3.test.res.MyInterface;
+import org.mvel3.test.res.Status;
+import org.mvel3.test.res.User;
+
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
@@ -10,26 +30,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.mvel3.ClassManager;
-import org.mvel3.MVEL;
-import org.mvel3.Type;
-import org.mvel3.test.res.Cheese;
-import org.mvel3.test.res.Cheesery;
-import org.mvel3.test.res.MyClass;
-import org.mvel3.test.res.MyInterface;
-import org.mvel3.test.res.Status;
-import org.mvel3.test.res.User;
-import org.mvel3.parser.MvelParser;
-import org.mvel3.test.DualModeTest;
-import org.mvel3.test.ExecutionMode;
-import org.mvel3.test.res.Foo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -280,6 +280,31 @@ public class ImportTest implements DualModeTest {
                 .isEqualTo(Triangle.Foo.OBTUSE);
     }
 
+    @Test
+    void classRefUnwrappedInMethodArgument() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "Triangle.className(Triangle.Foo)",
+                imports(Triangle.class.getCanonicalName()), new HashMap<>()))
+                .isEqualTo("Foo");
+    }
+
+    @Test
+    void classRefUnwrappedInVarDeclaration() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "var x = Triangle.Foo; Triangle.className(x);",
+                imports(Triangle.class.getCanonicalName()), new HashMap<>()))
+                .isEqualTo("Foo");
+    }
+
+    @Test
+    void classRefUnwrappedInAssignment() {
+        assertThat(ExecutionMode.INTERPRETED.eval(
+                "x = Triangle.Foo; Triangle.className(x);",
+                imports(Triangle.class.getCanonicalName()), new HashMap<>()))
+                .isEqualTo("Foo");
+    }
+
+
     @Disabled("external-jar-classloader: EventRequest.Status.ACTIVE is read as the property `status`; the jar is not found without directory entries")
     @Test
     void nestedEnumFromJar() throws Exception {
@@ -447,6 +472,11 @@ public class ImportTest implements DualModeTest {
             INCOMPLETE, UNCLASSIFIED,
             EQUILATERAL, ISOSCELES, RECTANGLED, ISOSCELES_RECTANGLED, ACUTE, OBTUSE
         }
+
+        public static String className(Class<?> cls) {
+            return cls.getSimpleName();
+        }
+
     }
 
     // --- matcher framework from StaticMethodImportAdaptedTest ---
