@@ -1026,6 +1026,24 @@ public class MVELToJavaRewriter {
     }
 
     private void processAssignExpr(AssignExpr node) {
+        if (withContextName == null
+                && node.getOperator() == AssignExpr.Operator.ASSIGN
+                && node.getTarget().isNameExpr()
+                && node.getParentNode().isPresent()
+                && node.getParentNode().get() instanceof com.github.javaparser.ast.stmt.ExpressionStmt) {
+            String varName = node.getTarget().asNameExpr().getNameAsString();
+            if (!declaredVars.contains(varName)) {
+                declaredVars.add(varName);
+                rewriteNode(node.getValue());
+                VariableDeclarator newDeclr = new VariableDeclarator(
+                        new com.github.javaparser.ast.type.ClassOrInterfaceType(null, "var"),
+                        varName, node.getValue());
+                VariableDeclarationExpr newDeclrExpr = new VariableDeclarationExpr(newDeclr);
+                node.replace(newDeclrExpr);
+                return;
+            }
+        }
+
         AssignExpr assignExpr = node;
 
 
