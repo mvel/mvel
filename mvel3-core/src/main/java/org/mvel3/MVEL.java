@@ -276,10 +276,33 @@ public class MVEL {
         Map<String, Type<?>> types = new HashMap<>();
 
         for (Map.Entry<String, ?> o : vars.entrySet()) {
-            types.put(o.getKey(), Type.type(o.getValue() != null ? org.mvel3.util.ClassUtils.publicType(o.getValue().getClass()) : null));
+            Class<?> rawType = o.getValue() != null ? org.mvel3.util.ClassUtils.publicType(o.getValue().getClass()) : null;
+            String generics = o.getValue() != null ? inferGenerics(o.getValue(), rawType) : "";
+            types.put(o.getKey(), Type.type(rawType, generics));
         }
 
         return types;
+    }
+
+    private static String inferGenerics(Object value, Class<?> rawType) {
+        if (value instanceof java.util.Collection<?> col && !col.isEmpty()) {
+            Object first = col.iterator().next();
+            if (first != null) {
+                Class<?> elementType = org.mvel3.util.ClassUtils.publicType(first.getClass());
+                return "<" + elementType.getCanonicalName() + ">";
+            }
+        }
+        if (value instanceof java.util.Map<?, ?> map && !map.isEmpty()) {
+            java.util.Map.Entry<?, ?> first = map.entrySet().iterator().next();
+            String keyType = first.getKey() != null
+                    ? org.mvel3.util.ClassUtils.publicType(first.getKey().getClass()).getCanonicalName()
+                    : "Object";
+            String valType = first.getValue() != null
+                    ? org.mvel3.util.ClassUtils.publicType(first.getValue().getClass()).getCanonicalName()
+                    : "Object";
+            return "<" + keyType + ", " + valType + ">";
+        }
+        return "";
     }
 
     public static <T> T putMap(Map map, String key, T v) {

@@ -662,6 +662,19 @@ public class MVELToJavaRewriter {
                 }
 
                 break;
+            case "LambdaExpr": {
+                com.github.javaparser.ast.expr.LambdaExpr lambdaExpr = (com.github.javaparser.ast.expr.LambdaExpr) node;
+                Set<String> newParams = new HashSet<>();
+                for (com.github.javaparser.ast.body.Parameter param : lambdaExpr.getParameters()) {
+                    String paramName = param.getNameAsString();
+                    if (declaredVars.add(paramName)) {
+                        newParams.add(paramName);
+                    }
+                }
+                rewriteChildren(lambdaExpr);
+                declaredVars.removeAll(newParams);
+                break;
+            }
             default:
                 rewriteChildren(node);
                 break;
