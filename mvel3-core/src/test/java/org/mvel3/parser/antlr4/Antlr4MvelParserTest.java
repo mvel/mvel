@@ -146,21 +146,21 @@ class Antlr4MvelParserTest {
         assertParsedExpressionRoundTrip(expr);
     }
 
-    @Disabled("Custom Operator : TBD")
+    @Disabled("blocked-by:#505 — requires pluggable infix operators")
     @Test
     void testDotFreeExpr() {
         String expr = "this after $a";
         assertParsedExpressionRoundTrip(expr);
     }
 
-    @Disabled("Custom Operator : TBD")
+    @Disabled("blocked-by:#505 — requires pluggable infix operators")
     @Test
     void testDotFreeEnclosed() {
         String expr = "(this after $a)";
         assertParsedExpressionRoundTrip(expr);
     }
 
-    @Disabled("Custom Operator : TBD")
+    @Disabled("blocked-by:#505 — requires pluggable infix operators")
     @Test
     void testDotFreeEnclosedWithNameExpr() {
         String expr = "(something after $a)";

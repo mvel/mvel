@@ -1528,7 +1528,7 @@ public class OperatorTest implements DualModeTest {
         assertEval(mode, "five << 1", createTestMap(), 5 << 1);
     }
 
-    @Disabled("Mvel3 doesn't support Unsigned Shift Left <<<")
+    @Disabled("grammar: <<< unsigned left shift not in Java/ANTLR grammar")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unsignedShiftLeft(ExecutionMode mode) {

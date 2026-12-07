@@ -174,7 +174,7 @@ class TypeResolveTest {
         // FullyQualifiedInlineCast is not actually created. We will eventually remove the class
     }
 
-    @Disabled("HalfBinaryExpr rewriting is not yet implemented. Also not parsed by ANTLR yet.")
+    @Disabled("blocked-by:#505 — HalfBinaryExpr rewriting requires infix operator grammar")
     @Test
     void testHalfBinaryExpr() {
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("value", Integer.class),
@@ -302,7 +302,7 @@ class TypeResolveTest {
         assertThat(resolvedType.describe()).isEqualTo(Address.class.getCanonicalName());
     }
 
-    @Disabled("Need some enhancements in javaparser TypeExtractor")
+    @Disabled("blocked-by: javaparser-mvel TypeExtractor for NullSafe nodes")
     @Test
     void testNullSafeFieldAccessExpr() {
 
@@ -334,7 +334,7 @@ class TypeResolveTest {
         assertThat(resolvedType.describe()).isEqualTo(Address.class.getCanonicalName());
     }
 
-    @Disabled("Need some enhancements in javaparser TypeExtractor")
+    @Disabled("blocked-by: javaparser-mvel TypeExtractor for NullSafe nodes")
     @Test
     void testNullSafeMethodCallExpr() {
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("person", Person.class),
