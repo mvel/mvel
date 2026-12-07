@@ -1029,6 +1029,8 @@ public class OperatorTest implements DualModeTest {
     @Test
     void convertableTo() {
         assertThat(evalWithComparisonTestMap("Operators.convertableTo(42, String.class)")).isEqualTo(false);
+        assertThat(evalWithComparisonTestMap("Operators.convertableTo(42, Long.class)")).isEqualTo(true);
+        assertThat(evalWithComparisonTestMap("Operators.convertableTo(42, Integer.class)")).isEqualTo(true);
     }
 
     @Test

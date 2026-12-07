@@ -35,12 +35,12 @@ public final class Operators {
 
         if (c1.length > c2.length) {
             baselength = c1.length;
-            comp = c1;
-            against = c2;
+            comp       = c1;
+            against    = c2;
         } else {
             baselength = c2.length;
-            comp = c2;
-            against = c1;
+            comp       = c2;
+            against    = c1;
         }
 
         int cur = 0;
@@ -51,6 +51,9 @@ public final class Operators {
             cur++;
         }
 
+        if (baselength == 0) {
+            return 1f;
+        }
         return same / baselength;
     }
 
