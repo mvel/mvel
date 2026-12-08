@@ -48,6 +48,7 @@ public final class MvelMetaModel {
     @Generated("com.github.javaparser.generator.metamodel.MetaModelGenerator")
     private static void initializeNodeMetaModels() {
         nodeMetaModels.add(abstractContextStatementMetaModel);
+        nodeMetaModels.add(bareSuffixExprMetaModel);
         nodeMetaModels.add(bigDecimalLiteralExprMetaModel);
         nodeMetaModels.add(bigIntegerLiteralExprMetaModel);
         nodeMetaModels.add(compactWithExpressionMetaModel);
@@ -56,6 +57,7 @@ public final class MvelMetaModel {
         nodeMetaModels.add(fullyQualifiedInlineCastExprMetaModel);
         nodeMetaModels.add(halfBinaryExprMetaModel);
         nodeMetaModels.add(halfPointFreeExprMetaModel);
+        nodeMetaModels.add(hashTagExprMetaModel);
         nodeMetaModels.add(infixOperatorExprMetaModel);
         nodeMetaModels.add(inlineCastExprMetaModel);
         nodeMetaModels.add(listCreationLiteralExpressionElementMetaModel);
@@ -150,6 +152,14 @@ public final class MvelMetaModel {
         nullSafeMethodCallExprMetaModel.getDeclaredPropertyMetaModels().add(nullSafeMethodCallExprMetaModel.typeArgumentsPropertyMetaModel);
         nullSafeMethodCallExprMetaModel.usingDiamondOperatorPropertyMetaModel = new PropertyMetaModel(nullSafeMethodCallExprMetaModel, "usingDiamondOperator", boolean.class, Optional.empty(), false, false, false, false);
         nullSafeMethodCallExprMetaModel.getDerivedPropertyMetaModels().add(nullSafeMethodCallExprMetaModel.usingDiamondOperatorPropertyMetaModel);
+        bareSuffixExprMetaModel.numericLiteralPropertyMetaModel = new PropertyMetaModel(bareSuffixExprMetaModel, "numericLiteral", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        bareSuffixExprMetaModel.getDeclaredPropertyMetaModels().add(bareSuffixExprMetaModel.numericLiteralPropertyMetaModel);
+        bareSuffixExprMetaModel.unitNamePropertyMetaModel = new PropertyMetaModel(bareSuffixExprMetaModel, "unitName", com.github.javaparser.ast.expr.SimpleName.class, Optional.of(simpleNameMetaModel), false, false, false, false);
+        bareSuffixExprMetaModel.getDeclaredPropertyMetaModels().add(bareSuffixExprMetaModel.unitNamePropertyMetaModel);
+        hashTagExprMetaModel.expressionPropertyMetaModel = new PropertyMetaModel(hashTagExprMetaModel, "expression", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.expressionPropertyMetaModel);
+        hashTagExprMetaModel.tagPropertyMetaModel = new PropertyMetaModel(hashTagExprMetaModel, "tag", com.github.javaparser.ast.expr.SimpleName.class, Optional.of(simpleNameMetaModel), false, false, false, false);
+        hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.tagPropertyMetaModel);
 
         abstractContextStatementMetaModel.expressionsPropertyMetaModel = new PropertyMetaModel(abstractContextStatementMetaModel, "expressions", com.github.javaparser.ast.stmt.Statement.class, Optional.of(statementMetaModel), false, false, true, false);
         abstractContextStatementMetaModel.getDeclaredPropertyMetaModels().add(abstractContextStatementMetaModel.expressionsPropertyMetaModel);
@@ -235,6 +245,10 @@ public final class MvelMetaModel {
         oOPathChunkMetaModel.getConstructorParameters().add(oOPathChunkMetaModel.inlineCastPropertyMetaModel);
         oOPathChunkMetaModel.getConstructorParameters().add(oOPathChunkMetaModel.conditionPropertyMetaModel);
         oOPathExprMetaModel.getConstructorParameters().add(oOPathExprMetaModel.chunksPropertyMetaModel);
+        bareSuffixExprMetaModel.getConstructorParameters().add(bareSuffixExprMetaModel.numericLiteralPropertyMetaModel);
+        bareSuffixExprMetaModel.getConstructorParameters().add(bareSuffixExprMetaModel.unitNamePropertyMetaModel);
+        hashTagExprMetaModel.getConstructorParameters().add(hashTagExprMetaModel.expressionPropertyMetaModel);
+        hashTagExprMetaModel.getConstructorParameters().add(hashTagExprMetaModel.tagPropertyMetaModel);
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.leftPropertyMetaModel);
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.rightPropertyMetaModel);
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.operatorPropertyMetaModel);
@@ -261,6 +275,9 @@ public final class MvelMetaModel {
     public static final BigIntegerLiteralExprMetaModel bigIntegerLiteralExprMetaModel = new BigIntegerLiteralExprMetaModel(Optional.of(literalStringValueExprMetaModel));
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
+    public static final BareSuffixExprMetaModel bareSuffixExprMetaModel = new BareSuffixExprMetaModel(Optional.of(expressionMetaModel));
+
+    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final DrlNameExprMetaModel drlNameExprMetaModel = new DrlNameExprMetaModel(Optional.of(nameExprMetaModel));
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
@@ -274,6 +291,9 @@ public final class MvelMetaModel {
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final HalfPointFreeExprMetaModel halfPointFreeExprMetaModel = new HalfPointFreeExprMetaModel(Optional.of(expressionMetaModel));
+
+    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
+    public static final HashTagExprMetaModel hashTagExprMetaModel = new HashTagExprMetaModel(Optional.of(expressionMetaModel));
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final ListCreationLiteralExpressionMetaModel listCreationLiteralExpressionMetaModel = new ListCreationLiteralExpressionMetaModel(Optional.of(expressionMetaModel));
