@@ -158,17 +158,51 @@ The interesting finding was in the 16 "known limitations." I'd assumed most of
 these were deep transpiler problems. Some are — nullsafe access needs
 javaparser-mvel fork changes, void-method-as-expression needs return-type
 detection, dynamic deop is fundamentally incompatible with static compilation.
-But three turned out to be achievable: `String instanceof Integer` can be
-transpiled to `false` when types are provably incompatible, the
-nested-enum-from-jar issue is likely a classloader configuration gap, and
-int-to-BigDecimal coercion just needs a `BigDecimal.valueOf()` wrapper in
-the transpiler.
+But three looked achievable: `String instanceof Integer` could be transpiled to
+`false` when types are provably incompatible, the nested-enum-from-jar issue
+seemed like a classloader configuration gap, and int-to-BigDecimal coercion
+should just need a `BigDecimal.valueOf()` wrapper.
 
-The remaining 11 are filed as separate issues, each with an improved
-`@Disabled` annotation that explains what blocks it and what would fix it. A
-future session looking at any of these knows immediately whether it's a quick
-fix or a cross-repo javaparser change.
+![Triage outcomes](images/581-triage-outcomes.svg)
 
+## How the predictions landed
+
+Two out of three predictions were wrong — but in the best possible way.
+
+`instanceCheckStringNotInteger` doesn't need a transpiler fix at all. The
+`@Disabled` annotation claimed "String cannot be instanceof Integer at compile
+time," but the map context types `pi` as `Object`, not `String`. `Object
+instanceof Integer` is perfectly valid Java. The test passes as-is once you
+remove the annotation. Same story with `bigDecimalVariableCoercion` — the
+annotation said "int-to-BigDecimal assignment is not valid Java," but `new
+BigDecimal(5)` calls a constructor that takes `int`. Valid Java since JDK 1.1.
+
+The lesson: `@Disabled` annotations written at the time of the MVEL2→MVEL3
+port assumed the transpiler would generate type-specific code. But the map
+context pipeline extracts variables as `Object`, and many of the
+"impossible Java" scenarios only exist when types are specific. The annotation
+author was reasoning about the wrong generated code.
+
+The nested-enum-from-jar issue, on the other hand, is deeper than I expected.
+The transpiler correctly generates `EventRequest.Status.ACTIVE` in its first
+pass — but `MVELToJavaRewriter` treats `Status` as a property access and
+rewrites it to `EventRequest.getStatus().ACTIVE`. The symbol solver can't see
+into the external JAR to know that `Status` is a nested enum. And even if it
+could, the in-memory javac has no classpath entry for the JAR's classes. Two
+separate systems need wiring, not one. Filed as #594.
+
+The `with`-block edge cases split cleanly. `with2` — variable capture inside
+a with body — already works; `executeCoercionTwice` has been testing exactly
+this pattern all along, using `$value` from the outer scope. The other two are
+genuine grammar limitations: leading-dot syntax (`.aValue` as shorthand for
+the target's property) produces a parse error because `.` isn't a valid
+statement opener in the ANTLR4 grammar (#595), and `with` as an inline
+expression returning the modified target has no Java equivalent without code
+restructuring (#596).
+
+All 36 tests are now addressed. Twenty-five remain `@Disabled` with tracking
+issues and clear annotations. Every one tells you what blocks it and where
+the fix lives.
 
 
 

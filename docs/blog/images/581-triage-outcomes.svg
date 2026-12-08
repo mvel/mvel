@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .title { font-size: 15px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .count { font-size: 13px; font-weight: 600; }
+    .note { font-size: 10px; fill: #666; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #888; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#888"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" class="title">36 @Disabled Tests — Triage Outcomes</text>
+
+  <!-- Source box -->
+  <rect x="270" y="50" width="180" height="40" class="box" fill="#e8eaf6" stroke="#5c6bc0"/>
+  <text x="360" y="75" text-anchor="middle" class="count" fill="#283593">36 @Disabled tests</text>
+
+  <!-- Arrows from source -->
+  <path d="M 310 90 L 150 140" class="arrow"/>
+  <path d="M 360 90 L 360 140" class="arrow"/>
+  <path d="M 410 90 L 570 140" class="arrow"/>
+
+  <!-- Category 1: Moved -->
+  <rect x="60" y="140" width="180" height="50" class="box" fill="#e8f5e9" stroke="#66bb6a"/>
+  <text x="150" y="162" text-anchor="middle" class="count" fill="#2e7d32">8 moved</text>
+  <text x="150" y="178" text-anchor="middle" class="note">MVEL2-only → catch-all classes</text>
+
+  <!-- Category 2: Addressed in place -->
+  <rect x="270" y="140" width="180" height="50" class="box" fill="#fff3e0" stroke="#ffa726"/>
+  <text x="360" y="162" text-anchor="middle" class="count" fill="#e65100">22 addressed in place</text>
+  <text x="360" y="178" text-anchor="middle" class="note">relabeled, fixed, or deferred</text>
+
+  <!-- Category 3: Bug investigation -->
+  <rect x="480" y="140" width="180" height="50" class="box" fill="#fce4ec" stroke="#ef5350"/>
+  <text x="570" y="162" text-anchor="middle" class="count" fill="#c62828">6 investigated</text>
+  <text x="570" y="178" text-anchor="middle" class="note">expected bugs → deeper issues</text>
+
+  <!-- Sub-arrows from Category 2 -->
+  <path d="M 310 190 L 180 240" class="arrow"/>
+  <path d="M 360 190 L 360 240" class="arrow"/>
+  <path d="M 410 190 L 540 240" class="arrow"/>
+
+  <!-- Sub-category 2a: Relabeled -->
+  <rect x="80" y="240" width="200" height="45" class="box" fill="#f3e5f5" stroke="#ab47bc"/>
+  <text x="180" y="260" text-anchor="middle" class="count" fill="#6a1b9a">15 relabeled</text>
+  <text x="180" y="275" text-anchor="middle" class="note">blocked-by:#505, deferred limitations</text>
+
+  <!-- Sub-category 2b: Enabled -->
+  <rect x="300" y="240" width="120" height="45" class="box" fill="#e0f2f1" stroke="#26a69a"/>
+  <text x="360" y="260" text-anchor="middle" class="count" fill="#00695c">4 enabled</text>
+  <text x="360" y="275" text-anchor="middle" class="note">pass as-is</text>
+
+  <!-- Sub-category 2c: Issues filed -->
+  <rect x="440" y="240" width="200" height="45" class="box" fill="#e3f2fd" stroke="#42a5f5"/>
+  <text x="540" y="260" text-anchor="middle" class="count" fill="#1565c0">3 deferred + issues</text>
+  <text x="540" y="275" text-anchor="middle" class="note">#594 #595 #596</text>
+
+  <!-- Sub-arrows from Category 3 -->
+  <path d="M 530 190 L 400 320" class="arrow"/>
+  <path d="M 610 190 L 610 320" class="arrow"/>
+
+  <!-- Sub-category 3a: Re-disabled -->
+  <rect x="300" y="320" width="200" height="45" class="box" fill="#fff8e1" stroke="#ffca28"/>
+  <text x="400" y="340" text-anchor="middle" class="count" fill="#f57f17">6 re-disabled</text>
+  <text x="400" y="355" text-anchor="middle" class="note">deeper than expected → issues filed</text>
+
+  <!-- Sub-category 3b: Annotation wrong -->
+  <rect x="510" y="320" width="200" height="45" class="box" fill="#e0f2f1" stroke="#26a69a"/>
+  <text x="610" y="340" text-anchor="middle" class="count" fill="#00695c">3 annotations wrong</text>
+  <text x="610" y="355" text-anchor="middle" class="note">map context types as Object</text>
+
+  <!-- Bottom summary -->
+  <rect x="160" y="385" width="400" height="30" class="box" fill="#f5f5f5" stroke="#bdbdbd"/>
+  <text x="360" y="405" text-anchor="middle" class="label">Result: 11 enabled · 25 annotated with tracking · 0 unaddressed</text>
+</svg>
