@@ -203,4 +203,9 @@ public class Mvel2UnportedTest implements DualModeTest {
     void staleReflectiveCollectionAccessor() {
     }
 
+    @Disabled("MVEL2 feature — with() as inline expression returning the modified target")
+    @Test
+    void newUsingWith() {
+    }
+
 }

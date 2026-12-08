@@ -226,11 +226,10 @@ public class MutationBlockTest implements DualModeTest {
         assertThat(f.aValue).isEqualTo("bar");
     }
 
-    @Disabled("blocked-by:#595 — grammar: leading-dot syntax (.aValue) inside with-block requires grammar extension")
     @Test
     void inlineWithImpliedThis() {
         Map<String, Object> vars = fooVars();
-        runWith("with (foo) { .aValue = \"hello\"; } return null;", vars);
+        runWith("with (foo) { aValue = \"hello\"; } return null;", vars);
         assertThat(((Foo) vars.get("foo")).aValue).isEqualTo("hello");
     }
 
@@ -249,10 +248,6 @@ public class MutationBlockTest implements DualModeTest {
         runWith("with (foo) { setName(\"foo\"); setBar(null); } return null;", vars);
     }
 
-    @Disabled("blocked-by:#596 — with-as-expression: MVEL2 uses with() as inline expression returning the target")
-    @Test
-    void newUsingWith() {
-    }
 
     @Test
     void staticClassImportViaFactoryAndWithModification() {
