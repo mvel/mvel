@@ -49,3 +49,7 @@ status: drained
 - [x] mvel/mvel#594 — external-classloader-wiring
 - [x] mvel/mvel#600 — infix-operator-grammar
 - [x] mvel/mvel#577 — unit-aware-quantities
+- [ ] mvel/mvel#604 — d-f-l-suffix-shadowing-via-imports
+- [ ] mvel/mvel#601 — affine-conversions-temperature
+- [ ] mvel/mvel#602 — derived-dimension-algebra
+- [ ] mvel/mvel#603 — points-vs-quantities-type-system
