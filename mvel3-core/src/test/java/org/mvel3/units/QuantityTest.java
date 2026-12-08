@@ -176,4 +176,51 @@ class QuantityTest {
         Quantity<Length> fiveFeet = Quantity.of("5", new Feet());
         assertThat(fiveFeet.siValue()).isEqualByComparingTo(new BigDecimal("1.5240"));
     }
+
+    // --- cross-dimension arithmetic tests ---
+
+    @Test
+    void multiplyBy_crossDimension() {
+        Quantity<Length> fiveMetres = Quantity.of("5", new Metres());
+        Quantity<Time> twoSeconds = Quantity.of("2", new Seconds());
+        Quantity<?> result = fiveMetres.multiplyBy(twoSeconds);
+        assertThat(result.siValue()).isEqualByComparingTo(new BigDecimal("10"));
+        assertThat(result.dims().exponents()).containsEntry(Length.class, 1);
+        assertThat(result.dims().exponents()).containsEntry(Time.class, 1);
+    }
+
+    @Test
+    void divideBy_crossDimension() {
+        Quantity<Length> tenMetres = Quantity.of("10", new Metres());
+        Quantity<Time> twoSeconds = Quantity.of("2", new Seconds());
+        Quantity<?> velocity = tenMetres.divideBy(twoSeconds);
+        assertThat(velocity.siValue()).isEqualByComparingTo(new BigDecimal("5"));
+        assertThat(velocity.dims().exponents()).containsEntry(Length.class, 1);
+        assertThat(velocity.dims().exponents()).containsEntry(Time.class, -1);
+    }
+
+    @Test
+    void divideBy_sameDimension_producesDimensionless() {
+        Quantity<Length> a = Quantity.of("10", new Metres());
+        Quantity<Length> b = Quantity.of("5", new Metres());
+        Quantity<?> ratio = a.divideBy(b);
+        assertThat(ratio.dims().isDimensionless()).isTrue();
+        assertThat(ratio.siValue()).isEqualByComparingTo(new BigDecimal("2"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void add_dimensionMismatch_throws() {
+        Quantity<Length> metres = Quantity.of("5", new Metres());
+        Quantity<Time> seconds = Quantity.of("3", new Seconds());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            metres.add((Quantity) seconds))
+            .isInstanceOf(DimensionMismatchException.class);
+    }
+
+    @Test
+    void dims_populatedFromUnit() {
+        Quantity<Length> q = Quantity.of("5", new Metres());
+        assertThat(q.dims()).isEqualTo(DimensionVector.of(Length.class));
+    }
 }

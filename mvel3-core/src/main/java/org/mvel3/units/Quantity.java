@@ -2,32 +2,68 @@ package org.mvel3.units;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.Objects;
 
-public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit) {
+public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit, DimensionVector dims) {
+
+    public Quantity {
+        Objects.requireNonNull(dims, "dims must not be null");
+    }
 
     public static <D extends Dimension> Quantity<D> of(String value, UnitType<D> unit) {
         BigDecimal raw = new BigDecimal(value);
         BigDecimal si = raw.multiply(unit.siFactor()).add(unit.siOffset());
-        return new Quantity<>(si, unit);
+        return new Quantity<>(si, unit, unit.dimensionVector());
+    }
+
+    public static <D extends Dimension> Quantity<D> of(BigDecimal value, UnitType<D> unit) {
+        BigDecimal si = value.multiply(unit.siFactor()).add(unit.siOffset());
+        return new Quantity<>(si, unit, unit.dimensionVector());
     }
 
     public Quantity<D> add(Quantity<D> other) {
-        return new Quantity<>(siValue.add(other.siValue), unit);
+        if (!dims.equals(other.dims)) {
+            throw new DimensionMismatchException(dims, other.dims);
+        }
+        return new Quantity<>(siValue.add(other.siValue), unit, dims);
     }
 
     public Quantity<D> subtract(Quantity<D> other) {
-        return new Quantity<>(siValue.subtract(other.siValue), unit);
+        if (!dims.equals(other.dims)) {
+            throw new DimensionMismatchException(dims, other.dims);
+        }
+        return new Quantity<>(siValue.subtract(other.siValue), unit, dims);
     }
 
     public Quantity<D> multiply(BigDecimal scalar) {
-        return new Quantity<>(siValue.multiply(scalar), unit);
+        return new Quantity<>(siValue.multiply(scalar), unit, dims);
     }
 
     public Quantity<D> divide(BigDecimal scalar) {
-        return new Quantity<>(siValue.divide(scalar, MathContext.DECIMAL128), unit);
+        return new Quantity<>(siValue.divide(scalar, MathContext.DECIMAL128), unit, dims);
+    }
+
+    public Quantity<?> multiplyBy(Quantity<?> other) {
+        BigDecimal resultSi = siValue.multiply(other.siValue);
+        DimensionVector resultDims = dims.multiply(other.dims);
+        return new Quantity<>(resultSi, null, resultDims);
+    }
+
+    public Quantity<?> divideBy(Quantity<?> other) {
+        BigDecimal resultSi = siValue.divide(other.siValue, MathContext.DECIMAL128);
+        DimensionVector resultDims = dims.divide(other.dims);
+        return new Quantity<>(resultSi, null, resultDims);
     }
 
     public BigDecimal in(UnitType<D> targetUnit) {
         return siValue.subtract(targetUnit.siOffset()).divide(targetUnit.siFactor(), MathContext.DECIMAL128);
+    }
+
+    @Override
+    public String toString() {
+        if (unit != null) {
+            return "Quantity[" + siValue + " " + unit.getClass().getSimpleName() + "]";
+        }
+        return "Quantity[" + siValue + " " + dims + "]";
     }
 }

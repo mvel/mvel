@@ -45,6 +45,7 @@ public class TemporalUnits {
 
     public static Quantity<Time> fromDuration(Duration duration) {
         BigDecimal seconds = BigDecimal.valueOf(duration.toMillis()).divide(MILLIS_PER_SECOND);
-        return new Quantity<>(seconds, new Seconds());
+        Seconds unit = new Seconds();
+        return new Quantity<>(seconds, unit, unit.dimensionVector());
     }
 }
