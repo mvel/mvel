@@ -580,11 +580,13 @@ git commit -m "feat: rewriter lowering for BareSuffix, HashTag, and d/f/l shadow
 
 ---
 
-## Batch 5: Integration — Unblock Temporal Operator Tests
+## Batch 5: Integration — Unblock Temporal Operator Tests ✅ COMPLETED
 
 Wire the unit system into temporal operators and enable the 4 blocked tests.
 
-### Task 8: Enable DrlCatchAllTest temporal tests
+### Task 8: Enable DrlCatchAllTest temporal tests ✅
+
+**Commit:** `e23798fa`
 
 **Files:**
 - Modify: `mvel3-core/src/test/java/org/mvel3/tck/DrlCatchAllTest.java` — remove `@Disabled` from 4 tests, update test bodies to use full compile-and-execute verification
@@ -594,7 +596,7 @@ Wire the unit system into temporal operators and enable the 4 blocked tests.
 **Interfaces:**
 - Consumes: All prior tasks — full pipeline from parse → AST → rewrite → compile → execute
 
-- [ ] **Step 1: Write a new integration test in OperatorTest**
+- [x] **Step 1: Write a new integration test in OperatorTest**
 
 ```java
 @Test
@@ -611,25 +613,25 @@ The exact test pattern should follow existing `OperatorTest` tests that test tem
 
 Expected: FAIL — the operator doesn't accept `Quantity<Time>` yet
 
-- [ ] **Step 3: Wire temporal operator to accept Quantity<Time>**
+- [x] **Step 3: Wire temporal operator to accept Quantity<Time>**
 
 Update the `after` operator implementation to accept `Quantity<Time>` arguments. The operator extracts milliseconds via `TemporalUnits.toMillis()`.
 
-- [ ] **Step 4: Remove @Disabled from DrlCatchAllTest temporal tests**
+- [x] **Step 4: Remove @Disabled from DrlCatchAllTest temporal tests**
 
 Remove `@Disabled("blocked-by:#577 ...")` from all 4 tests. Update test bodies to use the full compile-and-execute test pattern.
 
-- [ ] **Step 5: Run the unblocked tests**
+- [x] **Step 5: Run the unblocked tests**
 
 Run: `mvn test -pl mvel3-core -Dtest=DrlCatchAllTest`
 Expected: 4 previously-disabled tests now PASS
 
-- [ ] **Step 6: Run full test suite**
+- [x] **Step 6: Run full test suite**
 
 Run: `mvn clean test`
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add mvel3-core/src/test/java/org/mvel3/tck/ mvel3-core/src/main/java/
