@@ -1,6 +1,7 @@
 package org.mvel3.units;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.units.temperature.Temperature;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -11,18 +12,30 @@ class QuantityTest {
 
     static class Metres implements UnitType<Length> {
         @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Length.class);}
     }
 
     static class Feet implements UnitType<Length> {
         @Override public BigDecimal siFactor() { return new BigDecimal("0.3048"); }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Length.class);}
     }
 
     static class Seconds implements UnitType<Time> {
         @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Time.class);}
     }
 
     static class Milliseconds implements UnitType<Time> {
         @Override public BigDecimal siFactor() { return new BigDecimal("0.001"); }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Time.class);}
     }
 
     @Test
@@ -90,15 +103,19 @@ class QuantityTest {
 
     // --- affine conversion tests ---
 
-    interface Temperature extends Dimension {}
-
     static class Kelvin implements UnitType<Temperature> {
         @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Temperature.class);}
     }
 
     static class Celsius implements UnitType<Temperature> {
         @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
         @Override public BigDecimal siOffset() { return new BigDecimal("273.15"); }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Temperature.class);}
     }
 
     static class Fahrenheit implements UnitType<Temperature> {
@@ -106,6 +123,9 @@ class QuantityTest {
         private static final BigDecimal OFFSET = new BigDecimal("2298.35").divide(new BigDecimal("9"), java.math.MathContext.DECIMAL128);
         @Override public BigDecimal siFactor() { return FACTOR; }
         @Override public BigDecimal siOffset() { return OFFSET; }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Temperature.class);}
     }
 
     @Test

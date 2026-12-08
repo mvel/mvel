@@ -31,15 +31,24 @@ class UnitTypeTest {
     static class TestSeconds implements UnitType<Time> {
         @Override
         public BigDecimal siFactor() { return BigDecimal.ONE; }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Time.class);}
     }
 
     static class TestMinutes implements UnitType<Time> {
         @Override
         public BigDecimal siFactor() { return new BigDecimal("60"); }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Time.class);}
     }
 
     static class TestMetres implements UnitType<Length> {
         @Override
         public BigDecimal siFactor() { return BigDecimal.ONE; }
+
+        @Override
+        public DimensionVector dimensionVector() {return DimensionVector.of(Length.class);}
     }
 }
