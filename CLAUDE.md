@@ -87,11 +87,9 @@ Each generates a different evaluator template (see `src/main/resources/org/mvel3
 
 ## Known Limitations
 
-- Custom operators (`after`, `before`, `in`, `matches`) not yet supported
-- Power operator (`**`) not supported
 - Unsigned left shift operator (`<<<`) is not supported (parse error)
 - Lambda extractor doesn't support generics and arrays
-- `HalfBinaryExpr` rewriting not implemented
+- `HalfBinaryExpr` rewriting (`value > 1 && < 5`) not implemented — may not be feasible without grammar ambiguity
 
 ## Java Syntax Coverage in Mvel3ToJavaParserVisitor
 
