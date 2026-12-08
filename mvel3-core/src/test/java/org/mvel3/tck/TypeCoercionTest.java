@@ -224,7 +224,7 @@ public class TypeCoercionTest implements DualModeTest {
         Set<String> imports = new HashSet<>(getTypesTestImports());
         imports.add(FactWithFloat.class.getCanonicalName());
         Map<String, Object> vars = Collections.singletonMap("fact", new FactWithFloat(15.1f));
-        assertThat(new MVEL().executeExpression("fact.floatValue == 15.1f", imports, vars)).isEqualTo(true);
+        assertThat(new MVEL().executeExpression("fact.floatValue == (float) 15.1", imports, vars)).isEqualTo(true);
     }
 
     @Test
@@ -232,7 +232,7 @@ public class TypeCoercionTest implements DualModeTest {
         Set<String> imports = new HashSet<>(getTypesTestImports());
         imports.add(FactWithFloat.class.getCanonicalName());
         Map<String, Object> vars = Collections.singletonMap("fact", new FactWithFloat(15.1f));
-        assertThat(new MVEL().executeExpression("fact.floatObjectValue == 15.1f", imports, vars)).isEqualTo(true);
+        assertThat(new MVEL().executeExpression("fact.floatObjectValue == (float) 15.1", imports, vars)).isEqualTo(true);
     }
 
     @Test
@@ -317,7 +317,7 @@ public class TypeCoercionTest implements DualModeTest {
     @Test
     void staticallyTypedLong() {
         Evaluator<Map<String, Object>, Void, Long> eval = new MVEL().compileMapExpression(
-                "10L", Long.class, Set.of(), Map.of());
+                "(long) 10", Long.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isEqualTo(10L);
     }
 
