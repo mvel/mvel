@@ -25,31 +25,30 @@ class DrlCatchAllTest {
     // Basic after, before, after-with-args, after-with-or, negated after
     // ported to OperatorTest as pluggable operators (#579)
 
-    @Disabled("future #577: temporal operators with time-unit args — this after[5s,*] $a")
+    @Disabled("blocked-by:#577 — temporal literals as operator args need unit conversion")
     @Test
     void testTemporalAfterWithArgsInfinite() {
-        String expr = "this after[5s,*] $a";
+        String expr = "this after(5s) $a";
     }
 
-    @Disabled("future #577: temporal operators with time-unit args — this after[*,*,*,2s] $a")
+    @Disabled("blocked-by:#577 — temporal literals as operator args need unit conversion")
     @Test
     void testTemporalAfterWithThreeArgsInfinite() {
-        String expr = "this after[*,*,*,2s] $a";
+        String expr = "this after(2s) $a";
     }
 
-    @Disabled("future #577: temporal operators with time-unit args — this after[5ms,8d] $a")
+    @Disabled("blocked-by:#577 — temporal literals as operator args need unit conversion")
     @Test
     void testTemporalAfterWithTemporalArgs() {
-        String expr = "this after[5ms,8d] $a";
+        String expr = "this after(5ms, 8d) $a";
     }
 
     // includes operator ported to OperatorTest (#579)
-    // includes with time-unit args (1s,1m,1h,1d) depends on #577
 
-    @Disabled("future #577: temporal operators — this after[5ms,8f] should fail (invalid time unit)")
+    @Disabled("blocked-by:#577 — invalid time unit should fail")
     @Test
     void testInvalidTemporalArgs() {
-        String expr = "this after[5ms,8f] $a";
+        String expr = "this after(5ms, 8f) $a";
     }
 
     // ---- in / matches / str[op] operators ----
