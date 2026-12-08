@@ -294,16 +294,16 @@ public class ImportTest implements DualModeTest {
     }
 
 
-    @Disabled("external-jar-classloader: EventRequest.Status.ACTIVE is read as the property `status`; the jar is not found without directory entries")
+    @Disabled("blocked-by:#594 — external-jar-classloader: custom URLClassLoader not wired to symbol solver or in-memory javac")
     @Test
     void nestedEnumFromJar() throws Exception {
         final URL resource = getClass().getResource("/eventing-example.jar");
         assertThat(resource).isNotNull();
         final URLClassLoader loader = new URLClassLoader(new URL[]{resource}, getClass().getClassLoader());
-        final Class<?> er = loader.loadClass("org.drools.examples.eventing.EventRequest");
+        final Class<?>       er     = loader.loadClass("org.drools.examples.eventing.EventRequest");
         assertThat(er).isNotNull();
         new MVEL().compileMapExpression("EventRequest.Status.ACTIVE", Object.class, imports(er.getCanonicalName()),
-                new LinkedHashMap<>(), new ClassManager(), loader);
+                                        new LinkedHashMap<>(), new ClassManager(), loader);
     }
 
 

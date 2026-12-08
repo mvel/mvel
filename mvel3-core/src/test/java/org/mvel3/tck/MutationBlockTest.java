@@ -11,10 +11,9 @@ import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MyEnum;
 import org.mvel3.Thing;
-import org.mvel3.test.res.WithTests;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.WithTests;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -129,8 +128,11 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    @Disabled("with-block-syntax: captures variable inside with body not representable")
     void with2() {
+        Map<String, Object> vars = fooVars();
+        vars.put("value", "captured");
+        runWith("with (foo) { aValue = value; } return null;", vars);
+        assertThat(((Foo) vars.get("foo")).aValue).isEqualTo("captured");
     }
 
     @Test
@@ -224,9 +226,12 @@ public class MutationBlockTest implements DualModeTest {
         assertThat(f.aValue).isEqualTo("bar");
     }
 
+    @Disabled("blocked-by:#595 — grammar: leading-dot syntax (.aValue) inside with-block requires grammar extension")
     @Test
-    @Disabled("with-block-syntax: implied-this leading-dot syntax not supported")
     void inlineWithImpliedThis() {
+        Map<String, Object> vars = fooVars();
+        runWith("with (foo) { .aValue = \"hello\"; } return null;", vars);
+        assertThat(((Foo) vars.get("foo")).aValue).isEqualTo("hello");
     }
 
     @Test
@@ -244,8 +249,8 @@ public class MutationBlockTest implements DualModeTest {
         runWith("with (foo) { setName(\"foo\"); setBar(null); } return null;", vars);
     }
 
+    @Disabled("blocked-by:#596 — with-as-expression: MVEL2 uses with() as inline expression returning the target")
     @Test
-    @Disabled("with-block-syntax: nesting with inside map literal not supported")
     void newUsingWith() {
     }
 

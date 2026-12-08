@@ -919,41 +919,41 @@ class MVELTranspilerTest implements TranspilerTest {
     @Test
     public void bigDecimalLessThan() {
         test("    BigDecimal zero = 0;\n" +
-                     "    BigDecimal ten = 10;\n" +
-                     "    if(zero < ten) {}",
+             "    BigDecimal ten = 10;\n" +
+             "    if(zero < ten) {}",
              "BigDecimal zero = BigDecimal.valueOf(0);\n" +
-                     "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
-                     "    if (zero.compareTo(ten) < 0) {}");
+             "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
+             "    if ((zero == null || ten == null ? false : zero.compareTo(ten) < 0)) {}");
     }
 
     @Test
     public void bigDecimalLessThanOrEqual() {
         test("BigDecimal zero = 0;\n" +
-                     "    BigDecimal ten = 10;\n" +
-                     "    if(zero <= ten) {}",
+             "    BigDecimal ten = 10;\n" +
+             "    if(zero <= ten) {}",
              "BigDecimal zero = BigDecimal.valueOf(0);\n" +
-                     "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
-                     "    if (zero.compareTo(ten) <= 0) {}");
+             "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
+             "    if ((zero == null || ten == null ? false : zero.compareTo(ten) <= 0)) {}");
     }
 
     @Test
     public void bigDecimalGreaterThan() {
         test("BigDecimal zero = 0;\n" +
-                     "    BigDecimal ten = 10;\n" +
-                     "    if(zero > ten) {}",
+             "    BigDecimal ten = 10;\n" +
+             "    if(zero > ten) {}",
              "BigDecimal zero = BigDecimal.valueOf(0);\n" +
-                     "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
-                     "    if (zero.compareTo(ten) > 0) {}\n");
+             "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
+             "    if ((zero == null || ten == null ? false : zero.compareTo(ten) > 0)) {}");
     }
 
     @Test
     public void bigDecimalGreaterThanOrEqual() {
         test("BigDecimal zero = 0;\n" +
-                     "    BigDecimal ten = 10;\n" +
-                     "    if(zero >= ten) {}",
+             "    BigDecimal ten = 10;\n" +
+             "    if(zero >= ten) {}",
              "BigDecimal zero = BigDecimal.valueOf(0);\n" +
-                     "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
-                     "    if (zero.compareTo(ten) >= 0) {}");
+             "    BigDecimal ten = BigDecimal.valueOf(10);\n" +
+             "    if ((zero == null || ten == null ? false : zero.compareTo(ten) >= 0)) {}");
     }
 
     @Test

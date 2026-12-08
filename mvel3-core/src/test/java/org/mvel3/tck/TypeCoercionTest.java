@@ -13,11 +13,10 @@ import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.SampleBean;
 import org.mvel3.Type;
-import org.mvel3.test.res.MyInterface2;
-import org.mvel3.test.res.MyInterface3;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.MyInterface2;
+import org.mvel3.test.res.MyInterface3;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -192,10 +191,9 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(executeExpression("foo.get(\"bar\").toUpperCase()", vars)).isEqualTo("HELLO");
     }
 
-    @Disabled("mvel3 transpiles to Java — int-to-BigDecimal assignment is not valid Java")
     @Test
     void bigDecimalVariableCoercion() {
-        String expr = "BigDecimal bd = new BigDecimal(5); return bd;";
+        String expr   = "BigDecimal bd = new BigDecimal(5); return bd;";
         Object result = executeExpression(expr, Collections.emptyMap());
         assertThat(result).isInstanceOf(BigDecimal.class);
     }

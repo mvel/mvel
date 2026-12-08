@@ -930,7 +930,6 @@ public class OperatorTest implements DualModeTest {
         assertThat(evalWithComparisonTestMap("c instanceof java.lang.String")).isEqualTo(true);
     }
 
-    @Disabled("Mvel3 adheres to Java semantics; String cannot be instanceof Integer at compile time")
     @Test
     void instanceCheckStringNotInteger() {
         assertThat(evalWithComparisonTestMap("pi instanceof java.lang.Integer")).isEqualTo(false);
