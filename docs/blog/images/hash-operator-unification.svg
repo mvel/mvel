@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 350" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    text { font-size: 12px; fill: #333; }
+    .header { font-size: 15px; font-weight: 600; fill: #222; }
+    .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 11px; }
+    .label { font-size: 10px; fill: #666; }
+    .dim { font-size: 11px; fill: #1565C0; font-weight: 500; }
+  </style>
+
+  <text x="350" y="25" text-anchor="middle" class="header">The # Operator — One Syntax, Three Entry Points</text>
+
+  <!-- Three input boxes -->
+  <rect x="30" y="50" width="180" height="60" rx="6" fill="#E3F2FD" stroke="#1565C0"/>
+  <text x="120" y="72" text-anchor="middle" class="code">5s</text>
+  <text x="120" y="88" text-anchor="middle" class="label">Bare suffix</text>
+
+  <rect x="260" y="50" width="180" height="60" rx="6" fill="#E8F5E9" stroke="#2E7D32"/>
+  <text x="350" y="72" text-anchor="middle" class="code">5#s</text>
+  <text x="350" y="88" text-anchor="middle" class="label">Hash on numeric</text>
+
+  <rect x="490" y="50" width="180" height="60" rx="6" fill="#FFF3E0" stroke="#E65100"/>
+  <text x="580" y="72" text-anchor="middle" class="code">"5"#s</text>
+  <text x="580" y="88" text-anchor="middle" class="label">Hash on string</text>
+
+  <!-- Arrows to resolution -->
+  <line x1="120" y1="110" x2="350" y2="150" stroke="#999" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="350" y1="110" x2="350" y2="150" stroke="#999" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="580" y1="110" x2="350" y2="150" stroke="#999" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Resolution box -->
+  <rect x="200" y="150" width="300" height="45" rx="6" fill="#F5F5F5" stroke="#666"/>
+  <text x="350" y="170" text-anchor="middle" font-weight="600">Import Resolution</text>
+  <text x="350" y="185" text-anchor="middle" class="label">static import → method | regular import → type</text>
+
+  <!-- Arrow down -->
+  <line x1="350" y1="195" x2="350" y2="220" stroke="#999" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Transpilation box -->
+  <rect x="200" y="220" width="300" height="45" rx="6" fill="#F5F5F5" stroke="#666"/>
+  <text x="350" y="240" text-anchor="middle" font-weight="600">Transpilation</text>
+  <text x="350" y="255" text-anchor="middle" class="code">s("5")  or  Quantity.of("5", new Seconds())</text>
+
+  <!-- Arrow down -->
+  <line x1="350" y1="265" x2="350" y2="290" stroke="#999" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Result -->
+  <rect x="220" y="290" width="260" height="40" rx="6" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2"/>
+  <text x="350" y="310" text-anchor="middle" class="dim">Quantity&lt;Time&gt;</text>
+  <text x="350" y="324" text-anchor="middle" class="label">Dimension-safe, compile-time checked</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#999"/>
+    </marker>
+  </defs>
+</svg>

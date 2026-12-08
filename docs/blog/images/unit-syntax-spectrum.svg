@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    text { font-size: 13px; fill: #333; }
+    .label { font-size: 11px; fill: #666; }
+    .lang { font-size: 12px; font-weight: 600; }
+    .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 11px; }
+    .header { font-size: 15px; font-weight: 600; fill: #222; }
+  </style>
+
+  <text x="400" y="25" text-anchor="middle" class="header">Unit Syntax Across Languages</text>
+
+  <!-- Axis -->
+  <line x1="60" y1="60" x2="740" y2="60" stroke="#ccc" stroke-width="2"/>
+  <text x="60" y="52" class="label" text-anchor="middle">Language-level</text>
+  <text x="400" y="52" class="label" text-anchor="middle">Compiler plugin</text>
+  <text x="740" y="52" class="label" text-anchor="middle">Library only</text>
+
+  <!-- F# -->
+  <circle cx="100" cy="60" r="6" fill="#4B8BBE"/>
+  <text x="100" y="90" text-anchor="middle" class="lang" fill="#4B8BBE">F#</text>
+  <text x="100" y="106" text-anchor="middle" class="code">5.0&lt;m/s&gt;</text>
+  <text x="100" y="122" text-anchor="middle" class="label">Erased at runtime</text>
+  <text x="100" y="136" text-anchor="middle" class="label">Abelian group solver</text>
+
+  <!-- Manifold -->
+  <circle cx="340" cy="60" r="6" fill="#E44D26"/>
+  <text x="340" y="90" text-anchor="middle" class="lang" fill="#E44D26">Manifold</text>
+  <text x="340" y="106" text-anchor="middle" class="code">100 mph</text>
+  <text x="340" y="122" text-anchor="middle" class="label">Binding expressions</text>
+  <text x="340" y="136" text-anchor="middle" class="label">javac plugin required</text>
+
+  <!-- MVEL3 -->
+  <circle cx="480" cy="60" r="8" fill="#2E7D32" stroke="#1B5E20" stroke-width="2"/>
+  <text x="480" y="90" text-anchor="middle" class="lang" fill="#2E7D32">MVEL3</text>
+  <text x="480" y="106" text-anchor="middle" class="code">5s  5#s  "5"#s</text>
+  <text x="480" y="122" text-anchor="middle" class="label">Three forms, one system</text>
+  <text x="480" y="136" text-anchor="middle" class="label">Lexer change only</text>
+
+  <!-- Kotlin -->
+  <circle cx="620" cy="60" r="6" fill="#7F52FF"/>
+  <text x="620" y="90" text-anchor="middle" class="lang" fill="#7F52FF">Kotlin</text>
+  <text x="620" y="106" text-anchor="middle" class="code">5.seconds</text>
+  <text x="620" y="122" text-anchor="middle" class="label">Extension properties</text>
+  <text x="620" y="136" text-anchor="middle" class="label">Per-domain only</text>
+
+  <!-- Groovy -->
+  <circle cx="720" cy="60" r="6" fill="#4298B8"/>
+  <text x="720" y="90" text-anchor="middle" class="lang" fill="#4298B8">Groovy</text>
+  <text x="720" y="106" text-anchor="middle" class="code">5.meters</text>
+  <text x="720" y="122" text-anchor="middle" class="label">JSR 385 wrapper</text>
+  <text x="720" y="136" text-anchor="middle" class="label">Mostly runtime</text>
+
+  <!-- Compile-time vs Runtime axis -->
+  <line x1="60" y1="180" x2="740" y2="180" stroke="#ccc" stroke-width="2"/>
+  <text x="60" y="172" class="label" text-anchor="middle">Full compile-time</text>
+  <text x="740" y="172" class="label" text-anchor="middle">Full runtime</text>
+
+  <circle cx="100" cy="180" r="6" fill="#4B8BBE"/>
+  <circle cx="340" cy="180" r="6" fill="#E44D26"/>
+  <circle cx="430" cy="180" r="8" fill="#2E7D32" stroke="#1B5E20" stroke-width="2"/>
+  <circle cx="600" cy="180" r="6" fill="#7F52FF"/>
+  <circle cx="700" cy="180" r="6" fill="#4298B8"/>
+
+  <text x="100" y="200" text-anchor="middle" class="label">F#</text>
+  <text x="340" y="200" text-anchor="middle" class="label">Manifold</text>
+  <text x="430" y="200" text-anchor="middle" class="label">MVEL3</text>
+  <text x="600" y="200" text-anchor="middle" class="label">Kotlin</text>
+  <text x="700" y="200" text-anchor="middle" class="label">Groovy</text>
+
+  <!-- MVEL3 unique feature callout -->
+  <rect x="250" y="230" width="300" height="70" rx="8" fill="#E8F5E9" stroke="#2E7D32" stroke-width="1.5"/>
+  <text x="400" y="252" text-anchor="middle" class="lang" fill="#2E7D32">MVEL3 — unique capability</text>
+  <text x="400" y="270" text-anchor="middle" class="code">"2026-12-08"#IsoDate</text>
+  <text x="400" y="288" text-anchor="middle" class="label">String-to-type coercion via #</text>
+</svg>
