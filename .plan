@@ -45,7 +45,7 @@ branch:
 - [x] mvel/mvel#574 — platform-classloading-edges
 - [x] mvel/mvel#580 — importable-operator-functions
 - [x] mvel/mvel#581 — triage-remaining-skipped-tests
-- [ ] mvel/mvel#597 — issue 597 ← done on issue-597-type-resolution-fixes
+- [x] mvel/mvel#597 — issue 597
 - [ ] mvel/mvel#598 — null-relational-and-void-method-fixes ← done on issue-598-null-relational-void-method
 - [ ] mvel/mvel#599 — lambda-cache-key-collision
 - [ ] mvel/mvel#594 — external-classloader-wiring
