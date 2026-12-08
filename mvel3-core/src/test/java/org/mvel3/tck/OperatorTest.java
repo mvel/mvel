@@ -1428,7 +1428,6 @@ public class OperatorTest implements DualModeTest {
         assertThat(result).as(expression).isEqualTo(expected);
     }
 
-    @Disabled("null-relational: Object type from map context cannot use relational operators — needs type coercion")
     @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
     @MethodSource("relationalNullPrimitiveParams")
     void relationalCompareWithNullPrimitiveWrappers(Class<?> type, String operator, boolean nullPropertyOnLeft) {
@@ -1443,7 +1442,6 @@ public class OperatorTest implements DualModeTest {
         assertThat(result).as(expression).isEqualTo(false);
     }
 
-    @Disabled("null-relational: Character from map context typed as Object — needs type coercion")
     @ParameterizedTest(name = "Character {0} nullPropertyOnLeft={1}")
     @MethodSource("relationalNullCharacterParams")
     void relationalCompareWithNullCharacter(String operator, boolean nullPropertyOnLeft) {
@@ -1456,7 +1454,6 @@ public class OperatorTest implements DualModeTest {
         assertThat(result).as(expression).isEqualTo(false);
     }
 
-    @Disabled("null-relational: map context types null variables as Object — needs type coercion for relational operators")
     @ParameterizedTest(name = "{0} {1} nullPropertyOnLeft={2}")
     @MethodSource("relationalNullBigNumberParams")
     void relationalCompareWithNullBigNumbers(Class<?> type, String operator, boolean nullPropertyOnLeft) {

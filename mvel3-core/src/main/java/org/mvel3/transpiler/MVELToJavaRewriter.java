@@ -12,6 +12,7 @@ import com.github.javaparser.ast.expr.ArrayInitializerExpr;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.AssignExpr.Operator;
 import com.github.javaparser.ast.expr.BinaryExpr;
+import com.github.javaparser.ast.expr.BooleanLiteralExpr;
 import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.EnclosedExpr;
@@ -1564,7 +1565,69 @@ public class MVELToJavaRewriter {
         if (rewritten == null) {
             rewritten = rewriteReferenceEquality(binExprTypes);
         }
+        if (rewritten == null) {
+            rewritten = rewriteObjectRelational(binExprTypes);
+        }
         return rewritten;
+    }
+
+    private Expression rewriteObjectRelational(BinaryExprTypes binExprTypes) {
+        BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
+        if (op != BinaryExpr.Operator.GREATER && op != BinaryExpr.Operator.GREATER_EQUALS
+                && op != BinaryExpr.Operator.LESS && op != BinaryExpr.Operator.LESS_EQUALS) {
+            return null;
+        }
+
+        ResolvedType leftType = binExprTypes.leftType;
+        ResolvedType rightType = binExprTypes.rightType;
+        if (leftType == null || rightType == null) {
+            return null;
+        }
+        boolean leftIsObject = !leftType.isPrimitive() && leftType.describe().equals("java.lang.Object");
+        boolean rightIsObject = !rightType.isPrimitive() && rightType.describe().equals("java.lang.Object");
+        if (!leftIsObject && !rightIsObject) {
+            return null;
+        }
+
+        Expression left = binExprTypes.left;
+        Expression right = binExprTypes.right;
+
+        Expression receiver;
+        Expression argument;
+        BinaryExpr.Operator compareOp;
+        if (leftIsObject) {
+            receiver = left;
+            argument = right;
+            compareOp = op;
+        } else {
+            receiver = right;
+            argument = left;
+            compareOp = flipOperator(op);
+        }
+
+        ClassOrInterfaceType comparableType = new ClassOrInterfaceType(null, "Comparable");
+        Expression comparableReceiver = new EnclosedExpr(new CastExpr(comparableType, receiver.clone()));
+        MethodCallExpr compareToCall = new MethodCallExpr(comparableReceiver, "compareTo", NodeList.nodeList(argument.clone()));
+        BinaryExpr comparison = new BinaryExpr(compareToCall, new IntegerLiteralExpr("0"), compareOp);
+
+        BinaryExpr receiverNull = new BinaryExpr(receiver.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+        Expression nullCheck = receiverNull;
+        if (leftIsObject && rightIsObject) {
+            BinaryExpr argumentNull = new BinaryExpr(argument.clone(), new NullLiteralExpr(), BinaryExpr.Operator.EQUALS);
+            nullCheck = new BinaryExpr(receiverNull, argumentNull, BinaryExpr.Operator.OR);
+        }
+
+        return new EnclosedExpr(new ConditionalExpr(nullCheck, new BooleanLiteralExpr(false), comparison));
+    }
+
+    private static BinaryExpr.Operator flipOperator(BinaryExpr.Operator op) {
+        return switch (op) {
+            case GREATER -> BinaryExpr.Operator.LESS;
+            case GREATER_EQUALS -> BinaryExpr.Operator.LESS_EQUALS;
+            case LESS -> BinaryExpr.Operator.GREATER;
+            case LESS_EQUALS -> BinaryExpr.Operator.GREATER_EQUALS;
+            default -> op;
+        };
     }
 
     private Expression rewriteReferenceEquality(BinaryExprTypes binExprTypes) {
