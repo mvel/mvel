@@ -7,9 +7,9 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
-branch: issue-581-triage-skipped-tests
-covers: mvel/mvel#581
+status: drained
+branch: 
+covers: 
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -48,7 +48,7 @@ covers: mvel/mvel#581
     - [x] Task 1: Create Soundex and Operators classes
     - [x] Task 2: Rewrite soundex tests
     - [x] Task 3: Rewrite remaining operator tests
-- [ ] mvel/mvel#581 — triage-remaining-skipped-tests ← active
+- [ ] mvel/mvel#581 — triage-remaining-skipped-tests ← done on issue-581-triage-skipped-tests
   - [x] Batch 1: Mechanical
     - [x] Task 1: Move 8 tests
     - [x] Task 2: Relabel and file deferred issues
