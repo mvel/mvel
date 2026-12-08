@@ -145,7 +145,6 @@ public class VariableNameNormalizerVisitor extends org.mvel3.parser.ast.visitor.
         return n;
     }
 
-
     @Override
     public Visitable visit(BlockStmt n, Void arg) {
         enterScope();

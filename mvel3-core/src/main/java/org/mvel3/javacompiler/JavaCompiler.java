@@ -121,7 +121,7 @@ public class JavaCompiler {
                 if (pClassLoader instanceof URLClassLoader urlCL) {
                     for (URL url : urlCL.getURLs()) {
                         try { extraUrls.add(new File(url.toURI())); }
-                        catch (URISyntaxException ignored) { }
+                        catch (URISyntaxException | IllegalArgumentException ignored) { }
                     }
                 }
                 if (pSettings.getClasspathLocations() != null || !extraUrls.isEmpty()) {
