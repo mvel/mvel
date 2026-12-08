@@ -8,7 +8,7 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-branch: 
+branch: issue-600-infix-operator-grammar
 covers: mvel/mvel#600
 
 ## Queue
