@@ -139,6 +139,39 @@ implementation (resolve all, verify dimension, sum) is provided as a
 base class. Domains can override — e.g. a temporal handler might produce
 a `Duration` directly rather than going through `Quantity<Time>.add()`.
 
+**Compile-time rewrite path.** Some units can be fully resolved at compile
+time — values are literals, conversion factors are constants. The handler
+declares this via an optional `compileTimeRewrite` method:
+
+```java
+public interface CompoundSupport<D extends Dimension> {
+    Quantity<D> compound(List<Pair<String, String>> chunks);
+
+    default Optional<Expression> compileTimeRewrite(
+            List<Pair<String, String>> chunks) {
+        return Optional.empty();
+    }
+}
+```
+
+Temporal units implement `compileTimeRewrite` to fold compound literals
+to a constant `long` (milliseconds):
+
+```mvel
+this after(3h6m) $a
+```
+
+Transpiles to:
+
+```java
+AfterOperator.after(this, $a, 11160000L)
+```
+
+No `Quantity` object allocated at runtime — just a constant in the
+bytecode. Units whose conversion requires runtime data (e.g. currency
+exchange rates) return `Optional.empty()` and fall back to runtime
+`Quantity` objects.
+
 Dimension mismatch in any chunk → compile error: `3h30pints` fails
 because `pints` (Volume) doesn't match the first chunk's dimension (Time).
 
