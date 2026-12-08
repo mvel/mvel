@@ -724,8 +724,8 @@ void staticMethodsInvocationWithNullArg() {
     assertThat(runExpr("MyObj.doSomething(null, \"abc\")", methodImports(MyObj.class.getCanonicalName()), new HashMap<>())).isEqualTo(null + "abc");
 }
 
+    @Disabled("lambda-cache: BRef.getSize and ARef.getSize collide in LambdaCatalog — normalized key doesn't distinguish static method target class")
     @Test
-    @Disabled("static-method-resolution: BRef.getSize resolves to ARef.getSize — symbol solver walks to parent")
     void staticMethodInvocation() {
         Set<String>         imports = methodImports(ARef.class.getCanonicalName(), BRef.class.getCanonicalName());
         Map<String, Object> vars    = methodVars("value", "1234");

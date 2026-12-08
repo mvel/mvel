@@ -16,14 +16,6 @@
 
 package org.mvel3.internal;
 
-import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
-
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.Expression;
@@ -46,7 +38,6 @@ import org.mvel3.MVELCompiler;
 import org.mvel3.Person;
 import org.mvel3.TranspilerTest.BaseExecutorClass;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
@@ -59,10 +50,18 @@ import org.mvel3.parser.ast.expr.MapCreationLiteralExpressionKeyValuePair;
 import org.mvel3.parser.ast.expr.ModifyStatement;
 import org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr;
 import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
-import org.mvel3.parser.ast.visitor.MvelExpressions;
 import org.mvel3.parser.ast.expr.WithStatement;
+import org.mvel3.parser.ast.visitor.MvelExpressions;
 import org.mvel3.transpiler.MVELTranspiler;
 import org.mvel3.transpiler.TranspiledResult;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -302,16 +301,15 @@ class TypeResolveTest {
         assertThat(resolvedType.describe()).isEqualTo(Address.class.getCanonicalName());
     }
 
-    @Disabled("blocked-by: javaparser-mvel TypeExtractor for NullSafe nodes")
     @Test
     void testNullSafeFieldAccessExpr() {
 
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("person", Person.class),
-                                                                      "{ return person!.address == null; }");
+                                                       "{ return person!.address == null; }");
         BlockStmt body = getFirstMethodBody(unit);
 
         NullSafeFieldAccessExpr nullSafeFieldAccessExpr = body.findFirst(NullSafeFieldAccessExpr.class)
-                .orElseThrow(() -> new AssertionError("Missing NullSafeFieldAccessExpr"));
+                                                              .orElseThrow(() -> new AssertionError("Missing NullSafeFieldAccessExpr"));
 
         ResolvedType resolvedType = nullSafeFieldAccessExpr.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo(Address.class.getCanonicalName());
@@ -334,15 +332,14 @@ class TypeResolveTest {
         assertThat(resolvedType.describe()).isEqualTo(Address.class.getCanonicalName());
     }
 
-    @Disabled("blocked-by: javaparser-mvel TypeExtractor for NullSafe nodes")
     @Test
     void testNullSafeMethodCallExpr() {
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("person", Person.class),
-                                                                      "{ return person!.getAddress(); }");
+                                                       "{ return person!.getAddress(); }");
         BlockStmt body = getFirstMethodBody(unit);
 
         NullSafeMethodCallExpr nullSafeMethodCallExpr = body.findFirst(NullSafeMethodCallExpr.class)
-                .orElseThrow(() -> new AssertionError("Missing NullSafeMethodCallExpr"));
+                                                            .orElseThrow(() -> new AssertionError("Missing NullSafeMethodCallExpr"));
 
         ResolvedType resolvedType = nullSafeMethodCallExpr.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo(Address.class.getCanonicalName());

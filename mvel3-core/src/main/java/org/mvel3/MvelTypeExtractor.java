@@ -5,7 +5,6 @@ import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
-import com.github.javaparser.resolution.model.Value;
 import com.github.javaparser.resolution.model.typesystem.LazyType;
 import com.github.javaparser.resolution.model.typesystem.ReferenceTypeImpl;
 import com.github.javaparser.resolution.types.ResolvedPrimitiveType;
@@ -44,7 +43,6 @@ import org.mvel3.parser.ast.expr.TemporalLiteralInfiniteChunkExpr;
 import org.mvel3.parser.ast.expr.WithStatement;
 
 import java.util.List;
-import java.util.Optional;
 
 public class MvelTypeExtractor extends TypeExtractor {
     @Override
@@ -155,11 +153,19 @@ public class MvelTypeExtractor extends TypeExtractor {
     }
 
     public ResolvedType visit(NullSafeFieldAccessExpr node, Boolean solveLambdas) {
-        Optional<Value> value = createSolver().solveSymbolAsValue(node.getName().getId(), node.getScope());
-        if (value.isPresent()) {
-            return value.get().getType();
+        ResolvedType scopeType = node.getScope().accept(this, solveLambdas);
+        if (!scopeType.isReferenceType()) {
+            return objectReferenceType;
         }
-        throw new UnsolvedSymbolException(node.getName().getId());
+        var typeDecl = scopeType.asReferenceType().getTypeDeclaration().orElse(null);
+        if (typeDecl == null) {
+            return objectReferenceType;
+        }
+        String fieldName = node.getName().getId();
+        if (typeDecl.hasField(fieldName)) {
+            return typeDecl.getField(fieldName).getType();
+        }
+        throw new UnsolvedSymbolException(fieldName);
     }
 
     public ResolvedType visit(NullSafeMethodCallExpr node, Boolean solveLambdas) {

@@ -1934,7 +1934,7 @@ class MVELTranspilerTest implements TranspilerTest {
              "");
     }
 
-    @Test @Disabled("blocked-by: javaparser-mvel JavaSymbolResolver for TextBlockLiteralExpr")
+    @Test
     void testMultiLineStringLiteralAsMethodCallExpr() {
         test("java.lang.String s = \"\"\"\n" +
              "                      Charmander\n" +
@@ -1950,7 +1950,6 @@ class MVELTranspilerTest implements TranspilerTest {
              "                      Red\n" +
              "                      \"\"\"" +
              ".formatted(2); " +
-             "        " +
              "");
     }
 
