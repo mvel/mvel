@@ -300,7 +300,6 @@ public class MVELToJavaRewriter {
                         }
                     }
 
-                    // Replace with new ArrayList<>(Arrays.asList(...))
                     MethodCallExpr asList = new MethodCallExpr(
                         listExpr.getTokenRange().orElse(null),
                         new FieldAccessExpr(
