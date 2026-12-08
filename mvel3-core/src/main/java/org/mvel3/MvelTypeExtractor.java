@@ -37,9 +37,7 @@ import org.mvel3.parser.ast.expr.RuleConsequence;
 import org.mvel3.parser.ast.expr.RuleDeclaration;
 import org.mvel3.parser.ast.expr.RuleJoinedPatterns;
 import org.mvel3.parser.ast.expr.RulePattern;
-import org.mvel3.parser.ast.expr.TemporalLiteralChunkExpr;
-import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
-import org.mvel3.parser.ast.expr.TemporalLiteralInfiniteChunkExpr;
+
 import org.mvel3.parser.ast.expr.WithStatement;
 
 import java.util.List;
@@ -69,11 +67,7 @@ public class MvelTypeExtractor extends TypeExtractor {
         if (n instanceof RulePattern) {return visit((RulePattern) n, solveLambdas);}
         if (n instanceof RuleJoinedPatterns) {return visit((RuleJoinedPatterns) n, solveLambdas);}
         if (n instanceof RuleConsequence) {return visit((RuleConsequence) n, solveLambdas);}
-        if (n instanceof TemporalLiteralExpr) {return visit((TemporalLiteralExpr) n, solveLambdas);}
-        if (n instanceof TemporalLiteralChunkExpr) {return visit((TemporalLiteralChunkExpr) n, solveLambdas);}
-        if (n instanceof TemporalLiteralInfiniteChunkExpr) {
-            return visit((TemporalLiteralInfiniteChunkExpr) n, solveLambdas);
-        }
+
         if (n instanceof ModifyStatement) {return visit((ModifyStatement) n, solveLambdas);}
         if (n instanceof WithStatement) {return visit((WithStatement) n, solveLambdas);}
         if (n instanceof CompactWithExpression) {return visit((CompactWithExpression) n, solveLambdas);}
@@ -214,17 +208,6 @@ public class MvelTypeExtractor extends TypeExtractor {
         return objectReferenceType;
     }
 
-    public ResolvedType visit(TemporalLiteralExpr node, Boolean solveLambdas) {
-        return objectReferenceType;
-    }
-
-    public ResolvedType visit(TemporalLiteralChunkExpr node, Boolean solveLambdas) {
-        return ResolvedPrimitiveType.INT;
-    }
-
-    public ResolvedType visit(TemporalLiteralInfiniteChunkExpr node, Boolean solveLambdas) {
-        return objectReferenceType;
-    }
 
     public ResolvedType visit(ModifyStatement node, Boolean solveLambdas) {
         return ResolvedVoidType.INSTANCE;

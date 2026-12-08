@@ -31,24 +31,3 @@ BigIntegerLiteral
     : ('0' | [1-9] (Digits? | '_'+ Digits)) [iI]
     ;
 
-// Temporal literals
-MILLISECOND_LITERAL
-    : Digits 'ms'
-    ;
-
-SECOND_LITERAL
-    : Digits ('s' | 'sec')
-    ;
-
-MINUTE_LITERAL
-    : Digits ('m' | 'min')
-    ;
-
-HOUR_LITERAL
-    : Digits ('h' | 'hr')
-    ;
-
-// 'd' conflicts with Java double 'd' suffix
-DAY_LITERAL
-    : Digits 'day'
-    ;

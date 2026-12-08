@@ -62,10 +62,7 @@ import org.mvel3.parser.ast.expr.RuleConsequence;
 import org.mvel3.parser.ast.expr.RuleDeclaration;
 import org.mvel3.parser.ast.expr.RuleJoinedPatterns;
 import org.mvel3.parser.ast.expr.RulePattern;
-import org.mvel3.parser.ast.expr.TemporalChunkExpr;
-import org.mvel3.parser.ast.expr.TemporalLiteralChunkExpr;
-import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
-import org.mvel3.parser.ast.expr.TemporalLiteralInfiniteChunkExpr;
+
 import org.mvel3.parser.ast.expr.WithStatement;
 import org.mvel3.parser.ast.visitor.DrlVoidVisitor;
 
@@ -167,18 +164,7 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
             visit((PointFreeExpr) n, arg);
             return;
         }
-        if (n instanceof TemporalLiteralChunkExpr) {
-            visit((TemporalLiteralChunkExpr) n, arg);
-            return;
-        }
-        if (n instanceof TemporalLiteralExpr) {
-            visit((TemporalLiteralExpr) n, arg);
-            return;
-        }
-        if (n instanceof TemporalLiteralInfiniteChunkExpr) {
-            visit((TemporalLiteralInfiniteChunkExpr) n, arg);
-            return;
-        }
+
         if (n instanceof WithStatement) {
             visit((WithStatement) n, arg);
             return;
@@ -323,42 +309,6 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         }
     }
 
-    @Override
-    public void visit(TemporalLiteralExpr temporalLiteralExpr, Void arg) {
-        printComment(temporalLiteralExpr.getComment(), arg);
-        NodeList<TemporalChunkExpr> chunks = temporalLiteralExpr.getChunks();
-        for (TemporalChunkExpr c : chunks) {
-            c.accept(this, arg);
-        }
-    }
-
-    @Override
-    public void visit(TemporalLiteralChunkExpr temporalLiteralExpr, Void arg) {
-        printComment(temporalLiteralExpr.getComment(), arg);
-        printer.print("" + temporalLiteralExpr.getValue());
-        switch (temporalLiteralExpr.getTimeUnit()) {
-            case MILLISECONDS:
-                printer.print("ms");
-                break;
-            case SECONDS:
-                printer.print("s");
-                break;
-            case MINUTES:
-                printer.print("m");
-                break;
-            case HOURS:
-                printer.print("h");
-                break;
-            case DAYS:
-                printer.print("d");
-                break;
-        }
-    }
-
-    @Override
-    public void visit(TemporalLiteralInfiniteChunkExpr temporalLiteralInfiniteChunkExpr, Void arg) {
-        printer.print("*");
-    }
 
     @Override
     public void visit(DrlxExpression expr, Void arg) {
