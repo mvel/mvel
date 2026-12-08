@@ -250,6 +250,11 @@ public class MutationBlockTest implements DualModeTest {
 
 
     @Test
+    void withNewExpression() {
+        Object result = runWith("with (new Foo()) { aValue = \"hello\"; bValue = \"world\"; } return null;");
+    }
+
+    @Test
     void staticClassImportViaFactoryAndWithModification() {
         Set<String> imp = Set.of(WithTests.Person.class.getCanonicalName());
         Map<String, Object> vars = new HashMap<>();

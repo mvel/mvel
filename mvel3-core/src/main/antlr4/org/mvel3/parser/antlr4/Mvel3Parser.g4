@@ -197,7 +197,7 @@ modifyStatement
 
 // MVEL-specific with statement
 withStatement
-    : WITH LPAREN identifier RPAREN LBRACE (statement)* RBRACE
+    : WITH LPAREN expression RPAREN LBRACE (statement)* RBRACE
     ;
 
 // MVEL-specific compact with expression: t{prop = val, ...}

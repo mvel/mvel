@@ -200,8 +200,7 @@ public final class StatementConverter {
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
         // modify ( identifier ) { statement* }
         String targetName = ctx.identifier().getText();
-        NameExpr target = new NameExpr(targetName);
-        target.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+        Expression target = new NameExpr(targetName);
 
         // Create a NodeList for the statements
         NodeList<Statement> statements = new NodeList<>();
@@ -220,9 +219,7 @@ public final class StatementConverter {
     public static Node convertWithStatement(
             final Mvel3Parser.WithStatementContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        String targetName = ctx.identifier().getText();
-        NameExpr target = new NameExpr(targetName);
-        target.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+        Expression target = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression());
 
         NodeList<Statement> statements = new NodeList<>();
         for (Mvel3Parser.StatementContext stmtCtx : ctx.statement()) {

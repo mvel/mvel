@@ -31,6 +31,7 @@ import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.expr.VariableDeclarationExpr;
+import com.github.javaparser.ast.type.VarType;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
@@ -122,6 +123,7 @@ public class MVELToJavaRewriter {
     private CoerceRewriter coercer;
 
     private OverloadRewriter overloader;
+    private int withTempCounter;
 
     private Set<String>    declaredVars;
 
@@ -444,11 +446,30 @@ public class MVELToJavaRewriter {
                 isModifyWithContext = true;
             case "WithStatement" : {
                 AbstractContextStatement modifyStmt = (AbstractContextStatement) node;
-                NameExpr nameExpr = (NameExpr) modifyStmt.getTarget();
+                Expression target = modifyStmt.getTarget();
+
+                NameExpr nameExpr;
+                ResolvedType preResolvedType = null;
+                if (!(target instanceof NameExpr)) {
+                    preResolvedType = target.calculateResolvedType();
+                }
+
                 BlockStmt blockStmt = new BlockStmt();
                 modifyStmt.replace(blockStmt);
-                modifyStmt.getTarget().setParentNode(blockStmt);
-                expandContextBlock(nameExpr,
+
+                if (target instanceof NameExpr ne) {
+                    nameExpr = ne;
+                    target.setParentNode(blockStmt);
+                } else {
+                    String tempName = "__with" + (++withTempCounter);
+                    nameExpr = new NameExpr(tempName);
+                    VariableDeclarationExpr varDecl = new VariableDeclarationExpr(
+                            new VarType(), tempName);
+                    varDecl.getVariable(0).setInitializer(target.clone());
+                    blockStmt.addStatement(new ExpressionStmt(varDecl));
+                }
+
+                expandContextBlock(nameExpr, preResolvedType,
                         modifyStmt.getExpressions().stream().map(n -> (Statement) n).toList(),
                         blockStmt, isModifyWithContext);
                 break;
@@ -1018,8 +1039,14 @@ public class MVELToJavaRewriter {
 
     private void expandContextBlock(NameExpr contextName, List<? extends Statement> statements,
                                     BlockStmt outputBlock, boolean addUpdateCall) {
+        expandContextBlock(contextName, null, statements, outputBlock, addUpdateCall);
+    }
+
+    private void expandContextBlock(NameExpr contextName, ResolvedType preResolvedType,
+                                    List<? extends Statement> statements,
+                                    BlockStmt outputBlock, boolean addUpdateCall) {
         withContextName = contextName;
-        withContextType = contextName.calculateResolvedType();
+        withContextType = preResolvedType != null ? preResolvedType : contextName.calculateResolvedType();
         statements.forEach(s -> outputBlock.addStatement(s));
         outputBlock.getStatements().forEach(this::rewriteNode);
         if (addUpdateCall && context.getEvaluatorInfo().generatedSuperName() != null) {
@@ -1056,9 +1083,9 @@ public class MVELToJavaRewriter {
 
         if (withContextName != null) {
             if (assignExpr.getTarget().isNameExpr()) {
-                FieldAccessExpr fieldAccesss = new FieldAccessExpr(withContextName.getTokenRange().get(),
+                FieldAccessExpr fieldAccesss = new FieldAccessExpr(withContextName.getTokenRange().orElse(null),
                                                                    new NameExpr(withContextName.getNameAsString()), null,
-                                                                   new SimpleName(assignExpr.getTarget().getTokenRange().get(), ((NameExpr)assignExpr.getTarget()).getNameAsString()));
+                                                                   new SimpleName(assignExpr.getTarget().getTokenRange().orElse(null), ((NameExpr)assignExpr.getTarget()).getNameAsString()));
                 assignExpr.getTarget().replace(fieldAccesss);
             }
         }
