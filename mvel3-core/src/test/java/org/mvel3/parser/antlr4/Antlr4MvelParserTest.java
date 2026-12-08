@@ -19,7 +19,6 @@ package org.mvel3.parser.antlr4;
 import java.util.concurrent.TimeUnit;
 
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.parser.ast.expr.TemporalLiteralChunkExpr;
 import org.mvel3.parser.ast.expr.TemporalLiteralExpr;
@@ -146,21 +145,18 @@ class Antlr4MvelParserTest {
         assertParsedExpressionRoundTrip(expr);
     }
 
-    @Disabled("blocked-by:#505 — requires pluggable infix operators")
     @Test
     void testDotFreeExpr() {
         String expr = "this after $a";
         assertParsedExpressionRoundTrip(expr);
     }
 
-    @Disabled("blocked-by:#505 — requires pluggable infix operators")
     @Test
     void testDotFreeEnclosed() {
         String expr = "(this after $a)";
         assertParsedExpressionRoundTrip(expr);
     }
 
-    @Disabled("blocked-by:#505 — requires pluggable infix operators")
     @Test
     void testDotFreeEnclosedWithNameExpr() {
         String expr = "(something after $a)";

@@ -173,7 +173,7 @@ class TypeResolveTest {
         // FullyQualifiedInlineCast is not actually created. We will eventually remove the class
     }
 
-    @Disabled("blocked-by:#505 — HalfBinaryExpr rewriting requires infix operator grammar")
+    @Disabled("future:drl — HalfBinaryExpr may not be feasible without grammar ambiguity")
     @Test
     void testHalfBinaryExpr() {
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("value", Integer.class),
