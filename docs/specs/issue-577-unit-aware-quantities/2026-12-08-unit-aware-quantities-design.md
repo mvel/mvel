@@ -305,23 +305,23 @@ This reclaims those single letters for unit aliases.
 | `f`    | float literal        | Fahrenheit, etc.   | `(float) 5`                |
 | `l`/`L`| long literal         | litres, etc.       | `(long) 5`                 |
 
-**Prerequisite: lexer override.** The imported `JavaLexer.g4` currently defines
-`DECIMAL_LITERAL` with `[lL]?` and `FLOAT_LITERAL` with `[fFdD]?`. These
-suffixes must be removed before bare suffix syntax can work for `d`, `f`, or `l`.
-`Mvel3Lexer.g4` overrides these rules (ANTLR's import mechanism allows the
-importing grammar to redefine tokens from the imported grammar):
+**No lexer override — shadowing via imports.** The lexer retains standard
+Java behavior: `5d` → `FLOAT_LITERAL("5d")`, `42L` → `DECIMAL_LITERAL("42L")`.
+Without any unit imports, these are standard Java numeric literals.
 
-```antlr
-// Override JavaLexer rules — remove d/f/l suffixes
-DECIMAL_LITERAL : ('0' | [1-9] (Digits? | '_'+ Digits));
-FLOAT_LITERAL   : (Digits '.' Digits? | '.' Digits) ExponentPart?
-                | Digits ExponentPart;
+When a unit alias matching `d`, `f`, or `l` is imported (via `import static`),
+the **rewriter** post-processes the literal: it detects that the suffix matches
+an imported unit alias and reinterprets the literal as a unit expression.
+
+```
+5d                       // no unit import → double literal (standard Java)
+import static TemporalUnits.d;
+5d                       // d imported → BareSuffixExpr(5, "d") → d("5")
 ```
 
-**Backward compatibility:** Existing MVEL3 expressions using `5.0d` for explicit
-doubles or `5L` for explicit longs will break. This is intentional — MVEL3 uses
-`5.0` for doubles and `(long) 5` for longs. Java's numeric suffixes are not part
-of MVEL3's design goals.
+**Backward compatibility:** fully preserved. Without unit imports, all existing
+MVEL3/Java expressions work unchanged. The import creates the shadow — the
+user opts in explicitly.
 
 **Alias shadowing rule:** Registered aliases may shadow `d`/`f`/`l` (lexer
 convenience) but may NEVER shadow Java keywords (`int`, `double`, `if`, `while`,
@@ -832,10 +832,9 @@ because `Quantity<Volume>` is not assignable to `Quantity<Time>`.
    `Mvel3Lexer.g4`. After removal, `5s` lexes as `DECIMAL_LITERAL` `IDENTIFIER`
    — exactly what the bare suffix grammar rule expects.
 
-2. **Override `d`/`f`/`l` numeric suffix rules.** Add overrides in `Mvel3Lexer.g4`
-   for `DECIMAL_LITERAL` and `FLOAT_LITERAL` that strip the `[lL]?` and `[fFdD]?`
-   suffixes from the imported `JavaLexer.g4` rules (see §Java Numeric Suffix
-   Divergence for the concrete override rules).
+2. **No `d`/`f`/`l` lexer changes.** The lexer retains standard Java
+   numeric suffix handling. Shadowing is handled by the rewriter when
+   a matching unit alias is imported (see §Java Numeric Suffix Divergence).
 
 3. **`HASH` token already exists** in `Mvel3Lexer.g4` as `HASH : '#'`.
 
