@@ -135,4 +135,4 @@ MVEL3's unit system is closest to Manifold in power — full compile-time dimens
 
 The lexer change is minimal (remove hardcoded temporal tokens, add one structural rule for compounds). Everything else is standard Java: interfaces, generics, records, static methods, imports.
 
-I'll cover the implementation — AST nodes, parser rules, rewriter integration — in a follow-up once the code lands.
+The implementation is now complete. `BareSuffixExpr` and `HashTagExpr` AST nodes, ANTLR4 parser rules, rewriter lowering to static method calls, and an integration test proving the full pipeline — parse, transpile, compile, execute — with temporal operator args. The 4 blocked tests that started this work are unblocked. The deferred items (d/f/l suffix shadowing, derived dimensions, affine conversions, points vs quantities) each have their own issue.
