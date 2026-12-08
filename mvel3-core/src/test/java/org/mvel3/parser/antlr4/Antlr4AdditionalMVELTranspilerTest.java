@@ -125,15 +125,4 @@ class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
              "return $p != null ? ($p.getAddresses() != null ? $p.getAddresses().get(0) : null) : null;");
     }
 
-    @Test
-    void testTemporalLiteral() {
-        test("var duration = 1m5s;",
-             "var duration = java.time.Duration.ofMinutes(1).plusSeconds(5);");
-    }
-
-    @Test
-    void testTemporalLiteralDay() {
-        test("var duration = 1day10min30sec;",
-             "var duration = java.time.Duration.ofDays(1).plusMinutes(10).plusSeconds(30);");
-    }
 }

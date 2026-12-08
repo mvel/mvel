@@ -31,24 +31,12 @@ BigIntegerLiteral
     : ('0' | [1-9] (Digits? | '_'+ Digits)) [iI]
     ;
 
-// Temporal literals
-MILLISECOND_LITERAL
-    : Digits 'ms'
+// Override JavaLexer — remove d/f/l suffixes to reclaim for unit aliases
+DECIMAL_LITERAL
+    : ('0' | [1-9] (Digits? | '_'+ Digits))
     ;
 
-SECOND_LITERAL
-    : Digits ('s' | 'sec')
-    ;
-
-MINUTE_LITERAL
-    : Digits ('m' | 'min')
-    ;
-
-HOUR_LITERAL
-    : Digits ('h' | 'hr')
-    ;
-
-// 'd' conflicts with Java double 'd' suffix
-DAY_LITERAL
-    : Digits 'day'
+FLOAT_LITERAL
+    : (Digits '.' Digits? | '.' Digits) ExponentPart?
+    | Digits ExponentPart
     ;
