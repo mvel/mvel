@@ -49,3 +49,13 @@ covers: mvel/mvel#581
     - [x] Task 2: Rewrite soundex tests
     - [x] Task 3: Rewrite remaining operator tests
 - [ ] mvel/mvel#581 — triage-remaining-skipped-tests ← active
+  - [x] Batch 1: Mechanical
+    - [x] Task 1: Move 8 tests
+    - [x] Task 2: Relabel and file deferred issues
+  - [x] Batch 2: Bug fixes
+    - [x] Task 3: Null-relational NPE
+    - [x] Task 4: Foreach NPE
+    - [x] Task 5: Static method override
+  - [ ] Batch 3: Limitations
+    - [ ] Task 6: Fix 3 limitation tests
+    - [ ] Task 7: With-block edge cases
