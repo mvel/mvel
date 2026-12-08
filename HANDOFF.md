@@ -2,32 +2,21 @@
 
 ## Last Session
 
-Completed #580 (importable operator functions). Executed #581 Batches 1-2 (mechanical cleanup + bug fixes). Batch 3 remaining.
+Completed #580 (importable operator functions) and #581 (triage remaining skipped tests). Both done on their branches, ready to land.
 
 **#580 (DONE on branch `issue-580-importable-operators`):**
 - `org.mvel3.operators` package: Soundex + Operators (4 static methods)
 - 14 tests enabled, review fix for strsim NaN
 
-**#581 (IN PROGRESS on branch `issue-581-triage-skipped-tests`, stacked on #580):**
-
-Batch 1 (complete):
-- 8 tests moved (7 to Mvel2UnportedTest, 1 to DrlCatchAllTest)
-- 15 tests relabeled with tracking info (4 blocked-by:#505, 11 deferred)
-- 11 GitHub issues filed for deferred limitations (#583-#593)
-
-Batch 2 (complete):
-- OverloadRewriter null-guard extended to relational operators (>, <, >=, <=)
-- 3 null-relational tests: test bodies written, re-disabled due to map context Object typing (#591)
-- 3 foreach tests: re-disabled — parse error not NPE, needs grammar extension (#592)
-- 1 static method test: re-disabled — symbol solver walks to parent class (#593)
-
-Batch 3 (remaining — Task 6 and Task 7):
-- Task 6: Fix 3 limitation tests (instanceCheckStringNotInteger, nestedEnumFromJar, bigDecimalVariableCoercion)
-- Task 7: Implement 3 with-block edge cases (with2, inlineWithImpliedThis, newUsingWith)
+**#581 (DONE on branch `issue-581-triage-skipped-tests`, stacked on #580):**
+- All 36 tests addressed: 11 enabled, 25 properly annotated with tracking
+- 14 GitHub issues filed (#583-#596) for deferred limitations
+- OverloadRewriter null-guard extended to relational operators
+- 4 BigDecimal transpiler test expectations updated for null-guard output
 
 ## Immediate Next Step
 
-Execute Batch 3 from the plan at `docs/plans/2026-12-07-triage-skipped-tests.md`.
+Queue is empty. Run `work find` or `work start #N` to pick up new work.
 
 ## Key Findings from Bug Investigation
 
