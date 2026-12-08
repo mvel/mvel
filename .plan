@@ -43,11 +43,7 @@ covers:
 - [x] mvel/mvel#572 — bignumber-null-comparison
 - [x] mvel/mvel#573 — compile-time-undefined-symbols
 - [x] mvel/mvel#574 — platform-classloading-edges
-- [ ] mvel/mvel#580 — importable-operator-functions ← done on issue-580-importable-operators
-  - [x] Batch 1: Implementation
-    - [x] Task 1: Create Soundex and Operators classes
-    - [x] Task 2: Rewrite soundex tests
-    - [x] Task 3: Rewrite remaining operator tests
+- [x] mvel/mvel#580 — importable-operator-functions
 - [ ] mvel/mvel#581 — triage-remaining-skipped-tests ← done on issue-581-triage-skipped-tests
   - [x] Batch 1: Mechanical
     - [x] Task 1: Move 8 tests
