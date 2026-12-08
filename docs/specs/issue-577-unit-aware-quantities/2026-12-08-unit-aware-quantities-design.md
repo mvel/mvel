@@ -720,8 +720,12 @@ expression
     // NEW: Bare suffix — numeric literal immediately followed by identifier
     // Must be listed BEFORE PrimaryExpression so ANTLR4 prediction selects
     // it when DECIMAL_LITERAL/FLOAT_LITERAL is followed by IDENTIFIER.
-    | (DECIMAL_LITERAL | FLOAT_LITERAL | BigDecimalLiteral | BigIntegerLiteral)
-      identifier                                                    #BareSuffixExpression
+    // BigDecimalLiteral and BigIntegerLiteral are excluded: their lexer
+    // tokens include a trailing B/b or I/i suffix that would be passed
+    // as part of the numeric string (e.g., "5B") causing BigDecimal
+    // parse failure. Users wanting BigDecimal precision get it via the
+    // String parameter — s("5") already uses new BigDecimal("5").
+    | (DECIMAL_LITERAL | FLOAT_LITERAL) identifier                  #BareSuffixExpression
 
     | primary                                                       #PrimaryExpression
     // ... existing list/map literal rules ...
@@ -741,7 +745,13 @@ expression
 
 **Bare suffix parsing.** The BareSuffixExpression rule uses raw lexer tokens
 (`DECIMAL_LITERAL`, `FLOAT_LITERAL`) rather than the `literal` parser rule
-to avoid ambiguity with `PrimaryExpression`. After removing the temporal literal
+to avoid ambiguity with `PrimaryExpression`. `BigDecimalLiteral` and
+`BigIntegerLiteral` are excluded because their tokens include a trailing
+suffix character (`B`/`b` or `I`/`i`) that would appear in the numeric
+string passed to the alias method (e.g., `5Bs` → `s("5B")` →
+`new BigDecimal("5B")` → `NumberFormatException`). BigDecimal precision is
+already preserved via the `String` parameter — `s("5")` constructs
+`new BigDecimal("5")` internally. After removing the temporal literal
 tokens, `5s` lexes as `DECIMAL_LITERAL("5") IDENTIFIER("s")`. ANTLR4's
 prediction algorithm resolves the overlap with PrimaryExpression by order:
 BareSuffix is tried first; if the next token after the numeric literal is not
