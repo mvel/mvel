@@ -181,7 +181,7 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(x.intValue()).isEqualTo(15);
     }
 
-    @Disabled("mvel3 erases generic type params from runtime map context — foo.get() returns Object")
+    @Disabled("generics-erasure: map context HashMap.get() returns Object — toUpperCase() not available without cast")
     @Test
     void parameterizedTypeInStrictMode() {
         Map<String, Object> vars = new HashMap<>();
@@ -946,15 +946,6 @@ public class TypeCoercionTest implements DualModeTest {
                 vars)).isEqualTo(true);
     }
 
-    @Disabled("void-method-expression: a.foo(value) returns void; MVEL3 cannot use void as expression value")
-    @Test
-    void jIRA151d() {
-    }
-
-    @Disabled("void-method-expression: a.bar(value) returns void; MVEL3 cannot use void as expression value")
-    @Test
-    void jIRA165b() {
-    }
 
     @Test
     void strongTyping() {

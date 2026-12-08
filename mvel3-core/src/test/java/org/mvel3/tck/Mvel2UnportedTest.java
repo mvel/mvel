@@ -208,4 +208,14 @@ public class Mvel2UnportedTest implements DualModeTest {
     void newUsingWith() {
     }
 
+    @Disabled("MVEL2 feature — void method used as expression value (MVEL2 returned null)")
+    @Test
+    void jIRA151d() {
+    }
+
+    @Disabled("MVEL2 feature — void method used as expression value (MVEL2 returned null)")
+    @Test
+    void jIRA165b() {
+    }
+
 }
