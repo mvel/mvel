@@ -11,6 +11,7 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.type.Type;
 import org.mvel3.methodutils.Murmur3F;
+import org.mvel3.parser.printer.PrintUtil;
 
 public class LambdaUtils {
 
@@ -62,7 +63,7 @@ public class LambdaUtils {
         MethodDeclaration normalizedMethodDeclaration = VariableNameNormalizerVisitor.normalize(methodDeclaration);
         String methodSignature = normalizedMethodDeclaration.getDeclarationAsString(true, true, true);
         BlockStmt normalizedBody = normalizedMethodDeclaration.getBody().orElseThrow(() -> new IllegalStateException("MethodDeclaration has no body"));
-        String normalizedStr = normalizedBody.toString();
+        String normalizedStr = PrintUtil.printNode(normalizedBody);
         Type returnType = methodDeclaration.getType();
         Class<?> returnClass = resolveType(returnType);
         List<Class<?>> parameterTypes = methodDeclaration.getParameters().stream().<Class<?>>map(p -> resolveType(p.getType())).toList();

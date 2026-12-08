@@ -2,10 +2,10 @@ package org.mvel3.lambdaextractor;
 
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
+import com.github.javaparser.ast.body.InitializerDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.VariableDeclarator;
-import com.github.javaparser.ast.body.InitializerDeclaration;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
@@ -14,7 +14,6 @@ import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.SwitchStmt;
 import com.github.javaparser.ast.stmt.TryStmt;
-import org.mvel3.parser.ast.visitor.MvelModifierVisitor;
 import com.github.javaparser.ast.visitor.Visitable;
 
 import java.util.ArrayDeque;
@@ -139,6 +138,13 @@ public class VariableNameNormalizerVisitor extends org.mvel3.parser.ast.visitor.
         getNormalizedName(n.getNameAsString()).ifPresent(n::setName);
         return n;
     }
+
+    @Override
+    public Visitable visit(org.mvel3.parser.ast.expr.DrlNameExpr n, Void arg) {
+        getNormalizedName(n.getNameAsString()).ifPresent(n::setName);
+        return n;
+    }
+
 
     @Override
     public Visitable visit(BlockStmt n, Void arg) {
