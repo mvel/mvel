@@ -60,7 +60,8 @@ mapEntry
 expression
     // Expression order in accordance with https://introcs.cs.princeton.edu/java/11precedence/
     // Level 16, Primary, array and member access
-    : primary                                                       #PrimaryExpression
+    : (DECIMAL_LITERAL | FLOAT_LITERAL) identifier                  #BareSuffixExpression
+    | primary                                                       #PrimaryExpression
     | listCreationLiteral                                           #ListCreationLiteralExpression
     | mapCreationLiteral                                            #MapCreationLiteralExpression
     | expression '[' expression ']'                                 #SquareBracketExpression
@@ -69,6 +70,7 @@ expression
     | identifier '{' compactWithAssignment (',' compactWithAssignment)* '}'  #CompactWithExpression
 
     // Mvel 3
+    | expression HASH identifier                                    #HashTagExpression
     | expression HASH typeType HASH (identifier arguments? | '[' expression ']')? #InlineCastExpression
 
     // MVEL null-safe operator

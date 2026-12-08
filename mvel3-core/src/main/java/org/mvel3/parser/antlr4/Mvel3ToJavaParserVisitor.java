@@ -22,8 +22,6 @@ import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.NameExpr;
-import org.mvel3.parser.ast.expr.CompactWithExpression;
-import org.mvel3.parser.antlr4.mveltojavaparser.TokenRangeConverter;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -44,12 +42,15 @@ import org.mvel3.parser.antlr4.mveltojavaparser.PrimaryConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.RecordConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.StatementConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.SwitchConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.TokenRangeConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.TypeConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.VariableConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BinaryOperatorExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.CastExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ImperfectOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InfixOperatorExpressionConverter;
-import org.mvel3.parser.antlr4.mveltojavaparser.expressions.CastExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BareSuffixExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.HashTagExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InlineCastExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InstanceOfOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.LambdaExpressionConverter;
@@ -61,10 +62,11 @@ import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MethodReferenceExpre
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.NullSafeExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ObjectCreationExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PostIncrementDecrementOperatorExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PowerExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.SquareBracketExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.TernaryExpressionConverter;
-import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PowerExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.UnaryOperatorExpressionConverter;
+import org.mvel3.parser.ast.expr.CompactWithExpression;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -251,6 +253,17 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     @Override
     public Node visitPrimary(Mvel3Parser.PrimaryContext ctx) {
         return PrimaryConverter.convertPrimary(ctx, this);
+    }
+
+
+    @Override
+    public Node visitBareSuffixExpression(Mvel3Parser.BareSuffixExpressionContext ctx) {
+        return BareSuffixExpressionConverter.convert(ctx, this);
+    }
+
+    @Override
+    public Node visitHashTagExpression(Mvel3Parser.HashTagExpressionContext ctx) {
+        return HashTagExpressionConverter.convert(ctx, this);
     }
 
     @Override
