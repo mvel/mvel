@@ -368,20 +368,56 @@ import static org.mvel3.units.LengthUnits.*;      // defines m() for metres
 // ERROR: ambiguous alias 'm' — imported from both TemporalUnits and LengthUnits
 ```
 
-**Convention to avoid collisions:** Built-in temporal units use unambiguous
-names for the most collision-prone aliases:
+### Aliased imports — `as` clause
 
-| Unit | Alias | Avoids |
-|------|-------|--------|
-| minutes | `min` | `m` (metres) |
-| days | `days` | `d` (would need `#` form after suffix removal anyway) |
-| hours | `h`, `hr` | no common collision |
-| seconds | `s`, `sec` | no common collision |
-| milliseconds | `ms` | no common collision |
+MVEL3 supports aliased imports, following Kotlin and Groovy precedent.
+Any import (regular or static) can be renamed at the import site:
 
-If a user genuinely needs both `m`-for-minutes and `m`-for-metres in the same
-scope, they must use the `#Type` form (`5#Minutes`, `5#Metres`) to disambiguate,
-or import only one wildcard and use specific imports for the other.
+```java
+import static org.mvel3.units.TemporalUnits.m as min;  // rename m → min
+import static org.mvel3.units.LengthUnits.m;            // m = metres (default)
+```
+
+This resolves the `m` collision (metres vs minutes vs months) without
+requiring convention-based workarounds. The user controls the naming:
+
+```java
+import static org.mvel3.units.TemporalUnits.m as mo;    // m → months
+import static org.mvel3.units.LengthUnits.m;             // m = metres
+// 5m = 5 metres, 5mo = 5 months — no ambiguity
+```
+
+**Applies to all imports, not just units.** This is a general MVEL3
+language feature with well-understood semantics (Kotlin, Groovy, Scala
+all support it). The unit system is the motivating use case but the
+feature is not unit-specific.
+
+**Grammar extension:**
+
+```antlr
+importDeclaration
+    : IMPORT STATIC? qualifiedName ('.' '*')? (AS identifier)? ';'
+    ;
+```
+
+The `AS` keyword is contextual — it is only reserved in import position,
+not a general keyword. This avoids breaking expressions that use `as` as
+a variable name.
+
+**Convention defaults.** Built-in temporal units still use unambiguous
+default aliases to minimise the need for `as`:
+
+| Unit | Default alias | Why |
+|------|--------------|-----|
+| minutes | `min` | Avoids `m` (metres) collision |
+| months | `mo` | Avoids `m` (metres) collision |
+| days | `d`, `days` | No common collision |
+| hours | `h`, `hr` | No common collision |
+| seconds | `s`, `sec` | No common collision |
+| milliseconds | `ms` | No common collision |
+
+The `as` clause is there when conventions aren't enough — the user
+always has an escape hatch.
 
 ### Typical usage in Drools
 
