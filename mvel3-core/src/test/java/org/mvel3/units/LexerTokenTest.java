@@ -1,8 +1,10 @@
 package org.mvel3.units;
 
-import org.antlr.v4.runtime.*;
-import org.mvel3.parser.antlr4.Mvel3Lexer;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.Token;
 import org.junit.jupiter.api.Test;
+import org.mvel3.parser.antlr4.Mvel3Lexer;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LexerTokenTest {
@@ -78,6 +80,18 @@ class LexerTokenTest {
         assertThat(t1.getType()).isEqualTo(Mvel3Lexer.FLOAT_LITERAL);
         assertThat(t1.getText()).isEqualTo("5.0");
     }
+
+    @Test
+    void floatLiteralWithSuffix_3point14s_lexesAsFloatThenIdentifier() {
+        Mvel3Lexer l  = lexer("3.14s");
+        Token      t1 = l.nextToken();
+        Token      t2 = l.nextToken();
+        assertThat(t1.getType()).isEqualTo(Mvel3Lexer.FLOAT_LITERAL);
+        assertThat(t1.getText()).isEqualTo("3.14");
+        assertThat(t2.getType()).isEqualTo(Mvel3Lexer.IDENTIFIER);
+        assertThat(t2.getText()).isEqualTo("s");
+    }
+
 
     @Test
     void hashToken_preserved() {

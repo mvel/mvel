@@ -229,12 +229,12 @@ public class MVELToJavaRewriter {
             case "HashTagExpr" : {
                 HashTagExpr hashTag = (HashTagExpr) node;
                 String tag = hashTag.getTag().asString();
-                String exprText = extractExpressionText(hashTag.getExpression());
+                Expression argExpr = extractHashTagArg(hashTag.getExpression());
                 MethodCallExpr unitCall = new MethodCallExpr(
                         hashTag.getTokenRange().orElse(null),
                         null, null,
                         new SimpleName(tag),
-                        NodeList.nodeList(new StringLiteralExpr(exprText)));
+                        NodeList.nodeList(argExpr));
                 node.replace(unitCall);
                 break;
             }
@@ -2201,10 +2201,13 @@ public class MVELToJavaRewriter {
         return expr.toString();
     }
 
-    private static String extractExpressionText(Expression expr) {
+    private static Expression extractHashTagArg(Expression expr) {
         if (expr instanceof StringLiteralExpr) {
-            return ((StringLiteralExpr) expr).getValue();
+            return new StringLiteralExpr(((StringLiteralExpr) expr).getValue());
         }
-        return extractNumericText(expr);
+        if (expr instanceof IntegerLiteralExpr || expr instanceof LongLiteralExpr || expr instanceof DoubleLiteralExpr) {
+            return new StringLiteralExpr(extractNumericText(expr));
+        }
+        return expr;
     }
 }

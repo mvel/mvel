@@ -28,4 +28,10 @@ class UnitTranspilerTest implements TranspilerTest {
         test("var x = \"5\"#s;",
              "var x = s(\"5\");");
     }
+
+    @Test
+    void bareSuffix_floatLiteral_3point14s_transpilesToMethodCall() {
+        test("var x = 3.14s;",
+             "var x = s(\"3.14\");");
+    }
 }
