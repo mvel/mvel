@@ -1,0 +1,13 @@
+package org.mvel3.units.temporal;
+
+import org.mvel3.units.Time;
+import org.mvel3.units.UnitType;
+
+import java.math.BigDecimal;
+
+public class Days implements UnitType<Time> {
+    private static final BigDecimal FACTOR = new BigDecimal("86400");
+
+    @Override
+    public BigDecimal siFactor() { return FACTOR; }
+}
