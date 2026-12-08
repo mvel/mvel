@@ -81,35 +81,98 @@ two mechanisms are incompatible and cannot coexist.
    that transpiles `3h30m` → `Duration.ofHours(3).plusMinutes(30)` — removed.
 6. **Printer:** The `TemporalLiteral*` visitor methods in `MVELPrintVisitor` — removed.
 
-### Compound temporal literals
+### Compound quantities
 
 The existing grammar supports `temporalLiteral : temporalLiteralChunk+`, allowing
-compound expressions like `3h30m` as a single multi-chunk literal. Under the new
-design, this becomes explicit arithmetic:
+compound expressions like `3h30m` as a single multi-chunk literal. The new design
+**preserves this syntax** and generalises it to all dimensions via a structural
+lexer rule and a generic framework handler.
 
-```mvel
-3h + 30min       // was: 3h30m
-1min + 5s        // was: 1m5s
+#### Lexer rule
+
+A new `COMPOUND_QUANTITY` token matches the structural pattern of alternating
+digits and letters, with two or more chunks:
+
+```antlr
+COMPOUND_QUANTITY : Digits Letter+ Digits Letter+ (Digits Letter+)* ;
 ```
 
-This is semantically clearer — the `+` makes the composition explicit — and
-generalises to any quantity combination within a dimension, not just the five
-hardcoded temporal units.
+This is purely structural — no domain knowledge. The lexer matches `3h30m`,
+`5ft6in`, `2kg500g` as single tokens without knowing what the suffixes mean.
+Single-unit expressions like `3h` do NOT match (only one chunk) and fall
+through to `DECIMAL_LITERAL` + `IDENTIFIER` for the bare suffix rule.
+
+#### Compound handler — first unit dictates
+
+The first chunk's unit determines the handler for the entire compound
+expression. The rewriter resolves the first suffix, finds its container
+class, and delegates the full compound token to that handler.
+
+1. Split the token into chunks: `"3h30m"` → `[("3","h"), ("30","m")]`
+2. Resolve the **first** suffix (`h`) via imports → `TemporalUnits`
+3. Delegate to `TemporalUnits`' compound handler with all chunks
+4. The handler resolves subsequent suffixes, verifies same dimension,
+   and produces the combined result
+
+**Opt-in via marker interface.** Not all units support compound syntax.
+The container class must implement `CompoundSupport<D>` to enable it:
+
+```java
+public interface CompoundSupport<D extends Dimension> {
+    Quantity<D> compound(List<Pair<String, String>> chunks);
+}
+
+public class TemporalUnits implements CompoundSupport<Time> {
+    @Override
+    public Quantity<Time> compound(List<Pair<String, String>> chunks) {
+        // resolve each suffix, verify temporal, sum
+    }
+}
+```
+
+If the first chunk's container class does NOT implement `CompoundSupport`,
+the compiler emits an error: "unit 'kg' does not support compound
+expressions — use `2kg + 500g` instead."
+
+This lets each domain control its own compound logic. A default
+implementation (resolve all, verify dimension, sum) is provided as a
+base class. Domains can override — e.g. a temporal handler might produce
+a `Duration` directly rather than going through `Quantity<Time>.add()`.
+
+Dimension mismatch in any chunk → compile error: `3h30pints` fails
+because `pints` (Volume) doesn't match the first chunk's dimension (Time).
+
+Works for any domain:
+```mvel
+3h30min         // temporal: h("3").add(min("30"))
+5ft6in          // length: ft("5").add(in("6"))
+2kg500g         // mass: kg("2").add(g("500"))
+```
+
+#### AST node
+
+```java
+public class CompoundQuantityExpr extends Expression {
+    private List<BareSuffixExpr> chunks;  // each chunk is a value+suffix pair
+}
+```
+
+The rewriter lowers this to chained `.add()` calls after resolving each
+chunk's suffix and verifying dimension consistency.
 
 ### Migration path
 
-Existing MVEL3 expressions using temporal literals require mechanical rewriting:
+Existing MVEL3 expressions using temporal literals require minimal changes:
 
 | Before | After |
 |--------|-------|
 | `5s` | `5s` (unchanged — now resolves via alias) |
-| `3h30m` | `3h + 30min` |
-| `1m5s` | `1min + 5s` |
+| `3h30m` | `3h30m` (unchanged — now uses compound quantity) |
+| `3h30m` | `3h30min` (also valid — `min` avoids `m` ambiguity) |
 | `500ms` | `500ms` (unchanged) |
 
-The only breaking change is compound literals (`3h30m` → `3h + 30min`).
-Single-unit literals like `5s` parse identically under the new design once
-the temporal aliases are static-imported.
+**No breaking changes for compound literals.** The compound quantity rule
+preserves the existing CEP idiom while generalising it to all dimensions.
 
 ## Syntax — Three Forms
 
