@@ -1946,6 +1946,14 @@ public class MVELToJavaRewriter {
            // swallow
         }
 
+        try {
+            if (d.hasInternalType(n.getName().asString())) {
+                return null;
+            }
+        } catch (UnsupportedOperationException e) {
+            // some type declarations don't support internalTypes()
+        }
+
         MethodUsage candidate = findGetterSetter(getterSetter, n.getNameAsString(), x, d);
         if (candidate != null) {
             return candidate;

@@ -294,7 +294,6 @@ public class ImportTest implements DualModeTest {
     }
 
 
-    @Disabled("blocked-by:#594 — external-jar-classloader: custom URLClassLoader not wired to symbol solver or in-memory javac")
     @Test
     void nestedEnumFromJar() throws Exception {
         final URL resource = getClass().getResource("/eventing-example.jar");

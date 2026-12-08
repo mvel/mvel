@@ -40,7 +40,9 @@ import java.io.Reader;
 import java.io.Writer;
 import java.net.JarURLConnection;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLClassLoader;
 import java.net.URLConnection;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -115,7 +117,26 @@ public class JavaCompiler {
 
         try (StandardJavaFileManager jFileManager = compiler.getStandardFileManager(diagnostics, null, null)) {
             try {
-                jFileManager.setLocation(StandardLocation.CLASS_PATH, pSettings.getClasspathLocations());
+                List<File> extraUrls = new ArrayList<>();
+                if (pClassLoader instanceof URLClassLoader urlCL) {
+                    for (URL url : urlCL.getURLs()) {
+                        try { extraUrls.add(new File(url.toURI())); }
+                        catch (URISyntaxException ignored) { }
+                    }
+                }
+                if (pSettings.getClasspathLocations() != null || !extraUrls.isEmpty()) {
+                    List<File> classpath = new ArrayList<>();
+                    if (pSettings.getClasspathLocations() != null) {
+                        classpath.addAll(pSettings.getClasspathLocations());
+                    } else {
+                        Iterable<? extends File> defaults = jFileManager.getLocation(StandardLocation.CLASS_PATH);
+                        if (defaults != null) {
+                            defaults.forEach(classpath::add);
+                        }
+                    }
+                    classpath.addAll(extraUrls);
+                    jFileManager.setLocation(StandardLocation.CLASS_PATH, classpath);
+                }
                 jFileManager.setLocation(StandardLocation.CLASS_OUTPUT, Collections.singletonList(new File("target/classes")));
             } catch (IOException e) {
                 // ignore if cannot set the classpath

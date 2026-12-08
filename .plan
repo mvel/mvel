@@ -8,8 +8,9 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
+branch: issue-594-external-classloader-wiring
+covers: mvel/mvel#594
 
-branch: issue-599-lambda-cache-key-collision
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
 - [x] mvel/mvel#578 — relabel-disabled-never-future
@@ -46,6 +47,6 @@ branch: issue-599-lambda-cache-key-collision
 - [x] mvel/mvel#581 — triage-remaining-skipped-tests
 - [x] mvel/mvel#597 — issue 597
 - [x] mvel/mvel#598 — null-relational-and-void-method-fixes
-- [ ] mvel/mvel#599 — lambda-cache-key-collision ← active
-- [ ] mvel/mvel#594 — external-classloader-wiring
+- [ ] mvel/mvel#599 — lambda-cache-key-collision ← done on issue-599-lambda-cache-key-collision
+- [ ] mvel/mvel#594 — external-classloader-wiring ← active
 - [ ] mvel/mvel#600 — infix-operator-grammar
