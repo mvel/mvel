@@ -1,0 +1,9 @@
+package org.mvel3.units.temperature;
+
+import org.mvel3.units.UnitType;
+
+import java.math.BigDecimal;
+
+public class Kelvin implements UnitType<Temperature> {
+    @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
+}
