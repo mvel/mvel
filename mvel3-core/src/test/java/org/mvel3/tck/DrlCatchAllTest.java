@@ -1,7 +1,12 @@
 package org.mvel3.tck;
 
+import com.github.javaparser.ast.expr.Expression;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.mvel3.parser.antlr4.Antlr4MvelParser;
+import org.mvel3.parser.ast.expr.BareSuffixExpr;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Catch-all for DRL/MVEL parser features not yet implemented in MVEL3.
@@ -24,31 +29,38 @@ class DrlCatchAllTest {
     // ---- Temporal operators: after, before, includes ----
     // Basic after, before, after-with-args, after-with-or, negated after
     // ported to OperatorTest as pluggable operators (#579)
+    // Full compile+execute with unit args: OperatorTest#temporalAfterWithUnitArgs (#577)
 
-    @Disabled("blocked-by:#577 — temporal literals as operator args need unit conversion")
     @Test
-    void testTemporalAfterWithArgsInfinite() {
-        String expr = "this after(5s) $a";
+    void testTemporalUnitArgParsing_5s() {
+        Expression e = parseExpr("5s");
+        assertThat(e).isInstanceOf(BareSuffixExpr.class);
+        assertThat(((BareSuffixExpr) e).getUnitName().asString()).isEqualTo("s");
     }
 
-    @Disabled("blocked-by:#577 — temporal literals as operator args need unit conversion")
     @Test
-    void testTemporalAfterWithThreeArgsInfinite() {
-        String expr = "this after(2s) $a";
+    void testTemporalUnitArgParsing_5ms() {
+        Expression e = parseExpr("5ms");
+        assertThat(e).isInstanceOf(BareSuffixExpr.class);
+        assertThat(((BareSuffixExpr) e).getUnitName().asString()).isEqualTo("ms");
     }
 
-    @Disabled("blocked-by:#577 — temporal literals as operator args need unit conversion")
     @Test
-    void testTemporalAfterWithTemporalArgs() {
-        String expr = "this after(5ms, 8d) $a";
+    void testTemporalUnitArgParsing_8d() {
+        Expression e = parseExpr("8d");
+        assertThat(e).isNotInstanceOf(BareSuffixExpr.class);
     }
 
     // includes operator ported to OperatorTest (#579)
 
-    @Disabled("blocked-by:#577 — invalid time unit should fail")
     @Test
-    void testInvalidTemporalArgs() {
-        String expr = "this after(5ms, 8f) $a";
+    void testFloatLiteralNotParsedAsUnit_8f() {
+        Expression e = parseExpr("8f");
+        assertThat(e).isNotInstanceOf(BareSuffixExpr.class);
+    }
+
+    private static Expression parseExpr(String expr) {
+        return new Antlr4MvelParser().parseExpression(expr).getResult().orElseThrow();
     }
 
     // ---- in / matches / str[op] operators ----

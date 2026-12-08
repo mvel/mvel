@@ -1,7 +1,6 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -647,6 +646,39 @@ public class OperatorTest implements DualModeTest {
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isFalse();
         assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isTrue();
     }
+
+    @Test
+    void temporalAfterWithUnitArgs() {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("a", Type.type(long.class));
+        types.put("b", Type.type(long.class));
+
+        Set<String> imports = new HashSet<>(getOperatorTestImports());
+        imports.add(org.mvel3.units.Quantity.class.getCanonicalName());
+        imports.add(org.mvel3.units.Time.class.getCanonicalName());
+        imports.add(org.mvel3.units.temporal.TemporalUnits.class.getCanonicalName());
+
+        Set<String> staticImports = new HashSet<>();
+        staticImports.add("org.mvel3.units.temporal.TemporalUnits.s");
+        staticImports.add("org.mvel3.units.temporal.TemporalUnits.ms");
+        staticImports.add("org.mvel3.units.temporal.TemporalUnits.min");
+        staticImports.add("org.mvel3.units.temporal.TemporalUnits.h");
+        staticImports.add("org.mvel3.units.temporal.TemporalUnits.d");
+
+        Evaluator<Map<String, Object>, Void, Boolean> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<Boolean>out(Boolean.class)
+                    .expression("a after(5s, 10s) b")
+                    .imports(imports)
+                    .staticImports(staticImports)
+                    .addOperator(org.mvel3.tck.operators.AfterTemporalOperator.class)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("a", 10000L, "b", 3000L))).isTrue();
+        assertThat(evaluator.eval(Map.of("a", 100000L, "b", 3000L))).isFalse();
+        assertThat(evaluator.eval(Map.of("a", 4000L, "b", 3000L))).isFalse();
+    }
+
 
     private static Object executeExpression(String expression, Map<String, Object> vars) {
         return new MVEL().executeExpression(expression, getOperatorTestImports(), vars);
