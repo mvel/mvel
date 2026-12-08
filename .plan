@@ -8,7 +8,6 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-branch: issue-577-unit-aware-quantities
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -50,17 +49,3 @@ branch: issue-577-unit-aware-quantities
 - [x] mvel/mvel#594 — external-classloader-wiring
 - [x] mvel/mvel#600 — infix-operator-grammar
 - [ ] mvel/mvel#577 — unit-aware-quantities ← active
-  - [x] Batch 1: Type Model
-    - [x] Task 1: Dimension+UnitType interfaces
-    - [x] Task 2: Quantity record
-    - [x] Task 3: TemporalUnits aliases
-  - [ ] Batch 2: Lexer Cleanup
-    - [ ] Task 4: Remove temporal tokens+reclaim dfl
-    - [ ] Task 5: Remove temporal AST nodes
-  - [ ] Batch 3: Grammar
-    - [ ] Task 6: BareSuffix+HashTag AST nodes
-    - [ ] Task 7: Parser rules+visitor converters
-  - [ ] Batch 4: Rewriter
-    - [ ] Task 8: Lowering BareSuffix+HashTag to method calls
-  - [ ] Batch 5: Integration
-    - [ ] Task 9: Unblock temporal operator tests
