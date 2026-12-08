@@ -178,4 +178,29 @@ public class Mvel2UnportedTest implements DualModeTest {
     void jIRA140() {
     }
 
+    @Disabled("MVEL2 feature — <<< unsigned left shift not in Java grammar")
+    @Test
+    void unsignedShiftLeft() {
+    }
+
+    @Disabled("MVEL2 feature — 'this' referred to root context in MVEL2; in MVEL3 'this' is the Evaluator instance")
+    @Test
+    void thisReference3() {
+    }
+
+    @Disabled("MVEL2 feature — chained 'or' (chor) operator has no Java equivalent")
+    @Test
+    void literalReduction() {
+    }
+
+    @Disabled("MVEL2 feature — dynamic deop: compiled expression reused with different input type requires runtime interpretation")
+    @Test
+    void dynamicDeop() {
+    }
+
+    @Disabled("MVEL2 feature — stale reflective accessor: compiled expression reused with different collection type")
+    @Test
+    void staleReflectiveCollectionAccessor() {
+    }
+
 }

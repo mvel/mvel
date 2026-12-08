@@ -1005,10 +1005,6 @@ public class OperatorTest implements DualModeTest {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"hello\", \"jello\")")).isEqualTo(false);
     }
 
-    @Disabled("In MVEL3 'this' refers to Evaluator instance, not root context")
-    @Test
-    void thisReference3() {
-    }
 
     @Test
     void funMapInstanceOfMap() {
@@ -1549,12 +1545,6 @@ public class OperatorTest implements DualModeTest {
         assertEval(mode, "five << 1", createTestMap(), 5 << 1);
     }
 
-    @Disabled("grammar: <<< unsigned left shift not in Java/ANTLR grammar")
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void unsignedShiftLeft(ExecutionMode mode) {
-        assertEval(mode, "-2 <<< 0", 2);
-    }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)

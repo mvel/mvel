@@ -428,10 +428,6 @@ public class PropertyAccessTest implements DualModeTest {
         assertThat(eval(mode, "null")).isNull();
     }
 
-    @Test
-    @Disabled("chor-operator: chained 'or' not representable in MVEL3")
-    void literalReduction() {
-    }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -637,15 +633,6 @@ public class PropertyAccessTest implements DualModeTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @Test
-    @Disabled("static-input-type: compiled expression reused with different input type not representable")
-    void dynamicDeop() {
-    }
-
-    @Test
-    @Disabled("static-input-type: compiled expression reused with different input type not representable")
-    void staleReflectiveCollectionAccessor() {
-    }
 
     @Test
     void interfaceResolution() {
