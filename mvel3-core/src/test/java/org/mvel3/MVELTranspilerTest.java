@@ -1970,23 +1970,21 @@ class MVELTranspilerTest implements TranspilerTest {
     }
 
     // -------------------------------------------------------------------------
-    // foreach — regression tests for javaparser null-node NPE
-    // foreach transpilation itself fails with "A reference was unexpectedly null"
-    // regardless of whether a comment is present in the body.
+    // for-each — ported from MVEL2 foreach colon syntax to Java for-each
     // -------------------------------------------------------------------------
 
     @Test
-    @Disabled("foreach-colon-syntax: ANTLR grammar does not support 'foreach ( item : expr )' — needs grammar extension")
-    void testForeachWithoutComment() {
-        test("foreach ( item : 10 ) {\n" +
+    void testForEachWithoutComment() {
+        test("for ( var item : 10 ) {\n" +
              "}",
              "for (var item : 10) {\n" +
              "}");
     }
 
-    @Test @Disabled("foreach-colon-syntax: ANTLR grammar does not support 'foreach ( item : expr )' — needs grammar extension")
-    void testForeachWithLineComment() {
-        test("foreach ( item : 10 ) {\n" +
+    @Disabled("transpiler: comments inside for-each body are stripped during transpilation")
+    @Test
+    void testForEachWithLineComment() {
+        test("for ( var item : 10 ) {\n" +
              "  // a comment\n" +
              "}",
              "for (var item : 10) {\n" +
@@ -1994,14 +1992,14 @@ class MVELTranspilerTest implements TranspilerTest {
              "}");
     }
 
-    @Test @Disabled("foreach-colon-syntax: ANTLR grammar does not support 'foreach ( item : expr )' — needs grammar extension")
-    void testForeachWithQuoteInLineComment() {
-        test("foreach ( item : 10 ) {\n" +
+    @Disabled("transpiler: comments inside for-each body are stripped during transpilation")
+    @Test
+    void testForEachWithQuoteInLineComment() {
+        test("for ( var item : 10 ) {\n" +
              "  // The ' character causes issues\n" +
              "}",
              "for (var item : 10) {\n" +
              "  // The ' character causes issues\n" +
              "}");
     }
-
 }
