@@ -1,0 +1,7 @@
+package org.mvel3.units;
+
+import java.math.BigDecimal;
+
+public interface UnitType<D extends Dimension> {
+    BigDecimal siFactor();
+}
