@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12px; }
+    .dim { fill: #6b7280; }
+    .red { fill: #dc2626; }
+    .green { fill: #059669; }
+    .box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; rx: 6; }
+    .box-red { fill: #fef2f2; stroke: #fca5a5; stroke-width: 1.5; rx: 6; }
+    .box-green { fill: #f0fdf4; stroke: #86efac; stroke-width: 1.5; rx: 6; }
+    .arrow { stroke: #94a3b8; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" class="title">DrlNameExpr: invisible to toString(), invisible to the normalizer</text>
+
+  <!-- Generated Java -->
+  <rect x="20" y="44" width="320" height="80" class="box"/>
+  <text x="30" y="62" class="dim">Generated Java (correct)</text>
+  <text x="30" y="82" class="mono">return <tspan font-weight="600" fill="#2563eb">ARef</tspan>.getSize(<tspan font-weight="600" fill="#7c3aed">value</tspan>);</text>
+  <text x="30" y="100" class="mono">return <tspan font-weight="600" fill="#2563eb">BRef</tspan>.getSize(<tspan font-weight="600" fill="#7c3aed">value</tspan>);</text>
+  <text x="30" y="118" class="dim mono">scope: DrlNameExpr    arg: DrlNameExpr</text>
+
+  <!-- Arrow down -->
+  <path d="M180,128 L180,152" class="arrow"/>
+  <text x="188" y="144" class="dim" font-size="11">toString()</text>
+
+  <!-- Bug: toString output -->
+  <rect x="20" y="156" width="320" height="80" class="box-red"/>
+  <text x="30" y="174" class="red" font-weight="600">Before fix — toString() output</text>
+  <text x="30" y="194" class="mono">return .getSize();  <tspan class="dim">← ARef gone</tspan></text>
+  <text x="30" y="214" class="mono">return .getSize();  <tspan class="dim">← BRef gone</tspan></text>
+  <text x="30" y="230" class="red mono" font-size="11">identical keys → collision!</text>
+
+  <!-- Right side: Fix -->
+  <rect x="380" y="44" width="320" height="80" class="box"/>
+  <text x="390" y="62" class="dim">Same generated Java</text>
+  <text x="390" y="82" class="mono">return <tspan font-weight="600" fill="#2563eb">ARef</tspan>.getSize(<tspan font-weight="600" fill="#7c3aed">v2</tspan>);</text>
+  <text x="390" y="100" class="mono">return <tspan font-weight="600" fill="#2563eb">BRef</tspan>.getSize(<tspan font-weight="600" fill="#7c3aed">v2</tspan>);</text>
+  <text x="390" y="118" class="dim mono">DrlNameExpr preserved + normalized</text>
+
+  <!-- Arrow down -->
+  <path d="M540,128 L540,152" class="arrow"/>
+  <text x="548" y="144" class="dim" font-size="11">PrintUtil.printNode()</text>
+
+  <!-- Fix: PrintUtil output -->
+  <rect x="380" y="156" width="320" height="80" class="box-green"/>
+  <text x="390" y="174" class="green" font-weight="600">After fix — PrintUtil output</text>
+  <text x="390" y="194" class="mono">return <tspan font-weight="600" fill="#2563eb">ARef</tspan>.getSize(<tspan font-weight="600" fill="#7c3aed">v2</tspan>);</text>
+  <text x="390" y="214" class="mono">return <tspan font-weight="600" fill="#2563eb">BRef</tspan>.getSize(<tspan font-weight="600" fill="#7c3aed">v2</tspan>);</text>
+  <text x="390" y="230" class="green mono" font-size="11">distinct keys → correct caching</text>
+
+  <!-- Bottom explanation -->
+  <rect x="20" y="260" width="680" height="68" class="box" style="fill: #fffbeb; stroke: #fcd34d;"/>
+  <text x="30" y="280" font-size="12" font-weight="600" fill="#92400e">Root cause</text>
+  <text x="30" y="298" font-size="12" fill="#78350f">DrlNameExpr.accept() routes through visitExtensionNode(), not visit(NameExpr).</text>
+  <text x="30" y="314" font-size="12" fill="#78350f">JavaParser's default printer doesn't handle extension nodes → toString() returns "".</text>
+</svg>

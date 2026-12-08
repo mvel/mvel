@@ -25,3 +25,4 @@
 | [2026-12-07-mdp05-misc-compiled-gaps.md](2026-12-07-mdp05-misc-compiled-gaps.md) | 2026-12-07 | Six independent transpiler fixes enabling 10 compiled-mode tests — cast coercion, instanceof widening, string indexing, variable creation, compact-with, and modify |
 | [2026-12-07-mdp06-tck-parity-sweep.md](2026-12-07-mdp06-tck-parity-sweep.md) | 2026-12-07 | Swept 12 issues (#563-#574): 3 code fixes, 9 stale skips removed. 197→170 test skips. |
 | [2026-12-07-mdp08-tck-fixes-and-operator-pipeline.md](2026-12-07-mdp08-tck-fixes-and-operator-pipeline.md) | 2026-12-07 | TCK parity fixes (7/14) and operator pipeline validation with 16 e2e tests |
+| [2026-12-08-mdp01-invisible-nodes-and-hidden-jars.md](2026-12-08-mdp01-invisible-nodes-and-hidden-jars.md) | 2026-12-08 | Two bugs at the MVEL/JavaParser boundary: DrlNameExpr invisible to toString() causing lambda key collisions, and jars without directory entries invisible to javac |
