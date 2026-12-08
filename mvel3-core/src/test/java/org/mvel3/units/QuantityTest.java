@@ -87,4 +87,73 @@ class QuantityTest {
         }
         assertThat(sum.siValue()).isEqualByComparingTo(BigDecimal.ONE);
     }
+
+    // --- affine conversion tests ---
+
+    interface Temperature extends Dimension {}
+
+    static class Kelvin implements UnitType<Temperature> {
+        @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
+    }
+
+    static class Celsius implements UnitType<Temperature> {
+        @Override public BigDecimal siFactor() { return BigDecimal.ONE; }
+        @Override public BigDecimal siOffset() { return new BigDecimal("273.15"); }
+    }
+
+    static class Fahrenheit implements UnitType<Temperature> {
+        private static final BigDecimal FACTOR = new BigDecimal("5").divide(new BigDecimal("9"), java.math.MathContext.DECIMAL128);
+        private static final BigDecimal OFFSET = new BigDecimal("2298.35").divide(new BigDecimal("9"), java.math.MathContext.DECIMAL128);
+        @Override public BigDecimal siFactor() { return FACTOR; }
+        @Override public BigDecimal siOffset() { return OFFSET; }
+    }
+
+    @Test
+    void siOffset_defaultsToZero() {
+        assertThat(new Metres().siOffset()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void celsiusToKelvin_boilingPoint() {
+        Quantity<Temperature> boiling = Quantity.of("100", new Celsius());
+        assertThat(boiling.siValue()).isEqualByComparingTo(new BigDecimal("373.15"));
+    }
+
+    @Test
+    void celsiusToKelvin_freezingPoint() {
+        Quantity<Temperature> freezing = Quantity.of("0", new Celsius());
+        assertThat(freezing.siValue()).isEqualByComparingTo(new BigDecimal("273.15"));
+    }
+
+    @Test
+    void kelvinDisplayInCelsius() {
+        Quantity<Temperature> boiling = Quantity.of("373.15", new Kelvin());
+        BigDecimal inCelsius = boiling.in(new Celsius());
+        assertThat(inCelsius).isEqualByComparingTo(new BigDecimal("100"));
+    }
+
+    @Test
+    void fahrenheitToKelvin_boilingPoint() {
+        Quantity<Temperature> boiling = Quantity.of("212", new Fahrenheit());
+        assertThat(boiling.siValue().doubleValue()).isCloseTo(373.15, org.assertj.core.data.Offset.offset(0.01));
+    }
+
+    @Test
+    void fahrenheitToKelvin_freezingPoint() {
+        Quantity<Temperature> freezing = Quantity.of("32", new Fahrenheit());
+        assertThat(freezing.siValue().doubleValue()).isCloseTo(273.15, org.assertj.core.data.Offset.offset(0.01));
+    }
+
+    @Test
+    void celsiusToFahrenheit_roundTrip() {
+        Quantity<Temperature> body = Quantity.of("37", new Celsius());
+        BigDecimal inF = body.in(new Fahrenheit());
+        assertThat(inF.doubleValue()).isCloseTo(98.6, org.assertj.core.data.Offset.offset(0.01));
+    }
+
+    @Test
+    void existingMultiplicativeUnitsUnchanged() {
+        Quantity<Length> fiveFeet = Quantity.of("5", new Feet());
+        assertThat(fiveFeet.siValue()).isEqualByComparingTo(new BigDecimal("1.5240"));
+    }
 }

@@ -7,7 +7,7 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
 
     public static <D extends Dimension> Quantity<D> of(String value, UnitType<D> unit) {
         BigDecimal raw = new BigDecimal(value);
-        BigDecimal si = raw.multiply(unit.siFactor());
+        BigDecimal si = raw.multiply(unit.siFactor()).add(unit.siOffset());
         return new Quantity<>(si, unit);
     }
 
@@ -28,6 +28,6 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
     }
 
     public BigDecimal in(UnitType<D> targetUnit) {
-        return siValue.divide(targetUnit.siFactor(), MathContext.DECIMAL128);
+        return siValue.subtract(targetUnit.siOffset()).divide(targetUnit.siFactor(), MathContext.DECIMAL128);
     }
 }

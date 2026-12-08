@@ -4,4 +4,5 @@ import java.math.BigDecimal;
 
 public interface UnitType<D extends Dimension> {
     BigDecimal siFactor();
+    default BigDecimal siOffset() { return BigDecimal.ZERO; }
 }
