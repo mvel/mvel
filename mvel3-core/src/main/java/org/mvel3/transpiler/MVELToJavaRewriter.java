@@ -15,6 +15,7 @@ import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.BooleanLiteralExpr;
 import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
+import com.github.javaparser.ast.expr.DoubleLiteralExpr;
 import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
@@ -31,7 +32,6 @@ import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.expr.VariableDeclarationExpr;
-import com.github.javaparser.ast.type.VarType;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
@@ -40,6 +40,7 @@ import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.ast.type.PrimitiveType.Primitive;
 import com.github.javaparser.ast.type.Type;
+import com.github.javaparser.ast.type.VarType;
 import com.github.javaparser.resolution.MethodUsage;
 import com.github.javaparser.resolution.Solver;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
@@ -56,9 +57,11 @@ import org.mvel3.MVELBuilder;
 import org.mvel3.operator.OperatorDescriptor;
 import org.mvel3.operator.OperatorRegistry;
 import org.mvel3.parser.ast.expr.AbstractContextStatement;
+import org.mvel3.parser.ast.expr.BareSuffixExpr;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.CompactWithExpression;
+import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.InlineCastExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
@@ -67,7 +70,6 @@ import org.mvel3.parser.ast.expr.MapCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpressionKeyValuePair;
 import org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr;
 import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
-
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
 import org.slf4j.Logger;
@@ -212,6 +214,30 @@ public class MVELToJavaRewriter {
                 break;
             }
 
+            case "BareSuffixExpr" : {
+                BareSuffixExpr bareSuffix = (BareSuffixExpr) node;
+                String unitName = bareSuffix.getUnitName().asString();
+                String numericValue = extractNumericText(bareSuffix.getNumericLiteral());
+                MethodCallExpr unitCall = new MethodCallExpr(
+                        bareSuffix.getTokenRange().orElse(null),
+                        null, null,
+                        new SimpleName(unitName),
+                        NodeList.nodeList(new StringLiteralExpr(numericValue)));
+                node.replace(unitCall);
+                break;
+            }
+            case "HashTagExpr" : {
+                HashTagExpr hashTag = (HashTagExpr) node;
+                String tag = hashTag.getTag().asString();
+                String exprText = extractExpressionText(hashTag.getExpression());
+                MethodCallExpr unitCall = new MethodCallExpr(
+                        hashTag.getTokenRange().orElse(null),
+                        null, null,
+                        new SimpleName(tag),
+                        NodeList.nodeList(new StringLiteralExpr(exprText)));
+                node.replace(unitCall);
+                break;
+            }
             case "ListCreationLiteralExpression" : {
                 ListCreationLiteralExpression listExpr = (ListCreationLiteralExpression) node;
                 NodeList<Expression> elements = listExpr.getExpressions();
@@ -2153,5 +2179,32 @@ public class MVELToJavaRewriter {
                 methodArgs);
 
         infixExpr.replace(methodCall);
+    }
+
+    private static String extractNumericText(Expression expr) {
+        if (expr instanceof IntegerLiteralExpr) {
+            return ((IntegerLiteralExpr) expr).getValue();
+        } else if (expr instanceof LongLiteralExpr) {
+            String text = ((LongLiteralExpr) expr).getValue();
+            if (text.endsWith("L") || text.endsWith("l")) {
+                return text.substring(0, text.length() - 1);
+            }
+            return text;
+        } else if (expr instanceof DoubleLiteralExpr) {
+            String text = ((DoubleLiteralExpr) expr).getValue();
+            char   last = text.charAt(text.length() - 1);
+            if (last == 'd' || last == 'D' || last == 'f' || last == 'F') {
+                return text.substring(0, text.length() - 1);
+            }
+            return text;
+        }
+        return expr.toString();
+    }
+
+    private static String extractExpressionText(Expression expr) {
+        if (expr instanceof StringLiteralExpr) {
+            return ((StringLiteralExpr) expr).getValue();
+        }
+        return extractNumericText(expr);
     }
 }

@@ -12,6 +12,7 @@ import com.github.javaparser.resolution.types.ResolvedType;
 import com.github.javaparser.resolution.types.ResolvedVoidType;
 import com.github.javaparser.symbolsolver.javaparsermodel.JavaParserFacade;
 import com.github.javaparser.symbolsolver.javaparsermodel.TypeExtractor;
+import org.mvel3.parser.ast.expr.BareSuffixExpr;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.CompactWithExpression;
@@ -20,6 +21,7 @@ import org.mvel3.parser.ast.expr.DrlxExpression;
 import org.mvel3.parser.ast.expr.FullyQualifiedInlineCastExpr;
 import org.mvel3.parser.ast.expr.HalfBinaryExpr;
 import org.mvel3.parser.ast.expr.HalfPointFreeExpr;
+import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.InlineCastExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
@@ -37,7 +39,6 @@ import org.mvel3.parser.ast.expr.RuleConsequence;
 import org.mvel3.parser.ast.expr.RuleDeclaration;
 import org.mvel3.parser.ast.expr.RuleJoinedPatterns;
 import org.mvel3.parser.ast.expr.RulePattern;
-
 import org.mvel3.parser.ast.expr.WithStatement;
 
 import java.util.List;
@@ -76,6 +77,8 @@ public class MvelTypeExtractor extends TypeExtractor {
         if (n instanceof DrlNameExpr) {return visit((DrlNameExpr) n, solveLambdas);}
         if (n instanceof DrlxExpression) {return visit((DrlxExpression) n, solveLambdas);}
         if (n instanceof InfixOperatorExpr) {return visit((InfixOperatorExpr) n, solveLambdas);}
+        if (n instanceof BareSuffixExpr) {return visit((BareSuffixExpr) n, solveLambdas);}
+        if (n instanceof HashTagExpr) {return visit((HashTagExpr) n, solveLambdas);}
         return super.visitExtensionNode(n, solveLambdas);
     }
 
@@ -238,6 +241,14 @@ public class MvelTypeExtractor extends TypeExtractor {
     }
 
     public ResolvedType visit(InfixOperatorExpr node, Boolean solveLambdas) {
+        return objectReferenceType;
+    }
+
+    public ResolvedType visit(BareSuffixExpr node, Boolean solveLambdas) {
+        return objectReferenceType;
+    }
+
+    public ResolvedType visit(HashTagExpr node, Boolean solveLambdas) {
         return objectReferenceType;
     }
 }

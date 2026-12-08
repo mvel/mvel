@@ -47,6 +47,8 @@ import org.mvel3.parser.ast.expr.HalfBinaryExpr;
 import org.mvel3.parser.ast.expr.HalfPointFreeExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.InlineCastExpr;
+import org.mvel3.parser.ast.expr.BareSuffixExpr;
+import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpressionElement;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpression;
@@ -62,7 +64,6 @@ import org.mvel3.parser.ast.expr.RuleConsequence;
 import org.mvel3.parser.ast.expr.RuleDeclaration;
 import org.mvel3.parser.ast.expr.RuleJoinedPatterns;
 import org.mvel3.parser.ast.expr.RulePattern;
-
 import org.mvel3.parser.ast.expr.WithStatement;
 import org.mvel3.parser.ast.visitor.DrlVoidVisitor;
 
@@ -162,6 +163,14 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         }
         if (n instanceof PointFreeExpr) {
             visit((PointFreeExpr) n, arg);
+            return;
+        }
+        if (n instanceof BareSuffixExpr) {
+            visit((BareSuffixExpr) n, arg);
+            return;
+        }
+        if (n instanceof HashTagExpr) {
+            visit((HashTagExpr) n, arg);
             return;
         }
 
@@ -309,6 +318,19 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         }
     }
 
+
+    public void visit(BareSuffixExpr bareSuffixExpr, Void arg) {
+        printComment(bareSuffixExpr.getComment(), arg);
+        bareSuffixExpr.getNumericLiteral().accept(this, arg);
+        printer.print(bareSuffixExpr.getUnitName().asString());
+    }
+
+    public void visit(HashTagExpr hashTagExpr, Void arg) {
+        printComment(hashTagExpr.getComment(), arg);
+        hashTagExpr.getExpression().accept(this, arg);
+        printer.print("#");
+        printer.print(hashTagExpr.getTag().asString());
+    }
 
     @Override
     public void visit(DrlxExpression expr, Void arg) {
