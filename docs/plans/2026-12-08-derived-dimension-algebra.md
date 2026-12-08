@@ -46,7 +46,7 @@ New types with no dependencies on existing code. Independently testable.
 **Interfaces:**
 - Produces: `DimensionVector` record with `of()`, `forDimension()`, `multiply()`, `divide()`, `power()`, `isDimensionless()`, `DIMENSIONLESS` constant. `DimensionMismatchException` with `expected()` and `actual()` accessors.
 
-- [ ] **Step 1: Write failing tests for DimensionVector**
+- [x] **Step 1: Write failing tests for DimensionVector**
 
 ```java
 package org.mvel3.units;
@@ -133,12 +133,12 @@ class DimensionVectorTest {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=DimensionVectorTest -DfailIfNoTests=false`
 Expected: FAIL — `DimensionVector` does not exist
 
-- [ ] **Step 3: Implement DimensionVector and DimensionMismatchException**
+- [x] **Step 3: Implement DimensionVector and DimensionMismatchException**
 
 Create `DimensionVector.java` following the spec exactly (§DimensionVector).
 Create `DimensionMismatchException.java` following the spec (§DimensionMismatchException).
@@ -147,12 +147,12 @@ Note: `forDimension()` depends on `@DimensionDef` which doesn't exist yet.
 Implement `forDimension()` with the annotation lookup but it will only
 exercise the base-dimension path (`of()`) until Task 2 adds `@DimensionDef`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `mvn test -pl mvel3-core -Dtest=DimensionVectorTest`
 Expected: PASS — all 10 tests green
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/DimensionVector.java \
@@ -173,7 +173,7 @@ git commit -m "feat: add DimensionVector record and DimensionMismatchException R
 - Consumes: `DimensionVector.forDimension()` from Task 1
 - Produces: `@DimensionDef` annotation, `DerivedDimension` marker interface, `Volume` reclassified as `@DimensionDef(numerator={Length.class, Length.class, Length.class})`
 
-- [ ] **Step 1: Write failing tests for forDimension with @DimensionDef**
+- [x] **Step 1: Write failing tests for forDimension with @DimensionDef**
 
 Add to `DimensionVectorTest.java`:
 
@@ -212,12 +212,12 @@ void volume_algebraicAndDeclared_areCompatible() {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=DimensionVectorTest`
 Expected: FAIL — `DimensionDef`, `DerivedDimension` don't exist
 
-- [ ] **Step 3: Create @DimensionDef and DerivedDimension**
+- [x] **Step 3: Create @DimensionDef and DerivedDimension**
 
 ```java
 // DimensionDef.java
@@ -240,7 +240,7 @@ package org.mvel3.units;
 public interface DerivedDimension extends Dimension {}
 ```
 
-- [ ] **Step 4: Reclassify Volume as DerivedDimension**
+- [x] **Step 4: Reclassify Volume as DerivedDimension**
 
 Change `Volume.java` from:
 ```java
@@ -252,17 +252,17 @@ to:
 public interface Volume extends DerivedDimension {}
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `mvn test -pl mvel3-core -Dtest=DimensionVectorTest`
 Expected: PASS — all tests including forDimension tests
 
-- [ ] **Step 6: Run full test suite**
+- [x] **Step 6: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — Volume reclassification is source-compatible
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/DimensionDef.java \
@@ -291,7 +291,7 @@ Update the core type model. All existing UnitType implementations get
 - Consumes: `DimensionVector` from Task 1
 - Produces: `UnitType.dimensionVector()` required method on all implementations
 
-- [ ] **Step 1: Write failing test for dimensionVector**
+- [x] **Step 1: Write failing test for dimensionVector**
 
 Add to `UnitTypeTest.java`:
 
@@ -309,17 +309,17 @@ void metres_dimensionVector_isLength() {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=UnitTypeTest -DfailIfNoTests=false`
 Expected: FAIL — `dimensionVector()` not found
 
-- [ ] **Step 3: Add dimensionVector() to UnitType interface**
+- [x] **Step 3: Add dimensionVector() to UnitType interface**
 
 Remove the `default` from `siOffset()` is NOT needed (spec says siOffset retains default).
 Add `DimensionVector dimensionVector();` as a required method to `UnitType`.
 
-- [ ] **Step 4: Update all production UnitType implementations**
+- [x] **Step 4: Update all production UnitType implementations**
 
 For each temporal unit (Seconds, Milliseconds, Minutes, Hours, Days):
 ```java
@@ -338,7 +338,7 @@ For each temperature unit (Kelvin, Celsius, Fahrenheit):
 Use `ide_find_implementations` on `UnitType` to find all, then
 `ide_insert_member` on each to add the method.
 
-- [ ] **Step 5: Update all test UnitType implementations**
+- [x] **Step 5: Update all test UnitType implementations**
 
 QuantityTest: Metres/Feet → `DimensionVector.of(Length.class)`,
 Seconds/Milliseconds → `DimensionVector.of(Time.class)`,
@@ -349,17 +349,17 @@ UnitTypeTest: TestSeconds → `DimensionVector.of(Time.class)`,
 TestMinutes → `DimensionVector.of(Time.class)`,
 TestMetres → `DimensionVector.of(Length.class)`
 
-- [ ] **Step 6: Build to verify compilation**
+- [x] **Step 6: Build to verify compilation**
 
 Run: `mvn clean install -DskipTests`
 Expected: PASS — all implementations compile
 
-- [ ] **Step 7: Run full test suite**
+- [x] **Step 7: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — all existing tests pass with new dimensionVector method
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/ \
@@ -378,7 +378,7 @@ git commit -m "feat: add dimensionVector() to UnitType and all implementations R
 - Consumes: `DimensionVector` from Task 1, `UnitType.dimensionVector()` from Task 3
 - Produces: `Quantity<D>` with `dims` field, `multiplyBy(Quantity<?>)`, `divideBy(Quantity<?>)`, dimension-checked `add()`/`subtract()`
 
-- [ ] **Step 1: Write failing tests for cross-dimension arithmetic**
+- [x] **Step 1: Write failing tests for cross-dimension arithmetic**
 
 Add to `QuantityTest.java`:
 
@@ -428,12 +428,12 @@ void dims_populatedFromUnit() {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=QuantityTest -DfailIfNoTests=false`
 Expected: FAIL — `multiplyBy`, `divideBy`, `dims()` don't exist
 
-- [ ] **Step 3: Update Quantity record**
+- [x] **Step 3: Update Quantity record**
 
 Replace the entire `Quantity.java` with the spec version (§Quantity Changes).
 Key changes:
@@ -445,7 +445,7 @@ Key changes:
 - Add `multiplyBy(Quantity<?>)` and `divideBy(Quantity<?>)`
 - Add custom `toString()`
 
-- [ ] **Step 4: Update all Quantity constructor call sites**
+- [x] **Step 4: Update all Quantity constructor call sites**
 
 The record constructor changed from `(BigDecimal, UnitType)` to
 `(BigDecimal, UnitType, DimensionVector)`. Use `ide_find_references` on
@@ -455,17 +455,17 @@ Key call sites:
 - `TemporalUnits.fromDuration()` — `new Quantity<>(seconds, new Seconds())` → `new Quantity<>(seconds, new Seconds(), DimensionVector.of(Time.class))`
 - Internal `Quantity` methods (`add`, `subtract`, `multiply`, `divide`) — already updated in Step 3
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `mvn test -pl mvel3-core -Dtest=QuantityTest`
 Expected: PASS — all tests including new cross-dimension tests
 
-- [ ] **Step 6: Run full test suite**
+- [x] **Step 6: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — all existing tests updated for new Quantity shape
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/Quantity.java \
@@ -492,7 +492,7 @@ correct cross-dimension results.
 - Consumes: `DimensionVector`, `@DimensionDef`, `DerivedDimension` from Tasks 1-2
 - Produces: `DimensionRegistry` with `resolve(DimensionVector)` returning the named dimension class (or null)
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```java
 package org.mvel3.units;
@@ -545,12 +545,12 @@ class DimensionRegistryTest {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=DimensionRegistryTest -DfailIfNoTests=false`
 Expected: FAIL — `DimensionRegistry`, `Velocity` don't exist
 
-- [ ] **Step 3: Create Velocity dimension**
+- [x] **Step 3: Create Velocity dimension**
 
 ```java
 package org.mvel3.units;
@@ -559,7 +559,7 @@ package org.mvel3.units;
 public interface Velocity extends DerivedDimension {}
 ```
 
-- [ ] **Step 4: Implement DimensionRegistry**
+- [x] **Step 4: Implement DimensionRegistry**
 
 Follow the spec (§DimensionRegistry). Key points:
 - Constructor registers base dimensions (Length, Time, Mass, Temperature)
@@ -572,12 +572,12 @@ Follow the spec (§DimensionRegistry). Key points:
   the passed `scannedClasses` — if the scan only finds classes annotated with
   `@DimensionDef`, Volume will be found since we added the annotation in Task 2.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `mvn test -pl mvel3-core -Dtest=DimensionRegistryTest`
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/DimensionRegistry.java \
@@ -596,7 +596,7 @@ git commit -m "feat: add DimensionRegistry with named dimension resolution Refs 
 - Consumes: `Quantity` type resolution, `DimensionRegistry` (future wiring)
 - Produces: Transpiler lowers `q1 * q2` → `q1.multiplyBy(q2)`, `q1 / q2` → `q1.divideBy(q2)`, `q1 + q2` → `q1.add(q2)`
 
-- [ ] **Step 1: Write failing transpilation tests**
+- [x] **Step 1: Write failing transpilation tests**
 
 Add to `UnitTranspilerTest.java`:
 
@@ -637,12 +637,12 @@ transpiler resolves Quantity types from bare suffix expressions. The
 implementer should check how existing BigDecimal overloading tests work
 and follow the same pattern.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=UnitTranspilerTest`
 Expected: FAIL — quantity operators not yet rewritten
 
-- [ ] **Step 3: Add rightType to OverloadRewriter.Holder**
+- [x] **Step 3: Add rightType to OverloadRewriter.Holder**
 
 Add `ResolvedType rightType` field to Holder class:
 
@@ -672,7 +672,7 @@ Update the `overload()` method to pass `rightType` to Holder constructor.
 Update the existing `overload(subject, left, right, op)` overload to pass
 `null` as rightType.
 
-- [ ] **Step 4: Register Quantity overload function**
+- [x] **Step 4: Register Quantity overload function**
 
 Add a `quantityOverload()` method to OverloadRewriter, called from the
 constructor. Register it for the Quantity type description.
@@ -692,17 +692,17 @@ The implementer needs to resolve the `Quantity` type via the type solver
 and register the overload for its `describe()` string. Follow the
 BigDecimal overload pattern exactly.
 
-- [ ] **Step 5: Run transpilation tests**
+- [x] **Step 5: Run transpilation tests**
 
 Run: `mvn test -pl mvel3-core -Dtest=UnitTranspilerTest`
 Expected: PASS
 
-- [ ] **Step 6: Run full test suite**
+- [x] **Step 6: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — all 2700+ tests green
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/transpiler/OverloadRewriter.java \

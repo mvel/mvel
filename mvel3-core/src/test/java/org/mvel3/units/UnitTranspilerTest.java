@@ -62,4 +62,34 @@ class UnitTranspilerTest implements TranspilerTest {
         test("var x = 42L;",
              "var x = 42L;");
     }
+// --- Quantity operator overloading ---
+
+    @Test
+    void quantity_addition_transpilesToAdd() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*"),
+             "var x = 5s + 3s;",
+             "var x = s(\"5\").add(s(\"3\"));");
+    }
+
+    @Test
+    void quantity_subtraction_transpilesToSubtract() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*"),
+             "var x = 5s - 3s;",
+             "var x = s(\"5\").subtract(s(\"3\"));");
+    }
+
+    @Test
+    void quantity_multiply_transpilesToMultiplyBy() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*"),
+             "var x = 5s * 3s;",
+             "var x = s(\"5\").multiplyBy(s(\"3\"));");
+    }
+
+    @Test
+    void quantity_divide_transpilesToDivideBy() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*"),
+             "var x = 10s / 2s;",
+             "var x = s(\"10\").divideBy(s(\"2\"));");
+    }
+
 }

@@ -46,15 +46,10 @@ public class OverloadRewriter {
 
         bigDecimalType = solver.classToResolvedType(BigDecimal.class);
         bigIntegerType = solver.classToResolvedType(BigInteger.class);
-        mathContext = handleParserResult(context.getParser().parseExpression("MathContext.DECIMAL128"));
+        mathContext    = handleParserResult(context.getParser().parseExpression("MathContext.DECIMAL128"));
 
         bigDecimalOverload();
-
-//        bigDecimalCoercion();
-//        bigIntegerCoercion();
-//
-//        integerToDateCoercion();
-//        dateToLongCoercion();
+        quantityOverload();
     }
 //
     private void bigDecimalOverload() {
@@ -77,6 +72,46 @@ public class OverloadRewriter {
 //            overloads.put(key("java.lang." + p.toBoxedType(), bigDecimal), toBigDecimal);
 //        });
     }
+
+    private static final String QUANTITY_NAME = org.mvel3.units.Quantity.class.getCanonicalName();
+
+    private void quantityOverload() {
+        Function<Holder, Expression> overloadQuantity = e -> {
+            String  method;
+            boolean rightIsQuantity = isQuantityType(e.getRightType());
+
+            switch (e.getOperator()) {
+                case PLUS:
+                    method = "add";
+                    break;
+                case MINUS:
+                    method = "subtract";
+                    break;
+                case MULTIPLY:
+                    method = rightIsQuantity ? "multiplyBy" : "multiply";
+                    break;
+                case DIVIDE:
+                    method = rightIsQuantity ? "divideBy" : "divide";
+                    break;
+                default:
+                    throw new RuntimeException("Overloading not supported for the operator: " + e.getOperator());
+            }
+
+            List<Expression> children       = getArgumentsWithUnwrap(e.getRight().clone());
+            MethodCallExpr   methodCallExpr = new MethodCallExpr(method, children.toArray(new Expression[0]));
+            methodCallExpr.setScope(e.getLeft().clone());
+            return methodCallExpr;
+        };
+
+        overloads.put(QUANTITY_NAME, overloadQuantity);
+    }
+
+    private boolean isQuantityType(ResolvedType type) {
+        if (type == null) {return false;}
+        String desc = type.describe();
+        return desc.equals(QUANTITY_NAME) || desc.startsWith(QUANTITY_NAME + "<");
+    }
+
 //
 //    public void bigDecimalCoercion() {
 //        Function<Expression, Expression> toBigDecimal = e -> {
@@ -168,27 +203,37 @@ public class OverloadRewriter {
     }
 
     public Expression overload(ResolvedType subject, Expression left, Expression right, BinaryExpr.Operator op, ResolvedType rightType) {
-        Function<Holder, Expression>  overload = overloads.get(describe(subject));
+        String                       key      = describe(subject);
+        Function<Holder, Expression> overload = overloads.get(key);
+
+        if (overload == null) {
+            int idx = key.indexOf('<');
+            if (idx > 0) {
+                overload = overloads.get(key.substring(0, idx));
+            }
+        }
 
         if (overload != null) {
             boolean needsCast = rightType != null && !subject.equals(rightType);
-            return overload.apply(new Holder(left, right, op, needsCast));
+            return overload.apply(new Holder(left, right, op, needsCast, rightType));
         }
 
         return null;
     }
 
     static class Holder {
-        Expression left;
-        Expression right;
+        Expression          left;
+        Expression          right;
         BinaryExpr.Operator op;
-        boolean needsCast;
+        boolean             needsCast;
+        ResolvedType        rightType;
 
-        public Holder(Expression left, Expression right, Operator op, boolean needsCast) {
-            this.left  = left;
-            this.right = right;
-            this.op    = op;
+        public Holder(Expression left, Expression right, Operator op, boolean needsCast, ResolvedType rightType) {
+            this.left      = left;
+            this.right     = right;
+            this.op        = op;
             this.needsCast = needsCast;
+            this.rightType = rightType;
         }
 
         public Expression getLeft() {
@@ -205,6 +250,10 @@ public class OverloadRewriter {
 
         public boolean needsCast() {
             return needsCast;
+        }
+
+        public ResolvedType getRightType() {
+            return rightType;
         }
     }
 
