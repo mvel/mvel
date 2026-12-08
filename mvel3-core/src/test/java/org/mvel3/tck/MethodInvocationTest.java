@@ -1,8 +1,6 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -10,20 +8,19 @@ import org.mvel3.Address;
 import org.mvel3.Bar;
 import org.mvel3.Base;
 import org.mvel3.Cheese;
-import org.mvel3.Foo;
 import org.mvel3.Evaluator;
+import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Person;
-import org.mvel3.Type;
-import org.mvel3.test.res.res2.ClassProvider;
 import org.mvel3.SampleBean;
-import org.mvel3.parser.MvelParser;
+import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.test.res.DefaultKnowledgeHelper;
 import org.mvel3.test.res.KnowledgeHelper;
 import org.mvel3.test.res.RuleBaseImpl;
 import org.mvel3.test.res.WorkingMemoryImpl;
+import org.mvel3.test.res.res2.ClassProvider;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -726,14 +723,14 @@ void staticMethodsInvocationWithNullArg() {
     assertThat(runExpr("MyObj.doSomething(null, \"abc\")", methodImports(MyObj.class.getCanonicalName()), new HashMap<>())).isEqualTo(null + "abc");
 }
 
-@Test
-@Disabled("pre-existing: static method override not resolved — BRef.getSize returns ARef.getSize result")
-void staticMethodInvocation() {
-    Set<String> imports = methodImports(ARef.class.getCanonicalName(), BRef.class.getCanonicalName());
-    Map<String, Object> vars = methodVars("value", "1234");
-    assertThat(runExpr("ARef.getSize(value)", imports, vars)).isEqualTo(0);
-    assertThat(runExpr("BRef.getSize(value)", imports, vars)).isEqualTo(4);
-}
+    @Test
+    @Disabled("static-method-resolution: BRef.getSize resolves to ARef.getSize — symbol solver walks to parent")
+    void staticMethodInvocation() {
+        Set<String>         imports = methodImports(ARef.class.getCanonicalName(), BRef.class.getCanonicalName());
+        Map<String, Object> vars    = methodVars("value", "1234");
+        assertThat(runExpr("ARef.getSize(value)", imports, vars)).isEqualTo(0);
+        assertThat(runExpr("BRef.getSize(value)", imports, vars)).isEqualTo(4);
+    }
 
 @Test
 void invokeVarargConstructor() {
