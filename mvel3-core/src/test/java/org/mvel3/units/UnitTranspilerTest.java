@@ -2,6 +2,7 @@ package org.mvel3.units;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.TranspilerTest;
+import org.mvel3.units.temporal.TemporalUnits;
 
 class UnitTranspilerTest implements TranspilerTest {
 
@@ -33,5 +34,32 @@ class UnitTranspilerTest implements TranspilerTest {
     void bareSuffix_floatLiteral_3point14s_transpilesToMethodCall() {
         test("var x = 3.14s;",
              "var x = s(\"3.14\");");
+    }
+
+    // --- d/f/l suffix shadowing via imports ---
+
+    @Test
+    void doubleSuffix_5d_withoutImport_remainsJavaDouble() {
+        test("var x = 5d;",
+             "var x = 5d;");
+    }
+
+    @Test
+    void doubleSuffix_5d_withImport_becomesUnitCall() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".d"),
+             "var x = 5d;",
+             "var x = d(\"5\");");
+    }
+
+    @Test
+    void floatSuffix_3point14f_withoutImport_remainsJavaFloat() {
+        test("var x = 3.14f;",
+             "var x = 3.14f;");
+    }
+
+    @Test
+    void longSuffix_42L_withoutImport_remainsJavaLong() {
+        test("var x = 42L;",
+             "var x = 42L;");
     }
 }

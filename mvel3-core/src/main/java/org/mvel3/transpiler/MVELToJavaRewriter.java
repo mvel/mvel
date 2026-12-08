@@ -238,6 +238,38 @@ public class MVELToJavaRewriter {
                 node.replace(unitCall);
                 break;
             }
+            case "DoubleLiteralExpr" : {
+                DoubleLiteralExpr doubleLit = (DoubleLiteralExpr) node;
+                String text = doubleLit.getValue();
+                char lastChar = text.charAt(text.length() - 1);
+                if ((lastChar == 'd' || lastChar == 'D' || lastChar == 'f' || lastChar == 'F')
+                        && context.getResolvedStaticMethods().containsKey(String.valueOf(lastChar))) {
+                    String numericPart = text.substring(0, text.length() - 1);
+                    MethodCallExpr suffixCall = new MethodCallExpr(
+                            doubleLit.getTokenRange().orElse(null),
+                            null, null,
+                            new SimpleName(String.valueOf(lastChar)),
+                            NodeList.nodeList(new StringLiteralExpr(numericPart)));
+                    node.replace(suffixCall);
+                }
+                break;
+            }
+            case "LongLiteralExpr" : {
+                LongLiteralExpr longLit = (LongLiteralExpr) node;
+                String text = longLit.getValue();
+                char lastChar = text.charAt(text.length() - 1);
+                if ((lastChar == 'l' || lastChar == 'L')
+                        && context.getResolvedStaticMethods().containsKey(String.valueOf(lastChar))) {
+                    String numericPart = text.substring(0, text.length() - 1);
+                    MethodCallExpr suffixCall = new MethodCallExpr(
+                            longLit.getTokenRange().orElse(null),
+                            null, null,
+                            new SimpleName(String.valueOf(lastChar)),
+                            NodeList.nodeList(new StringLiteralExpr(numericPart)));
+                    node.replace(suffixCall);
+                }
+                break;
+            }
             case "ListCreationLiteralExpression" : {
                 ListCreationLiteralExpression listExpr = (ListCreationLiteralExpression) node;
                 NodeList<Expression> elements = listExpr.getExpressions();
