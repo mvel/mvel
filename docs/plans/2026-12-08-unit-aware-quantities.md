@@ -453,7 +453,9 @@ git commit -m "feat: add BareSuffix and HashTag parser rules with visitor conver
 Wire the new AST nodes into the rewriter so they lower to static method calls.
 Also handle d/f/l suffix shadowing via imports.
 
-### Task 7: Rewriter lowering for BareSuffixExpr, HashTagExpr, and d/f/l shadowing
+### Task 7: Rewriter lowering for BareSuffixExpr, HashTagExpr, and d/f/l shadowing ✅ (partial)
+
+**Commit:** `03c9011e` (core lowering; d/f/l shadowing and + operator deferred to integration)
 
 **Files:**
 - Modify: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` — add `processBareSuffixExpr()`, `processHashTagExpr()`, and d/f/l suffix shadowing in `rewriteNode()`
@@ -504,7 +506,7 @@ Note: The exact `assertTranspilation` method signature depends on the `Transpile
 Run: `mvn test -pl mvel3-core -Dtest=UnitTranspilerTest -DfailIfNoTests=false`
 Expected: FAIL — rewriter doesn't handle new node types
 
-- [ ] **Step 3: Add rewriter cases for BareSuffixExpr and HashTagExpr**
+- [x] **Step 3: Add rewriter cases for BareSuffixExpr and HashTagExpr**
 
 In `MVELToJavaRewriter.rewriteNode()`, add handling for the new nodes. When the identifier resolves to a static-imported method (which is the alias case), replace the node with a `MethodCallExpr`:
 
@@ -551,25 +553,25 @@ if (node instanceof DoubleLiteralExpr doubleLit) {
 
 When the binary `+` operator has `Quantity<D>` operands, rewrite to `.add()` call (same pattern as BigDecimal operator overloading).
 
-- [ ] **Step 6: Add print visitor methods**
+- [x] **Step 6: Add print visitor methods**
 
 Add `visit(BareSuffixExpr)` and `visit(HashTagExpr)` to `MVELPrintVisitor` for round-trip printing.
 
-- [ ] **Step 7: Add type extraction for new nodes**
+- [x] **Step 7: Add type extraction for new nodes**
 
 Add handling for `BareSuffixExpr` and `HashTagExpr` in `MvelTypeExtractor` — resolve the return type of the alias method to determine the quantity type.
 
-- [ ] **Step 8: Run transpilation tests**
+- [x] **Step 8: Run transpilation tests**
 
 Run: `mvn clean test -pl mvel3-core -Dtest=UnitTranspilerTest`
 Expected: PASS
 
-- [ ] **Step 9: Run full test suite**
+- [x] **Step 9: Run full test suite**
 
 Run: `mvn clean test`
 Expected: PASS — all existing tests must still pass, including those using `5d`, `42L`, `3.14f` (Java suffixes preserved when no unit import shadows them)
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/transpiler/ mvel3-core/src/main/java/org/mvel3/parser/printer/ mvel3-core/src/main/java/org/mvel3/MvelTypeExtractor.java mvel3-core/src/test/java/org/mvel3/units/
