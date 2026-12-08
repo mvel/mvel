@@ -72,12 +72,14 @@ Foundation types that everything else depends on. Pure Java — no grammar chang
 
 ---
 
-## Batch 2: Lexer — Remove Hardcoded Temporal Tokens
+## Batch 2: Lexer — Remove Hardcoded Temporal Tokens ✅ COMPLETED
 
 Remove the old temporal infrastructure from the grammar. The lexer keeps
 standard Java `d`/`f`/`l` numeric suffixes unchanged.
 
-### Task 4: Remove temporal tokens, parser rules, AST nodes, and all references
+### Task 4: Remove temporal tokens, parser rules, AST nodes, and all references ✅
+
+**Commit:** `599410ce`
 
 **Files:**
 - Modify: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Lexer.g4` — delete temporal token rules (`MILLISECOND_LITERAL`, `SECOND_LITERAL`, `MINUTE_LITERAL`, `HOUR_LITERAL`, `DAY_LITERAL`)
@@ -100,7 +102,7 @@ standard Java `d`/`f`/`l` numeric suffixes unchanged.
 **Interfaces:**
 - Produces: Clean lexer without temporal tokens. `5s` now lexes as `DECIMAL_LITERAL("5") IDENTIFIER("s")`. `5d` still lexes as `FLOAT_LITERAL("5d")` (standard Java — unchanged). `42L` still lexes as `DECIMAL_LITERAL("42L")` (standard Java — unchanged). Clean AST without temporal nodes. Build compiles without temporal infrastructure.
 
-- [ ] **Step 1: Write failing test verifying new tokenization**
+- [x] **Step 1: Write failing test verifying new tokenization**
 
 ```java
 package org.mvel3.units;
@@ -211,20 +213,20 @@ class LexerTokenTest {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `mvn test -pl mvel3-core -Dtest=LexerTokenTest -DfailIfNoTests=false`
 Expected: FAIL — `5s` currently matches `SECOND_LITERAL`, not `DECIMAL_LITERAL + IDENTIFIER`
 
-- [ ] **Step 3: Remove temporal tokens from Mvel3Lexer.g4**
+- [x] **Step 3: Remove temporal tokens from Mvel3Lexer.g4**
 
 Delete `MILLISECOND_LITERAL`, `SECOND_LITERAL`, `MINUTE_LITERAL`, `HOUR_LITERAL`, `DAY_LITERAL` rules from `Mvel3Lexer.g4`. Do NOT touch `DECIMAL_LITERAL` or `FLOAT_LITERAL` — keep Java's d/f/l suffixes.
 
-- [ ] **Step 4: Remove temporal rules from Mvel3Parser.g4**
+- [x] **Step 4: Remove temporal rules from Mvel3Parser.g4**
 
 Delete `temporalLiteral` and `temporalLiteralChunk` rules. Remove `| temporalLiteral` from the `literal` rule.
 
-- [ ] **Step 5: Remove all temporal AST node references**
+- [x] **Step 5: Remove all temporal AST node references**
 
 Use `ide_find_references` on `TemporalLiteralExpr`, `TemporalLiteralChunkExpr`, `TemporalChunkExpr`, `TemporalLiteralInfiniteChunkExpr` to find every file that references them, then:
 
@@ -235,22 +237,22 @@ Use `ide_find_references` on `TemporalLiteralExpr`, `TemporalLiteralChunkExpr`, 
 5. Remove temporal meta-model registrations from `MvelMetaModel`
 6. Delete the 8 temporal AST node and meta-model files
 
-- [ ] **Step 6: Build to verify clean compilation**
+- [x] **Step 6: Build to verify clean compilation**
 
 Run: `mvn clean install -DskipTests`
 Expected: PASS — all temporal references removed, generated code regenerates cleanly
 
-- [ ] **Step 7: Run lexer tests**
+- [x] **Step 7: Run lexer tests**
 
 Run: `mvn test -pl mvel3-core -Dtest=LexerTokenTest`
 Expected: PASS — `5s` → DECIMAL + IDENTIFIER, `5d` → FLOAT_LITERAL (Java double), `42L` → DECIMAL_LITERAL (Java long)
 
-- [ ] **Step 8: Run full test suite**
+- [x] **Step 8: Run full test suite**
 
 Run: `mvn clean test`
 Expected: 0 errors, 0 failures. Tests that previously used temporal literals (e.g. `Antlr4MvelParserTest.testTemporalLiteral`) should have been removed along with the temporal infrastructure. Existing `5d` and `42L` tests MUST still pass — Java suffix behavior is preserved.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add -A
@@ -364,7 +366,7 @@ class ParserTest {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `mvn test -pl mvel3-core -Dtest=ParserTest -DfailIfNoTests=false`
 Expected: FAIL — parser doesn't recognise these forms
@@ -493,7 +495,7 @@ class UnitTranspilerTest implements TranspilerTest {
 
 Note: The exact `assertTranspilation` method signature depends on the `TranspilerTest` interface. The implementer should check the existing test classes (e.g., `MVELTranspilerTest`) to see the correct testing pattern and adjust accordingly. Static imports for unit aliases must be registered in the transpiler context for these tests.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `mvn test -pl mvel3-core -Dtest=UnitTranspilerTest -DfailIfNoTests=false`
 Expected: FAIL — rewriter doesn't handle new node types
@@ -599,7 +601,7 @@ void afterOperatorWithTemporalQuantityArgs() {
 
 The exact test pattern should follow existing `OperatorTest` tests that test temporal operators (e.g., `testAfterOperator`).
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Expected: FAIL — the operator doesn't accept `Quantity<Time>` yet
 
