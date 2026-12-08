@@ -2,21 +2,40 @@
 
 ## Last Session
 
-Completed #580 (importable operator functions) and #581 (triage remaining skipped tests). Both done on their branches, ready to land.
+Completed #597 (type resolution fixes) and #598 (null-relational + void-method + with-expression).
+Also landed #580 and #581 from prior sessions.
 
-**#580 (DONE on branch `issue-580-importable-operators`):**
-- `org.mvel3.operators` package: Soundex + Operators (4 static methods)
-- 14 tests enabled, review fix for strsim NaN
+**#597 (DONE on branch `issue-597-type-resolution-fixes`):**
+- Fixed NullSafeFieldAccessExpr in MvelTypeExtractor — resolve scope type first
+- Enabled 3 tests: nullsafe field, nullsafe method call, text block method call
+- Reclassified static method test as lambda cache collision (#599)
 
-**#581 (DONE on branch `issue-581-triage-skipped-tests`, stacked on #580):**
-- All 36 tests addressed: 11 enabled, 25 properly annotated with tracking
-- 14 GitHub issues filed (#583-#596) for deferred limitations
-- OverloadRewriter null-guard extended to relational operators
-- 4 BigDecimal transpiler test expectations updated for null-guard output
+**#598 (DONE on branch `issue-598-null-relational-void-method`):**
+- Object-typed relational operators: cast to Comparable with null-guard, flip for primitive sides
+- with-block grammar: expression targets (`with (new Foo()) { ... }`)
+- Fixed pre-existing testListCreationLiteral failure (mutable ArrayList expectation)
+- Ported foreach tests to Java for-each syntax
+- Moved 8 MVEL2-only tests to Mvel2UnportedTest
+- Fixed feat/interpreter-spike branch stamp (wrong SHA)
+
+**Test suite:** 2671 tests, 0 failures, 84 skipped (was 92 skipped + 1 failure)
 
 ## Immediate Next Step
 
-Queue is empty. Run `work find` or `work start #N` to pick up new work.
+Queue: #599 (lambda cache key collision), #594 (external classloader wiring), #600 (infix operator grammar).
+
+## Key Findings
+
+- NullSafeFieldAccessExpr type resolution was a one-line bug — passed `node.getScope()` instead of resolving scope type first
+- 3 tests had wrong @Disabled annotations (instanceCheckStringNotInteger, bigDecimalVariableCoercion, testMultiLineStringLiteralAsMethodCallExpr) — map context types as Object, making previously "impossible" Java valid
+- with-block leading-dot syntax (`.aValue`) was redundant — `with` already implies target, no grammar change needed
+- `List.of()` can't replace `Arrays.asList()` for list literals because `List.of()` rejects nulls
+- Modify statement should stay with identifier targets (handle resolution constraint for Drools)
+
+## References
+
+- Issues filed: #594-#600
+- Branches: issue-597-type-resolution-fixes, issue-598-null-relational-void-method
 
 ## Key Findings from Bug Investigation
 
