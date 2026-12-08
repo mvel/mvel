@@ -8,7 +8,6 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: drained
-branch: 
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -49,4 +48,4 @@ branch:
 - [x] mvel/mvel#599 — lambda-cache-key-collision
 - [x] mvel/mvel#594 — external-classloader-wiring
 - [x] mvel/mvel#600 — infix-operator-grammar
-- [ ] mvel/mvel#577 — unit-aware-quantities ← done on issue-577-unit-aware-quantities
+- [x] mvel/mvel#577 — unit-aware-quantities
