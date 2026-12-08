@@ -483,9 +483,9 @@ The compiler checks dimension compatibility via generic return types:
 
 JDK types like `java.time.Duration` cannot implement `Quantity<Time>` (they
 are sealed JDK classes). Interoperability with `Duration` is handled via
-explicit conversion: `Quantity<Time>.toDuration()` / `Duration.toMillis()`.
-The `Quantity<Time>` type is MVEL3's temporal quantity — `Duration` is not
-directly assignable to it.
+explicit conversion: `TemporalUnits.toDuration(Quantity<Time>)` /
+`TemporalUnits.toMillis(Quantity<Time>)`. The `Quantity<Time>` type is
+MVEL3's temporal quantity — `Duration` is not directly assignable to it.
 
 ### Runtime conversion
 
@@ -652,49 +652,46 @@ this after(5s, 10s) $a
 Transpiles via the #505 infix operator pipeline:
 
 ```java
-Operators.after(this, $a, s("5"), s("10"))
+AfterOperator.after(this, $a, s("5"), s("10"))
 ```
 
-The `after` operator implementation receives `Long` arguments — the
-transpiler coerces `Quantity<Time>` → `Long` automatically (see below).
-
-### Quantity → primitive coercion for operators
-
-The existing `AfterOperator.after(@Left long, @Right long, @Arg Long, @Arg Long)`
-accepts `Long` arguments. When the transpiler resolves `s("5")` → `Quantity<Time>`
-and the operator method expects `Long`, a coercion is needed.
-
-**Design:** Register a `Quantity<Time>` → `Long` coercion in `CoerceRewriter`
-using the **full generic type** as the coercion key:
+Where `s("5")` returns `Quantity<Time>`. The `after` operator accepts
+`Quantity<Time>` directly — no coercion layer is needed:
 
 ```java
-// In CoerceRewriter constructor
-Function<Expression, Expression> quantityTimeToLong = e ->
-    new MethodCallExpr(
-        new NameExpr("TemporalUnits"), "toMillis",
-        NodeList.nodeList(e.clone()));
-
-// Full generic type — only Quantity<Time> matches, not Quantity<Volume>
-String quantityTime = "org.mvel3.units.Quantity<org.mvel3.units.Time>";
-coercions.put(key(quantityTime, "LONG"), quantityTimeToLong);
-coercions.put(key(quantityTime, "java.lang.Long"), quantityTimeToLong);
+@InfixOperator("after")
+public class AfterOperator {
+    public static boolean after(@Left long thisTime, @Right long otherTime,
+                                @Arg Quantity<Time> minDelay,
+                                @Arg Quantity<Time> maxDelay) {
+        long diff = thisTime - otherTime;
+        return diff >= TemporalUnits.toMillis(minDelay)
+            && diff <= TemporalUnits.toMillis(maxDelay);
+    }
+}
 ```
 
-`CoerceRewriter.describe()` calls `ResolvedType.describe()` which preserves
-generic type parameters. The key `"org.mvel3.units.Quantity<org.mvel3.units.Time>"`
-matches only `Quantity<Time>`, not `Quantity<Volume>` — dimension safety
-extends to the coercion layer.
+**Why the operator accepts `Quantity<Time>`, not `Long`.**
 
-```java
-// Before coercion:
-Operators.after(this, $a, s("5"), s("10"))
-// After CoerceRewriter:
-Operators.after(this, $a, TemporalUnits.toMillis(s("5")), TemporalUnits.toMillis(s("10")))
-```
+The alternative — having the operator accept `Long` and using `CoerceRewriter`
+to auto-coerce `Quantity<Time>` → `Long` — has two structural problems:
 
-This unblocks all 4 disabled tests in `DrlCatchAllTest` without changing the
-operator method signatures. If a future operator wants `Quantity<Time>` directly
-(for unit-aware logic), it declares `@Arg Quantity<Time>` and no coercion fires.
+1. **Fragile key matching.** `CoerceRewriter` looks up coercions via
+   `ResolvedType.describe()`, which returns the full parameterized type
+   string (e.g., `org.mvel3.units.Quantity<org.mvel3.units.Time>`). A
+   coercion key must match this exact string — brittle and dependent on
+   JavaParser's `describe()` format.
+
+2. **Wrong abstraction level.** The `after` operator IS temporal. Its
+   method signature should express that by accepting `Quantity<Time>`,
+   enforcing dimension safety at compile time. Hiding the dimension
+   behind a `Long` parameter and relying on a coercion bridge moves
+   type safety from the compiler to a runtime string-matching table.
+
+This unblocks all 4 disabled tests in `DrlCatchAllTest`. The operator
+signature enforces that only temporal quantities can be passed — the
+compiler rejects `this after(5pints, 10litres) $a` at compile time
+because `Quantity<Volume>` is not assignable to `Quantity<Time>`.
 
 ## Lexer Changes
 
@@ -885,10 +882,13 @@ error: dimension mismatch — cannot add Quantity<Length> to Quantity<Volume>
 The existing blocked test `testInvalidTemporalArgs` (`this after(5ms, 8f) $a`)
 should produce a compile error when `f` is not an imported unit alias. If
 `f` resolves to a non-temporal unit (e.g., Fahrenheit via `TemperatureUnits.*`),
-the coercion from `Quantity<Temperature>` to `Long` fails:
+the type mismatch is caught at compile time — `Quantity<Temperature>` is not
+assignable to the operator's `@Arg Quantity<Time>` parameter:
 
 ```
-error: cannot coerce Quantity<Temperature> to Long — operator 'after' expects temporal arguments
+error: type mismatch — Quantity<Temperature> cannot be assigned to Quantity<Time>
+  this after(5ms, 8f) $a
+                  ^^
 ```
 
 ## Resolved Design Decisions
