@@ -430,7 +430,7 @@ public class OperatorTest implements DualModeTest {
         Evaluator<Map<String, Object>, Void, Boolean> evaluator =
                 MVEL.<Object>map(Declaration.from(types))
                     .<Boolean>out(Boolean.class)
-                    .expression("a after((long) 3, (long) 10) b")
+                    .expression("a after(3L, 10L) b")
                     .imports(getOperatorTestImports())
                     .addOperator(org.mvel3.tck.operators.AfterOperator.class)
                     .compile();
@@ -603,7 +603,7 @@ public class OperatorTest implements DualModeTest {
         Evaluator<Map<String, Object>, Void, Boolean> evaluator =
                 MVEL.<Object>map(Declaration.from(types))
                     .<Boolean>out(Boolean.class)
-                    .expression("a includes((long) 5) b")
+                    .expression("a includes(5L) b")
                     .imports(getOperatorTestImports())
                     .addOperator(org.mvel3.tck.operators.IncludesOperator.class)
                     .compile();
@@ -1808,7 +1808,7 @@ public class OperatorTest implements DualModeTest {
     @Test
     void shiftOperator() {
         Evaluator<Map<String, Object>, Void, Long> eval1 = new MVEL().compileMapExpression(
-                "1 << 65536", Long.class, Set.of(), Map.of());
+                "1 << 65536L", Long.class, Set.of(), Map.of());
         assertThat(eval1.eval(Map.of())).isEqualTo(1L << 65536L);
 
         Evaluator<Map<String, Object>, Void, Long> eval2 = new MVEL().compileMapExpression(

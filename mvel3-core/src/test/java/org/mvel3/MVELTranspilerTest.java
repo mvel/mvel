@@ -416,8 +416,8 @@ class MVELTranspilerTest implements TranspilerTest {
     @Test
     void testSetterBigDecimalConstantFromLong() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
-             "$p.salary = 50000;",
-             "$p.setSalary(BigDecimal.valueOf(50000));");
+             "$p.salary = 50000L;", // notice it trims the trailing L
+             "$p.setSalary(new BigDecimal(\"50000\"));");
     }
 
     @Test

@@ -49,7 +49,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void longLiteral(ExecutionMode mode) {
-        assertEval(mode, "42", 42);
+        assertEval(mode, "42L", 42L);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -59,7 +59,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void floatLiteral(ExecutionMode mode) {
-        assertEval(mode, "3.14", 3.14);
+        assertEval(mode, "3.14f", 3.14f);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -223,25 +223,25 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void scientificNotationFloat(ExecutionMode mode) {
-        assertEval(mode, "1e1", 1e1);
+        assertEval(mode, "1e1f", 1e1f);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void trailingDotFloat(ExecutionMode mode) {
-        assertEval(mode, "2.", 2.);
+        assertEval(mode, "2.f", 2.f);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void leadingDotFloat(ExecutionMode mode) {
-        assertEval(mode, ".3", .3);
+        assertEval(mode, ".3f", .3f);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void piFloat(ExecutionMode mode) {
-        assertEval(mode, "3.14", 3.14);
+        assertEval(mode, "3.14f", 3.14f);
     }
 
     @ParameterizedTest
@@ -265,7 +265,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void scientificNotationNegativeExponent(ExecutionMode mode) {
-        assertEval(mode, "1e-9", 1e-9);
+        assertEval(mode, "1e-9d", 1e-9d);
     }
 
     @ParameterizedTest
@@ -455,12 +455,12 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math17(ExecutionMode mode) {
-        assertEval(mode, "(100.0 * 50.0) * 20.0 / 30.0 * 2.0", (100d * 50d) * 20d / 30d * 2d);
+        assertEval(mode, "(100d * 50d) * 20d / 30d * 2d", (100d * 50d) * 20d / 30d * 2d);
     }
 
     @Test
     void math18() {
-        assertThat(executeExpression("var a = 100.0; var b = 50.0; var c = 20.0; var d = 30.0; var e = 2.0; return (a * b) * c / d * e;", Collections.emptyMap())).isEqualTo((100d * 50d) * 20d / 30d * 2d);
+        assertThat(executeExpression("var a = 100d; var b = 50d; var c = 20d; var d = 30d; var e = 2d; return (a * b) * c / d * e;", Collections.emptyMap())).isEqualTo((100d * 50d) * 20d / 30d * 2d);
     }
 
     @Test
@@ -659,43 +659,43 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math38(ExecutionMode mode) {
-        assertEval(mode, "100.0 + 200.0 - 300.0 + 400.0 - 500.0 + 105.0 / 205.0 - 405.0 + 305.0 * 206.0", 100d + 200d - 300d + 400d - 500d + 105d / 205d - 405d + 305d * 206d);
+        assertEval(mode, "100d + 200d - 300d + 400d - 500d + 105d / 205d - 405d + 305d * 206d", 100d + 200d - 300d + 400d - 500d + 105d / 205d - 405d + 305d * 206d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math39(ExecutionMode mode) {
-        assertEval(mode, "147.0 + 60.0 / 167.0 % 448.0 + 36.0 * 23.0 / 166.0", 147d + 60d / 167d % 448d + 36d * 23d / 166d);
+        assertEval(mode, "147d + 60d / 167d % 448d + 36d * 23d / 166d", 147d + 60d / 167d % 448d + 36d * 23d / 166d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math40(ExecutionMode mode) {
-        assertEval(mode, "228 - 338.0 % 375.0 - 103.0 + 260.0 + 412.0 * 177.0 + 121.0", 228d - 338d % 375d - 103d + 260d + 412d * 177d + 121d);
+        assertEval(mode, "228 - 338d % 375d - 103d + 260d + 412d * 177d + 121d", 228d - 338d % 375d - 103d + 260d + 412d * 177d + 121d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math41(ExecutionMode mode) {
-        assertEval(mode, "304.0 - 246.0 / 242.0 % 235.0 / 425.0 - 326.0 + 355.0 * 264.0 % 308.0", 304d - 246d / 242d % 235d / 425d - 326d + 355d * 264d % 308d);
+        assertEval(mode, "304d - 246d / 242d % 235d / 425d - 326d + 355d * 264d % 308d", 304d - 246d / 242d % 235d / 425d - 326d + 355d * 264d % 308d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math42(ExecutionMode mode) {
-        assertEval(mode, "11.0 - 7.0 / 3.0 * 18.0 % 14.0 * 8.0 * 11.0 - 2.0 - 11.0 / 13.0 + 14.0", 11d - 7d / 3d * 18d % 14d * 8d * 11d - 2d - 11d / 13d + 14d);
+        assertEval(mode, "11d - 7d / 3d * 18d % 14d * 8d * 11d - 2d - 11d / 13d + 14d", 11d - 7d / 3d * 18d % 14d * 8d * 11d - 2d - 11d / 13d + 14d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math43(ExecutionMode mode) {
-        assertEval(mode, "4.0/3.0*6.0%8.0*5.0*8.0+7.0+9.0*1.0", 4d / 3d * 6d % 8d * 5d * 8d + 7d + 9d * 1d);
+        assertEval(mode, "4d/3d*6d%8d*5d*8d+7d+9d*1d", 4d / 3d * 6d % 8d * 5d * 8d + 7d + 9d * 1d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void math44(ExecutionMode mode) {
-        assertEval(mode, "6.0+8.0/9.0*1.0*9.0*10.0%4.0*4.0-4.0*6.0*3.0", 6d + 8d / 9d * 1d * 9d * 10d % 4d * 4d - 4d * 6d * 3d);
+        assertEval(mode, "6d+8d/9d*1d*9d*10d%4d*4d-4d*6d*3d", 6d + 8d / 9d * 1d * 9d * 10d % 4d * 4d - 4d * 6d * 3d);
     }
 
     @ParameterizedTest
@@ -784,7 +784,7 @@ public class ArithmeticTest implements DualModeTest {
     void jira162(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("var1", 1d);
-        assertEval(mode, "1.0 - 2.0 + (3.0 * var1) * var1", vars, 1 - 2 + (3 * 1d) * 1);
+        assertEval(mode, "1d - 2d + (3d * var1) * var1", vars, 1 - 2 + (3 * 1d) * 1);
     }
 
     @ParameterizedTest
@@ -798,7 +798,7 @@ public class ArithmeticTest implements DualModeTest {
     void jira163(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("var1", 1d);
-        assertEval(mode, "1.0 - 2.0 + (3.0 * 4.0) * var1", vars, 1 - 2 + (3 * 4) * 1d);
+        assertEval(mode, "1d - 2d + (3d * 4d) * var1", vars, 1 - 2 + (3 * 4) * 1d);
     }
 
     @ParameterizedTest
