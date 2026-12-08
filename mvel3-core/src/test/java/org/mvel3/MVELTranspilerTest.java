@@ -1981,7 +1981,7 @@ class MVELTranspilerTest implements TranspilerTest {
              "}");
     }
 
-    @Disabled("transpiler: comments inside for-each body are stripped during transpilation")
+    @Disabled("ANTLR4 hidden channel: comments are stripped during lexing — not a transpiler issue")
     @Test
     void testForEachWithLineComment() {
         test("for ( var item : 10 ) {\n" +
@@ -1992,7 +1992,7 @@ class MVELTranspilerTest implements TranspilerTest {
              "}");
     }
 
-    @Disabled("transpiler: comments inside for-each body are stripped during transpilation")
+    @Disabled("ANTLR4 hidden channel: comments are stripped during lexing — not a transpiler issue")
     @Test
     void testForEachWithQuoteInLineComment() {
         test("for ( var item : 10 ) {\n" +
