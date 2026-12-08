@@ -261,11 +261,13 @@ git commit -m "refactor: remove hardcoded temporal tokens and AST nodes Refs #57
 
 ---
 
-## Batch 3: Grammar — BareSuffix and HashTag Expression Rules
+## Batch 3: Grammar — BareSuffix and HashTag Expression Rules ✅ COMPLETED
 
 Add the new parser rules and AST nodes that enable `5s`, `5#s`, and `"5"#s`.
 
-### Task 5: BareSuffixExpr and HashTagExpr AST nodes
+### Task 5: BareSuffixExpr and HashTagExpr AST nodes ✅
+
+**Commit:** `9136729b`
 
 **Files:**
 - Create: `mvel3-ast/src/main/java/org/mvel3/parser/ast/expr/BareSuffixExpr.java`
@@ -277,39 +279,41 @@ Add the new parser rules and AST nodes that enable `5s`, `5#s`, and `"5"#s`.
 **Interfaces:**
 - Produces: `BareSuffixExpr(Expression numericLiteral, SimpleName unitName)`, `HashTagExpr(Expression expression, SimpleName tag)`
 
-- [ ] **Step 1: Create BareSuffixExpr following InfixOperatorExpr pattern**
+- [x] **Step 1: Create BareSuffixExpr following InfixOperatorExpr pattern**
 
 Follow the pattern of `InfixOperatorExpr` (the most recent custom AST node addition). The node has two properties: `numericLiteral` (Expression) and `unitName` (SimpleName). Include `@AllFieldsConstructor`, `@Generated` main constructor, `accept()` visitors, `clone()`, `getMetaModel()`.
 
-- [ ] **Step 2: Create BareSuffixExprMetaModel**
+- [x] **Step 2: Create BareSuffixExprMetaModel**
 
 Follow the pattern of `InfixOperatorExprMetaModel`. Register properties for `numericLiteral` and `unitName`.
 
-- [ ] **Step 3: Create HashTagExpr**
+- [x] **Step 3: Create HashTagExpr**
 
 Same pattern. Properties: `expression` (Expression) and `tag` (SimpleName).
 
-- [ ] **Step 4: Create HashTagExprMetaModel**
+- [x] **Step 4: Create HashTagExprMetaModel**
 
 Same pattern as step 2.
 
-- [ ] **Step 5: Register meta-models in MvelMetaModel**
+- [x] **Step 5: Register meta-models in MvelMetaModel**
 
 Add `bareSuffixExprMetaModel` and `hashTagExprMetaModel` fields and their `initialize()` calls.
 
-- [ ] **Step 6: Build to verify generation and compilation**
+- [x] **Step 6: Build to verify generation and compilation**
 
 Run: `mvn clean install -DskipTests`
 Expected: PASS — extension generators produce visitor methods for new nodes
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add mvel3-ast/ mvel3-core/
 git commit -m "feat: add BareSuffixExpr and HashTagExpr AST nodes Refs #577"
 ```
 
-### Task 6: Parser rules and visitor converters
+### Task 6: Parser rules and visitor converters ✅
+
+**Commit:** `929480bd`
 
 **Files:**
 - Modify: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` — add `BareSuffixExpression` and `HashTagExpression` alternatives
@@ -371,7 +375,7 @@ class ParserTest {
 Run: `mvn test -pl mvel3-core -Dtest=ParserTest -DfailIfNoTests=false`
 Expected: FAIL — parser doesn't recognise these forms
 
-- [ ] **Step 3: Add grammar rules to Mvel3Parser.g4**
+- [x] **Step 3: Add grammar rules to Mvel3Parser.g4**
 
 Add `BareSuffixExpression` BEFORE `PrimaryExpression` (base, non-left-recursive):
 
@@ -390,7 +394,7 @@ Add `HashTagExpression` as a left-recursive alternative BEFORE `InlineCastExpres
     | expression HASH identifier                                    #HashTagExpression
 ```
 
-- [ ] **Step 4: Create BareSuffixExpressionConverter**
+- [x] **Step 4: Create BareSuffixExpressionConverter**
 
 ```java
 package org.mvel3.parser.antlr4.mveltojavaparser.expressions;
@@ -408,7 +412,7 @@ public class BareSuffixExpressionConverter {
 }
 ```
 
-- [ ] **Step 5: Create HashTagExpressionConverter**
+- [x] **Step 5: Create HashTagExpressionConverter**
 
 ```java
 package org.mvel3.parser.antlr4.mveltojavaparser.expressions;
@@ -426,16 +430,16 @@ public class HashTagExpressionConverter {
 }
 ```
 
-- [ ] **Step 6: Add visitor methods in Mvel3ToJavaParserVisitor**
+- [x] **Step 6: Add visitor methods in Mvel3ToJavaParserVisitor**
 
 Add `visitBareSuffixExpression()` and `visitHashTagExpression()` methods that delegate to the converters.
 
-- [ ] **Step 7: Run parse test**
+- [x] **Step 7: Run parse test**
 
 Run: `mvn clean test -pl mvel3-core -Dtest=ParserTest`
 Expected: PASS
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add mvel3-core/src/main/antlr4/ mvel3-core/src/main/java/org/mvel3/parser/antlr4/ mvel3-core/src/test/java/org/mvel3/units/
