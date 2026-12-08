@@ -73,7 +73,7 @@ class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
     @Test
     void testListCreationLiteral() {
         test("var list = [1, 2, 3];",
-             "var list = java.util.Arrays.asList(1, 2, 3);");
+             "var list = new java.util.ArrayList(java.util.Arrays.asList(1, 2, 3));");
     }
 
     @Test
