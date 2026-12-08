@@ -1,3 +1,4 @@
 package org.mvel3.units;
 
-public interface Volume extends Dimension {}
+@DimensionDef(numerator = {Length.class, Length.class, Length.class})
+public interface Volume extends DerivedDimension {}
