@@ -1,0 +1,367 @@
+# Range/Interval Types with Slice Syntax — Design Spec
+
+**Issue:** mvel/mvel#606
+**Date:** 2026-12-09
+**Status:** Draft
+**Depends on:** #577 (units), #602 (derived dimensions), #603 (points vs quantities) — all closed
+
+## Overview
+
+Two capabilities in one feature:
+
+1. **Range literals** — first-class `Range<T>` and `Progression<T>` types with `..`, `..<`, `step`, and `in` operator
+2. **Collection/string slicing** — Python-equivalent slice power using range operators inside bracket expressions, with `^n` from-end indexing and `$` end-position arithmetic
+
+## 1. Range Literals
+
+### Syntax
+
+```mvel
+1..10                          // Range<Integer> — closed [1, 10]
+1..<10                         // Range<Integer> — half-open [1, 10)
+5m..10m                        // Range<Quantity<Length>> — dimension-safe
+0celsius..100celsius           // Range<Point<Temperature>>
+1..10 step 2                   // Progression<Integer> — 1, 3, 5, 7, 9
+5s..30s step 5s                // Progression<Quantity<Time>> — 5s, 10s, ... 30s
+```
+
+### Membership testing
+
+```mvel
+x in 1..10                    // true if x >= 1 && x <= 10
+temperature in 0celsius..100celsius
+```
+
+### Transpiler lowering
+
+| MVEL | Java |
+|------|------|
+| `1..10` | `Range.closed(1, 10)` |
+| `1..<10` | `Range.closedOpen(1, 10)` |
+| `5m..10m` | `Range.closed(m("5"), m("10"))` |
+| `1..10 step 2` | `Progression.of(1, 10, 2)` |
+| `x in 1..10` | `Range.closed(1, 10).contains(x)` |
+
+### Type safety
+
+Endpoints must be type-compatible. The existing unit type system enforces dimension checking:
+
+- `5m..10s` → compile error (Length vs Time)
+- `5m..10m step 3s` → compile error (step dimension must match range)
+- `0celsius..100celsius` → `Range<Point<Temperature>>` (physically meaningful)
+
+### Variables in ranges
+
+All positions accept arbitrary expressions, not just literals:
+
+```mvel
+start..end                     // variables
+getMin()..getMax()             // method calls
+a + 1 .. b * 2                // arithmetic expressions
+start..end step computeStep()  // variable step
+```
+
+## 2. Collection and String Slicing
+
+### Basic slicing with `..` and `..<`
+
+```mvel
+list[1..3]                     // elements at indices 1, 2, 3 (inclusive)
+list[1..<3]                    // elements at indices 1, 2 (exclusive end)
+"hello"[1..3]                  // "ell"
+"hello"[1..<3]                 // "el"
+```
+
+Inclusive `..` is consistent with range semantics (`5m..10m` includes `10m`) and Kotlin convention.
+
+### Omitted bounds
+
+```mvel
+list[..3]                      // first 4 elements (indices 0..3)
+list[2..]                      // from index 2 to end
+list[..]                       // full copy
+list[..<3]                     // first 3 elements (indices 0, 1, 2)
+```
+
+### From-end indexing: `^n` operator
+
+`^n` is a unary prefix operator meaning "n positions from the end." It creates a typed from-end index, not a negative integer — accidental negative indices throw instead of silently wrapping.
+
+```mvel
+list[^1]                       // last element
+list[^2]                       // second-to-last
+list[^3..]                     // last 3 elements
+list[1..^1]                    // all except first and last
+list[1..^0]                    // from index 1 to end (^0 = end position)
+```
+
+`^0` is the end position (past the last element). Valid as a range bound, throws `IndexOutOfBoundsException` as a standalone index.
+
+### End-position arithmetic: `$`
+
+`$` represents the collection's size inside bracket expressions. It supports arbitrary arithmetic for cases `^n` can't express.
+
+```mvel
+list[$-1]                      // last element (same as list[^1])
+list[$/2]                      // middle element
+list[$-3..]                    // last 3 (same as list[^3..])
+list[$/4 .. $/2]               // second quarter
+"hello"[$-1]                   // 'o'
+```
+
+`^n` is sugar for `$-n`. Both are available — `^n` for the common shorthand, `$` for arbitrary arithmetic.
+
+### Step inside brackets
+
+```mvel
+list[0..<10 step 2]            // every other element in range
+list[.. step 3]                // every 3rd element
+list[^6.. step 2]              // every other from last 6
+list[.. step -1]               // reversed copy
+list[.. step -2]               // every other, reversed
+```
+
+Negative step reverses iteration direction, matching Python's `list[::-1]` convention.
+
+### Return semantics: copy
+
+Slices always return a new independent collection (or string). Mutations to the returned slice do not affect the original.
+
+```mvel
+var sub = list[1..3];
+sub.add("x");                  // does NOT modify original list
+```
+
+### Slice assignment
+
+Assigning to a slice replaces the range of elements in the original collection.
+
+```mvel
+list[1..3] = [10, 20, 30]     // replace elements at indices 1, 2, 3
+list[1..<3] = [10, 20]        // replace elements at indices 1, 2
+list[^3..] = newTail           // replace last 3 elements
+```
+
+The replacement collection may differ in length from the replaced range — the list grows or shrinks accordingly (matching Python behaviour).
+
+## 3. Grammar Changes
+
+### New lexer tokens (Mvel3Lexer.g4)
+
+```
+RANGE       : '..' ;           // must be ordered before ELLIPSIS ('...')
+RANGE_EXCL  : '..<' ;
+STEP        : 'step' ;        // contextual keyword
+CARET       : '^' ;           // already exists as XOR — disambiguated by context
+DOLLAR      : '$' ;           // end-position value inside brackets
+```
+
+**Lexer ordering note:** `..` must be lexed before `...` (ellipsis). The existing `DOT` (`.`) and `ELLIPSIS` (`...`) tokens require careful ordering: `..<` (3 chars) > `...` (3 chars) > `..` (2 chars) > `.` (1 char).
+
+### New parser rules (Mvel3Parser.g4)
+
+```
+// Range expression — between shift (level 10) and relational (level 9)
+expression
+    : expression RANGE expression (STEP expression)?    #RangeExpression
+    | expression RANGE_EXCL expression (STEP expression)? #RangeExclExpression
+    ;
+
+// From-end index — primary expression level
+expression
+    : CARET expression                                  #FromEndExpression
+    ;
+
+// End-position — primary expression level
+primary
+    : DOLLAR                                            #EndPositionExpression
+    ;
+```
+
+**Precedence:** Range operators (`..`, `..<`) sit between shift and relational operators. This means `a + 1 .. b * 2` parses as `(a + 1) .. (b * 2)` — arithmetic binds tighter than range, which binds tighter than comparisons.
+
+### Bracket expression extension
+
+The existing `SquareBracketExpression` rule (`expression '[' expression ']'`) already accepts any expression inside brackets. Range expressions inside brackets are parsed by the standard expression rule — no special bracket-range grammar needed.
+
+Omitted bounds require additional alternatives:
+
+```
+expression
+    : expression '[' RANGE expression (STEP expression)? ']'       #SlicePrefixExpression
+    | expression '[' expression RANGE (STEP expression)? ']'       #SlicePostfixExpression
+    | expression '[' RANGE (STEP expression)? ']'                  #SliceFullExpression
+    ;
+```
+
+## 4. AST Nodes and Visitor Converters
+
+### New AST nodes (JavaParser extensions)
+
+| Node | Fields | Purpose |
+|------|--------|---------|
+| `RangeExpr` | `begin`, `end`, `step`, `inclusive` | Range literal `a..b` / `a..<b` |
+| `FromEndExpr` | `operand` | `^n` from-end index |
+| `EndPositionExpr` | — | `$` end-position value |
+
+### New converters (Mvel3ToJavaParserVisitor)
+
+| Converter | Input | Output |
+|-----------|-------|--------|
+| `RangeExpressionConverter` | `#RangeExpression` | `RangeExpr(begin, end, step, inclusive=true)` |
+| `RangeExclExpressionConverter` | `#RangeExclExpression` | `RangeExpr(begin, end, step, inclusive=false)` |
+| `FromEndExpressionConverter` | `#FromEndExpression` | `FromEndExpr(operand)` |
+| `EndPositionExpressionConverter` | `#EndPositionExpression` | `EndPositionExpr()` |
+
+### Rewriter extensions (MVELToJavaRewriter)
+
+The rewriter handles range and slice lowering in two contexts:
+
+**Standalone ranges** (not inside brackets):
+- `RangeExpr` → `Range.closed(begin, end)` or `Range.closedOpen(begin, end)`
+- `RangeExpr` with step → `Progression.of(begin, end, step)`
+
+**Bracket slicing** (range inside `SquareBracketExpression`):
+- Extend `rewriteArrayAccessExpr` to detect when the index expression is a `RangeExpr`
+- Emit `new ArrayList<>(target.subList(begin, end))` for lists
+- Emit `target.substring(begin, end)` for strings
+- Resolve `FromEndExpr` to `target.size() - n` / `target.length() - n`
+- Resolve `EndPositionExpr` to `target.size()` / `target.length()`
+
+**Slice assignment** (range on left side of `AssignExpr`):
+- Extend `processAssignExpr` to detect when target is a bracketed range
+- Emit `{ target.subList(begin, end).clear(); target.addAll(begin, value); }`
+
+## 5. Runtime Types
+
+### Range\<T\>
+
+```java
+public sealed interface Range<T extends Comparable<T>> {
+    T begin();
+    T end();
+    boolean isInclusive();
+    boolean contains(T value);
+    boolean intersects(Range<T> other);
+    Range<T> union(Range<T> other);
+    Range<T> intersection(Range<T> other);
+
+    static <T extends Comparable<T>> Range<T> closed(T begin, T end);
+    static <T extends Comparable<T>> Range<T> closedOpen(T begin, T end);
+}
+```
+
+### Progression\<T\>
+
+```java
+public final class Progression<T> implements Iterable<T> {
+    private final T begin;
+    private final T end;
+    private final T step;
+    private final boolean inclusive;
+
+    public static <T> Progression<T> of(T begin, T end, T step);
+    // Iterable — supports for-each
+}
+```
+
+## 6. OverloadRewriter Registration
+
+Register `Range` in the OverloadRewriter for the `in` operator path. The existing `@InfixOperator("in")` SPI handles this — extend or add a range-aware operator class:
+
+```java
+@InfixOperator("in")
+public class RangeContainsOperator {
+    public static boolean in(@Left Object element, @Right Range<?> range) {
+        return range.contains((Comparable) element);
+    }
+}
+```
+
+## 7. Transpilation Examples
+
+### Complete lowering table
+
+| MVEL | Java | Context |
+|------|------|---------|
+| `1..10` | `Range.closed(1, 10)` | standalone |
+| `1..<10` | `Range.closedOpen(1, 10)` | standalone |
+| `5m..10m` | `Range.closed(m("5"), m("10"))` | unit range |
+| `1..10 step 2` | `Progression.of(1, 10, 2)` | progression |
+| `x in 1..10` | `Range.closed(1, 10).contains(x)` | membership |
+| `list[1..3]` | `new ArrayList<>(list.subList(1, 4))` | inclusive slice |
+| `list[1..<3]` | `new ArrayList<>(list.subList(1, 3))` | exclusive slice |
+| `list[..3]` | `new ArrayList<>(list.subList(0, 4))` | prefix slice |
+| `list[2..]` | `new ArrayList<>(list.subList(2, list.size()))` | postfix slice |
+| `list[..]` | `new ArrayList<>(list)` | full copy |
+| `list[^1]` | `list.get(list.size() - 1)` | from-end index |
+| `list[^3..]` | `new ArrayList<>(list.subList(list.size()-3, list.size()))` | from-end slice |
+| `list[1..^1]` | `new ArrayList<>(list.subList(1, list.size()-1))` | mixed slice |
+| `list[$-1]` | `list.get(list.size() - 1)` | end arithmetic |
+| `list[$/2]` | `list.get(list.size() / 2)` | end arithmetic |
+| `list[.. step 2]` | runtime helper: stride selection | step slice |
+| `list[.. step -1]` | `Collections.reverse(new ArrayList<>(list))` | reverse |
+| `"hello"[1..3]` | `"hello".substring(1, 4)` | string slice |
+| `"hello"[^3..]` | `"hello".substring("hello".length()-3)` | string from-end |
+| `list[1..3] = x` | `{list.subList(1,4).clear(); list.addAll(1, x);}` | slice assignment |
+
+### Step slicing runtime helper
+
+Step slicing (`list[0..<10 step 2]`) cannot be expressed as a single `subList` call. The transpiler emits a call to a runtime helper:
+
+```java
+MvelCollections.slice(list, 0, 10, 2, false)  // start, end, step, inclusive
+```
+
+This helper handles positive and negative steps, from-end indices, and omitted bounds.
+
+## 8. Edge Cases and Error Handling
+
+### Out-of-bounds
+
+- `list[^0]` as standalone index → `IndexOutOfBoundsException` (past the end)
+- `list[10..20]` where list has 5 elements → `IndexOutOfBoundsException`
+- Negative `^n` where n > list.size() → `IndexOutOfBoundsException`
+
+### Empty ranges
+
+- `list[3..2]` (start > end, no step) → empty list (not an error)
+- `list[3..<3]` → empty list
+
+### Step edge cases
+
+- `step 0` → `IllegalArgumentException`
+- Negative step with start < end → iterates backwards, returns empty if no elements match
+
+### Type mismatches
+
+- `5m..10s` → compile error (dimension mismatch)
+- `"hello"[1..3] = "xy"` → string slice assignment not supported (strings are immutable)
+- `list[1..3] = "not a list"` → compile error (assignment source must be iterable)
+
+## 9. Future Considerations
+
+### OOPath integration
+
+When OOPath is implemented, slicing inside path expressions (`/orders[1..3]/items`) will need integration. The range-inside-brackets grammar is compatible — OOPath would need to recognise range expressions as collection filters vs index selections.
+
+### Array slicing
+
+Java arrays support bracket indexing natively. Array slicing (`int[] arr; arr[1..3]`) would return a new array via `Arrays.copyOfRange`. This follows naturally from the list slicing design but needs separate rewriter handling for array types.
+
+## References
+
+- [mvel/mvel#606](https://github.com/mvel/mvel/issues/606) — issue
+- [mvel/mvel#577](https://github.com/mvel/mvel/issues/577) — unit-aware quantities (dependency)
+- [mvel/mvel#602](https://github.com/mvel/mvel/issues/602) — derived dimension algebra (dependency)
+- [mvel/mvel#603](https://github.com/mvel/mvel/issues/603) — points vs quantities (dependency)
+- [mvel/mvel#505](https://github.com/mvel/mvel/issues/505) — pluggable infix operators (infrastructure)
+- Kotlin ranges — `IntRange`, `..`, `..<`, `step`, `in`
+- C# `System.Index` — `^n` from-end operator rationale
+- D language — `$` end-position in array slices
+- Python slicing — `list[start:stop:step]`, copy semantics
+- Mvel3Parser.g4 line 67 — `SquareBracketExpression` rule
+- SquareBracketExpressionConverter.java — current bracket-to-ArrayAccessExpr conversion
+- MVELToJavaRewriter.java lines 1901-1928 — `rewriteArrayAccessExpr`
+- OverloadRewriter.java — operator dispatch pattern for Quantity/Point
+- InfixOperatorExpressionConverter.java — `in` operator parsing path
