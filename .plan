@@ -22,7 +22,7 @@ branch:
 - [x] mvel/mvel#584 — void method used as expression value
 - [x] mvel/mvel#585 — dynamic deop different input type
 - [x] mvel/mvel#588 — text block literal method call
-- [ ] mvel/mvel#582 — remaining TCK skips ← done on issue-582-remaining-tck-skips
+- [x] mvel/mvel#582 — remaining TCK skips
 - [x] mvel/mvel#578 — relabel-disabled-never-future
 - [x] mvel/mvel#575 — remaining-fixable-tck-skips
 - [x] mvel/mvel#579 — port-operator-tests
