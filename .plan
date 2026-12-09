@@ -53,5 +53,5 @@ branch:
 - [x] mvel/mvel#577 — unit-aware-quantities
 - [x] mvel/mvel#604 — d-f-l-suffix-shadowing-via-imports
 - [x] mvel/mvel#601 — affine-conversions-temperature
-- [ ] mvel/mvel#602 — derived-dimension-algebra ← done on issue-602-derived-dimension-algebra
+- [x] mvel/mvel#602 — derived-dimension-algebra
 - [ ] mvel/mvel#603 — points-vs-quantities-type-system ← done on issue-602-derived-dimension-algebra
