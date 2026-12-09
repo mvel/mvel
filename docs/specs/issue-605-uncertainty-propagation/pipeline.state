@@ -1,7 +1,7 @@
 format_version: 1
-state: CLARIFYING_QUESTIONS
-entered: 2026-12-09T10:00:00Z
-decision_count: 0
+state: DECISION_CAPTURE
+entered: 2026-12-09T10:15:00Z
+decision_count: 7
 dimensions_completed: 0
 dimensions_total: 0
 ordered: false
