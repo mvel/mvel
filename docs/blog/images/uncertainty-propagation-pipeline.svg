@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .stage { font-size: 11px; font-weight: 600; fill: #1a1a2e; }
+    .detail { font-size: 10px; fill: #6a6a8a; font-family: 'JetBrains Mono', monospace; }
+    .code { font-size: 11px; fill: #3a3a5a; font-family: 'JetBrains Mono', monospace; }
+    .box { fill: #f8f8fc; stroke: #d0d0e0; stroke-width: 1.5; rx: 5; }
+    .box-input { fill: #f0fff0; stroke: #a0d0a0; stroke-width: 1.5; rx: 5; }
+    .box-output { fill: #fff0f8; stroke: #d0a0c0; stroke-width: 1.5; rx: 5; }
+    .arrow { stroke: #b0b0cc; stroke-width: 1.5; fill: none; }
+    .arrow-head { fill: #b0b0cc; }
+  </style>
+
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon class="arrow-head" points="0 0, 8 3, 0 6"/>
+    </marker>
+  </defs>
+
+  <!-- Input -->
+  <rect class="box-input" x="10" y="30" width="110" height="50"/>
+  <text class="stage" x="65" y="50" text-anchor="middle">MVEL Source</text>
+  <text class="code" x="65" y="68" text-anchor="middle">5.2m ± 0.1m</text>
+
+  <!-- Lexer -->
+  <rect class="box" x="140" y="20" width="100" height="70"/>
+  <text class="stage" x="190" y="42" text-anchor="middle">Lexer</text>
+  <text class="detail" x="190" y="58" text-anchor="middle">PLUS_MINUS</text>
+  <text class="detail" x="190" y="72" text-anchor="middle">token (±)</text>
+
+  <!-- Parser -->
+  <rect class="box" x="260" y="20" width="120" height="70"/>
+  <text class="stage" x="320" y="42" text-anchor="middle">Parser</text>
+  <text class="detail" x="320" y="58" text-anchor="middle">PlusMinus</text>
+  <text class="detail" x="320" y="72" text-anchor="middle">Expression</text>
+
+  <!-- Visitor -->
+  <rect class="box" x="400" y="20" width="130" height="70"/>
+  <text class="stage" x="465" y="42" text-anchor="middle">Visitor</text>
+  <text class="detail" x="465" y="58" text-anchor="middle">UncertainQuantity</text>
+  <text class="detail" x="465" y="72" text-anchor="middle">.of(left, right)</text>
+
+  <!-- Rewriter -->
+  <rect class="box" x="550" y="20" width="150" height="70"/>
+  <text class="stage" x="625" y="42" text-anchor="middle">OverloadRewriter</text>
+  <text class="detail" x="625" y="58" text-anchor="middle">UQ + UQ → .add()</text>
+  <text class="detail" x="625" y="72" text-anchor="middle">Q + UQ → exact().add()</text>
+
+  <!-- Arrows -->
+  <line class="arrow" x1="120" y1="55" x2="140" y2="55" marker-end="url(#arr)"/>
+  <line class="arrow" x1="240" y1="55" x2="260" y2="55" marker-end="url(#arr)"/>
+  <line class="arrow" x1="380" y1="55" x2="400" y2="55" marker-end="url(#arr)"/>
+  <line class="arrow" x1="530" y1="55" x2="550" y2="55" marker-end="url(#arr)"/>
+
+  <!-- Propagation formulas -->
+  <rect class="box-output" x="10" y="120" width="690" height="65"/>
+  <text class="stage" x="355" y="142" text-anchor="middle">Propagation Rules (runtime)</text>
+  <text class="code" x="20" y="162">+/−: σ = √(σ₁² + σ₂²)</text>
+  <text class="code" x="250" y="162">×/÷: σ = |r| × √((σ₁/v₁)² + (σ₂/v₂)²)</text>
+  <text class="code" x="560" y="162">scalar: σ = |k| × σ</text>
+</svg>

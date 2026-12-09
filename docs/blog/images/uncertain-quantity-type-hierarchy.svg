@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .field { font-size: 11px; fill: #4a4a6a; font-family: 'JetBrains Mono', monospace; }
+    .method { font-size: 10px; fill: #6a6a8a; font-family: 'JetBrains Mono', monospace; }
+    .label { font-size: 11px; fill: #8a8aaa; }
+    .arrow { stroke: #b0b0cc; stroke-width: 1.5; fill: none; }
+    .arrow-head { fill: #b0b0cc; }
+    .box { fill: #f8f8fc; stroke: #d0d0e0; stroke-width: 1.5; rx: 6; }
+    .box-accent { fill: #f0f0ff; stroke: #9090cc; stroke-width: 2; rx: 6; }
+    .dim-box { fill: #fff8f0; stroke: #e0c8a0; stroke-width: 1.5; rx: 6; }
+    .connector { stroke: #c0c0dd; stroke-width: 1; stroke-dasharray: 4,3; }
+  </style>
+
+  <!-- Quantity<D> -->
+  <rect class="box" x="40" y="30" width="200" height="150"/>
+  <text class="title" x="140" y="55" text-anchor="middle">Quantity&lt;D&gt;</text>
+  <line x1="60" y1="62" x2="220" y2="62" stroke="#d0d0e0" stroke-width="1"/>
+  <text class="field" x="60" y="80">siValue: BigDecimal</text>
+  <text class="field" x="60" y="95">unit: UnitType&lt;D&gt;</text>
+  <text class="field" x="60" y="110">dims: DimensionVector</text>
+  <line x1="60" y1="118" x2="220" y2="118" stroke="#d0d0e0" stroke-width="0.5"/>
+  <text class="method" x="60" y="133">add(), subtract()</text>
+  <text class="method" x="60" y="148">multiply(), divide()</text>
+  <text class="method" x="60" y="163">multiplyBy(), divideBy()</text>
+
+  <!-- Point<D> -->
+  <rect class="box" x="40" y="220" width="200" height="130"/>
+  <text class="title" x="140" y="245" text-anchor="middle">Point&lt;D&gt;</text>
+  <line x1="60" y1="252" x2="220" y2="252" stroke="#d0d0e0" stroke-width="1"/>
+  <text class="field" x="60" y="270">siValue: BigDecimal</text>
+  <text class="field" x="60" y="285">unit: UnitType&lt;D&gt;</text>
+  <text class="field" x="60" y="300">dims: DimensionVector</text>
+  <line x1="60" y1="308" x2="220" y2="308" stroke="#d0d0e0" stroke-width="0.5"/>
+  <text class="method" x="60" y="323">distance(), shift()</text>
+  <text class="method" x="60" y="338">unshift()</text>
+
+  <!-- UncertainQuantity<D> (accented) -->
+  <rect class="box-accent" x="320" y="30" width="260" height="190"/>
+  <text class="title" x="450" y="55" text-anchor="middle">UncertainQuantity&lt;D&gt;</text>
+  <line x1="340" y1="62" x2="560" y2="62" stroke="#9090cc" stroke-width="1"/>
+  <text class="field" x="340" y="80">siValue: BigDecimal</text>
+  <text class="field" x="340" y="95" style="fill: #6060aa; font-weight: 600;">siUncertainty: double</text>
+  <text class="field" x="340" y="110">unit: UnitType&lt;D&gt;</text>
+  <text class="field" x="340" y="125">dims: DimensionVector</text>
+  <line x1="340" y1="133" x2="560" y2="133" stroke="#9090cc" stroke-width="0.5"/>
+  <text class="method" x="340" y="148">add(UQ), add(Q)</text>
+  <text class="method" x="340" y="163">subtract(UQ), subtract(Q)</text>
+  <text class="method" x="340" y="178">multiplyBy(UQ), multiplyBy(Q)</text>
+  <text class="method" x="340" y="193">divideBy(UQ), divideBy(Q)</text>
+  <text class="method" x="340" y="208">multiply(scalar), divide(scalar)</text>
+
+  <!-- Uncertainties utility -->
+  <rect class="dim-box" x="320" y="260" width="260" height="80"/>
+  <text class="title" x="450" y="285" text-anchor="middle">Uncertainties</text>
+  <line x1="340" y1="292" x2="560" y2="292" stroke="#e0c8a0" stroke-width="1"/>
+  <text class="method" x="340" y="310">value(UQ&lt;D&gt;) → Quantity&lt;D&gt;</text>
+  <text class="method" x="340" y="325">uncertainty(UQ&lt;D&gt;) → Quantity&lt;D&gt;</text>
+
+  <!-- Spaces utility -->
+  <rect class="dim-box" x="40" y="380" width="200" height="30"/>
+  <text class="label" x="140" y="400" text-anchor="middle">Spaces: delta(P)→Q, point(Q)→P</text>
+
+  <!-- Arrows: Quantity → UncertainQuantity (promotion) -->
+  <path class="arrow" d="M240,105 L320,105" marker-end="url(#arrowhead)"/>
+  <text class="label" x="280" y="98" text-anchor="middle">exact()</text>
+
+  <!-- Arrow: UncertainQuantity → Quantity (extraction) -->
+  <path class="arrow" d="M320,290 L240,165" marker-end="url(#arrowhead)"/>
+  <text class="label" x="262" y="222" text-anchor="middle">#value</text>
+
+  <!-- Dashed: Point ↔ Quantity -->
+  <line class="connector" x1="140" y1="180" x2="140" y2="220"/>
+  <text class="label" x="155" y="203">#delta / #point</text>
+
+  <!-- Arrow marker -->
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon class="arrow-head" points="0 0, 8 3, 0 6"/>
+    </marker>
+  </defs>
+</svg>
