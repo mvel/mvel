@@ -2,43 +2,45 @@
 
 ## Last Session
 
-Completed #606 (range/interval types with slice syntax). All 6 batches done. Also fixed #612 (auto-import).
+Completed #606 (range/interval types — Batches 5-6, plus #612 fix), #607 (dimensionless ratio units — pct, bps, permille, ppm). Filed #613 (interpreter parity) and #614 (slice assignment). Two items done on branch `0`, waiting to land.
 
-Batch 1 (runtime types): `Range<T>`, `Progression<T>`, `MvelCollections` — 36 tests, review applied.
-
-Batch 2 (grammar): `RANGE`, `RANGE_EXCL`, `STEP`, `DOLLAR` tokens. `FLOAT_LITERAL` override (`2.` → `2.0`). `infixIdentifier` excludes STEP from InfixOperator. 27 parser + 17 TCK tests.
-
-Batch 3 (AST + converters): `RangeExpr`, `FromEndExpr`, `EndPositionExpr` in mvel3-ast (NOT javaparser-mvel fork). Fields use `Optional<Expression>` for nullable left/right/step. 8 visitor converters wired. Registered in `ExtensionGeneratorRunner`. Print visitor support added. 16 visitor tests + 7 TCK visitor tests.
-
-Batch 4 (rewriter): `RangeExpr` → `Range.closed()`/`Range.closedOpen()`/`Progression.of()`. `in` operator → `Range.closed().contains()` (intercepted before child rewriting). Added `Progression.of()` generic runtime-dispatch factory. 6 transpiler tests.
+### #606 Summary (Batches 5-6 this session)
 
 Batch 5 (slice lowering): `ArrayAccessExpr` with `RangeExpr` index now emits:
-- Lists: `new ArrayList<>(list.subList(begin, end+1))` for inclusive, `subList(begin, end)` for exclusive
-- Strings: `str.substring(begin, end+1)` for inclusive, `substring(begin, end)` for exclusive
+- Lists: `new ArrayList<>(list.subList(begin, end+1))` / `subList(begin, end)`
+- Strings: `str.substring(begin, end+1)` / `substring(begin, end)`
 - Arrays: `java.util.Arrays.copyOfRange(arr, begin, end+1)`
 - With step: `MvelCollections.slice()`/`sliceString()`
-- Omitted start → 0, omitted end → `size()`/`length()`, full copy (`list[..]`) → `new ArrayList<>(list)`
-- `FromEndExpr` (`^n`) → `target.size() - n` as single index or in slice bounds
-- `EndPositionExpr` (`$`) → `target.size()` in index expressions
+- Omitted start → 0, omitted end → `size()`/`length()`, full copy → `new ArrayList<>(list)`
+- `FromEndExpr` (`^n`) → `target.size() - n` or `target.length - n` (arrays)
+- `EndPositionExpr` (`$`) → `target.size()` or `target.length` in index expressions
 
-Batch 6 (integration tests): 12 end-to-end compile-and-execute tests. Full suite 2942 tests green.
+Batch 6: 12 integration tests + 12 TCK dual-mode tests (COMPILED only). Full suite 2974 tests green.
 
-#612 fix: Rewriter now auto-imports `org.mvel3.units.Range`, `org.mvel3.units.Progression`, `java.util.ArrayList`, `org.mvel3.util.MvelCollections` via `context.getUnit().addImport()` when it generates code that references them. Also fixed stale generated visitor adapters — `mvel3-ast` and `mvel3-generators` needed rebuilding after Batch 3 added new AST nodes.
+#612 fix: Rewriter auto-imports Range, Progression, ArrayList, MvelCollections. Also fixed stale generated visitor adapters — `mvel3-ast` and `mvel3-generators` need rebuilding after adding AST nodes.
+
+### #607 Summary
+
+- `Dimensionless` dimension interface + 4 UnitTypes: Percent (0.01), BasisPoint (0.0001), PerMille (0.001), PartsPerMillion (0.000001)
+- `RatioUnits` container: `pct`, `percent`, `permille`, `ppm` bare suffixes; `bps` function-call only (bare suffix `50bps` conflicts with BigDecimalLiteral `b` suffix)
+- OverloadRewriter: `BigDecimal * Quantity<Dimensionless>` → `left.multiply(right.siValue())`
+- 7 unit tests + 5 transpiler tests + 6 TCK tests. Full suite 2974 tests green.
+
+### Review Findings Fixed
+
+1. Step slice double-adjustment: step path now receives raw end, not +1 adjusted (MvelCollections handles inclusivity)
+2. `^n` on arrays: uses `.length` field and preserves `arr[idx]` syntax instead of `.size()`/`.get()`
+
+## Immediate Next Step
+
+#608 (currency with exchange rates) is the next queue item — not yet started.
 
 ## Important Notes for Next Session
 
-- AST nodes are in `mvel3-ast` module (not javaparser-mvel fork). `RangeExpr` has fields `left`, `right` (renamed from begin/end to avoid `NodeWithRange` conflict), `step`, `inclusive`. All three are `Optional<Expression>`.
-- `in` operator interception happens in the `InfixOperatorExpr` case block of `rewriteNode()`, BEFORE child rewriting.
-- `SlicePostfixExpression` does NOT support step syntax at grammar level. Users write `list[2..<$ step 3]` instead of `list[2.. step 3]`.
-- Grammar ambiguity: `list[.. step -1]` parses as `SlicePrefixExpression` with end=`step-1` (variable), not `SliceFullExpression` with step=`-1`. Use positive step or parenthesized negative: `list[.. step (-1)]`.
-- `Progression.of()` does runtime type dispatch on `begin` — mixed types (e.g., `of(1, 10.0, 2)`) will ClassCastException.
-- `^0` with inclusive `..` should be a compile error — not yet enforced by the rewriter.
-- `$` is only valid inside bracket expressions — not yet enforced by the rewriter.
-- Slice assignment (`list[1..3] = [10, 20, 30]`) is NOT yet implemented — requires `processAssignExpr` changes.
-- After editing `mvel3-ast` node classes, rebuild and install both `mvel3-ast` and `mvel3-generators` before `mvel3-core` to avoid stale generated visitor adapters.
-
-## Key Design Documents
-
-- Spec: `docs/specs/606-range-interval-types/2026-12-09-range-interval-slice-design.md`
-- Decisions: `docs/specs/606-range-interval-types/decisions.md` (13 decisions)
-- Plan: `docs/plans/2026-12-09-range-interval-types.md` (13 tasks, 6 batches)
+- AST nodes are in `mvel3-ast` module. After editing node classes, rebuild and install both `mvel3-ast` and `mvel3-generators` before `mvel3-core`.
+- `in` operator interception happens BEFORE child rewriting in `rewriteNode()`.
+- Grammar ambiguity: `list[.. step -1]` parses as `SlicePrefixExpression` with end=`step-1`. Use positive step or `list[.. step (-1)]`.
+- Compound BigDecimal expressions with nested overloaded operators (e.g., `price + price * 20pct`) have a pre-existing limitation — the upward chain in `processBinaryExpr` passes the replaced node, not the replacement. Use intermediate variables as workaround.
+- `BigDecimal * Quantity<Dimensionless>` only handles MULTIPLY. Division and addition with Quantity not supported.
+- #613: interpreter doesn't support range/slice/percentage features yet. TCK tests restricted to COMPILED.
+- #614: slice assignment (`list[1..3] = [10, 20, 30]`) not implemented.
