@@ -12,12 +12,12 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
 
     public static <D extends Dimension> Quantity<D> of(String value, UnitType<D> unit) {
         BigDecimal raw = new BigDecimal(value);
-        BigDecimal si = raw.multiply(unit.siFactor()).add(unit.siOffset());
+        BigDecimal si  = raw.multiply(unit.siFactor());
         return new Quantity<>(si, unit, unit.dimensionVector());
     }
 
     public static <D extends Dimension> Quantity<D> of(BigDecimal value, UnitType<D> unit) {
-        BigDecimal si = value.multiply(unit.siFactor()).add(unit.siOffset());
+        BigDecimal si = value.multiply(unit.siFactor());
         return new Quantity<>(si, unit, unit.dimensionVector());
     }
 
@@ -55,9 +55,7 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
         return new Quantity<>(resultSi, null, resultDims);
     }
 
-    public BigDecimal in(UnitType<D> targetUnit) {
-        return siValue.subtract(targetUnit.siOffset()).divide(targetUnit.siFactor(), MathContext.DECIMAL128);
-    }
+    public BigDecimal in(UnitType<D> targetUnit) {return siValue.divide(targetUnit.siFactor(), MathContext.DECIMAL128);}
 
     @Override
     public String toString() {

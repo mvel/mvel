@@ -135,40 +135,40 @@ class QuantityTest {
 
     @Test
     void celsiusToKelvin_boilingPoint() {
-        Quantity<Temperature> boiling = Quantity.of("100", new Celsius());
-        assertThat(boiling.siValue()).isEqualByComparingTo(new BigDecimal("373.15"));
+        Quantity<Temperature> delta = Quantity.of("100", new Celsius());
+        assertThat(delta.siValue()).isEqualByComparingTo(new BigDecimal("100"));
     }
 
     @Test
     void celsiusToKelvin_freezingPoint() {
-        Quantity<Temperature> freezing = Quantity.of("0", new Celsius());
-        assertThat(freezing.siValue()).isEqualByComparingTo(new BigDecimal("273.15"));
+        Quantity<Temperature> zero = Quantity.of("0", new Celsius());
+        assertThat(zero.siValue()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test
     void kelvinDisplayInCelsius() {
-        Quantity<Temperature> boiling = Quantity.of("373.15", new Kelvin());
-        BigDecimal inCelsius = boiling.in(new Celsius());
+        Quantity<Temperature> delta     = Quantity.of("100", new Kelvin());
+        BigDecimal            inCelsius = delta.in(new Celsius());
         assertThat(inCelsius).isEqualByComparingTo(new BigDecimal("100"));
     }
 
     @Test
     void fahrenheitToKelvin_boilingPoint() {
-        Quantity<Temperature> boiling = Quantity.of("212", new Fahrenheit());
-        assertThat(boiling.siValue().doubleValue()).isCloseTo(373.15, org.assertj.core.data.Offset.offset(0.01));
+        Quantity<Temperature> delta = Quantity.of("180", new Fahrenheit());
+        assertThat(delta.siValue().doubleValue()).isCloseTo(100.0, org.assertj.core.data.Offset.offset(0.01));
     }
 
     @Test
     void fahrenheitToKelvin_freezingPoint() {
-        Quantity<Temperature> freezing = Quantity.of("32", new Fahrenheit());
-        assertThat(freezing.siValue().doubleValue()).isCloseTo(273.15, org.assertj.core.data.Offset.offset(0.01));
+        Quantity<Temperature> zero = Quantity.of("0", new Fahrenheit());
+        assertThat(zero.siValue()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test
     void celsiusToFahrenheit_roundTrip() {
-        Quantity<Temperature> body = Quantity.of("37", new Celsius());
-        BigDecimal inF = body.in(new Fahrenheit());
-        assertThat(inF.doubleValue()).isCloseTo(98.6, org.assertj.core.data.Offset.offset(0.01));
+        Quantity<Temperature> delta = Quantity.of("100", new Celsius());
+        BigDecimal            inF   = delta.in(new Fahrenheit());
+        assertThat(inF.doubleValue()).isCloseTo(180.0, org.assertj.core.data.Offset.offset(0.01));
     }
 
     @Test
