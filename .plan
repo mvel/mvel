@@ -8,8 +8,6 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: drained
-covers: 
-branch: 
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -54,4 +52,4 @@ branch:
 - [x] mvel/mvel#604 — d-f-l-suffix-shadowing-via-imports
 - [x] mvel/mvel#601 — affine-conversions-temperature
 - [x] mvel/mvel#602 — derived-dimension-algebra
-- [ ] mvel/mvel#603 — points-vs-quantities-type-system ← done on issue-602-derived-dimension-algebra
+- [x] mvel/mvel#603 — points-vs-quantities-type-system
