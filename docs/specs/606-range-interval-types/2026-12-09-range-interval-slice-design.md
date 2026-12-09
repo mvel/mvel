@@ -152,11 +152,15 @@ The replacement collection may differ in length from the replaced range — the 
 RANGE       : '..' ;           // must be ordered before ELLIPSIS ('...')
 RANGE_EXCL  : '..<' ;
 STEP        : 'step' ;        // contextual keyword
-CARET       : '^' ;           // already exists as XOR — disambiguated by context
-DOLLAR      : '$' ;           // end-position value inside brackets
+CARET       : '^' ;           // reuses existing XOR token — see disambiguation below
+DOLLAR      : '$' ;           // end-position value, only valid inside bracket expressions
 ```
 
-**Lexer ordering note:** `..` must be lexed before `...` (ellipsis). The existing `DOT` (`.`) and `ELLIPSIS` (`...`) tokens require careful ordering: `..<` (3 chars) > `...` (3 chars) > `..` (2 chars) > `.` (1 char).
+**Lexer ordering note:** ANTLR uses rule order (not length) for disambiguation when tokens share a prefix. Rules must appear in this order: `RANGE_EXCL` (`..<`) before `ELLIPSIS` (`...`) before `RANGE` (`..`) before `DOT` (`.`). Both `..<` and `...` start with `..` — the first matching rule wins.
+
+**`^` disambiguation:** `^` is already the XOR binary operator. The parser disambiguates by position: unary prefix `^` (no left operand in expression context) = from-end operator; binary `^` (with left operand) = XOR. ANTLR's left-recursive expression rule tries binary alternatives before unary prefix, so `a ^ b` is always XOR and `^b` is always from-end.
+
+**`$` scope restriction:** `$` is only valid inside bracket expressions (`[...]`). The grammar places it in `primary`, but the rewriter rejects `$` outside of bracket context with a compile error. Outside brackets, `$` has no meaning — it is not a general-purpose expression.
 
 ### New parser rules (Mvel3Parser.g4)
 
@@ -296,13 +300,14 @@ public class RangeContainsOperator {
 | `list[..]` | `new ArrayList<>(list)` | full copy |
 | `list[^1]` | `list.get(list.size() - 1)` | from-end index |
 | `list[^3..]` | `new ArrayList<>(list.subList(list.size()-3, list.size()))` | from-end slice |
-| `list[1..^1]` | `new ArrayList<>(list.subList(1, list.size()-1))` | mixed slice |
+| `list[1..^1]` | `new ArrayList<>(list.subList(1, list.size()))` | mixed slice (inclusive of last) |
 | `list[$-1]` | `list.get(list.size() - 1)` | end arithmetic |
 | `list[$/2]` | `list.get(list.size() / 2)` | end arithmetic |
 | `list[.. step 2]` | runtime helper: stride selection | step slice |
 | `list[.. step -1]` | `Collections.reverse(new ArrayList<>(list))` | reverse |
-| `"hello"[1..3]` | `"hello".substring(1, 4)` | string slice |
-| `"hello"[^3..]` | `"hello".substring("hello".length()-3)` | string from-end |
+| `"hello"[1..3]` | `"hello".substring(1, 4)` | string slice → String |
+| `"hello"[^3..]` | `"hello".substring("hello".length()-3)` | string from-end → String |
+| `"hello"[^1]` | `"hello".charAt("hello".length()-1)` | single char index → char |
 | `list[1..3] = x` | `{list.subList(1,4).clear(); list.addAll(1, x);}` | slice assignment |
 
 ### Step slicing runtime helper
@@ -325,13 +330,14 @@ This helper handles positive and negative steps, from-end indices, and omitted b
 
 ### Empty ranges
 
-- `list[3..2]` (start > end, no step) → empty list (not an error)
+- `list[3..2]` (start > end, no step) → empty list (not an error). Backward iteration requires an explicit negative step: `list[3..2 step -1]`
 - `list[3..<3]` → empty list
 
 ### Step edge cases
 
 - `step 0` → `IllegalArgumentException`
-- Negative step with start < end → iterates backwards, returns empty if no elements match
+- Negative step reverses direction: `list[5..1 step -1]` → elements 5, 4, 3, 2, 1
+- Negative step with start < end (e.g., `list[1..5 step -1]`) → empty list (no elements match the direction)
 
 ### Type mismatches
 
