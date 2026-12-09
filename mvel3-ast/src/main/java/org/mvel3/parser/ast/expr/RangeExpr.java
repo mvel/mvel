@@ -71,7 +71,6 @@ public class RangeExpr extends Expression {
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
     public RangeExpr setLeft(final Expression left) {
-        assertNotNull(left);
         if (left == this.left) {
             return this;
         }
@@ -79,13 +78,13 @@ public class RangeExpr extends Expression {
         if (this.left != null)
             this.left.setParentNode(null);
         this.left = left;
-        setAsParentNodeOf(left);
+        if (left != null)
+            setAsParentNodeOf(left);
         return this;
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
     public RangeExpr setRight(final Expression right) {
-        assertNotNull(right);
         if (right == this.right) {
             return this;
         }
@@ -93,7 +92,8 @@ public class RangeExpr extends Expression {
         if (this.right != null)
             this.right.setParentNode(null);
         this.right = right;
-        setAsParentNodeOf(right);
+        if (right != null)
+            setAsParentNodeOf(right);
         return this;
     }
 
@@ -106,7 +106,8 @@ public class RangeExpr extends Expression {
         if (this.step != null)
             this.step.setParentNode(null);
         this.step = step;
-        setAsParentNodeOf(step);
+        if (step != null)
+            setAsParentNodeOf(step);
         return this;
     }
 

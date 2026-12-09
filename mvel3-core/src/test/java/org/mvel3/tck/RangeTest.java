@@ -3,12 +3,9 @@ package org.mvel3.tck;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.test.DualModeTest;
-import org.mvel3.test.ExecutionMode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -139,5 +136,69 @@ public class RangeTest implements DualModeTest {
         Mvel3Parser.SquareBracketExpressionContext bracket = (Mvel3Parser.SquareBracketExpressionContext) expr;
         Mvel3Parser.RangeExpressionContext range = (Mvel3Parser.RangeExpressionContext) bracket.expression(1);
         assertThat(range.expression(1)).isInstanceOf(Mvel3Parser.FromEndExpressionContext.class);
+    }
+
+// --- Visitor-level TCK: verify ANTLR→JavaParser AST conversion ---
+
+    private com.github.javaparser.ast.expr.Expression parseToJP(String expr) {
+        org.mvel3.parser.antlr4.Antlr4MvelParser                                     parser = new org.mvel3.parser.antlr4.Antlr4MvelParser();
+        com.github.javaparser.ParseResult<com.github.javaparser.ast.expr.Expression> result = parser.parseExpression(expr);
+        assertThat(result.getResult()).isPresent();
+        return result.getResult().get();
+    }
+
+    @Test
+    void closedRangeProducesRangeExprAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("1..10");
+        assertThat(e).isInstanceOf(org.mvel3.parser.ast.expr.RangeExpr.class);
+        org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) e;
+        assertThat(range.isInclusive()).isTrue();
+        assertThat(range.getStep()).isNull();
+    }
+
+    @Test
+    void exclusiveRangeProducesRangeExprAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("1..<10");
+        assertThat(e).isInstanceOf(org.mvel3.parser.ast.expr.RangeExpr.class);
+        assertThat(((org.mvel3.parser.ast.expr.RangeExpr) e).isInclusive()).isFalse();
+    }
+
+    @Test
+    void fromEndProducesFromEndExprAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("^2");
+        assertThat(e).isInstanceOf(org.mvel3.parser.ast.expr.FromEndExpr.class);
+    }
+
+    @Test
+    void endPositionProducesEndPositionExprAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("$");
+        assertThat(e).isInstanceOf(org.mvel3.parser.ast.expr.EndPositionExpr.class);
+    }
+
+    @Test
+    void slicePrefixProducesArrayAccessWithRangeIndexAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("list[..3]");
+        assertThat(e).isInstanceOf(com.github.javaparser.ast.expr.ArrayAccessExpr.class);
+        com.github.javaparser.ast.expr.ArrayAccessExpr access = (com.github.javaparser.ast.expr.ArrayAccessExpr) e;
+        assertThat(access.getIndex()).isInstanceOf(org.mvel3.parser.ast.expr.RangeExpr.class);
+        org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) access.getIndex();
+        assertThat(range.getLeft()).isNull();
+    }
+
+    @Test
+    void slicePostfixProducesArrayAccessWithNullRightAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("list[2..]");
+        assertThat(e).isInstanceOf(com.github.javaparser.ast.expr.ArrayAccessExpr.class);
+        org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) ((com.github.javaparser.ast.expr.ArrayAccessExpr) e).getIndex();
+        assertThat(range.getRight()).isNull();
+    }
+
+    @Test
+    void sliceFullProducesArrayAccessWithBothNullAST() {
+        com.github.javaparser.ast.expr.Expression e = parseToJP("list[..]");
+        assertThat(e).isInstanceOf(com.github.javaparser.ast.expr.ArrayAccessExpr.class);
+        org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) ((com.github.javaparser.ast.expr.ArrayAccessExpr) e).getIndex();
+        assertThat(range.getLeft()).isNull();
+        assertThat(range.getRight()).isNull();
     }
 }

@@ -45,12 +45,14 @@ import org.mvel3.parser.antlr4.mveltojavaparser.SwitchConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.TokenRangeConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.TypeConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.VariableConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BareSuffixExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BinaryOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.CastExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.EndPositionExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.FromEndExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.HashTagExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ImperfectOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InfixOperatorExpressionConverter;
-import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BareSuffixExpressionConverter;
-import org.mvel3.parser.antlr4.mveltojavaparser.expressions.HashTagExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InlineCastExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InstanceOfOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.LambdaExpressionConverter;
@@ -61,9 +63,11 @@ import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MemberReferenceExpre
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MethodReferenceExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.NullSafeExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ObjectCreationExpressionConverter;
-import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PostIncrementDecrementOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PlusMinusExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PostIncrementDecrementOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PowerExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.RangeExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.SliceExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.SquareBracketExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.TernaryExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.UnaryOperatorExpressionConverter;
@@ -210,6 +214,47 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     public Node visitPlusMinusExpression(Mvel3Parser.PlusMinusExpressionContext ctx) {
         return PlusMinusExpressionConverter.convert(ctx, this);
     }
+
+    @Override
+    public Node visitRangeExpression(Mvel3Parser.RangeExpressionContext ctx) {
+        return RangeExpressionConverter.convert(ctx, this);
+    }
+
+    @Override
+    public Node visitRangeExclExpression(Mvel3Parser.RangeExclExpressionContext ctx) {
+        return RangeExpressionConverter.convertExcl(ctx, this);
+    }
+
+    @Override
+    public Node visitFromEndExpression(Mvel3Parser.FromEndExpressionContext ctx) {
+        return FromEndExpressionConverter.convert(ctx, this);
+    }
+
+    @Override
+    public Node visitEndPositionExpression(Mvel3Parser.EndPositionExpressionContext ctx) {
+        return EndPositionExpressionConverter.convert(ctx, this);
+    }
+
+    @Override
+    public Node visitSlicePrefixExpression(Mvel3Parser.SlicePrefixExpressionContext ctx) {
+        return SliceExpressionConverter.convertSlicePrefix(ctx, this);
+    }
+
+    @Override
+    public Node visitSlicePrefixExclExpression(Mvel3Parser.SlicePrefixExclExpressionContext ctx) {
+        return SliceExpressionConverter.convertSlicePrefixExcl(ctx, this);
+    }
+
+    @Override
+    public Node visitSlicePostfixExpression(Mvel3Parser.SlicePostfixExpressionContext ctx) {
+        return SliceExpressionConverter.convertSlicePostfix(ctx, this);
+    }
+
+    @Override
+    public Node visitSliceFullExpression(Mvel3Parser.SliceFullExpressionContext ctx) {
+        return SliceExpressionConverter.convertSliceFull(ctx, this);
+    }
+
 
     @Override
     public Node visitInfixOperatorExpression(Mvel3Parser.InfixOperatorExpressionContext ctx) {
