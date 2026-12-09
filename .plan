@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#605
-branch: issue-605-uncertainty-propagation
+covers: mvel/mvel#606
+branch: 
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -65,14 +65,14 @@ branch: issue-605-uncertainty-propagation
 - [x] mvel/mvel#601 — affine-conversions-temperature
 - [x] mvel/mvel#602 — derived-dimension-algebra
 - [x] mvel/mvel#603 — points-vs-quantities-type-system
-- [ ] mvel/mvel#605 — uncertainty propagation ± operator ← active
+- [ ] mvel/mvel#605 — uncertainty propagation ± operator ← done on issue-605-uncertainty-propagation
   - [x] Batch 1: Runtime types
     - [x] Task 1: UncertainQuantity record and Uncertainties utility
   - [x] Batch 2: Parsing
     - [x] Task 2: Lexer token and grammar rule and visitor
   - [x] Batch 3: Integration
     - [x] Task 3: OverloadRewriter and promotion and transpiler tests
-- [ ] mvel/mvel#606 — range/interval types
+- [ ] mvel/mvel#606 — range/interval types ← active
 - [ ] mvel/mvel#607 — percentages as first-class type
 - [ ] mvel/mvel#608 — currency with exchange rates
 - [ ] mvel/mvel#609 — type-safe tuples
