@@ -3,6 +3,8 @@ package org.mvel3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 class RangeTranspilerTest implements TranspilerTest {
 
     @BeforeAll
@@ -55,4 +57,29 @@ class RangeTranspilerTest implements TranspilerTest {
             ctx.addDeclaration("x", Integer.class);
         }, "x in 1..<10", "return Range.closedOpen(1, 10).contains(x);");
     }
+
+    @Test
+    void autoImportRangeOnClosedRange() {
+        test(ctx -> {}, "1..10", "return Range.closed(1, 10);",
+             result -> assertThat(result.getUnit().getImports().stream()
+                                        .anyMatch(i -> i.getNameAsString().equals("org.mvel3.units.Range"))).isTrue());
+    }
+
+    @Test
+    void autoImportProgressionOnStep() {
+        test(ctx -> {}, "1..10 step 2", "return Progression.of(1, 10, 2);",
+             result -> assertThat(result.getUnit().getImports().stream()
+                                        .anyMatch(i -> i.getNameAsString().equals("org.mvel3.units.Progression"))).isTrue());
+    }
+
+    @Test
+    void autoImportRangeOnInOperator() {
+        test(ctx -> {
+                 ctx.addDeclaration("x", Integer.class);
+             }, "x in 1..10", "return Range.closed(1, 10).contains(x);",
+             result -> assertThat(result.getUnit().getImports().stream()
+                                        .anyMatch(i -> i.getNameAsString().equals("org.mvel3.units.Range"))).isTrue());
+    }
+
+
 }

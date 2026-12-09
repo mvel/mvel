@@ -1952,6 +1952,9 @@ public class MVELToJavaRewriter {
         Expression right = rangeExpr.getRight().orElse(null);
 
         if (rangeExpr.getStep().isPresent()) {
+            if (context.getUnit() != null) {
+                context.getUnit().addImport("org.mvel3.units.Progression");
+            }
             NodeList<Expression> args = new NodeList<>(left, right, rangeExpr.getStep().get());
             MethodCallExpr methodCall = new MethodCallExpr(
                     rangeExpr.getTokenRange().orElse(null),
@@ -1959,7 +1962,9 @@ public class MVELToJavaRewriter {
                     new SimpleName("of"), args);
             rangeExpr.replace(methodCall);
         } else if (rangeExpr.isInclusive()) {
-            // inclusive range → Range.closed(begin, end)
+            if (context.getUnit() != null) {
+                context.getUnit().addImport("org.mvel3.units.Range");
+            }
             NodeList<Expression> args = new NodeList<>(left, right);
             MethodCallExpr methodCall = new MethodCallExpr(
                     rangeExpr.getTokenRange().orElse(null),
@@ -1967,7 +1972,9 @@ public class MVELToJavaRewriter {
                     new SimpleName("closed"), args);
             rangeExpr.replace(methodCall);
         } else {
-            // exclusive range → Range.closedOpen(begin, end)
+            if (context.getUnit() != null) {
+                context.getUnit().addImport("org.mvel3.units.Range");
+            }
             NodeList<Expression> args = new NodeList<>(left, right);
             MethodCallExpr methodCall = new MethodCallExpr(
                     rangeExpr.getTokenRange().orElse(null),
@@ -2184,6 +2191,10 @@ public class MVELToJavaRewriter {
         Expression                          value     = infixExpr.getLeft();
         Expression                          begin     = rangeExpr.getLeft().orElse(null);
         Expression                          end       = rangeExpr.getRight().orElse(null);
+
+        if (context.getUnit() != null) {
+            context.getUnit().addImport("org.mvel3.units.Range");
+        }
 
         // Build Range.closed(begin, end) or Range.closedOpen(begin, end)
         String               factoryMethod = rangeExpr.isInclusive() ? "closed" : "closedOpen";
