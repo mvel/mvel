@@ -4,7 +4,7 @@ target/
 /local
 
 # Netbeans and IntelliJ files
-/.idea
+.idea/
 !.gitignore
 /nbproject
 /*.ipr
