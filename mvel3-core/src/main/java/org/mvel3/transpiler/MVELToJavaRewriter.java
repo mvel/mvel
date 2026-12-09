@@ -228,6 +228,7 @@ public class MVELToJavaRewriter {
             }
             case "HashTagExpr" : {
                 HashTagExpr hashTag = (HashTagExpr) node;
+                rewriteNode(hashTag.getExpression());
                 String tag = hashTag.getTag().asString();
                 Expression argExpr = extractHashTagArg(hashTag.getExpression());
                 MethodCallExpr unitCall = new MethodCallExpr(

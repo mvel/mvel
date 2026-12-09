@@ -50,7 +50,7 @@ no transpiler changes.
 - Consumes: `Dimension`, `UnitType<D>`, `DimensionVector`, `DimensionMismatchException`
 - Produces: `Point<D>` record with `of()`, `distance()`, `shift()`, `unshift()`, `in()`. Fixed `Quantity.of()` and `Quantity.in()`.
 
-- [ ] **Step 1: Write failing tests for Point**
+- [x] **Step 1: Write failing tests for Point**
 
 Add a new test class `PointTest.java`:
 
@@ -190,12 +190,12 @@ class PointTest {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=PointTest -DfailIfNoTests=false`
 Expected: FAIL — `Point` does not exist
 
-- [ ] **Step 3: Implement Point record**
+- [x] **Step 3: Implement Point record**
 
 Create `Point.java` following the spec exactly (§Point Record):
 
@@ -256,7 +256,7 @@ public record Point<D extends Dimension>(BigDecimal siValue, UnitType<D> unit, D
 }
 ```
 
-- [ ] **Step 4: Fix Quantity.of() — remove siOffset**
+- [x] **Step 4: Fix Quantity.of() — remove siOffset**
 
 Use `ide_replace_member` on `Quantity.of(String, UnitType)`:
 ```java
@@ -271,14 +271,14 @@ BigDecimal si = value.multiply(unit.siFactor());
 return new Quantity<>(si, unit, unit.dimensionVector());
 ```
 
-- [ ] **Step 5: Fix Quantity.in() — remove siOffset**
+- [x] **Step 5: Fix Quantity.in() — remove siOffset**
 
 Use `ide_replace_member` on `Quantity.in()`:
 ```java
 return siValue.divide(targetUnit.siFactor(), MathContext.DECIMAL128);
 ```
 
-- [ ] **Step 6: Update temperature tests in QuantityTest**
+- [x] **Step 6: Update temperature tests in QuantityTest**
 
 The existing temperature tests used `Quantity.of()` with offset units.
 After the fix, `Quantity.of("100", celsius)` → siValue = 100 (not 373.15).
@@ -324,17 +324,17 @@ BigDecimal inF = delta.in(new Fahrenheit());
 assertThat(inF.doubleValue()).isCloseTo(180.0, org.assertj.core.data.Offset.offset(0.01));
 ```
 
-- [ ] **Step 7: Run all tests**
+- [x] **Step 7: Run all tests**
 
 Run: `mvn test -pl mvel3-core -Dtest=PointTest,QuantityTest`
 Expected: PASS — all Point tests and updated Quantity tests green
 
-- [ ] **Step 8: Run full test suite**
+- [x] **Step 8: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — no regressions
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/Point.java \
@@ -361,7 +361,7 @@ return `Point<Temperature>`.
 - Consumes: `Point<D>`, `Quantity<D>`, `UnitType.siOffset()` from Task 1
 - Produces: `Spaces.delta(Point<D>) → Quantity<D>`, `Spaces.point(Quantity<D>) → Point<D>`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```java
 package org.mvel3.units;
@@ -437,12 +437,12 @@ class SpacesTest {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=SpacesTest -DfailIfNoTests=false`
 Expected: FAIL — `Spaces` does not exist
 
-- [ ] **Step 3: Implement Spaces**
+- [x] **Step 3: Implement Spaces**
 
 ```java
 package org.mvel3.units;
@@ -462,12 +462,12 @@ public class Spaces {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `mvn test -pl mvel3-core -Dtest=SpacesTest`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/Spaces.java \
@@ -485,7 +485,7 @@ git commit -m "feat: add Spaces with delta() and point() modifiers Refs #603"
 - Consumes: `Point.of()` from Task 1
 - Produces: `TemperatureUnits.celsius()` → `Point<Temperature>`, etc.
 
-- [ ] **Step 1: Update TemperatureUnits**
+- [x] **Step 1: Update TemperatureUnits**
 
 Use `ide_edit_member` to replace the entire `TemperatureUnits` class:
 
@@ -514,17 +514,17 @@ public class TemperatureUnits {
 
 Add `import org.mvel3.units.Point;` to the imports.
 
-- [ ] **Step 2: Build to verify compilation**
+- [x] **Step 2: Build to verify compilation**
 
 Run: `mvn clean install -DskipTests`
 Expected: PASS — check for any callers of TemperatureUnits that expected Quantity
 
-- [ ] **Step 3: Run full test suite**
+- [x] **Step 3: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — TemperatureUnits is not used in existing tests (tests use local unit classes)
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/units/temperature/TemperatureUnits.java
@@ -548,7 +548,7 @@ get compile-time enforcement of affine space rules.
 - Consumes: `Point<D>` type resolution, existing OverloadRewriter infrastructure (Holder, erasure fallback, `isQuantityType()`)
 - Produces: Point operator lowering: `Point - Point` → `distance()`, `Point + Quantity` → `shift()`, `Point - Quantity` → `unshift()`, Point comparisons → `compareTo()`
 
-- [ ] **Step 1: Write failing transpilation tests**
+- [x] **Step 1: Write failing transpilation tests**
 
 Add to `UnitTranspilerTest.java`:
 
@@ -585,12 +585,12 @@ void point_minusQuantity_transpilesToUnshift() {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `mvn test -pl mvel3-core -Dtest=UnitTranspilerTest`
 Expected: FAIL — Point operators not yet rewritten
 
-- [ ] **Step 3: Add pointOverload() and isPointType() to OverloadRewriter**
+- [x] **Step 3: Add pointOverload() and isPointType() to OverloadRewriter**
 
 Use `ide_insert_member` after `quantityOverload()`:
 
@@ -661,17 +661,17 @@ private Expression rewriteCompareTo(Expression left, Expression right, BinaryExp
 
 Add `pointOverload();` call in the constructor after `quantityOverload();`.
 
-- [ ] **Step 4: Run transpilation tests**
+- [x] **Step 4: Run transpilation tests**
 
 Run: `mvn test -pl mvel3-core -Dtest=UnitTranspilerTest`
 Expected: PASS — Point operator tests green
 
-- [ ] **Step 5: Run full test suite**
+- [x] **Step 5: Run full test suite**
 
 Run: `mvn clean install`
 Expected: PASS — no regressions
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/transpiler/OverloadRewriter.java \

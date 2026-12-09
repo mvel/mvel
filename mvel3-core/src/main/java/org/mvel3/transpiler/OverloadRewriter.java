@@ -50,6 +50,7 @@ public class OverloadRewriter {
 
         bigDecimalOverload();
         quantityOverload();
+        pointOverload();
     }
 //
     private void bigDecimalOverload() {
@@ -111,6 +112,70 @@ public class OverloadRewriter {
         String desc = type.describe();
         return desc.equals(QUANTITY_NAME) || desc.startsWith(QUANTITY_NAME + "<");
     }
+
+    private static final String POINT_NAME = org.mvel3.units.Point.class.getCanonicalName();
+
+    private void pointOverload() {
+        Function<Holder, Expression> overloadPoint = e -> {
+            boolean rightIsPoint    = isPointType(e.getRightType());
+            boolean rightIsQuantity = isQuantityType(e.getRightType());
+
+            if (rightIsPoint) {
+                switch (e.getOperator()) {
+                    case MINUS:
+                        return rewritePointMethodCall(e.getLeft(), "distance", e.getRight());
+                    case EQUALS:
+                    case NOT_EQUALS:
+                    case GREATER:
+                    case GREATER_EQUALS:
+                    case LESS:
+                    case LESS_EQUALS:
+                        return rewriteCompareTo(e.getLeft(), e.getRight(), e.getOperator());
+                    default:
+                        throw new RuntimeException("Cannot " + e.getOperator()
+                                                   + " two Points — did you mean to use #delta?");
+                }
+            } else if (rightIsQuantity) {
+                switch (e.getOperator()) {
+                    case PLUS:
+                        return rewritePointMethodCall(e.getLeft(), "shift", e.getRight());
+                    case MINUS:
+                        return rewritePointMethodCall(e.getLeft(), "unshift", e.getRight());
+                    default:
+                        throw new RuntimeException("Cannot " + e.getOperator()
+                                                   + " Point and Quantity");
+                }
+            }
+            throw new RuntimeException("Cannot use " + e.getOperator()
+                                       + " on Point with " + (e.getRightType() != null ? e.getRightType().describe() : "unknown"));
+        };
+
+        overloads.put(POINT_NAME, overloadPoint);
+    }
+
+    private boolean isPointType(ResolvedType type) {
+        if (type == null) {return false;}
+        String desc = type.describe();
+        return desc.equals(POINT_NAME) || desc.startsWith(POINT_NAME + "<");
+    }
+
+    private Expression rewritePointMethodCall(Expression scope, String method, Expression arg) {
+        List<Expression> children       = getArgumentsWithUnwrap(arg.clone());
+        MethodCallExpr   methodCallExpr = new MethodCallExpr(method, children.toArray(new Expression[0]));
+        methodCallExpr.setScope(scope.clone());
+        return methodCallExpr;
+    }
+
+    private Expression rewriteCompareTo(Expression left, Expression right, BinaryExpr.Operator op) {
+        MethodCallExpr leftSiValue = new MethodCallExpr("siValue");
+        leftSiValue.setScope(left.clone());
+        MethodCallExpr rightSiValue = new MethodCallExpr("siValue");
+        rightSiValue.setScope(right.clone());
+        MethodCallExpr compareTo = new MethodCallExpr("compareTo", rightSiValue);
+        compareTo.setScope(leftSiValue);
+        return new BinaryExpr(compareTo, new IntegerLiteralExpr("0"), op);
+    }
+
 
 //
 //    public void bigDecimalCoercion() {

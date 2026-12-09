@@ -92,4 +92,35 @@ class UnitTranspilerTest implements TranspilerTest {
              "var x = s(\"10\").divideBy(s(\"2\"));");
     }
 
+
+// --- Point operator lowering ---
+
+    @Test
+    void point_subtraction_transpilesToDistance() {
+        test(ctx -> {
+                 ctx.addStaticImport(org.mvel3.units.temperature.TemperatureUnits.class.getCanonicalName() + ".*");
+             },
+             "var x = 20celsius - 10celsius;",
+             "var x = celsius(\"20\").distance(celsius(\"10\"));");
+    }
+
+    @Test
+    void point_plusQuantity_transpilesToShift() {
+        test(ctx -> {
+                 ctx.addStaticImport(org.mvel3.units.temperature.TemperatureUnits.class.getCanonicalName() + ".*");
+                 ctx.addStaticImport(org.mvel3.units.Spaces.class.getCanonicalName() + ".*");
+             },
+             "var x = 20celsius + 5celsius#delta;",
+             "var x = celsius(\"20\").shift(delta(celsius(\"5\")));");
+    }
+
+    @Test
+    void point_minusQuantity_transpilesToUnshift() {
+        test(ctx -> {
+                 ctx.addStaticImport(org.mvel3.units.temperature.TemperatureUnits.class.getCanonicalName() + ".*");
+                 ctx.addStaticImport(org.mvel3.units.Spaces.class.getCanonicalName() + ".*");
+             },
+             "var x = 20celsius - 5celsius#delta;",
+             "var x = celsius(\"20\").unshift(delta(celsius(\"5\")));");
+    }
 }
