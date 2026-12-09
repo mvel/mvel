@@ -20,6 +20,24 @@ HASH      : '#';
 EXCL_DOT   : '!.';
 PLUS_MINUS : '±';
 
+// Range operators (longer match first)
+RANGE_EXCL : '..<';
+RANGE      : '..';
+STEP       : 'step';
+DOLLAR     : '$';
+
+// Override FLOAT_LITERAL to prevent '1.' from matching as a float,
+// which would break range expressions like '1..10'.
+// Users must write '1.0' instead of '1.' for float literals.
+FLOAT_LITERAL
+    : Digits '.' Digits ExponentPart? [fFdD]?
+    | Digits '.' ExponentPart [fFdD]?
+    | Digits '.' [fFdD]
+    | '.' Digits ExponentPart? [fFdD]?
+    | Digits ExponentPart [fFdD]?
+    | Digits [fFdD]
+    ;
+
 // MVEL-specific literals (defined to avoid conflicts with imported tokens)
 // BigDecimal literals with 'B' suffix
 BigDecimalLiteral

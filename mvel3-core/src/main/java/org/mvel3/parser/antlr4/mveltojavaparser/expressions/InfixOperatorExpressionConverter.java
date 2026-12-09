@@ -23,7 +23,7 @@ public class InfixOperatorExpressionConverter {
             final Mvel3ToJavaParserVisitor visitor) {
         Expression left         = (Expression) visitor.visit(ctx.expression(0));
         Expression right        = (Expression) visitor.visit(ctx.expression(1));
-        String     operatorName = ctx.identifier().getText();
+        String     operatorName = ctx.infixIdentifier().getText();
         boolean    imperfect    = ctx.TILDE() != null;
 
         if (!imperfect

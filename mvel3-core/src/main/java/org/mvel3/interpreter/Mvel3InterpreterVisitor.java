@@ -570,7 +570,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitInfixOperatorExpression(Mvel3Parser.InfixOperatorExpressionContext ctx) {
-        String  operatorName = ctx.identifier().getText();
+        String  operatorName = ctx.infixIdentifier().getText();
         boolean imperfect    = ctx.TILDE() != null;
         if (!imperfect
             && ctx.expression(0) instanceof Mvel3Parser.PrimaryExpressionContext pec

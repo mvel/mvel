@@ -253,7 +253,10 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void trailingDotDouble(ExecutionMode mode) {
-        assertEval(mode, "2.", 2.);
+        // '2.' is no longer a valid float literal — the FLOAT_LITERAL rule requires
+        // digits after the dot (or a suffix/exponent) so that '2..10' tokenizes
+        // as DECIMAL_LITERAL(2) RANGE(..) DECIMAL_LITERAL(10) for range syntax.
+        assertEval(mode, "2.0", 2.0);
     }
 
     @ParameterizedTest

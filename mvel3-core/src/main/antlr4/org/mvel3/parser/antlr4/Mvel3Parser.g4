@@ -61,9 +61,15 @@ expression
     // Expression order in accordance with https://introcs.cs.princeton.edu/java/11precedence/
     // Level 16, Primary, array and member access
     : (DECIMAL_LITERAL | FLOAT_LITERAL) identifier                  #BareSuffixExpression
+    | DOLLAR                                                        #EndPositionExpression
     | primary                                                       #PrimaryExpression
     | listCreationLiteral                                           #ListCreationLiteralExpression
     | mapCreationLiteral                                            #MapCreationLiteralExpression
+    // MVEL bracket-slice expressions (must precede SquareBracketExpression)
+    | expression '[' expression RANGE ']'                              #SlicePostfixExpression
+    | expression '[' RANGE expression (STEP expression)? ']'           #SlicePrefixExpression
+    | expression '[' RANGE_EXCL expression (STEP expression)? ']'      #SlicePrefixExclExpression
+    | expression '[' RANGE (STEP expression)? ']'                      #SliceFullExpression
     | expression '[' expression ']'                                 #SquareBracketExpression
 
     // MVEL compact with expression: t{prop = val, ...}
@@ -98,6 +104,8 @@ expression
 
     // Level 14, Unary operators
     | prefix = ('+' | '-' | '++' | '--' | '~' | '!') expression     #UnaryOperatorExpression
+    // From-end index operator (MVEL extension)
+    | prefix = CARET expression                                      #FromEndExpression
 
     // Level 13 Cast and object creation
     | '(' annotation* typeType ('&' typeType)* ')' expression       #CastExpression
@@ -115,11 +123,14 @@ expression
     | expression PLUS_MINUS expression                        #PlusMinusExpression
     // Level 10, Shift operators
     | expression ('<' '<' | '>' '>' '>' | '>' '>') expression #BinaryOperatorExpression
+    // Level 9.5, Range operators (MVEL extension)
+    | expression RANGE expression (STEP expression)?         #RangeExpression
+    | expression RANGE_EXCL expression (STEP expression)?    #RangeExclExpression
     // Level 9, Relational operators
     | expression bop = ('<=' | '>=' | '>' | '<') expression   #BinaryOperatorExpression
     | expression bop = INSTANCEOF (pattern | typeType)        #InstanceOfOperatorExpression
     // Level 8.5, Named infix operators (crisp and imperfect)
-    | expression '~'? identifier ('(' expressionList? ')')? expression  #InfixOperatorExpression
+    | expression '~'? infixIdentifier ('(' expressionList? ')')? expression  #InfixOperatorExpression
     // Level 8.5, Imperfect symbolic operators
     | expression '~' bop = ('==' | '!=' | '<=' | '>=' | '>' | '<') ('(' expressionList? ')')? expression  #ImperfectOperatorExpression
     // Level 8, Equality Operators
@@ -201,13 +212,10 @@ block
     : '{' blockStatement* '}'
     ;
 
-// Override identifier to allow MVEL keyword tokens as method names.
-// Mvel3Lexer defines CONTAINS, MATCHES, SOUNDSLIKE, STRSIM, FOREACH and IN
-// as dedicated tokens. All six are included here so they can be used as
-// identifiers (method names, variable names) in any context. Without this
-// override, a method call like list.contains("x") fails because the lexer
-// emits CONTAINS instead of IDENTIFIER and the base rule does not accept it.
-identifier
+// Identifier usable in infix operator position. Excludes STEP to avoid
+// ambiguity with range step syntax (e.g. '1..10 step 2' must not parse
+// as InfixOperatorExpression(10, step, 2)).
+infixIdentifier
     : IDENTIFIER
     | MODULE
     | OPEN
@@ -231,6 +239,17 @@ identifier
     | STRSIM
     | FOREACH
     | IN
+    ;
+
+// Override identifier to allow MVEL keyword tokens as method names.
+// Mvel3Lexer defines CONTAINS, MATCHES, SOUNDSLIKE, STRSIM, FOREACH, IN
+// and STEP as dedicated tokens. All are included here so they can be used as
+// identifiers (method names, variable names) in any context. Without this
+// override, a method call like list.contains("x") fails because the lexer
+// emits CONTAINS instead of IDENTIFIER and the base rule does not accept it.
+identifier
+    : infixIdentifier
+    | STEP
     ;
 
 mvelCompilationUnit
