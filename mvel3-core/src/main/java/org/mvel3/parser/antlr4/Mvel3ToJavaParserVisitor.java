@@ -62,6 +62,7 @@ import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MethodReferenceExpre
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.NullSafeExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ObjectCreationExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PostIncrementDecrementOperatorExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PlusMinusExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PowerExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.SquareBracketExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.TernaryExpressionConverter;
@@ -203,6 +204,11 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     @Override
     public Node visitPowerExpression(Mvel3Parser.PowerExpressionContext ctx) {
         return PowerExpressionConverter.convertPowerExpression(ctx, this);
+    }
+
+    @Override
+    public Node visitPlusMinusExpression(Mvel3Parser.PlusMinusExpressionContext ctx) {
+        return PlusMinusExpressionConverter.convert(ctx, this);
     }
 
     @Override

@@ -111,6 +111,8 @@ expression
     | expression bop = ('*' | '/' | '%') expression           #BinaryOperatorExpression
     // Level 11, Additive operators
     | expression bop = ('+' | '-') expression                 #BinaryOperatorExpression
+    // Level 10.5, Uncertainty operator (MVEL extension, lower precedence than additive)
+    | expression PLUS_MINUS expression                        #PlusMinusExpression
     // Level 10, Shift operators
     | expression ('<' '<' | '>' '>' '>' | '>' '>') expression #BinaryOperatorExpression
     // Level 9, Relational operators

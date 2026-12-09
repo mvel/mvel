@@ -17,7 +17,8 @@ WITH      : 'with';
 // MVEL-specific operators
 POWER     : '**';
 HASH      : '#';
-EXCL_DOT  : '!.';
+EXCL_DOT   : '!.';
+PLUS_MINUS : '±';
 
 // MVEL-specific literals (defined to avoid conflicts with imported tokens)
 // BigDecimal literals with 'B' suffix

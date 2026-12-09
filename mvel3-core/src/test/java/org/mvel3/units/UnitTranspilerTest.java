@@ -123,4 +123,20 @@ class UnitTranspilerTest implements TranspilerTest {
              "var x = 20celsius - 5celsius#delta;",
              "var x = celsius(\"20\").unshift(delta(celsius(\"5\")));");
     }
+
+    // --- Uncertainty operator ---
+
+    @Test
+    void plusMinus_transpilesToUncertainQuantityOf() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*"),
+             "var x = 5s ± 1s;",
+             "var x = UncertainQuantity.of(s(\"5\"), s(\"1\"));");
+    }
+
+    @Test
+    void plusMinus_lowerPrecedenceThanAdditive() {
+        test(ctx -> ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*"),
+             "var x = 5s + 3s ± 1s;",
+             "var x = UncertainQuantity.of(s(\"5\").add(s(\"3\")), s(\"1\"));");
+    }
 }
