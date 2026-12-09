@@ -165,5 +165,19 @@ class RangeTranspilerTest implements TranspilerTest {
         }, "list[.. step 2]", "return MvelCollections.slice(list, 0, list.size(), 2, true);");
     }
 
+    @Test
+    void intArraySliceInclusive() {
+        test(ctx -> {
+            ctx.addDeclaration("arr", int[].class);
+        }, "arr[1..3]", "return java.util.Arrays.copyOfRange(arr, 1, 4);");
+    }
+
+    @Test
+    void intArraySliceExclusive() {
+        test(ctx -> {
+            ctx.addDeclaration("arr", int[].class);
+        }, "arr[1..<3]", "return java.util.Arrays.copyOfRange(arr, 1, 3);");
+    }
+
 
 }

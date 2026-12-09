@@ -1969,6 +1969,7 @@ public class MVELToJavaRewriter {
 
         boolean isString = resolvedType.isReferenceType() &&
                            resolvedType.asReferenceType().getQualifiedName().equals("java.lang.String");
+        boolean isArray = resolvedType.isArray();
 
         String sizeMethod = isString ? "length" : "size";
 
@@ -1976,7 +1977,7 @@ public class MVELToJavaRewriter {
         boolean hasRight = rangeExpr.getRight().isPresent();
         boolean hasStep  = rangeExpr.getStep().isPresent();
 
-        if (!hasLeft && !hasRight && !hasStep && !isString) {
+        if (!hasLeft && !hasRight && !hasStep && !isString && !isArray) {
             if (context.getUnit() != null) {
                 context.getUnit().addImport("java.util.ArrayList");
             }
@@ -1988,20 +1989,32 @@ public class MVELToJavaRewriter {
             return fullCopy;
         }
 
+        Expression sizeExpr = isArray
+                              ? new FieldAccessExpr(n.getName().clone(), "length")
+                              : new MethodCallExpr(n.getName().clone(), sizeMethod);
+
         Expression begin = hasLeft
-                           ? resolveSliceBound(rangeExpr.getLeft().get().clone(), n.getName(), sizeMethod)
+                           ? resolveSliceBound(rangeExpr.getLeft().get().clone(), n.getName(), sizeMethod, isArray)
                            : new IntegerLiteralExpr("0");
 
         Expression endIndex;
         if (!hasRight) {
-            endIndex = new MethodCallExpr(n.getName().clone(), sizeMethod);
+            endIndex = sizeExpr.clone();
         } else {
-            Expression end = resolveSliceBound(rangeExpr.getRight().get().clone(), n.getName(), sizeMethod);
+            Expression end = resolveSliceBound(rangeExpr.getRight().get().clone(), n.getName(), sizeMethod, isArray);
             endIndex = rangeExpr.isInclusive() ? inclusiveEndIndex(end) : end;
         }
 
         if (hasStep) {
             return rewriteStepSlice(n, begin, endIndex, rangeExpr.getStep().get().clone(), rangeExpr.isInclusive(), isString);
+        }
+
+        if (isArray) {
+            MethodCallExpr copyOfRange = new MethodCallExpr(
+                    new NameExpr("java.util.Arrays"), "copyOfRange",
+                    new NodeList<>(n.getName().clone(), begin, endIndex));
+            n.replace(copyOfRange);
+            return copyOfRange;
         }
 
         if (isString) {
@@ -2029,19 +2042,23 @@ public class MVELToJavaRewriter {
         return new BinaryExpr(end.clone(), new IntegerLiteralExpr("1"), BinaryExpr.Operator.PLUS);
     }
 
-    private Expression resolveSliceBound(Expression expr, Expression target, String sizeMethod) {
+
+    private Expression resolveSliceBound(Expression expr, Expression target, String sizeMethod, boolean isArray) {
         if (expr instanceof org.mvel3.parser.ast.expr.FromEndExpr fromEnd) {
             Expression operand = fromEnd.getOperand();
-            return new BinaryExpr(
-                    new MethodCallExpr(target.clone(), sizeMethod),
-                    operand.clone(),
-                    BinaryExpr.Operator.MINUS);
+            Expression size = isArray
+                              ? new FieldAccessExpr(target.clone(), "length")
+                              : new MethodCallExpr(target.clone(), sizeMethod);
+            return new BinaryExpr(size, operand.clone(), BinaryExpr.Operator.MINUS);
         }
         if (expr instanceof org.mvel3.parser.ast.expr.EndPositionExpr) {
-            return new MethodCallExpr(target.clone(), sizeMethod);
+            return isArray
+                   ? new FieldAccessExpr(target.clone(), "length")
+                   : new MethodCallExpr(target.clone(), sizeMethod);
         }
         return expr;
     }
+
 
     private Expression resolveEndPositionInIndex(Expression expr, Expression target, String sizeMethod) {
         if (expr instanceof org.mvel3.parser.ast.expr.EndPositionExpr) {
