@@ -181,7 +181,6 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(x.intValue()).isEqualTo(15);
     }
 
-    @Disabled("generics-erasure: map context HashMap.get() returns Object — toUpperCase() not available without cast")
     @Test
     void parameterizedTypeInStrictMode() {
         Map<String, Object> vars = new HashMap<>();

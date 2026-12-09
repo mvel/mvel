@@ -7,10 +7,22 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
+covers: mvel/mvel#589
 
+branch: issue-589-generic-type-params-erased
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
+- [ ] mvel/mvel#589 — generic type params erased from map context ← active
+- [ ] mvel/mvel#591 — null-relational comparison map context types null as Object
+- [ ] mvel/mvel#583 — nullsafe field/method access
+- [ ] mvel/mvel#586 — this reference semantic change
+- [ ] mvel/mvel#593 — static method resolution child resolves to parent
+- [ ] mvel/mvel#592 — foreach colon syntax ANTLR grammar
+- [ ] mvel/mvel#584 — void method used as expression value
+- [ ] mvel/mvel#585 — dynamic deop different input type
+- [ ] mvel/mvel#588 — text block literal method call
+- [ ] mvel/mvel#582 — remaining TCK skips
 - [x] mvel/mvel#578 — relabel-disabled-never-future
 - [x] mvel/mvel#575 — remaining-fixable-tck-skips
 - [x] mvel/mvel#579 — port-operator-tests
@@ -53,3 +65,10 @@ status: drained
 - [x] mvel/mvel#601 — affine-conversions-temperature
 - [x] mvel/mvel#602 — derived-dimension-algebra
 - [x] mvel/mvel#603 — points-vs-quantities-type-system
+- [ ] mvel/mvel#605 — uncertainty propagation ± operator
+- [ ] mvel/mvel#606 — range/interval types
+- [ ] mvel/mvel#607 — percentages as first-class type
+- [ ] mvel/mvel#608 — currency with exchange rates
+- [ ] mvel/mvel#609 — type-safe tuples
+- [ ] mvel/mvel#610 — fuzzy membership values
+- [ ] mvel/mvel#611 — imperfect reasoning operators

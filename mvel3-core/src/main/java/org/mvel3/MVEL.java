@@ -280,9 +280,26 @@ public class MVEL {
                 return "<" + elementType.getCanonicalName() + ">";
             }
         }
-        // Map generics not inferred — Maps used as MVEL context variables are
-        // typically heterogeneous (Map<String, Object>). Callers needing typed
-        // Maps should use the builder API with explicit declarations.
+        if (value instanceof java.util.Map<?, ?> map && !map.isEmpty()) {
+            Class<?> keyType = null;
+            Class<?> valType = null;
+            for (java.util.Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getKey() == null || entry.getValue() == null) {
+                    return "";
+                }
+                Class<?> k = org.mvel3.util.ClassUtils.publicType(entry.getKey().getClass());
+                Class<?> v = org.mvel3.util.ClassUtils.publicType(entry.getValue().getClass());
+                if (keyType == null) {
+                    keyType = k;
+                    valType = v;
+                } else if (keyType != k || valType != v) {
+                    return "";
+                }
+            }
+            if (keyType != null) {
+                return "<" + keyType.getCanonicalName() + ", " + valType.getCanonicalName() + ">";
+            }
+        }
         return "";
     }
 
