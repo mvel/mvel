@@ -8,21 +8,21 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#589
+covers: mvel/mvel#605
+branch: 
 
-branch: issue-589-generic-type-params-erased
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
-- [ ] mvel/mvel#589 — generic type params erased from map context ← active
-- [ ] mvel/mvel#591 — null-relational comparison map context types null as Object
-- [ ] mvel/mvel#583 — nullsafe field/method access
-- [ ] mvel/mvel#586 — this reference semantic change
-- [ ] mvel/mvel#593 — static method resolution child resolves to parent
-- [ ] mvel/mvel#592 — foreach colon syntax ANTLR grammar
-- [ ] mvel/mvel#584 — void method used as expression value
-- [ ] mvel/mvel#585 — dynamic deop different input type
-- [ ] mvel/mvel#588 — text block literal method call
-- [ ] mvel/mvel#582 — remaining TCK skips
+- [ ] mvel/mvel#589 — generic type params erased from map context ← done on issue-589-generic-type-params-erased
+- [ ] mvel/mvel#591 — null-relational comparison map context types null as Object ← done on issue-591-null-relational-comparison
+- [ ] mvel/mvel#583 — nullsafe field/method access ← done on issue-583-nullsafe-field-method-access
+- [ ] mvel/mvel#586 — this reference semantic change ← done on issue-586-this-reference
+- [ ] mvel/mvel#593 — static method resolution child resolves to parent ← done on issue-593-static-method-resolution
+- [ ] mvel/mvel#592 — foreach colon syntax ANTLR grammar ← done on issue-592-foreach-colon-syntax
+- [ ] mvel/mvel#584 — void method used as expression value ← done on issue-584-void-method-expr
+- [ ] mvel/mvel#585 — dynamic deop different input type ← done on issue-585-dynamic-deop
+- [ ] mvel/mvel#588 — text block literal method call ← done on issue-588-text-block-method
+- [ ] mvel/mvel#582 — remaining TCK skips ← done on issue-582-remaining-tck-skips
 - [x] mvel/mvel#578 — relabel-disabled-never-future
 - [x] mvel/mvel#575 — remaining-fixable-tck-skips
 - [x] mvel/mvel#579 — port-operator-tests
@@ -65,7 +65,7 @@ branch: issue-589-generic-type-params-erased
 - [x] mvel/mvel#601 — affine-conversions-temperature
 - [x] mvel/mvel#602 — derived-dimension-algebra
 - [x] mvel/mvel#603 — points-vs-quantities-type-system
-- [ ] mvel/mvel#605 — uncertainty propagation ± operator
+- [ ] mvel/mvel#605 — uncertainty propagation ± operator ← active
 - [ ] mvel/mvel#606 — range/interval types
 - [ ] mvel/mvel#607 — percentages as first-class type
 - [ ] mvel/mvel#608 — currency with exchange rates
