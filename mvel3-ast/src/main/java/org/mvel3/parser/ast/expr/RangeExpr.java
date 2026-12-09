@@ -12,7 +12,7 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import com.github.javaparser.metamodel.MvelMetaModel;
 import com.github.javaparser.metamodel.RangeExprMetaModel;
-import static com.github.javaparser.utils.Utils.assertNotNull;
+
 
 public class RangeExpr extends Expression {
 
