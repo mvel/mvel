@@ -54,6 +54,8 @@ public final class MvelMetaModel {
         nodeMetaModels.add(compactWithExpressionMetaModel);
         nodeMetaModels.add(drlNameExprMetaModel);
         nodeMetaModels.add(drlxExpressionMetaModel);
+        nodeMetaModels.add(endPositionExprMetaModel);
+        nodeMetaModels.add(fromEndExprMetaModel);
         nodeMetaModels.add(fullyQualifiedInlineCastExprMetaModel);
         nodeMetaModels.add(halfBinaryExprMetaModel);
         nodeMetaModels.add(halfPointFreeExprMetaModel);
@@ -70,6 +72,7 @@ public final class MvelMetaModel {
         nodeMetaModels.add(oOPathChunkMetaModel);
         nodeMetaModels.add(oOPathExprMetaModel);
         nodeMetaModels.add(pointFreeExprMetaModel);
+        nodeMetaModels.add(rangeExprMetaModel);
 
         nodeMetaModels.add(withStatementMetaModel);
     }
@@ -160,6 +163,17 @@ public final class MvelMetaModel {
         hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.expressionPropertyMetaModel);
         hashTagExprMetaModel.tagPropertyMetaModel = new PropertyMetaModel(hashTagExprMetaModel, "tag", com.github.javaparser.ast.expr.SimpleName.class, Optional.of(simpleNameMetaModel), false, false, false, false);
         hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.tagPropertyMetaModel);
+
+        rangeExprMetaModel.leftPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "left", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.leftPropertyMetaModel);
+        rangeExprMetaModel.rightPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "right", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.rightPropertyMetaModel);
+        rangeExprMetaModel.stepPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "step", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), true, false, false, false);
+        rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.stepPropertyMetaModel);
+        rangeExprMetaModel.inclusivePropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "inclusive", boolean.class, Optional.empty(), false, false, false, false);
+        rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.inclusivePropertyMetaModel);
+        fromEndExprMetaModel.operandPropertyMetaModel = new PropertyMetaModel(fromEndExprMetaModel, "operand", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        fromEndExprMetaModel.getDeclaredPropertyMetaModels().add(fromEndExprMetaModel.operandPropertyMetaModel);
 
         abstractContextStatementMetaModel.expressionsPropertyMetaModel = new PropertyMetaModel(abstractContextStatementMetaModel, "expressions", com.github.javaparser.ast.stmt.Statement.class, Optional.of(statementMetaModel), false, false, true, false);
         abstractContextStatementMetaModel.getDeclaredPropertyMetaModels().add(abstractContextStatementMetaModel.expressionsPropertyMetaModel);
@@ -256,6 +270,11 @@ public final class MvelMetaModel {
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.imperfectPropertyMetaModel);
         compactWithExpressionMetaModel.getConstructorParameters().add(compactWithExpressionMetaModel.targetPropertyMetaModel);
         compactWithExpressionMetaModel.getConstructorParameters().add(compactWithExpressionMetaModel.assignmentsPropertyMetaModel);
+        rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.leftPropertyMetaModel);
+        rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.rightPropertyMetaModel);
+        rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.stepPropertyMetaModel);
+        rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.inclusivePropertyMetaModel);
+        fromEndExprMetaModel.getConstructorParameters().add(fromEndExprMetaModel.operandPropertyMetaModel);
     }
 
     public static List<BaseNodeMetaModel> getNodeMetaModels() {
@@ -335,6 +354,15 @@ public final class MvelMetaModel {
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final CompactWithExpressionMetaModel compactWithExpressionMetaModel = new CompactWithExpressionMetaModel(Optional.of(expressionMetaModel));
+
+    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
+    public static final RangeExprMetaModel rangeExprMetaModel = new RangeExprMetaModel(Optional.of(expressionMetaModel));
+
+    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
+    public static final FromEndExprMetaModel fromEndExprMetaModel = new FromEndExprMetaModel(Optional.of(expressionMetaModel));
+
+    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
+    public static final EndPositionExprMetaModel endPositionExprMetaModel = new EndPositionExprMetaModel(Optional.of(expressionMetaModel));
 
     static {
         initializeNodeMetaModels();
