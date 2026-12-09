@@ -180,4 +180,18 @@ class RangeTranspilerTest implements TranspilerTest {
     }
 
 
+    @Test
+    void listSliceInclusiveWithStep() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[1..5 step 2]", "return MvelCollections.slice(list, 1, 5, 2, true);");
+    }
+
+    @Test
+    void fromEndOnArray() {
+        test(ctx -> {
+            ctx.addDeclaration("arr", int[].class);
+        }, "arr[^1]", "return arr[arr.length - 1];");
+    }
+
 }
