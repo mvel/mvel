@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#606
-branch: 
+branch: 0
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -67,6 +67,25 @@ branch:
 - [x] mvel/mvel#603 — points-vs-quantities-type-system
 - [x] mvel/mvel#605 — uncertainty propagation ± operator
 - [ ] mvel/mvel#606 — range/interval types ← active
+  - [x] Batch 1: Runtime Types
+    - [x] Task 1: Range interface and impls
+    - [x] Task 2: Progression iterable
+    - [x] Task 3: MvelCollections helper
+  - [ ] Batch 2: Grammar
+    - [ ] Task 4: Lexer tokens and parser rules
+  - [ ] Batch 3: AST Nodes
+    - [ ] Task 5: javaparser-mvel AST nodes
+    - [ ] Task 6: Visitor converters
+  - [ ] Batch 4: Stable Rewriter
+    - [ ] Task 7: Standalone range lowering
+    - [ ] Task 8: in operator for Range
+  - [ ] Batch 5: Experimental Slicing
+    - [ ] Task 9: Basic list/string slicing
+    - [ ] Task 10: Omitted bounds and ^n/$
+    - [ ] Task 11: Step-in-brackets and assignment
+    - [ ] Task 12: Array slicing
+  - [ ] Batch 6: Integration
+    - [ ] Task 13: Comprehensive test suite
 - [ ] mvel/mvel#607 — percentages as first-class type
 - [ ] mvel/mvel#608 — currency with exchange rates
 - [ ] mvel/mvel#609 — type-safe tuples
