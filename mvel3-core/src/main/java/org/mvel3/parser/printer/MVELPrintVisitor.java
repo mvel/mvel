@@ -37,6 +37,7 @@ import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration.C
 import com.github.javaparser.printer.configuration.PrinterConfiguration;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.parser.ast.expr.AbstractContextStatement;
+import org.mvel3.parser.ast.expr.BareSuffixExpr;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.CompactWithExpression;
@@ -45,10 +46,9 @@ import org.mvel3.parser.ast.expr.DrlxExpression;
 import org.mvel3.parser.ast.expr.FullyQualifiedInlineCastExpr;
 import org.mvel3.parser.ast.expr.HalfBinaryExpr;
 import org.mvel3.parser.ast.expr.HalfPointFreeExpr;
+import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.InlineCastExpr;
-import org.mvel3.parser.ast.expr.BareSuffixExpr;
-import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpressionElement;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpression;
@@ -171,6 +171,18 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         }
         if (n instanceof HashTagExpr) {
             visit((HashTagExpr) n, arg);
+            return;
+        }
+        if (n instanceof org.mvel3.parser.ast.expr.RangeExpr) {
+            visit((org.mvel3.parser.ast.expr.RangeExpr) n, arg);
+            return;
+        }
+        if (n instanceof org.mvel3.parser.ast.expr.FromEndExpr) {
+            visit((org.mvel3.parser.ast.expr.FromEndExpr) n, arg);
+            return;
+        }
+        if (n instanceof org.mvel3.parser.ast.expr.EndPositionExpr) {
+            visit((org.mvel3.parser.ast.expr.EndPositionExpr) n, arg);
             return;
         }
 
@@ -331,6 +343,29 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         printer.print("#");
         printer.print(hashTagExpr.getTag().asString());
     }
+
+    public void visit(org.mvel3.parser.ast.expr.RangeExpr rangeExpr, Void arg) {
+        printComment(rangeExpr.getComment(), arg);
+        rangeExpr.getLeft().ifPresent(l -> l.accept(this, arg));
+        printer.print(rangeExpr.isInclusive() ? ".." : "..<");
+        rangeExpr.getRight().ifPresent(r -> r.accept(this, arg));
+        rangeExpr.getStep().ifPresent(s -> {
+            printer.print(" step ");
+            s.accept(this, arg);
+        });
+    }
+
+    public void visit(org.mvel3.parser.ast.expr.FromEndExpr fromEndExpr, Void arg) {
+        printComment(fromEndExpr.getComment(), arg);
+        printer.print("^");
+        fromEndExpr.getOperand().accept(this, arg);
+    }
+
+    public void visit(org.mvel3.parser.ast.expr.EndPositionExpr endPositionExpr, Void arg) {
+        printComment(endPositionExpr.getComment(), arg);
+        printer.print("$");
+    }
+
 
     @Override
     public void visit(DrlxExpression expr, Void arg) {

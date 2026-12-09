@@ -6,6 +6,7 @@ import com.github.javaparser.ast.Generated;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.observer.ObservableProperty;
+import java.util.Optional;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
@@ -50,18 +51,18 @@ public class RangeExpr extends Expression {
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
-    public Expression getLeft() {
-        return left;
+    public Optional<Expression> getLeft() {
+        return Optional.ofNullable(left);
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
-    public Expression getRight() {
-        return right;
+    public Optional<Expression> getRight() {
+        return Optional.ofNullable(right);
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
-    public Expression getStep() {
-        return step;
+    public Optional<Expression> getStep() {
+        return Optional.ofNullable(step);
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")

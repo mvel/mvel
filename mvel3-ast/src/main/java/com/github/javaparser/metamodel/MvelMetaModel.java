@@ -164,9 +164,9 @@ public final class MvelMetaModel {
         hashTagExprMetaModel.tagPropertyMetaModel = new PropertyMetaModel(hashTagExprMetaModel, "tag", com.github.javaparser.ast.expr.SimpleName.class, Optional.of(simpleNameMetaModel), false, false, false, false);
         hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.tagPropertyMetaModel);
 
-        rangeExprMetaModel.leftPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "left", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        rangeExprMetaModel.leftPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "left", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), true, false, false, false);
         rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.leftPropertyMetaModel);
-        rangeExprMetaModel.rightPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "right", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        rangeExprMetaModel.rightPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "right", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), true, false, false, false);
         rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.rightPropertyMetaModel);
         rangeExprMetaModel.stepPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "step", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), true, false, false, false);
         rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.stepPropertyMetaModel);

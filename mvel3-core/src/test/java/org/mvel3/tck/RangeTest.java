@@ -153,7 +153,7 @@ public class RangeTest implements DualModeTest {
         assertThat(e).isInstanceOf(org.mvel3.parser.ast.expr.RangeExpr.class);
         org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) e;
         assertThat(range.isInclusive()).isTrue();
-        assertThat(range.getStep()).isNull();
+        assertThat(range.getStep()).isEmpty();
     }
 
     @Test
@@ -182,7 +182,7 @@ public class RangeTest implements DualModeTest {
         com.github.javaparser.ast.expr.ArrayAccessExpr access = (com.github.javaparser.ast.expr.ArrayAccessExpr) e;
         assertThat(access.getIndex()).isInstanceOf(org.mvel3.parser.ast.expr.RangeExpr.class);
         org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) access.getIndex();
-        assertThat(range.getLeft()).isNull();
+        assertThat(range.getLeft()).isEmpty();
     }
 
     @Test
@@ -190,7 +190,7 @@ public class RangeTest implements DualModeTest {
         com.github.javaparser.ast.expr.Expression e = parseToJP("list[2..]");
         assertThat(e).isInstanceOf(com.github.javaparser.ast.expr.ArrayAccessExpr.class);
         org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) ((com.github.javaparser.ast.expr.ArrayAccessExpr) e).getIndex();
-        assertThat(range.getRight()).isNull();
+        assertThat(range.getRight()).isEmpty();
     }
 
     @Test
@@ -198,7 +198,7 @@ public class RangeTest implements DualModeTest {
         com.github.javaparser.ast.expr.Expression e = parseToJP("list[..]");
         assertThat(e).isInstanceOf(com.github.javaparser.ast.expr.ArrayAccessExpr.class);
         org.mvel3.parser.ast.expr.RangeExpr range = (org.mvel3.parser.ast.expr.RangeExpr) ((com.github.javaparser.ast.expr.ArrayAccessExpr) e).getIndex();
-        assertThat(range.getLeft()).isNull();
-        assertThat(range.getRight()).isNull();
+        assertThat(range.getLeft()).isEmpty();
+        assertThat(range.getRight()).isEmpty();
     }
 }

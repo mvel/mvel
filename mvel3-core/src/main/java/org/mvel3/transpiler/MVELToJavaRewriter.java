@@ -594,8 +594,20 @@ public class MVELToJavaRewriter {
             case "ArrayAccessExpr":
                 rewriteArrayAccessExpr((ArrayAccessExpr) node);
                 break;
+            case "RangeExpr":
+                rewriteRangeExpr((org.mvel3.parser.ast.expr.RangeExpr) node);
+                break;
+            case "FromEndExpr":
+            case "EndPositionExpr":
+                break;
             case "InfixOperatorExpr": {
                 InfixOperatorExpr infixExpr = (InfixOperatorExpr) node;
+                if ("in".equals(infixExpr.getOperator().getIdentifier()) && !infixExpr.isImperfect()
+                        && infixExpr.getRight() instanceof org.mvel3.parser.ast.expr.RangeExpr) {
+                    rewriteNode(infixExpr.getLeft());
+                    rewriteInOperatorWithRange(infixExpr);
+                    break;
+                }
                 rewriteNode(infixExpr.getLeft());
                 rewriteNode(infixExpr.getRight());
                 infixExpr.getArguments().forEach(this::rewriteNode);
@@ -1927,6 +1939,45 @@ public class MVELToJavaRewriter {
         return methodCallExpr;
     }
 
+    private void rewriteRangeExpr(org.mvel3.parser.ast.expr.RangeExpr rangeExpr) {
+        rangeExpr.getLeft().ifPresent(this::rewriteNode);
+        rangeExpr.getRight().ifPresent(this::rewriteNode);
+        rangeExpr.getStep().ifPresent(this::rewriteNode);
+
+        if (rangeExpr.getParentNode().isPresent() && rangeExpr.getParentNode().get() instanceof ArrayAccessExpr) {
+            return;
+        }
+
+        Expression left  = rangeExpr.getLeft().orElse(null);
+        Expression right = rangeExpr.getRight().orElse(null);
+
+        if (rangeExpr.getStep().isPresent()) {
+            NodeList<Expression> args = new NodeList<>(left, right, rangeExpr.getStep().get());
+            MethodCallExpr methodCall = new MethodCallExpr(
+                    rangeExpr.getTokenRange().orElse(null),
+                    new NameExpr("Progression"), null,
+                    new SimpleName("of"), args);
+            rangeExpr.replace(methodCall);
+        } else if (rangeExpr.isInclusive()) {
+            // inclusive range → Range.closed(begin, end)
+            NodeList<Expression> args = new NodeList<>(left, right);
+            MethodCallExpr methodCall = new MethodCallExpr(
+                    rangeExpr.getTokenRange().orElse(null),
+                    new NameExpr("Range"), null,
+                    new SimpleName("closed"), args);
+            rangeExpr.replace(methodCall);
+        } else {
+            // exclusive range → Range.closedOpen(begin, end)
+            NodeList<Expression> args = new NodeList<>(left, right);
+            MethodCallExpr methodCall = new MethodCallExpr(
+                    rangeExpr.getTokenRange().orElse(null),
+                    new NameExpr("Range"), null,
+                    new SimpleName("closedOpen"), args);
+            rangeExpr.replace(methodCall);
+        }
+    }
+
+
     public MethodUsage getMethod(String getterSetter, FieldAccessExpr n, int x) {
         ResolvedReferenceTypeDeclaration d;
 
@@ -2127,6 +2178,31 @@ public class MVELToJavaRewriter {
             rewriteStaticInfixOperator(infixExpr, desc, inlineArgs);
         }
     }
+
+    private void rewriteInOperatorWithRange(InfixOperatorExpr infixExpr) {
+        org.mvel3.parser.ast.expr.RangeExpr rangeExpr = (org.mvel3.parser.ast.expr.RangeExpr) infixExpr.getRight();
+        Expression                          value     = infixExpr.getLeft();
+        Expression                          begin     = rangeExpr.getLeft().orElse(null);
+        Expression                          end       = rangeExpr.getRight().orElse(null);
+
+        // Build Range.closed(begin, end) or Range.closedOpen(begin, end)
+        String               factoryMethod = rangeExpr.isInclusive() ? "closed" : "closedOpen";
+        NodeList<Expression> rangeArgs     = new NodeList<>(begin, end);
+        MethodCallExpr rangeCall = new MethodCallExpr(
+                infixExpr.getTokenRange().orElse(null),
+                new NameExpr("Range"), null,
+                new SimpleName(factoryMethod), rangeArgs);
+
+        // Chain .contains(value)
+        NodeList<Expression> containsArgs = new NodeList<>(value);
+        MethodCallExpr containsCall = new MethodCallExpr(
+                infixExpr.getTokenRange().orElse(null),
+                rangeCall, null,
+                new SimpleName("contains"), containsArgs);
+
+        infixExpr.replace(containsCall);
+    }
+
 
     private void rewriteStaticInfixOperator(InfixOperatorExpr infixExpr, OperatorDescriptor desc, NodeList<Expression> inlineArgs) {
         Expression[] args = new Expression[desc.totalParams()];

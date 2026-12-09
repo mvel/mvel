@@ -25,6 +25,18 @@ public final class Progression<T> implements Iterable<T> {
     public T end() { return end; }
     public T step() { return step; }
 
+
+    @SuppressWarnings("unchecked")
+    public static <T> Progression<T> of(T begin, T end, T step) {
+        if (begin instanceof Integer b) {return (Progression<T>) ofInt(b, (Integer) end, (Integer) step);}
+        if (begin instanceof Long b) {return (Progression<T>) ofLong(b, (Long) end, (Long) step);}
+        if (begin instanceof Double b) {return (Progression<T>) ofDouble(b, (Double) end, (Double) step);}
+        if (begin instanceof BigDecimal b) {
+            return (Progression<T>) ofBigDecimal(b, (BigDecimal) end, (BigDecimal) step);
+        }
+        throw new IllegalArgumentException("Unsupported progression type: " + begin.getClass().getName());
+    }
+
     public static Progression<Integer> ofInt(int begin, int end, int step) {
         return new Progression<>(begin, end, step, new IntArithmetic());
     }

@@ -19,7 +19,7 @@ public class ExtensionGeneratorRunner {
             "ListCreationLiteralExpression", "ListCreationLiteralExpressionElement",
             "MapCreationLiteralExpression", "MapCreationLiteralExpressionKeyValuePair",
             "NullSafeFieldAccessExpr", "NullSafeMethodCallExpr",
-            "BareSuffixExpr", "HashTagExpr",
+            "BareSuffixExpr", "HashTagExpr", "RangeExpr", "FromEndExpr", "EndPositionExpr",
             "AbstractContextStatement", "ModifyStatement", "WithStatement",
             "OOPathChunk", "OOPathExpr");
 

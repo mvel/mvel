@@ -27,10 +27,12 @@ class RangeVisitorTest {
         Expression e = parse("1..10");
         assertThat(e).isInstanceOf(RangeExpr.class);
         RangeExpr range = (RangeExpr) e;
-        assertThat(range.getLeft()).isInstanceOf(IntegerLiteralExpr.class);
-        assertThat(range.getRight()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getLeft()).isPresent();
+        assertThat(range.getLeft().get()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getRight()).isPresent();
+        assertThat(range.getRight().get()).isInstanceOf(IntegerLiteralExpr.class);
         assertThat(range.isInclusive()).isTrue();
-        assertThat(range.getStep()).isNull();
+        assertThat(range.getStep()).isEmpty();
     }
 
     @Test
@@ -46,9 +48,9 @@ class RangeVisitorTest {
         Expression e = parse("1..10 step 2");
         assertThat(e).isInstanceOf(RangeExpr.class);
         RangeExpr range = (RangeExpr) e;
-        assertThat(range.getLeft()).isInstanceOf(IntegerLiteralExpr.class);
-        assertThat(range.getRight()).isInstanceOf(IntegerLiteralExpr.class);
-        assertThat(range.getStep()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getLeft().get()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getRight().get()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getStep().get()).isInstanceOf(IntegerLiteralExpr.class);
         assertThat(range.isInclusive()).isTrue();
     }
 
@@ -57,8 +59,8 @@ class RangeVisitorTest {
         Expression e = parse("start..end");
         assertThat(e).isInstanceOf(RangeExpr.class);
         RangeExpr range = (RangeExpr) e;
-        assertThat(range.getLeft()).isInstanceOf(NameExpr.class);
-        assertThat(range.getRight()).isInstanceOf(NameExpr.class);
+        assertThat(range.getLeft().get()).isInstanceOf(NameExpr.class);
+        assertThat(range.getRight().get()).isInstanceOf(NameExpr.class);
     }
 
     @Test
@@ -107,8 +109,8 @@ class RangeVisitorTest {
         ArrayAccessExpr access = (ArrayAccessExpr) e;
         assertThat(access.getIndex()).isInstanceOf(RangeExpr.class);
         RangeExpr range = (RangeExpr) access.getIndex();
-        assertThat(range.getLeft()).isNull();
-        assertThat(range.getRight()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getLeft()).isEmpty();
+        assertThat(range.getRight().get()).isInstanceOf(IntegerLiteralExpr.class);
     }
 
     @Test
@@ -127,8 +129,8 @@ class RangeVisitorTest {
         ArrayAccessExpr access = (ArrayAccessExpr) e;
         assertThat(access.getIndex()).isInstanceOf(RangeExpr.class);
         RangeExpr range = (RangeExpr) access.getIndex();
-        assertThat(range.getLeft()).isInstanceOf(IntegerLiteralExpr.class);
-        assertThat(range.getRight()).isNull();
+        assertThat(range.getLeft().get()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getRight()).isEmpty();
     }
 
     @Test
@@ -138,8 +140,8 @@ class RangeVisitorTest {
         ArrayAccessExpr access = (ArrayAccessExpr) e;
         assertThat(access.getIndex()).isInstanceOf(RangeExpr.class);
         RangeExpr range = (RangeExpr) access.getIndex();
-        assertThat(range.getLeft()).isNull();
-        assertThat(range.getRight()).isNull();
+        assertThat(range.getLeft()).isEmpty();
+        assertThat(range.getRight()).isEmpty();
     }
 
     @Test
@@ -148,7 +150,7 @@ class RangeVisitorTest {
         assertThat(e).isInstanceOf(ArrayAccessExpr.class);
         ArrayAccessExpr access = (ArrayAccessExpr) e;
         RangeExpr range = (RangeExpr) access.getIndex();
-        assertThat(range.getStep()).isInstanceOf(IntegerLiteralExpr.class);
+        assertThat(range.getStep().get()).isInstanceOf(IntegerLiteralExpr.class);
     }
 
     @Test
@@ -157,7 +159,7 @@ class RangeVisitorTest {
         assertThat(e).isInstanceOf(ArrayAccessExpr.class);
         ArrayAccessExpr access = (ArrayAccessExpr) e;
         RangeExpr range = (RangeExpr) access.getIndex();
-        assertThat(range.getRight()).isInstanceOf(FromEndExpr.class);
+        assertThat(range.getRight().get()).isInstanceOf(FromEndExpr.class);
     }
 
     @Test

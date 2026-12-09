@@ -1,0 +1,58 @@
+package org.mvel3;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class RangeTranspilerTest implements TranspilerTest {
+
+    @BeforeAll
+    static void enableAntlrParser() {
+    }
+
+    private void rangeTest(String inputExpression, String expectedResult) {
+        test(ctx -> {
+            ctx.addImport("org.mvel3.units.Range");
+            ctx.addImport("org.mvel3.units.Progression");
+        }, inputExpression, expectedResult);
+    }
+
+    @Test
+    void standaloneClosedRange() {
+        rangeTest("1..10", "return Range.closed(1, 10);");
+    }
+
+    @Test
+    void standaloneHalfOpenRange() {
+        rangeTest("1..<10", "return Range.closedOpen(1, 10);");
+    }
+
+    @Test
+    void standaloneProgression() {
+        rangeTest("1..10 step 2", "return Progression.of(1, 10, 2);");
+    }
+
+    @Test
+    void rangeWithVariableEndpoints() {
+        test(ctx -> {
+            ctx.addImport("org.mvel3.units.Range");
+            ctx.addDeclaration("start", Integer.class);
+            ctx.addDeclaration("end", Integer.class);
+        }, "start..end", "return Range.closed(start, end);");
+    }
+
+    @Test
+    void inOperatorWithClosedRange() {
+        test(ctx -> {
+            ctx.addImport("org.mvel3.units.Range");
+            ctx.addDeclaration("x", Integer.class);
+        }, "x in 1..10", "return Range.closed(1, 10).contains(x);");
+    }
+
+    @Test
+    void inOperatorWithHalfOpenRange() {
+        test(ctx -> {
+            ctx.addImport("org.mvel3.units.Range");
+            ctx.addDeclaration("x", Integer.class);
+        }, "x in 1..<10", "return Range.closedOpen(1, 10).contains(x);");
+    }
+}
