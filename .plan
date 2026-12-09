@@ -67,7 +67,7 @@ branch:
 - [x] mvel/mvel#603 — points-vs-quantities-type-system
 - [x] mvel/mvel#605 — uncertainty propagation ± operator
 - [x] mvel/mvel#606 — range/interval types
-- [ ] mvel/mvel#607 — percentages as first-class type ← done on 0
+- [x] mvel/mvel#607 — percentages as first-class type
 - [ ] mvel/mvel#608 — currency with exchange rates ← active
 - [ ] mvel/mvel#609 — type-safe tuples
 - [ ] mvel/mvel#610 — fuzzy membership values
