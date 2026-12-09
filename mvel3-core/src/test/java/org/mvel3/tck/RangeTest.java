@@ -3,9 +3,14 @@ package org.mvel3.tck;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.test.DualModeTest;
+import org.mvel3.test.ExecutionMode;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -201,4 +206,94 @@ public class RangeTest implements DualModeTest {
         assertThat(range.getLeft()).isEmpty();
         assertThat(range.getRight()).isEmpty();
     }
+
+
+// --- Runtime-level TCK: compiled/interpreted parity ---
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void standaloneClosedRangeContains(ExecutionMode mode) {
+        Object range = eval(mode, "1..10");
+        assertThat(range).isInstanceOf(org.mvel3.units.Range.class);
+        assertThat(((org.mvel3.units.Range<Integer>) range).contains(5)).isTrue();
+        assertThat(((org.mvel3.units.Range<Integer>) range).contains(11)).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void standaloneHalfOpenRangeExcludesEnd(ExecutionMode mode) {
+        Object range = eval(mode, "1..<10");
+        assertThat(range).isInstanceOf(org.mvel3.units.Range.class);
+        assertThat(((org.mvel3.units.Range<Integer>) range).contains(9)).isTrue();
+        assertThat(((org.mvel3.units.Range<Integer>) range).contains(10)).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void inOperatorWithClosedRange(ExecutionMode mode) {
+        assertEval(mode, "x in 1..10", Map.of("x", 5), true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void notInClosedRange(ExecutionMode mode) {
+        assertEval(mode, "x in 1..10", Map.of("x", 15), false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void listSliceInclusive(ExecutionMode mode) {
+        Object result = eval(mode, "list[1..3]", Map.of("list", new java.util.ArrayList<>(java.util.List.of("a", "b", "c", "d", "e"))));
+        assertThat(result).isEqualTo(java.util.List.of("b", "c", "d"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void listSliceExclusive(ExecutionMode mode) {
+        Object result = eval(mode, "list[1..<3]", Map.of("list", new java.util.ArrayList<>(java.util.List.of("a", "b", "c", "d", "e"))));
+        assertThat(result).isEqualTo(java.util.List.of("b", "c"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void stringSlice(ExecutionMode mode) {
+        assertEval(mode, "str[1..3]", Map.of("str", "hello"), "ell");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void listSliceOmittedStart(ExecutionMode mode) {
+        Object result = eval(mode, "list[..2]", Map.of("list", new java.util.ArrayList<>(java.util.List.of(10, 20, 30, 40, 50))));
+        assertThat(result).isEqualTo(java.util.List.of(10, 20, 30));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void listSliceOmittedEnd(ExecutionMode mode) {
+        Object result = eval(mode, "list[2..]", Map.of("list", new java.util.ArrayList<>(java.util.List.of(10, 20, 30, 40, 50))));
+        assertThat(result).isEqualTo(java.util.List.of(30, 40, 50));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void listFullCopy(ExecutionMode mode) {
+        java.util.List<Integer> original = new java.util.ArrayList<>(java.util.List.of(1, 2, 3));
+        Object                  result   = eval(mode, "list[..]", Map.of("list", original));
+        assertThat(result).isEqualTo(java.util.List.of(1, 2, 3));
+        assertThat(result).isNotSameAs(original);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void fromEndSingleIndex(ExecutionMode mode) {
+        assertEval(mode, "list[^1]", Map.of("list", new java.util.ArrayList<>(java.util.List.of("a", "b", "c"))), "c");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    void fromEndSlice(ExecutionMode mode) {
+        Object result = eval(mode, "list[^2..]", Map.of("list", new java.util.ArrayList<>(java.util.List.of("a", "b", "c", "d"))));
+        assertThat(result).isEqualTo(java.util.List.of("c", "d"));
+    }
+
 }
