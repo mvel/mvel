@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="400" fill="#fafafa" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#222">Range Expression Pipeline: 1..10 step 2</text>
+
+  <!-- Stage 1: MVEL Source -->
+  <rect x="40" y="50" width="200" height="50" rx="6" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.5"/>
+  <text x="140" y="72" text-anchor="middle" font-weight="600" fill="#1a73e8">MVEL Source</text>
+  <text x="140" y="88" text-anchor="middle" font-size="12" fill="#555" font-family="monospace">1..10 step 2</text>
+
+  <!-- Arrow -->
+  <line x1="140" y1="100" x2="140" y2="125" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Stage 2: ANTLR4 Parser -->
+  <rect x="40" y="130" width="200" height="60" rx="6" fill="#fce8e6" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="140" y="152" text-anchor="middle" font-weight="600" fill="#c5221f">ANTLR4 Parser</text>
+  <text x="140" y="168" text-anchor="middle" font-size="11" fill="#555">RANGE, RANGE_EXCL, STEP tokens</text>
+  <text x="140" y="182" text-anchor="middle" font-size="11" fill="#555">infixIdentifier excludes STEP</text>
+
+  <!-- Arrow -->
+  <line x1="140" y1="190" x2="140" y2="215" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Stage 3: Visitor Converter -->
+  <rect x="40" y="220" width="200" height="50" rx="6" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="140" y="242" text-anchor="middle" font-weight="600" fill="#e37400">Visitor Converter</text>
+  <text x="140" y="258" text-anchor="middle" font-size="11" fill="#555">→ RangeExpr(1, 10, 2, true)</text>
+
+  <!-- Arrow -->
+  <line x1="140" y1="270" x2="140" y2="295" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Stage 4: Rewriter -->
+  <rect x="40" y="300" width="200" height="50" rx="6" fill="#e6f4ea" stroke="#34a853" stroke-width="1.5"/>
+  <text x="140" y="322" text-anchor="middle" font-weight="600" fill="#137333">MVELToJavaRewriter</text>
+  <text x="140" y="338" text-anchor="middle" font-size="11" fill="#555">→ Progression.of(1, 10, 2)</text>
+
+  <!-- Right column: in operator -->
+  <rect x="320" y="50" width="360" height="140" rx="6" fill="#f3e8fd" stroke="#9334e6" stroke-width="1.5"/>
+  <text x="500" y="72" text-anchor="middle" font-weight="600" fill="#7627bb">In-Operator with Range</text>
+
+  <text x="340" y="96" font-size="12" fill="#555" font-family="monospace">x in 1..10</text>
+  <text x="340" y="116" font-size="11" fill="#777">↓ parse</text>
+  <text x="340" y="136" font-size="12" fill="#555" font-family="monospace">InfixOperatorExpr(x, in, RangeExpr)</text>
+  <text x="340" y="156" font-size="11" fill="#777">↓ rewrite (intercepted before children)</text>
+  <text x="340" y="176" font-size="12" fill="#555" font-family="monospace">Range.closed(1, 10).contains(x)</text>
+
+  <!-- Right column: slice expressions -->
+  <rect x="320" y="210" width="360" height="140" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.5"/>
+  <text x="500" y="232" text-anchor="middle" font-weight="600" fill="#00695c">Bracket Slice Expressions</text>
+
+  <text x="340" y="256" font-size="12" fill="#555" font-family="monospace">list[1..3]</text>
+  <text x="540" y="256" font-size="11" fill="#777">→ ArrayAccessExpr(list, RangeExpr)</text>
+  <text x="340" y="278" font-size="12" fill="#555" font-family="monospace">list[..3]</text>
+  <text x="540" y="278" font-size="11" fill="#777">→ RangeExpr(null, 3, null, true)</text>
+  <text x="340" y="300" font-size="12" fill="#555" font-family="monospace">list[^1]</text>
+  <text x="540" y="300" font-size="11" fill="#777">→ FromEndExpr(1)</text>
+  <text x="340" y="322" font-size="12" fill="#555" font-family="monospace">list[$-1]</text>
+  <text x="540" y="322" font-size="11" fill="#777">→ BinaryExpr(EndPositionExpr, -, 1)</text>
+
+  <!-- Footer -->
+  <text x="360" y="385" text-anchor="middle" font-size="11" fill="#999">Batches 2–4 complete · Rewriter lowering for slices (Batch 5) pending</text>
+</svg>
