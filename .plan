@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#606
-branch: 0
+covers: mvel/mvel#608
+branch: 
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -66,7 +66,7 @@ branch: 0
 - [x] mvel/mvel#602 — derived-dimension-algebra
 - [x] mvel/mvel#603 — points-vs-quantities-type-system
 - [x] mvel/mvel#605 — uncertainty propagation ± operator
-- [ ] mvel/mvel#606 — range/interval types ← active
+- [ ] mvel/mvel#606 — range/interval types ← done on 0
   - [x] Batch 1: Runtime Types
     - [x] Task 1: Range interface and impls
     - [x] Task 2: Progression iterable
@@ -86,8 +86,8 @@ branch: 0
     - [ ] Task 12: Array slicing
   - [ ] Batch 6: Integration
     - [ ] Task 13: Comprehensive test suite
-- [ ] mvel/mvel#607 — percentages as first-class type
-- [ ] mvel/mvel#608 — currency with exchange rates
+- [ ] mvel/mvel#607 — percentages as first-class type ← done on 0
+- [ ] mvel/mvel#608 — currency with exchange rates ← active
 - [ ] mvel/mvel#609 — type-safe tuples
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
