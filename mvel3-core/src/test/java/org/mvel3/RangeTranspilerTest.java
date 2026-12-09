@@ -81,5 +81,33 @@ class RangeTranspilerTest implements TranspilerTest {
                                         .anyMatch(i -> i.getNameAsString().equals("org.mvel3.units.Range"))).isTrue());
     }
 
+    @Test
+    void listSliceInclusive() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[1..3]", "return new ArrayList<>(list.subList(1, 4));");
+    }
+
+    @Test
+    void listSliceExclusive() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[1..<3]", "return new ArrayList<>(list.subList(1, 3));");
+    }
+
+    @Test
+    void stringSliceInclusive() {
+        test(ctx -> {
+            ctx.addDeclaration("str", String.class);
+        }, "str[1..3]", "return str.substring(1, 4);");
+    }
+
+    @Test
+    void stringSliceExclusive() {
+        test(ctx -> {
+            ctx.addDeclaration("str", String.class);
+        }, "str[1..<3]", "return str.substring(1, 3);");
+    }
+
 
 }
