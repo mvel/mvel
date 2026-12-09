@@ -289,7 +289,8 @@ New case for currency exchange:
 - Right side resolves to a currency alias for unit Y (where X ≠ Y)
 - Generate `CurrencyOps.convert(leftExpr, Y, providerVar)`
 
-Same-currency `#` (e.g., `50usd#usd`) is a no-op — optimised away.
+Same-currency `#` (e.g., `50usd#usd`) is a no-op — optimised away at
+compile time, no provider needed.
 
 ### Provider Resolution in TranspilerContext
 
