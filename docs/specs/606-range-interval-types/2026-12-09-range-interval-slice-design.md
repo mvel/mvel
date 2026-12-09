@@ -7,10 +7,19 @@
 
 ## Overview
 
-Two capabilities in one feature:
+Two capabilities, one stable and one experimental:
 
-1. **Range literals** — first-class `Range<T>` and `Progression<T>` types with `..`, `..<`, `step`, and `in` operator
-2. **Collection/string slicing** — Python-equivalent slice power using range operators inside bracket expressions, with `^n` from-end indexing and `$` end-position arithmetic
+1. **Range literals** _(stable)_ — first-class `Range<T>` and `Progression<T>` types with `..`, `..<`, `step`, and `in` operator
+2. **Collection/string slicing** _(experimental)_ — range operators inside bracket expressions for slicing, with `^n` from-end indexing and `$` end-position arithmetic
+
+### Maturity tiers
+
+| Tier | Features | Meaning |
+|------|----------|---------|
+| **Stable** | `..`, `..<`, `step`, `Range<T>`, `Progression<T>`, `x in range` | Core API, committed |
+| **Experimental** | `list[1..3]` slicing, `^n` from-end, `$` end-position, omitted bounds, step-in-brackets, slice assignment, negative step reversal | For evaluation — syntax and semantics may change or be removed based on feedback |
+
+Experimental features are implemented and usable but carry no backward-compatibility guarantee. They exist to gather real-world feedback on whether the syntax is natural and the edge cases manageable.
 
 ## 1. Range Literals
 
