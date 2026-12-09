@@ -51,7 +51,7 @@ branch:
 - [x] mvel/mvel#594 — external-classloader-wiring
 - [x] mvel/mvel#600 — infix-operator-grammar
 - [x] mvel/mvel#577 — unit-aware-quantities
-- [ ] mvel/mvel#604 — d-f-l-suffix-shadowing-via-imports ← done on issue-604-dfl-suffix-shadowing
-- [ ] mvel/mvel#601 — affine-conversions-temperature ← done on issue-601-affine-conversions
+- [x] mvel/mvel#604 — d-f-l-suffix-shadowing-via-imports
+- [x] mvel/mvel#601 — affine-conversions-temperature
 - [ ] mvel/mvel#602 — derived-dimension-algebra ← done on issue-602-derived-dimension-algebra
 - [ ] mvel/mvel#603 — points-vs-quantities-type-system ← done on issue-602-derived-dimension-algebra
