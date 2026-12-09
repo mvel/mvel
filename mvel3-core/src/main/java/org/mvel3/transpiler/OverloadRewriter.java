@@ -54,9 +54,17 @@ public class OverloadRewriter {
         pointOverload();
         uncertainQuantityOverload();
     }
-//
+
+
     private void bigDecimalOverload() {
         Function<Holder, Expression> overloadBigDecimal = e -> {
+            if (isQuantityType(e.getRightType()) && e.getOperator() == BinaryExpr.Operator.MULTIPLY) {
+                MethodCallExpr siValue = new MethodCallExpr("siValue");
+                siValue.setScope(e.getRight().clone());
+                MethodCallExpr multiply = new MethodCallExpr("multiply", siValue);
+                multiply.setScope(e.getLeft().clone());
+                return multiply;
+            }
             return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), true, BigDecimal.class.getSimpleName(), e.needsCast());
         };
 
@@ -69,12 +77,8 @@ public class OverloadRewriter {
 
         overloads.put(bigDecimal, overloadBigDecimal);
         overloads.put(bigInteger, overloadBigInteger);
-
-//        Arrays.stream(FLOAT_PRIMITIVES).forEach(p -> {
-//            overloads.put(key(p.name().toUpperCase(), bigDecimal), toBigDecimal);
-//            overloads.put(key("java.lang." + p.toBoxedType(), bigDecimal), toBigDecimal);
-//        });
     }
+
 
     private static final String QUANTITY_NAME = org.mvel3.units.Quantity.class.getCanonicalName();
 
