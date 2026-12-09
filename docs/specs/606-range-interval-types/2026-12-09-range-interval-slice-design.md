@@ -95,7 +95,7 @@ list[1..^1]                    // all except first and last
 list[1..^0]                    // from index 1 to end (^0 = end position)
 ```
 
-`^0` is the end position (past the last element). Valid as a range bound, throws `IndexOutOfBoundsException` as a standalone index.
+`^0` is the end position (past the last element — equivalent to `$`). As a standalone index, `list[^0]` throws `IndexOutOfBoundsException`. As a range bound: `^0` is only valid with `..<` (exclusive end) — `list[1..<^0]` means "from 1 to end." Using `^0` with inclusive `..` is a compile error because the inclusive +1 adjustment would exceed the collection bounds. For "from index to end" with inclusive `..`, use omitted bounds: `list[1..]`.
 
 ### End-position arithmetic: `$`
 
@@ -276,11 +276,15 @@ public final class Progression<T> implements Iterable<T> {
     private final T step;
     private final boolean inclusive;
 
-    public static <T extends Comparable<T>> Progression<T> of(T begin, T end, T step);
+    // Restricted to types that support additive arithmetic
+    public static Progression<Integer> of(int begin, int end, int step);
+    public static Progression<Long> of(long begin, long end, long step);
+    public static Progression<Double> of(double begin, double end, double step);
+    public static Progression<BigDecimal> of(BigDecimal begin, BigDecimal end, BigDecimal step);
     public static <D extends Dimension> Progression<Quantity<D>> of(
         Quantity<D> begin, Quantity<D> end, Quantity<D> step);
 
-    // Iterator uses step arithmetic (add for numbers, .add() for Quantity)
+    // No generic T factory — Comparable<T> doesn't guarantee addition.
     // Overflow/infinite loop protection: throws if step is zero
 }
 ```
@@ -301,22 +305,24 @@ Slice assignment is not supported for arrays (fixed length).
 
 ## 6. `in` Operator Binding for Ranges
 
-The existing `@InfixOperator("in")` SPI dispatches `x in collection` to `ContainsOperator.in()`. For ranges, a new overloaded operator class handles dispatch:
+The `in` operator for ranges is handled by **direct rewriter detection**, not the InfixOperator SPI. The existing `OperatorRegistry` doesn't support overloaded dispatch (registering two operators with the same name throws `IllegalArgumentException`), so a second `@InfixOperator("in")` class can't coexist with the existing `ContainsOperator`.
+
+**Dispatch strategy:** In `rewriteInfixOperator()`, before looking up the operator in the registry, check if the right-hand operand's resolved type is `Range<T>`. If so, emit a direct `Range.contains()` call and skip the SPI entirely:
 
 ```java
-@InfixOperator("in")
-public class RangeContainsOperator {
-    public static <T extends Comparable<T>> boolean in(@Left T element, @Right Range<T> range) {
-        return range.contains(element);
-    }
+// In MVELToJavaRewriter.rewriteInfixOperator():
+if ("in".equals(operatorName) && isRangeType(rightType)) {
+    // Direct rewrite: x in range → range.contains(x)
+    return new MethodCallExpr(right, "contains", new NodeList<>(left));
 }
+// Otherwise: fall through to OperatorRegistry lookup (Collection, etc.)
 ```
 
 **Dispatch flow:** `temperature in 0celsius..100celsius` parses as `InfixOperatorExpression(temperature, "in", RangeExpr(...))`. The rewriter:
 1. Evaluates the right-hand `RangeExpr` to `Range.closed(celsius("0"), celsius("100"))`
-2. Looks up `in` in the `OperatorRegistry`
-3. Finds `RangeContainsOperator` matching `@Right Range<T>`
-4. Emits `RangeContainsOperator.in(temperature, Range.closed(celsius("0"), celsius("100")))`
+2. Resolves the right-hand type to `Range<Point<Temperature>>`
+3. Detects Range type → emits `Range.closed(celsius("0"), celsius("100")).contains(temperature)`
+4. Does NOT go through OperatorRegistry
 
 Type checking is compile-time: the transpiler verifies that the left operand's type matches the range's element type. `intValue in 5m..10m` is a compile error (Integer vs Quantity<Length>).
 
@@ -330,7 +336,7 @@ Type checking is compile-time: the transpiler verifies that the left operand's t
 | `1..<10` | `Range.closedOpen(1, 10)` | standalone |
 | `5m..10m` | `Range.closed(m("5"), m("10"))` | unit range |
 | `1..10 step 2` | `Progression.of(1, 10, 2)` | progression |
-| `x in 1..10` | `Range.closed(1, 10).contains(x)` | membership |
+| `x in 1..10` | `Range.closed(1, 10).contains(x)` | membership (direct rewrite, not SPI) |
 | `list[1..3]` | `new ArrayList<>(list.subList(1, 4))` | inclusive slice |
 | `list[1..<3]` | `new ArrayList<>(list.subList(1, 3))` | exclusive slice |
 | `list[..3]` | `new ArrayList<>(list.subList(0, 4))` | prefix slice |
@@ -363,6 +369,7 @@ This helper handles positive and negative steps, from-end indices, and omitted b
 ### Out-of-bounds
 
 - `list[^0]` as standalone index → `IndexOutOfBoundsException` (past the end)
+- `list[1..^0]` → compile error (`^0` with inclusive `..` would exceed bounds; use `list[1..]` or `list[1..<^0]`)
 - `list[10..20]` where list has 5 elements → `IndexOutOfBoundsException`
 - Negative `^n` where n > list.size() → `IndexOutOfBoundsException`
 
@@ -389,9 +396,21 @@ This helper handles positive and negative steps, from-end indices, and omitted b
 
 When OOPath is implemented, slicing inside path expressions (`/orders[1..3]/items`) will need integration. The range-inside-brackets grammar is compatible — OOPath would need to recognise range expressions as collection filters vs index selections.
 
-### Array slicing
+### Interpreter support
 
-Java arrays support bracket indexing natively. Array slicing (`int[] arr; arr[1..3]`) would return a new array via `Arrays.copyOfRange`. This follows naturally from the list slicing design but needs separate rewriter handling for array types.
+Interpreter support for ranges and slicing is out of scope for the initial implementation. The `Mvel3InterpreterVisitor` will need visit methods for all new grammar rules but this is deferred to a follow-up issue. The compiled (transpiler) path is the primary target.
+
+### Target expression multiple-evaluation
+
+Slice transpilation references the target expression multiple times. `getList()[^3..]` naively transpiles to `getList().subList(getList().size()-3, getList().size())` — calling `getList()` three times. The rewriter must extract the target into a local variable when it is not a simple name expression:
+
+```java
+// getList()[^3..] transpiles to:
+var __target = getList();
+new ArrayList<>(__target.subList(__target.size()-3, __target.size()))
+```
+
+This is consistent with how the existing `rewriteArrayAccessExpr` should handle side-effecting target expressions.
 
 ## References
 
