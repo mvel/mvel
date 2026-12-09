@@ -36,7 +36,15 @@ public record QuantityRange<D extends Dimension>(Quantity<D> begin, Quantity<D> 
 
     @Override
     public boolean intersects(Range<Quantity<D>> other) {
-        return begin.siValue().compareTo(other.end().siValue()) <= 0
+        if (inclusive && other.isInclusive()) {
+            return begin.siValue().compareTo(other.end().siValue()) <= 0
+                    && end.siValue().compareTo(other.begin().siValue()) >= 0;
+        }
+        if (!inclusive && !other.isInclusive()) {
+            return begin.siValue().compareTo(other.end().siValue()) < 0
+                    && end.siValue().compareTo(other.begin().siValue()) < 0;
+        }
+        return begin.siValue().compareTo(other.end().siValue()) < 0
                 && end.siValue().compareTo(other.begin().siValue()) >= 0;
     }
 

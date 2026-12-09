@@ -65,7 +65,14 @@ public final class Progression<T> implements Iterable<T> {
             public T next() {
                 if (!hasNext()) throw new NoSuchElementException();
                 T value = current;
-                current = arithmetic.advance(current, step);
+                T next = arithmetic.advance(current, step);
+                if (arithmetic.isPositiveStep(step)
+                        ? arithmetic.compare(next, current) <= 0
+                        : arithmetic.compare(next, current) >= 0) {
+                    done = true;
+                } else {
+                    current = next;
+                }
                 return value;
             }
         };

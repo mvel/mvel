@@ -19,12 +19,15 @@ public record ClosedRange<T extends Comparable<T>>(T begin, T end) implements Ra
 
     @Override
     public boolean intersects(Range<T> other) {
-        return begin.compareTo(other.end()) <= 0 && end.compareTo(other.begin()) >= 0;
+        if (other.isInclusive()) {
+            return begin.compareTo(other.end()) <= 0 && end.compareTo(other.begin()) >= 0;
+        }
+        return begin.compareTo(other.end()) < 0 && end.compareTo(other.begin()) >= 0;
     }
 
     @Override
     public Range<T> union(Range<T> other) {
-        if (!intersects(other) && !adjacent(other)) {
+        if (!intersects(other)) {
             throw new IllegalArgumentException("Cannot union disjoint ranges");
         }
         T minBegin = begin.compareTo(other.begin()) <= 0 ? begin : other.begin();
@@ -37,9 +40,5 @@ public record ClosedRange<T extends Comparable<T>>(T begin, T end) implements Ra
         T maxBegin = begin.compareTo(other.begin()) >= 0 ? begin : other.begin();
         T minEnd = end.compareTo(other.end()) <= 0 ? end : other.end();
         return new ClosedRange<>(maxBegin, minEnd);
-    }
-
-    private boolean adjacent(Range<T> other) {
-        return false;
     }
 }

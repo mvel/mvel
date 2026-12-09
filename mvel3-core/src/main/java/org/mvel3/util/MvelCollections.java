@@ -11,6 +11,8 @@ public final class MvelCollections {
         if (step == 0) {
             throw new IllegalArgumentException("Step must not be zero");
         }
+        start = Math.max(0, Math.min(start, list.size() - 1));
+        end = Math.max(0, Math.min(end, list.size()));
         List<T> result = new ArrayList<>();
         if (step > 0) {
             int limit = inclusive ? end : end - 1;
@@ -30,6 +32,8 @@ public final class MvelCollections {
         if (step == 0) {
             throw new IllegalArgumentException("Step must not be zero");
         }
+        start = Math.max(0, Math.min(start, str.length() - 1));
+        end = Math.max(0, Math.min(end, str.length()));
         StringBuilder sb = new StringBuilder();
         if (step > 0) {
             int limit = inclusive ? end : end - 1;
