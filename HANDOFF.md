@@ -2,35 +2,29 @@
 
 ## Last Session
 
-Working on #606 (range/interval types with slice syntax). Completed design brainstorm, spec, two rounds of review (decision + spec), implementation plan, and Batch 1 (runtime types). Code review done with fixes applied.
+Working on #606 (range/interval types with slice syntax). Batches 1-2 complete.
 
-Key design decisions:
-- `..` inclusive, `..<` exclusive (Kotlin-consistent)
-- `^n` from-end operator + `$` end-position arithmetic (not Python negative indexing — `-0` gap, silent bug masking)
-- Slices return copies (not views)
-- Slice assignment supported
-- Negative step reverses
-- Core range/progression is **stable**; collection/string slicing is **experimental**
+Batch 1 (runtime types):
+- `Range<T>` sealed interface, `Progression<T>`, `MvelCollections` helper
+- 36 tests green, code review applied
 
-Batch 1 delivered:
-- `Range<T>` sealed interface — `ClosedRange`, `HalfOpenRange` (Comparable), `QuantityRange` (SI-value)
-- `Progression<T>` — typed factories (int/long/double/BigDecimal/Quantity), StepArithmetic dispatch
-- `MvelCollections` — runtime helper for step-based list/string slicing
-- 36 tests all green, review fixes applied (intersects boundary-type mixing, iterator overflow, bounds clamping)
+Batch 2 (grammar):
+- Lexer tokens: `RANGE` (`..`), `RANGE_EXCL` (`..<`), `STEP` (`step`), `DOLLAR` (`$`)
+- Overrode `FLOAT_LITERAL` — `2.` no longer valid (write `2.0`), so `2..10` tokenizes correctly
+- Parser rules: `RangeExpression`, `RangeExclExpression` at Level 9.5; `FromEndExpression` (`^n`) at Level 14; `EndPositionExpression` (`$`) as primary; bracket-slice rules for omitted bounds
+- Created `infixIdentifier` rule (excludes STEP) used by `InfixOperatorExpression` — prevents `10 step 2` parsing as an infix operator while keeping `step` usable as a variable name
+- `SlicePostfixExpression` does NOT support step (expression before RANGE greedily consumes it); users write `list[2..<$ step 3]` instead of `list[2.. step 3]`
+- 27 parser tests + 17 TCK tests green, full suite 2867 tests green
 
 ## Immediate Next Step
 
-Continue #606 Batch 2: Grammar changes (ANTLR lexer tokens and parser rules). Then Batch 3: AST nodes in javaparser-mvel fork + visitor converters. Plan at `docs/plans/2026-12-09-range-interval-types.md`.
+Batch 3: AST nodes in javaparser-mvel fork + visitor converters. Plan at `docs/plans/2026-12-09-range-interval-types.md`.
 
-Batch 2 specifics:
-- Add `RANGE`, `RANGE_EXCL`, `STEP`, `DOLLAR` tokens to `Mvel3Lexer.g4`
-- Add `STEP` to identifier rule (contextual keyword)
-- Add range expression rules between Level 10 (Shift) and Level 9 (Relational)
-- Add `^` as unary prefix at Level 14
-- Add `$` as primary expression
-- Add bracket-slice rules at Level 16
-
-Batch 3 requires work in javaparser-mvel fork (separate repo) to create `RangeExpr`, `FromEndExpr`, `EndPositionExpr` AST nodes.
+Batch 3 requires cross-repo work:
+1. Create `RangeExpr`, `FromEndExpr`, `EndPositionExpr` AST nodes in javaparser-mvel fork at `/Users/mdproctor/dev/javaparser-mvel`
+2. Register nodes in `ExtensionGeneratorRunner`, run generator, build & install fork
+3. Create visitor converters in MVEL3 for all new expression types
+4. Wire visit methods in `Mvel3ToJavaParserVisitor`
 
 ## Key Design Documents
 
@@ -46,4 +40,4 @@ Batch 3 requires work in javaparser-mvel fork (separate repo) to create `RangeEx
 - `^0` with inclusive `..` is a compile error — use `list[1..]` or `list[1..<^0]`
 - `$` is only valid inside bracket expressions — rewriter rejects it elsewhere
 - `Progression` has no generic `Comparable<T>` factory — only typed factories for Number types + Quantity
-- javaparser-mvel fork at `/home/tkobayas/usr/work/mvel3-development/javaparser-mvel` needs AST node creation before Batch 3 converters can be written
+- javaparser-mvel fork at `/Users/mdproctor/dev/javaparser-mvel` needs AST node creation before Batch 3 converters can be written
