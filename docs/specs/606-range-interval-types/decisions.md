@@ -107,6 +107,53 @@
 **Exploration:** quick
 **Status:** captured
 
+## D10: Keep both `^n` and `$`
+
+**Choice:** Keep both `^n` (from-end operator) and `$` (end-position arithmetic). `^n` is sugar for `$-n`.
+**Alternatives:**
+- `$` only — one construct, D-language precedent, subsumes `^n`
+- `^n` only — common case only, can't express `$/2`
+**Rationale:** Each reads naturally in its context. `list[^1]` is more readable than `list[$-1]` for the common case. `list[$/2]` enables arithmetic that `^n` can't express. Pre-release — can drop one later if the redundancy proves confusing.
+**Trade-offs:** Two constructs for overlapping purposes; slightly larger learning surface
+**Sources:** Decision review R1-05 raised redundancy concern; decision to keep both is deliberate
+**Exploration:** deep-analysis
+**Status:** captured
+
+## D11: Keep slice assignment
+
+**Choice:** Keep `list[1..3] = otherList` despite tension with copy semantics (D5)
+**Alternatives:**
+- Drop slice assignment, use `modify{}` in Drools consequences
+**Rationale:** MVEL is used outside Drools too. Completes Python equivalence. Pre-release — can drop later if it causes problems. D5 (copy on read) and D7 (mutate via assignment) serve different use cases; the original list is mutable, copies taken earlier are independent.
+**Trade-offs:** Transpiler complexity; mutation via slice syntax may surprise users expecting copy-safety
+**Sources:** Decision review R1-09; user decision to keep
+**Exploration:** quick
+**Depends on:** D7
+**Status:** captured
+
+## D12: Range<T> type design
+
+**Choice:** `Range<T>` is a sealed interface with factory methods. General-purpose factory requires `T extends Comparable<T>`. Overloaded factories for `Quantity<D>` and `Point<D>` use SI-value comparison. API: `contains()`, `intersects()`, `union()`, `intersection()`, `isEmpty()`.
+**Alternatives:**
+- Delegate to Guava Range / Eclipse Collections Interval
+**Rationale:** MVEL needs dimension-aware ranges that Guava can't express. Keep the type simple and self-contained.
+**Trade-offs:** Reimplements interval logic that exists in Guava, but with unit-awareness that Guava can't provide
+**Sources:** Guava Range, decision review R1-13
+**Exploration:** quick
+**Status:** captured
+
+## D13: Array slicing returns arrays, not lists
+
+**Choice:** `int[] arr; arr[1..3]` returns `int[]` via `Arrays.copyOfRange()`. Primitive arrays stay primitive — no boxing. Slice assignment not supported for arrays (fixed length).
+**Alternatives:**
+- Return `List<Integer>` (requires boxing)
+- Don't support array slicing (only lists)
+**Rationale:** Consistent — bracket access on arrays returns array elements, bracket slicing on arrays returns arrays. No surprise boxing.
+**Trade-offs:** Separate rewriter path for array vs list slicing
+**Sources:** Decision review R1-15
+**Exploration:** quick
+**Status:** captured
+
 ## Future concern: OOPath integration
 
 Slicing inside OOPath expressions (`/orders[1..3]/items`) will need integration when OOPath is implemented. Not designed for now — noted as forward compatibility concern.

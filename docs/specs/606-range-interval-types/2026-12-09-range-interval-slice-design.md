@@ -162,6 +162,8 @@ DOLLAR      : '$' ;           // end-position value, only valid inside bracket e
 
 **`$` scope restriction:** `$` is only valid inside bracket expressions (`[...]`). The grammar places it in `primary`, but the rewriter rejects `$` outside of bracket context with a compile error. Outside brackets, `$` has no meaning — it is not a general-purpose expression.
 
+**`$` as identifier conflict:** `JavaLexer.g4` includes `$` in the `Letter` fragment, so `$` alone currently lexes as an identifier. `$` as a bare variable name is valid Java but rare. In Drools, `$` is a conventional binding-variable prefix (`$a : Event()`), but `$` alone is not used. The lexer must prioritise the `DOLLAR` token over `IDENTIFIER` when `$` appears standalone inside brackets. Variables named `$` (if any) must be renamed — this is a minor breaking change.
+
 ### New parser rules (Mvel3Parser.g4)
 
 ```
@@ -240,8 +242,10 @@ The rewriter handles range and slice lowering in two contexts:
 
 ### Range\<T\>
 
+`Range<T>` represents a closed or half-open interval. `T` is bounded by `Comparable<T>` for the general case. For `Quantity<D>` and `Point<D>` (which don't implement `Comparable`), Range provides overloaded factory methods that use SI-value comparison internally.
+
 ```java
-public sealed interface Range<T extends Comparable<T>> {
+public sealed interface Range<T> {
     T begin();
     T end();
     boolean isInclusive();
@@ -249,13 +253,21 @@ public sealed interface Range<T extends Comparable<T>> {
     boolean intersects(Range<T> other);
     Range<T> union(Range<T> other);
     Range<T> intersection(Range<T> other);
+    boolean isEmpty();
 
+    // General-purpose: T must be Comparable
     static <T extends Comparable<T>> Range<T> closed(T begin, T end);
     static <T extends Comparable<T>> Range<T> closedOpen(T begin, T end);
+
+    // Unit-aware: dimension-safe, uses SI-value comparison
+    static <D extends Dimension> Range<Quantity<D>> closed(Quantity<D> begin, Quantity<D> end);
+    static <D extends Dimension> Range<Point<D>> closed(Point<D> begin, Point<D> end);
 }
 ```
 
 ### Progression\<T\>
+
+`Progression<T>` is an iterable range with a step. Implements `Iterable<T>` for use in for-each loops. The step type matches the element type — for `Quantity<D>` ranges, the step is also `Quantity<D>` (enforced at compile time by dimension checking).
 
 ```java
 public final class Progression<T> implements Iterable<T> {
@@ -264,23 +276,49 @@ public final class Progression<T> implements Iterable<T> {
     private final T step;
     private final boolean inclusive;
 
-    public static <T> Progression<T> of(T begin, T end, T step);
-    // Iterable — supports for-each
+    public static <T extends Comparable<T>> Progression<T> of(T begin, T end, T step);
+    public static <D extends Dimension> Progression<Quantity<D>> of(
+        Quantity<D> begin, Quantity<D> end, Quantity<D> step);
+
+    // Iterator uses step arithmetic (add for numbers, .add() for Quantity)
+    // Overflow/infinite loop protection: throws if step is zero
 }
 ```
 
-## 6. OverloadRewriter Registration
+For-loop iteration: `for (x : 5m..10m step 1m)` — `x` is `Quantity<Length>`, iterates 5m, 6m, 7m, 8m, 9m, 10m.
 
-Register `Range` in the OverloadRewriter for the `in` operator path. The existing `@InfixOperator("in")` SPI handles this — extend or add a range-aware operator class:
+### Array slicing
+
+For Java arrays (`int[]`, `String[]`, etc.), slicing returns a new array of the same type via `Arrays.copyOfRange()`. Primitive arrays stay primitive — no boxing to `List<Integer>`.
+
+```java
+int[] arr = {1, 2, 3, 4, 5};
+arr[1..3]      // → Arrays.copyOfRange(arr, 1, 4) → int[]{2, 3, 4}
+arr[^2..]      // → Arrays.copyOfRange(arr, arr.length-2, arr.length) → int[]{4, 5}
+```
+
+Slice assignment is not supported for arrays (fixed length).
+
+## 6. `in` Operator Binding for Ranges
+
+The existing `@InfixOperator("in")` SPI dispatches `x in collection` to `ContainsOperator.in()`. For ranges, a new overloaded operator class handles dispatch:
 
 ```java
 @InfixOperator("in")
 public class RangeContainsOperator {
-    public static boolean in(@Left Object element, @Right Range<?> range) {
-        return range.contains((Comparable) element);
+    public static <T extends Comparable<T>> boolean in(@Left T element, @Right Range<T> range) {
+        return range.contains(element);
     }
 }
 ```
+
+**Dispatch flow:** `temperature in 0celsius..100celsius` parses as `InfixOperatorExpression(temperature, "in", RangeExpr(...))`. The rewriter:
+1. Evaluates the right-hand `RangeExpr` to `Range.closed(celsius("0"), celsius("100"))`
+2. Looks up `in` in the `OperatorRegistry`
+3. Finds `RangeContainsOperator` matching `@Right Range<T>`
+4. Emits `RangeContainsOperator.in(temperature, Range.closed(celsius("0"), celsius("100")))`
+
+Type checking is compile-time: the transpiler verifies that the left operand's type matches the range's element type. `intValue in 5m..10m` is a compile error (Integer vs Quantity<Length>).
 
 ## 7. Transpilation Examples
 
