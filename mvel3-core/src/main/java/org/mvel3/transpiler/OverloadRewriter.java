@@ -9,6 +9,7 @@ import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.resolution.Solver;
@@ -51,6 +52,7 @@ public class OverloadRewriter {
         bigDecimalOverload();
         quantityOverload();
         pointOverload();
+        uncertainQuantityOverload();
     }
 //
     private void bigDecimalOverload() {
@@ -80,6 +82,23 @@ public class OverloadRewriter {
         Function<Holder, Expression> overloadQuantity = e -> {
             String  method;
             boolean rightIsQuantity = isQuantityType(e.getRightType());
+            boolean rightIsUQ = isUncertainQuantityType(e.getRightType());
+
+            if (rightIsUQ) {
+                MethodCallExpr exact = new MethodCallExpr("exact", e.getLeft().clone());
+                exact.setScope(new NameExpr("UncertainQuantity"));
+                switch (e.getOperator()) {
+                    case PLUS: method = "add"; break;
+                    case MINUS: method = "subtract"; break;
+                    case MULTIPLY: method = "multiplyBy"; break;
+                    case DIVIDE: method = "divideBy"; break;
+                    default: throw new RuntimeException("Overloading not supported for the operator: " + e.getOperator());
+                }
+                List<Expression> args = getArgumentsWithUnwrap(e.getRight().clone());
+                MethodCallExpr call = new MethodCallExpr(method, args.toArray(new Expression[0]));
+                call.setScope(exact);
+                return call;
+            }
 
             switch (e.getOperator()) {
                 case PLUS:
@@ -157,6 +176,56 @@ public class OverloadRewriter {
         if (type == null) {return false;}
         String desc = type.describe();
         return desc.equals(POINT_NAME) || desc.startsWith(POINT_NAME + "<");
+    }
+
+    private static final String UNCERTAIN_QUANTITY_NAME = org.mvel3.units.UncertainQuantity.class.getCanonicalName();
+
+    private void uncertainQuantityOverload() {
+        Function<Holder, Expression> overload = e -> {
+            boolean rightIsUQ = isUncertainQuantityType(e.getRightType());
+            boolean rightIsQuantity = isQuantityType(e.getRightType());
+
+            switch (e.getOperator()) {
+                case PLUS:
+                case MINUS: {
+                    String method = e.getOperator() == BinaryExpr.Operator.PLUS ? "add" : "subtract";
+                    List<Expression> args = getArgumentsWithUnwrap(e.getRight().clone());
+                    MethodCallExpr call = new MethodCallExpr(method, args.toArray(new Expression[0]));
+                    call.setScope(e.getLeft().clone());
+                    return call;
+                }
+                case MULTIPLY:
+                case DIVIDE: {
+                    String method;
+                    if (rightIsUQ || rightIsQuantity) {
+                        method = e.getOperator() == BinaryExpr.Operator.MULTIPLY ? "multiplyBy" : "divideBy";
+                    } else {
+                        method = e.getOperator() == BinaryExpr.Operator.MULTIPLY ? "multiply" : "divide";
+                    }
+                    List<Expression> args = getArgumentsWithUnwrap(e.getRight().clone());
+                    MethodCallExpr call = new MethodCallExpr(method, args.toArray(new Expression[0]));
+                    call.setScope(e.getLeft().clone());
+                    return call;
+                }
+                case EQUALS:
+                case NOT_EQUALS:
+                case GREATER:
+                case GREATER_EQUALS:
+                case LESS:
+                case LESS_EQUALS:
+                    return rewriteCompareTo(e.getLeft(), e.getRight(), e.getOperator());
+                default:
+                    throw new RuntimeException("Overloading not supported for the operator: " + e.getOperator());
+            }
+        };
+
+        overloads.put(UNCERTAIN_QUANTITY_NAME, overload);
+    }
+
+    private boolean isUncertainQuantityType(ResolvedType type) {
+        if (type == null) { return false; }
+        String desc = type.describe();
+        return desc.equals(UNCERTAIN_QUANTITY_NAME) || desc.startsWith(UNCERTAIN_QUANTITY_NAME + "<");
     }
 
     private Expression rewritePointMethodCall(Expression scope, String method, Expression arg) {

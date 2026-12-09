@@ -139,4 +139,46 @@ class UnitTranspilerTest implements TranspilerTest {
              "var x = 5s + 3s ± 1s;",
              "var x = UncertainQuantity.of(s(\"5\").add(s(\"3\")), s(\"1\"));");
     }
+
+    // --- UncertainQuantity operator overloading ---
+
+    @Test
+    void uncertainQuantity_addition_transpilesToAdd() {
+        test(ctx -> {
+                 ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*");
+                 ctx.addImport(org.mvel3.units.UncertainQuantity.class.getCanonicalName());
+             },
+             "var x = (5s ± 1s) + (3s ± 2s);",
+             "var x = (UncertainQuantity.of(s(\"5\"), s(\"1\"))).add(UncertainQuantity.of(s(\"3\"), s(\"2\")));");
+    }
+
+    @Test
+    void uncertainQuantity_subtraction_transpilesToSubtract() {
+        test(ctx -> {
+                 ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*");
+                 ctx.addImport(org.mvel3.units.UncertainQuantity.class.getCanonicalName());
+             },
+             "var x = (5s ± 1s) - (3s ± 2s);",
+             "var x = (UncertainQuantity.of(s(\"5\"), s(\"1\"))).subtract(UncertainQuantity.of(s(\"3\"), s(\"2\")));");
+    }
+
+    @Test
+    void uncertainQuantity_multiplyBy_transpilesToMultiplyBy() {
+        test(ctx -> {
+                 ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*");
+                 ctx.addImport(org.mvel3.units.UncertainQuantity.class.getCanonicalName());
+             },
+             "var x = (5s ± 1s) * (3s ± 2s);",
+             "var x = (UncertainQuantity.of(s(\"5\"), s(\"1\"))).multiplyBy(UncertainQuantity.of(s(\"3\"), s(\"2\")));");
+    }
+
+    @Test
+    void uncertainQuantity_divideBy_transpilesToDivideBy() {
+        test(ctx -> {
+                 ctx.addStaticImport(TemporalUnits.class.getCanonicalName() + ".*");
+                 ctx.addImport(org.mvel3.units.UncertainQuantity.class.getCanonicalName());
+             },
+             "var x = (10s ± 1s) / (2s ± 1s);",
+             "var x = (UncertainQuantity.of(s(\"10\"), s(\"1\"))).divideBy(UncertainQuantity.of(s(\"2\"), s(\"1\")));");
+    }
 }
