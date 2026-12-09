@@ -109,5 +109,40 @@ class RangeTranspilerTest implements TranspilerTest {
         }, "str[1..<3]", "return str.substring(1, 3);");
     }
 
+    @Test
+    void sliceOmittedStart() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[..3]", "return new ArrayList<>(list.subList(0, 4));");
+    }
+
+    @Test
+    void sliceOmittedEnd() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[2..]", "return new ArrayList<>(list.subList(2, list.size()));");
+    }
+
+    @Test
+    void sliceFullCopy() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[..]", "return new ArrayList<>(list);");
+    }
+
+    @Test
+    void fromEndSingleIndex() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[^1]", "return list.get(list.size() - 1);");
+    }
+
+    @Test
+    void fromEndSlice() {
+        test(ctx -> {
+            ctx.addDeclaration("list", java.util.List.class);
+        }, "list[^3..]", "return new ArrayList<>(list.subList(list.size() - 3, list.size()));");
+    }
+
 
 }

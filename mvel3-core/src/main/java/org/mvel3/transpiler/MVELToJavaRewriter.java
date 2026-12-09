@@ -1923,19 +1923,39 @@ public class MVELToJavaRewriter {
             return rewriteSliceAccess(n, rangeExpr, resolvedType);
         }
 
-        if (resolvedType.isArray()) {
-            return null;
-        }
+        boolean isString = resolvedType.isReferenceType() &&
+                           resolvedType.asReferenceType().getQualifiedName().equals("java.lang.String");
+        String sizeMethod = isString ? "length" : "size";
 
-        if (resolvedType.isReferenceType() &&
-            resolvedType.asReferenceType().getQualifiedName().equals("java.lang.String")) {
-            MethodCallExpr methodCallExpr = new MethodCallExpr("charAt", n.getIndex());
+        if (n.getIndex() instanceof org.mvel3.parser.ast.expr.FromEndExpr fromEnd) {
+            Expression resolved = new BinaryExpr(
+                    new MethodCallExpr(n.getName().clone(), sizeMethod),
+                    fromEnd.getOperand().clone(),
+                    BinaryExpr.Operator.MINUS);
+            String         accessMethod   = isString ? "charAt" : "get";
+            MethodCallExpr methodCallExpr = new MethodCallExpr(accessMethod, resolved);
             methodCallExpr.setScope(n.getName());
             n.replace(methodCallExpr);
             return methodCallExpr;
         }
 
-        MethodCallExpr methodCallExpr = new MethodCallExpr("get", n.getIndex());
+        Expression index = resolveEndPositionInIndex(n.getIndex(), n.getName(), sizeMethod);
+
+        if (resolvedType.isArray()) {
+            if (index != n.getIndex()) {
+                n.setIndex(index);
+            }
+            return null;
+        }
+
+        if (isString) {
+            MethodCallExpr methodCallExpr = new MethodCallExpr("charAt", index);
+            methodCallExpr.setScope(n.getName());
+            n.replace(methodCallExpr);
+            return methodCallExpr;
+        }
+
+        MethodCallExpr methodCallExpr = new MethodCallExpr("get", index);
         methodCallExpr.setScope(n.getName());
 
         n.replace(methodCallExpr);
@@ -1950,26 +1970,37 @@ public class MVELToJavaRewriter {
         boolean isString = resolvedType.isReferenceType() &&
                            resolvedType.asReferenceType().getQualifiedName().equals("java.lang.String");
 
-        Expression begin = rangeExpr.getLeft().isPresent()
-                           ? rangeExpr.getLeft().get().clone()
-                           : new IntegerLiteralExpr("0");
+        String sizeMethod = isString ? "length" : "size";
 
-        Expression end = rangeExpr.getRight().isPresent()
-                         ? rangeExpr.getRight().get().clone()
-                         : null;
+        boolean hasLeft  = rangeExpr.getLeft().isPresent();
+        boolean hasRight = rangeExpr.getRight().isPresent();
+        boolean hasStep  = rangeExpr.getStep().isPresent();
 
-        Expression endIndex;
-        if (end == null) {
-            // omitted end → target.size() or target.length()
-            String sizeMethod = isString ? "length" : "size";
-            endIndex = new MethodCallExpr(n.getName().clone(), sizeMethod);
-        } else if (rangeExpr.isInclusive()) {
-            endIndex = inclusiveEndIndex(end);
-        } else {
-            endIndex = end;
+        if (!hasLeft && !hasRight && !hasStep && !isString) {
+            if (context.getUnit() != null) {
+                context.getUnit().addImport("java.util.ArrayList");
+            }
+            ObjectCreationExpr fullCopy = new ObjectCreationExpr(
+                    null,
+                    new ClassOrInterfaceType(null, "ArrayList").setDiamondOperator(),
+                    new NodeList<>(n.getName().clone()));
+            n.replace(fullCopy);
+            return fullCopy;
         }
 
-        if (rangeExpr.getStep().isPresent()) {
+        Expression begin = hasLeft
+                           ? resolveSliceBound(rangeExpr.getLeft().get().clone(), n.getName(), sizeMethod)
+                           : new IntegerLiteralExpr("0");
+
+        Expression endIndex;
+        if (!hasRight) {
+            endIndex = new MethodCallExpr(n.getName().clone(), sizeMethod);
+        } else {
+            Expression end = resolveSliceBound(rangeExpr.getRight().get().clone(), n.getName(), sizeMethod);
+            endIndex = rangeExpr.isInclusive() ? inclusiveEndIndex(end) : end;
+        }
+
+        if (hasStep) {
             return rewriteStepSlice(n, begin, endIndex, rangeExpr.getStep().get().clone(), rangeExpr.isInclusive(), isString);
         }
 
@@ -1997,6 +2028,41 @@ public class MVELToJavaRewriter {
         }
         return new BinaryExpr(end.clone(), new IntegerLiteralExpr("1"), BinaryExpr.Operator.PLUS);
     }
+
+    private Expression resolveSliceBound(Expression expr, Expression target, String sizeMethod) {
+        if (expr instanceof org.mvel3.parser.ast.expr.FromEndExpr fromEnd) {
+            Expression operand = fromEnd.getOperand();
+            return new BinaryExpr(
+                    new MethodCallExpr(target.clone(), sizeMethod),
+                    operand.clone(),
+                    BinaryExpr.Operator.MINUS);
+        }
+        if (expr instanceof org.mvel3.parser.ast.expr.EndPositionExpr) {
+            return new MethodCallExpr(target.clone(), sizeMethod);
+        }
+        return expr;
+    }
+
+    private Expression resolveEndPositionInIndex(Expression expr, Expression target, String sizeMethod) {
+        if (expr instanceof org.mvel3.parser.ast.expr.EndPositionExpr) {
+            return new MethodCallExpr(target.clone(), sizeMethod);
+        }
+        if (expr instanceof BinaryExpr bin) {
+            Expression left  = resolveEndPositionInIndex(bin.getLeft(), target, sizeMethod);
+            Expression right = resolveEndPositionInIndex(bin.getRight(), target, sizeMethod);
+            if (left != bin.getLeft() || right != bin.getRight()) {
+                return new BinaryExpr(left, right, bin.getOperator());
+            }
+        }
+        if (expr instanceof EnclosedExpr enc) {
+            Expression inner = resolveEndPositionInIndex(enc.getInner(), target, sizeMethod);
+            if (inner != enc.getInner()) {
+                return new EnclosedExpr(inner);
+            }
+        }
+        return expr;
+    }
+
 
     private Node rewriteStepSlice(ArrayAccessExpr n, Expression begin, Expression end, Expression step, boolean inclusive, boolean isString) {
         if (context.getUnit() != null) {
