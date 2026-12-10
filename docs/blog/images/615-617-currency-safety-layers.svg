@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 15px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 12px; font-weight: 500; fill: #1a1a2e; }
+    .detail { font-size: 11px; fill: #4a4a6a; }
+    .code { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 10px; fill: #2d3748; }
+    .arrow { fill: none; stroke: #718096; stroke-width: 1.5; marker-end: url(#arrowhead); }
+    .reject { fill: none; stroke: #e53e3e; stroke-width: 1.5; stroke-dasharray: 5,3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#718096"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="30" text-anchor="middle" class="title">Currency Safety: Three Layers</text>
+
+  <!-- Layer 1: Compile-time alias detection (#617) -->
+  <rect x="40" y="50" width="640" height="90" rx="8" fill="#fff5f5" stroke="#feb2b2" stroke-width="1.5"/>
+  <text x="60" y="72" class="label">Layer 1 — Compile-time: Known Currency Aliases (#617)</text>
+  <text x="60" y="92" class="code">100usd + 50eur</text>
+  <text x="250" y="92" class="detail">→ extractCurrencyAlias: "usd" ≠ "eur"</text>
+  <text x="530" y="92" class="detail" fill="#e53e3e" font-weight="600">✗ Compile error</text>
+  <text x="60" y="112" class="code">100usd + 50usd</text>
+  <text x="250" y="112" class="detail">→ extractCurrencyAlias: "usd" = "usd"</text>
+  <text x="530" y="112" class="detail" fill="#38a169" font-weight="600">✓ .add()</text>
+  <text x="60" y="130" class="code">someVar + 50eur</text>
+  <text x="250" y="130" class="detail">→ extractCurrencyAlias: null (unknown)</text>
+  <text x="530" y="130" class="detail" fill="#718096">↓ pass through</text>
+
+  <!-- Layer 2: Type resolution for overloads (#615) -->
+  <rect x="40" y="160" width="640" height="90" rx="8" fill="#fffff0" stroke="#fefcbf" stroke-width="1.5"/>
+  <text x="60" y="182" class="label">Layer 2 — Compile-time: Type Resolution via knownResolvedTypes (#615)</text>
+  <text x="60" y="205" class="code">usd("100") + CurrencyOps.convert(...)</text>
+  <text x="60" y="222" class="detail">Before: calculateResolvedType() throws → type null → + stays as Java +</text>
+  <text x="60" y="239" class="detail">After: knownResolvedTypes cache → Quantity&lt;Currency&gt; resolved → rewritten to .add()</text>
+
+  <!-- Layer 3: Runtime validation -->
+  <rect x="40" y="270" width="640" height="80" rx="8" fill="#f0fff4" stroke="#c6f6d5" stroke-width="1.5"/>
+  <text x="60" y="292" class="label">Layer 3 — Runtime: validateAdd() on UnitType</text>
+  <text x="60" y="315" class="detail">Catches dynamic cases the transpiler can't prove at compile time</text>
+  <text x="60" y="335" class="detail">CurrencyMismatchException if this ≠ other</text>
+
+  <!-- Flow arrows -->
+  <path d="M 360 140 L 360 160" class="arrow"/>
+  <path d="M 360 250 L 360 270" class="arrow"/>
+
+  <!-- Legend -->
+  <rect x="40" y="370" width="640" height="40" rx="6" fill="#f7fafc" stroke="#e2e8f0"/>
+  <text x="60" y="393" class="detail">#616: Precedence — when a tag matches both currency alias and rate modifier, Layer 1 applies (currency wins)</text>
+</svg>
