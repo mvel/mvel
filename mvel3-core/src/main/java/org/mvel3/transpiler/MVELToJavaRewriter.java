@@ -234,7 +234,7 @@ public class MVELToJavaRewriter {
                 String tag = hashTag.getTag().asString();
                 Expression argExpr = extractHashTagArg(hashTag.getExpression());
 
-                // Check for currency exchange: left is Quantity<Currency>, tag is a currency alias
+                // Precedence: currency exchange wins over standard method call when inner type is Quantity<Currency>
                 boolean isCurrencyExchange = false;
                 ResolvedType currencyResolvedType = null;
                 if (context.getResolvedStaticMethods().containsKey(tag)) {

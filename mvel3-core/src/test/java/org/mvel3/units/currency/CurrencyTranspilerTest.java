@@ -49,4 +49,28 @@ class CurrencyTranspilerTest implements TranspilerTest {
              "var x = 50usd#usd;",
              "var x = usd(usd(\"50\"));");
     }
+
+    @Test
+    void currencyTagTakesPrecedenceOverRateModifier() {
+        test(ctx -> {
+                 ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*");
+                 ctx.addStaticImport(TestCollisionCurrencyUnits.class.getCanonicalName() + ".*");
+                 ctx.addStaticImport(org.mvel3.units.rates.RateModifiers.class.getCanonicalName() + ".*");
+                 ctx.addDeclaration("fx", ExchangeRateProvider.class);
+             },
+             "var x = 100usd#ph;",
+             "var x = CurrencyOps.convert(usd(\"100\"), PH.INSTANCE, fx);");
+    }
+
+    @Test
+    void rateModifierUsedWhenNoCurrencyAliasCollision() {
+        test(ctx -> {
+                 ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*");
+                 ctx.addStaticImport(org.mvel3.units.rates.RateModifiers.class.getCanonicalName() + ".*");
+             },
+             "var x = 100usd#ph;",
+             "var x = ph(usd(\"100\"));");
+    }
+
+
 }
