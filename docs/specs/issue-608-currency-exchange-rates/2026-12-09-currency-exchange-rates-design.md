@@ -51,6 +51,7 @@ different code:
 public interface Currency extends Dimension {}
 
 public class USD implements UnitType<Currency> {
+    public static final USD INSTANCE = new USD();
     @Override
     public BigDecimal siFactor() { return BigDecimal.ONE; }
     @Override
@@ -60,6 +61,31 @@ public class USD implements UnitType<Currency> {
 
 All currency UnitTypes return `siFactor() = 1.0`. No SI normalisation.
 Currency quantities store raw values in their original currency.
+
+**Singleton UnitTypes.** Currency UnitTypes are singletons (public static
+final INSTANCE). This is required because currency operations use unit
+equality checks (`unit.equals(other.unit())`) to distinguish same-currency
+from cross-currency. Java's default `Object.equals()` uses reference
+identity — two `new USD()` instances would not be equal. Alias methods
+use the singleton: `public static Quantity<Currency> usd(String v) { return Quantity.of(v, USD.INSTANCE); }`.
+
+This is a broader design choice: a "unit" IS a singleton concept (there is
+only one USD). Physical UnitTypes should also be singletons for consistency,
+though it has never mattered because physical unit arithmetic uses `siValue`
+exclusively and never checks unit equality. Currency is the first dimension
+that requires it.
+
+**DimensionRegistry.** Currency must be registered as a base dimension:
+
+```java
+registerBase(building, Currency.class);
+```
+
+This enables DimensionVector resolution for derived dimensions involving
+currency (e.g., CurrencyPerTime). Currency-derived dimensions
+(CurrencyPerTime, CurrencyPerMass) are expressed as DimensionVectors —
+no `@DimensionDef`-annotated classes needed unless a host application
+wants named types.
 
 ### ExchangeRateProvider
 
@@ -83,7 +109,7 @@ public abstract class AbstractBaseRelativeProvider implements ExchangeRateProvid
 
     @Override
     public BigDecimal rate(UnitType<Currency> from, UnitType<Currency> to) {
-        if (from.equals(to)) return BigDecimal.ONE;
+        if (from == to) return BigDecimal.ONE;
         BigDecimal fromRate = rateToBase(from);
         BigDecimal toRate = rateToBase(to);
         return fromRate.divide(toRate, MathContext.DECIMAL128);
@@ -200,6 +226,20 @@ var unitPrice = 500usd / 10kg;   // Currency / Mass → CurrencyPerMass
 
 The DimensionVector algebra from #602 handles derived dimensions.
 
+**Unit preservation through algebra.** When dimension algebra collapses
+back to a base dimension that one operand belongs to, the concrete unit
+is preserved. `75usd#ph * 160hr` → CurrencyPerTime × Time → the result
+has dimension Currency AND retains the USD unit from the left operand.
+
+Without this, the result of `rate * time` would have `unit = null` (as
+`multiplyBy`/`divideBy` currently set unit to null). For physical units
+this is recoverable via `.in(metres)`. For currency, `.in()` throws
+(by design), so the unit must be carried forward.
+
+The rule: when `multiplyBy`/`divideBy` produces a result whose
+DimensionVector matches a single base dimension, and one operand's unit
+belongs to that dimension, the result inherits that operand's unit.
+
 ## Provider Discovery
 
 The transpiler scans declared variable types for `ExchangeRateProvider`
@@ -231,35 +271,66 @@ MVEL.pojo(OrderContext.class)  // has getRateProvider() : ExchangeRateProvider
 ### Compile-Time Unknown Currencies
 
 When operand types are `Quantity<Currency>` without concrete unit proof
-(e.g., returned from a method), the transpiler requires a provider in scope
-and generates a runtime branch:
-
-```java
-// MVEL: x + y  (both Quantity<Currency>, concrete unit unknown)
-// Generated:
-if (x.unit().equals(y.unit())) {
-    x.add(y);
-} else {
-    throw new CurrencyMismatchException(x.unit(), y.unit());
-}
-```
+(e.g., returned from a method), the transpiler generates a plain
+`x.add(y)` call. The runtime validation hook (`validateAdd`) on the
+currency UnitType handles the check — if units differ, it throws
+`CurrencyMismatchException`.
 
 The compile error for cross-currency `+` only fires when the transpiler
 can prove the units differ. When it cannot prove they're the same, it
-generates a runtime check.
+delegates to the runtime guard.
 
 ## Runtime Guards
 
-For Java API callers who bypass the transpiler:
+For Java API callers who bypass the transpiler, runtime guards prevent
+silently incorrect results. These are implemented via validation hooks
+on `UnitType`, not via currency-specific branching in `Quantity`.
 
-**`Quantity.add()` / `subtract()`:** When the dimension is Currency, check
-unit identity. If units differ, throw `CurrencyMismatchException` with a
-message directing callers to use `CurrencyOps.convert()`.
+### Validation Hooks on UnitType
 
-**`Quantity.in()`:** When the dimension is Currency, throw
-`UnsupportedOperationException` — `.in()` uses `siFactor` which is 1.0
-for all currencies, producing meaningless results. Direct callers to
-`CurrencyOps.convert()`.
+```java
+public interface UnitType<D extends Dimension> {
+    BigDecimal siFactor();
+    default BigDecimal siOffset() { return BigDecimal.ZERO; }
+    DimensionVector dimensionVector();
+
+    default void validateAdd(UnitType<D> other) {}
+    default void validateConvert(UnitType<D> target) {}
+}
+```
+
+Currency UnitTypes override both:
+
+```java
+public class USD implements UnitType<Currency> {
+    // ...
+    @Override
+    public void validateAdd(UnitType<Currency> other) {
+        if (this != other) {
+            throw new CurrencyMismatchException(this, other);
+        }
+    }
+    @Override
+    public void validateConvert(UnitType<Currency> target) {
+        throw new UnsupportedOperationException(
+            "Currency conversion requires ExchangeRateProvider — use CurrencyOps.convert()");
+    }
+}
+```
+
+`Quantity.add()` calls `unit.validateAdd(other.unit())` generically.
+`Quantity.in()` calls `unit.validateConvert(targetUnit)` generically.
+No Currency import in Quantity, no dimension-specific branching.
+Domain-specific behaviour lives in the domain-specific type.
+
+This also future-proofs the design for other dimensions that might need
+similar validation.
+
+### CurrencyMismatchException
+
+Extends `DimensionMismatchException` (which extends `IllegalArgumentException`).
+Carries the two `UnitType<Currency>` values for programmatic access.
+Message directs callers to `CurrencyOps.convert()`.
 
 These guards do not affect transpiled code — the transpiler never generates
 calls to `Quantity.add()` for cross-currency or `Quantity.in()` for currency.
@@ -291,6 +362,22 @@ New case for currency exchange:
 
 Same-currency `#` (e.g., `50usd#usd`) is a no-op — optimised away at
 compile time, no provider needed.
+
+### Hash-Tag Disambiguation
+
+The `#` tag resolves to an imported static method. The rewriter must
+distinguish currency exchange from other transformations. Precedence:
+
+1. Does the tag resolve to a method returning `UnitType<Currency>` (via
+   `@AliasFor` on a currency UnitType)? If the left side is also
+   `Quantity<Currency>` with a different unit → **currency exchange**
+2. Otherwise → **standard method call** (rate modifier, space modifier,
+   physical unit conversion, type cast)
+
+Currency aliases must not collide with rate modifier names. The built-in
+set avoids this (`usd`, `eur`, etc. vs `ph`, `pd`, `ps`). If a host
+application defines a currency alias that collides with a rate modifier,
+the currency exchange interpretation wins (rule 1 takes priority).
 
 ### Provider Resolution in TranspilerContext
 
