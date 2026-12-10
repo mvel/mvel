@@ -8,13 +8,13 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#616
-branch: issue-616-hashtag-disambiguation
+covers: mvel/mvel#617
+branch: issue-617-cross-currency-compile-error
 
 ## Queue
 - [ ] mvel/mvel#615 — overloadrewriter-currency-convert-return-type ← done on issue-615-overloadrewriter-currency
-- [ ] mvel/mvel#616 — hashtag-disambiguation-precedence ← active
-- [ ] mvel/mvel#617 — compile-time-cross-currency-addition-error
+- [ ] mvel/mvel#616 — hashtag-disambiguation-precedence ← done on issue-616-hashtag-disambiguation
+- [ ] mvel/mvel#617 — compile-time-cross-currency-addition-error ← active
 - [ ] mvel/mvel#609 — type-safe tuples
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators

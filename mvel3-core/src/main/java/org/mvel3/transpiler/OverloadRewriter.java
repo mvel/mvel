@@ -104,6 +104,18 @@ public class OverloadRewriter {
                 return call;
             }
 
+            if ((e.getOperator() == BinaryExpr.Operator.PLUS || e.getOperator() == BinaryExpr.Operator.MINUS)
+                    && isCurrencyQuantityType(e.getLeftType()) && isCurrencyQuantityType(e.getRightType())) {
+                String leftCurrency = extractCurrencyAlias(e.getLeft());
+                String rightCurrency = extractCurrencyAlias(e.getRight());
+                if (leftCurrency != null && rightCurrency != null && !leftCurrency.equals(rightCurrency)) {
+                    String op = e.getOperator() == BinaryExpr.Operator.PLUS ? "add" : "subtract";
+                    throw new RuntimeException("Cannot " + op + " different currencies ("
+                        + leftCurrency + " and " + rightCurrency
+                        + "). Use # for explicit conversion, e.g. " + rightCurrency + "#" + leftCurrency);
+                }
+            }
+
             switch (e.getOperator()) {
                 case PLUS:
                     method = "add";
@@ -135,6 +147,29 @@ public class OverloadRewriter {
         String desc = type.describe();
         return desc.equals(QUANTITY_NAME) || desc.startsWith(QUANTITY_NAME + "<");
     }
+
+    private static boolean isCurrencyQuantityType(ResolvedType type) {
+        if (type == null) {return false;}
+        String desc = type.describe();
+        return desc.contains("org.mvel3.units.currency.Currency");
+    }
+
+    private static String extractCurrencyAlias(Expression expr) {
+        if (expr instanceof MethodCallExpr) {
+            MethodCallExpr mce = (MethodCallExpr) expr;
+            if (!mce.getScope().isPresent()) {
+                return mce.getNameAsString();
+            }
+            if (mce.getNameAsString().equals("convert") && mce.getArguments().size() >= 2) {
+                Expression targetArg = mce.getArgument(1);
+                if (targetArg instanceof com.github.javaparser.ast.expr.FieldAccessExpr) {
+                    return ((com.github.javaparser.ast.expr.FieldAccessExpr) targetArg).getScope().toString().toLowerCase();
+                }
+            }
+        }
+        return null;
+    }
+
 
     private static final String POINT_NAME = org.mvel3.units.Point.class.getCanonicalName();
 
@@ -353,7 +388,7 @@ public class OverloadRewriter {
 
         if (overload != null) {
             boolean needsCast = rightType != null && !subject.equals(rightType);
-            return overload.apply(new Holder(left, right, op, needsCast, rightType));
+            return overload.apply(new Holder(left, right, op, needsCast, subject, rightType));
         }
 
         return null;
@@ -364,13 +399,15 @@ public class OverloadRewriter {
         Expression          right;
         BinaryExpr.Operator op;
         boolean             needsCast;
+        ResolvedType        leftType;
         ResolvedType        rightType;
 
-        public Holder(Expression left, Expression right, Operator op, boolean needsCast, ResolvedType rightType) {
+        public Holder(Expression left, Expression right, Operator op, boolean needsCast, ResolvedType leftType, ResolvedType rightType) {
             this.left      = left;
             this.right     = right;
             this.op        = op;
             this.needsCast = needsCast;
+            this.leftType  = leftType;
             this.rightType = rightType;
         }
 
@@ -388,6 +425,10 @@ public class OverloadRewriter {
 
         public boolean needsCast() {
             return needsCast;
+        }
+
+        public ResolvedType getLeftType() {
+            return leftType;
         }
 
         public ResolvedType getRightType() {
