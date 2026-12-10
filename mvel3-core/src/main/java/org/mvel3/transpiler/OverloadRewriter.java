@@ -151,7 +151,7 @@ public class OverloadRewriter {
     private static boolean isCurrencyQuantityType(ResolvedType type) {
         if (type == null) {return false;}
         String desc = type.describe();
-        return desc.contains("org.mvel3.units.currency.Currency");
+        return desc.startsWith("org.mvel3.units.Quantity<") && desc.contains("org.mvel3.units.currency.Currency");
     }
 
     private static String extractCurrencyAlias(Expression expr) {

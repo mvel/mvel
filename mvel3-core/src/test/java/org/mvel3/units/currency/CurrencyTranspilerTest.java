@@ -81,5 +81,14 @@ class CurrencyTranspilerTest implements TranspilerTest {
                           ).hasMessageContaining("currencies");
     }
 
+    @Test
+    void crossCurrencySubtractionWithoutConversionFails() {
+        assertThatThrownBy(() ->
+                                   test(ctx -> ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*"),
+                                        "var x = 100usd - 50eur;",
+                                        "")
+                          ).hasMessageContaining("subtract");
+    }
+
 
 }

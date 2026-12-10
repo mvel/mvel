@@ -118,7 +118,7 @@ public class MVELToJavaRewriter {
     private BinaryExpr   lastBinaryExpr;
 
     Map<BinaryExpr, BinaryExprTypes> nodeMap;
-    Map<Expression, ResolvedType>    knownResolvedTypes = new java.util.IdentityHashMap<>();
+    Map<Expression, ResolvedType>    knownResolvedTypes = new IdentityHashMap<>();
 
 
     private CoerceRewriter coercer;
