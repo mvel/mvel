@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#608
-branch: 
+branch: issue-608-currency-exchange-rates
 
 ## Queue
 - [x] mvel/mvel#576 — triage-mvelparsertest
@@ -69,6 +69,18 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [ ] mvel/mvel#608 — currency with exchange rates ← active
+  - [ ] Batch 1: Foundation
+    - [ ] Task 1: Currency dimension and UnitTypes
+    - [ ] Task 2: ExchangeRateProvider and CurrencyOps
+    - [ ] Task 3: Validation hooks and runtime guards
+  - [ ] Batch 2: Transpiler
+    - [ ] Task 4: Provider discovery in TranspilerContext
+    - [ ] Task 5: Hash-tag rewriter currency exchange
+    - [ ] Task 6: OverloadRewriter cross-currency error
+  - [ ] Batch 3: Modifiers
+    - [ ] Task 7: Rate modifiers ph pd ps pm
+    - [ ] Task 8: Unit preservation through algebra
 - [ ] mvel/mvel#609 — type-safe tuples
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
+- [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio
