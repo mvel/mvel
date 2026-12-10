@@ -8,10 +8,17 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#609
+covers: mvel/mvel#615
 branch: 
 
 ## Queue
+- [ ] mvel/mvel#615 — overloadrewriter-currency-convert-return-type ← active
+- [ ] mvel/mvel#616 — hashtag-disambiguation-precedence
+- [ ] mvel/mvel#617 — compile-time-cross-currency-addition-error
+- [ ] mvel/mvel#609 — type-safe tuples
+- [ ] mvel/mvel#610 — fuzzy membership values
+- [ ] mvel/mvel#611 — imperfect reasoning operators
+- [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio
 - [x] mvel/mvel#576 — triage-mvelparsertest
 - [x] mvel/mvel#589 — generic type params erased from map context
 - [x] mvel/mvel#591 — null-relational comparison map context types null as Object
@@ -69,10 +76,3 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
-- [ ] mvel/mvel#609 — type-safe tuples ← active
-- [ ] mvel/mvel#610 — fuzzy membership values
-- [ ] mvel/mvel#611 — imperfect reasoning operators
-- [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio
-- [ ] mvel/mvel#615 — overloadrewriter-currency-convert-return-type
-- [ ] mvel/mvel#616 — hashtag-disambiguation-precedence
-- [ ] mvel/mvel#617 — compile-time-cross-currency-addition-error
