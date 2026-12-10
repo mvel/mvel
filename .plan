@@ -68,18 +68,7 @@ branch:
 - [x] mvel/mvel#605 — uncertainty propagation ± operator
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
-- [ ] mvel/mvel#608 — currency with exchange rates ← done on issue-608-currency-exchange-rates
-  - [x] Batch 1: Foundation
-    - [x] Task 1: Currency dimension and UnitTypes
-    - [x] Task 2: ExchangeRateProvider and CurrencyOps
-    - [x] Task 3: Validation hooks and runtime guards
-  - [x] Batch 2: Transpiler
-    - [x] Task 4: Provider discovery in TranspilerContext
-    - [x] Task 5: Hash-tag rewriter currency exchange
-    - [x] Task 6: OverloadRewriter cross-currency error
-  - [x] Batch 3: Modifiers
-    - [x] Task 7: Rate modifiers ph pd ps pm
-    - [x] Task 8: Unit preservation through algebra
+- [x] mvel/mvel#608 — currency with exchange rates
 - [ ] mvel/mvel#609 — type-safe tuples ← active
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
