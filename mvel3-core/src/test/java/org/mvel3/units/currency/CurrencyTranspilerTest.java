@@ -21,7 +21,7 @@ class CurrencyTranspilerTest implements TranspilerTest {
                  ctx.addDeclaration("fx", ExchangeRateProvider.class);
              },
              "var x = 50eur#usd;",
-             "var x = org.mvel3.units.currency.CurrencyOps.convert(eur(\"50\"), org.mvel3.units.currency.USD.INSTANCE, fx);");
+             "var x = CurrencyOps.convert(eur(\"50\"), USD.INSTANCE, fx);");
     }
 
     @Test
@@ -40,7 +40,7 @@ class CurrencyTranspilerTest implements TranspilerTest {
                  ctx.addDeclaration("fx", ExchangeRateProvider.class);
              },
              "var x = 100usd + 50eur#usd;",
-             "var x = usd(\"100\") + org.mvel3.units.currency.CurrencyOps.convert(eur(\"50\"), org.mvel3.units.currency.USD.INSTANCE, fx);");
+             "var x = usd(\"100\").add(CurrencyOps.convert(eur(\"50\"), USD.INSTANCE, fx));");
     }
 
     @Test

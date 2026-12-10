@@ -118,6 +118,8 @@ public class MVELToJavaRewriter {
     private BinaryExpr   lastBinaryExpr;
 
     Map<BinaryExpr, BinaryExprTypes> nodeMap;
+    Map<Expression, ResolvedType>    knownResolvedTypes = new java.util.IdentityHashMap<>();
+
 
     private CoerceRewriter coercer;
 
@@ -234,6 +236,7 @@ public class MVELToJavaRewriter {
 
                 // Check for currency exchange: left is Quantity<Currency>, tag is a currency alias
                 boolean isCurrencyExchange = false;
+                ResolvedType currencyResolvedType = null;
                 if (context.getResolvedStaticMethods().containsKey(tag)) {
                     try {
                         ResolvedType innerType = hashTag.getExpression().calculateResolvedType();
@@ -246,6 +249,7 @@ public class MVELToJavaRewriter {
                                     String retDesc = rmd.getReturnType().describe();
                                     if (isCurrencyQuantityType(retDesc)) {
                                         isCurrencyExchange = true;
+                                        currencyResolvedType = innerType;
                                         break;
                                     }
                                 }
@@ -272,13 +276,16 @@ public class MVELToJavaRewriter {
                     }
                     // Generate: CurrencyOps.convert(innerExpr, TAG.INSTANCE, providerVar)
                     String upperTag = tag.toUpperCase();
+                    context.getUnit().addImport("org.mvel3.units.currency." + upperTag);
+                    context.getUnit().addImport("org.mvel3.units.currency.CurrencyOps");
                     FieldAccessExpr targetUnit = new FieldAccessExpr(
-                            new NameExpr("org.mvel3.units.currency." + upperTag), "INSTANCE");
+                            new NameExpr(upperTag), "INSTANCE");
                     MethodCallExpr convertCall = new MethodCallExpr(
                             hashTag.getTokenRange().orElse(null),
-                            new NameExpr("org.mvel3.units.currency.CurrencyOps"), null,
+                            new NameExpr("CurrencyOps"), null,
                             new SimpleName("convert"),
                             NodeList.nodeList(hashTag.getExpression().clone(), targetUnit, new NameExpr(providerVar.get())));
+                    knownResolvedTypes.put(convertCall, currencyResolvedType);
                     node.replace(convertCall);
                 } else {
                     MethodCallExpr unitCall = new MethodCallExpr(
@@ -1590,9 +1597,21 @@ public class MVELToJavaRewriter {
         BinaryExprTypes types = nodeMap.computeIfAbsent(binExpr, k -> new BinaryExprTypes(k));
 
         if ( node == binExpr.getLeft() ) {
-            types.setLeft(binExpr.getLeft());
+            Expression left = binExpr.getLeft();
+            ResolvedType knownLeft = knownResolvedTypes.remove(left);
+            if (knownLeft != null) {
+                types.setLeft(left, knownLeft);
+            } else {
+                types.setLeft(left);
+            }
         } else if ( node == binExpr.getRight() ) {
-            types.setRight(binExpr.getRight());
+            Expression right = binExpr.getRight();
+            ResolvedType knownRight = knownResolvedTypes.remove(right);
+            if (knownRight != null) {
+                types.setRight(right, knownRight);
+            } else {
+                types.setRight(right);
+            }
         }
 
         if (types.getLeftType() != null && types.getRightType() != null) {
