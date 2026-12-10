@@ -14,7 +14,7 @@ branch:
 ## Queue
 - [x] mvel/mvel#615 — overloadrewriter-currency-convert-return-type
 - [x] mvel/mvel#616 — hashtag-disambiguation-precedence
-- [ ] mvel/mvel#617 — compile-time-cross-currency-addition-error ← done on issue-617-cross-currency-compile-error
+- [x] mvel/mvel#617 — compile-time-cross-currency-addition-error
 - [ ] mvel/mvel#609 — type-safe tuples ← active
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
