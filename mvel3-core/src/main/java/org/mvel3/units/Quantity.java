@@ -22,6 +22,9 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
     }
 
     public Quantity<D> add(Quantity<D> other) {
+        if (unit != null && other.unit() != null) {
+            unit.validateAdd(other.unit());
+        }
         if (!dims.equals(other.dims)) {
             throw new DimensionMismatchException(dims, other.dims);
         }
@@ -29,6 +32,9 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
     }
 
     public Quantity<D> subtract(Quantity<D> other) {
+        if (unit != null && other.unit() != null) {
+            unit.validateAdd(other.unit());
+        }
         if (!dims.equals(other.dims)) {
             throw new DimensionMismatchException(dims, other.dims);
         }
@@ -44,18 +50,35 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
     }
 
     public Quantity<?> multiplyBy(Quantity<?> other) {
-        BigDecimal resultSi = siValue.multiply(other.siValue);
+        BigDecimal      resultSi   = siValue.multiply(other.siValue);
         DimensionVector resultDims = dims.multiply(other.dims);
-        return new Quantity<>(resultSi, null, resultDims);
+        UnitType<?>     resultUnit = null;
+        if (unit != null && resultDims.equals(unit.dimensionVector())) {
+            resultUnit = unit;
+        } else if (other.unit() != null && resultDims.equals(other.unit().dimensionVector())) {
+            resultUnit = other.unit();
+        }
+        return new Quantity<>(resultSi, resultUnit, resultDims);
     }
 
     public Quantity<?> divideBy(Quantity<?> other) {
-        BigDecimal resultSi = siValue.divide(other.siValue, MathContext.DECIMAL128);
+        BigDecimal      resultSi   = siValue.divide(other.siValue, MathContext.DECIMAL128);
         DimensionVector resultDims = dims.divide(other.dims);
-        return new Quantity<>(resultSi, null, resultDims);
+        UnitType<?>     resultUnit = null;
+        if (unit != null && resultDims.equals(unit.dimensionVector())) {
+            resultUnit = unit;
+        } else if (other.unit() != null && resultDims.equals(other.unit().dimensionVector())) {
+            resultUnit = other.unit();
+        }
+        return new Quantity<>(resultSi, resultUnit, resultDims);
     }
 
-    public BigDecimal in(UnitType<D> targetUnit) {return siValue.divide(targetUnit.siFactor(), MathContext.DECIMAL128);}
+    public BigDecimal in(UnitType<D> targetUnit) {
+        if (unit != null) {
+            unit.validateConvert(targetUnit);
+        }
+        return siValue.divide(targetUnit.siFactor(), MathContext.DECIMAL128);
+    }
 
     @Override
     public String toString() {

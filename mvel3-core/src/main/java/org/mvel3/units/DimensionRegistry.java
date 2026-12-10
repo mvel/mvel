@@ -16,6 +16,7 @@ public class DimensionRegistry {
         registerBase(building, Time.class);
         registerBase(building, Mass.class);
         registerBase(building, Temperature.class);
+        registerBase(building, org.mvel3.units.currency.Currency.class);
 
         for (Class<?> cls : scannedClasses) {
             DimensionDef def = cls.getAnnotation(DimensionDef.class);

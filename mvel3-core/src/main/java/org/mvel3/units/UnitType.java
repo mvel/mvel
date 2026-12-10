@@ -7,4 +7,9 @@ public interface UnitType<D extends Dimension> {
     default BigDecimal siOffset() { return BigDecimal.ZERO; }
 
     DimensionVector dimensionVector();
+
+    default void validateAdd(UnitType<D> other)      {}
+
+    default void validateConvert(UnitType<D> target) {}
+
 }
