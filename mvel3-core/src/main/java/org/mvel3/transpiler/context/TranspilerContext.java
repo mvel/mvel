@@ -66,6 +66,7 @@ public class TranspilerContext<T, K, R> {
 
     private org.mvel3.operator.OperatorRegistry operatorRegistry;
     private String                              exchangeRateProviderVar;
+    private boolean                             exchangeRateProviderScanned;
 
 
     public TranspilerContext(MvelParser parser, TypeSolver typeSolver, CompilerParameters<T, K, R> evaluatorInfo) {
@@ -188,14 +189,14 @@ public class TranspilerContext<T, K, R> {
     }
 
     public java.util.Optional<String> getExchangeRateProviderVar() {
-        if (exchangeRateProviderVar == null) {
+        if (!exchangeRateProviderScanned) {
             discoverExchangeRateProvider();
         }
         return java.util.Optional.ofNullable(exchangeRateProviderVar);
     }
 
     private void discoverExchangeRateProvider() {
-        exchangeRateProviderVar = "";
+        exchangeRateProviderScanned = true;
         if (evaluatorInfo == null || evaluatorInfo.variableDeclarations() == null) {return;}
         String found = null;
         for (Declaration<?> decl : evaluatorInfo.variableDeclarations()) {

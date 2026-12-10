@@ -238,13 +238,13 @@ public class MVELToJavaRewriter {
                     try {
                         ResolvedType innerType = hashTag.getExpression().calculateResolvedType();
                         String innerDesc = innerType.describe();
-                        if (innerDesc.contains("Quantity") && innerDesc.contains("Currency")) {
+                        if (isCurrencyQuantityType(innerDesc)) {
                             @SuppressWarnings("unchecked")
                             Set<ResolvedMethodDeclaration> tagMethods = (Set<ResolvedMethodDeclaration>) context.getResolvedStaticMethods().get(tag);
                             if (tagMethods != null) {
                                 for (ResolvedMethodDeclaration rmd : tagMethods) {
                                     String retDesc = rmd.getReturnType().describe();
-                                    if (retDesc.contains("Quantity") && retDesc.contains("Currency")) {
+                                    if (isCurrencyQuantityType(retDesc)) {
                                         isCurrencyExchange = true;
                                         break;
                                     }
@@ -257,8 +257,16 @@ public class MVELToJavaRewriter {
                 }
 
                 if (isCurrencyExchange) {
+                    // Same-currency # is a no-op — check if inner expression uses the same alias
+                    Expression innerExpr = hashTag.getExpression();
+                    if (innerExpr instanceof MethodCallExpr && ((MethodCallExpr) innerExpr).getNameAsString().equals(tag)) {
+                        isCurrencyExchange = false;
+                    }
+                }
+
+                if (isCurrencyExchange) {
                     java.util.Optional<String> providerVar = context.getExchangeRateProviderVar();
-                    if (providerVar.isEmpty() || providerVar.get().isEmpty()) {
+                    if (providerVar.isEmpty()) {
                         throw new RuntimeException("Cross-currency conversion requires an ExchangeRateProvider in scope. "
                             + "Declare a variable of type ExchangeRateProvider in your context.");
                     }
@@ -2537,4 +2545,12 @@ public class MVELToJavaRewriter {
         }
         return expr;
     }
+
+    private static final String CURRENCY_QUANTITY_PREFIX = "org.mvel3.units.Quantity<org.mvel3.units.currency.Currency>";
+
+    private static boolean isCurrencyQuantityType(String typeDesc) {
+        return typeDesc.equals(CURRENCY_QUANTITY_PREFIX)
+               || typeDesc.startsWith("org.mvel3.units.Quantity<") && typeDesc.contains("org.mvel3.units.currency.Currency");
+    }
+
 }

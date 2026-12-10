@@ -44,12 +44,9 @@ class CurrencyTranspilerTest implements TranspilerTest {
     }
 
     @Test
-    void sameCurrencyHashGeneratesConvert() {
-        test(ctx -> {
-                 ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*");
-                 ctx.addDeclaration("fx", ExchangeRateProvider.class);
-             },
+    void sameCurrencyHashIsNoOp() {
+        test(ctx -> ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*"),
              "var x = 50usd#usd;",
-             "var x = org.mvel3.units.currency.CurrencyOps.convert(usd(\"50\"), org.mvel3.units.currency.USD.INSTANCE, fx);");
+             "var x = usd(usd(\"50\"));");
     }
 }
