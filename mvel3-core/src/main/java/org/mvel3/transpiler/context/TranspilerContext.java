@@ -65,6 +65,8 @@ public class TranspilerContext<T, K, R> {
     private Map<String, Set<ResolvedMethodDeclaration>> resolvedStaticMethods;
 
     private org.mvel3.operator.OperatorRegistry operatorRegistry;
+    private String                              exchangeRateProviderVar;
+
 
     public TranspilerContext(MvelParser parser, TypeSolver typeSolver, CompilerParameters<T, K, R> evaluatorInfo) {
         this.parser = parser;
@@ -184,6 +186,46 @@ public class TranspilerContext<T, K, R> {
     public org.mvel3.operator.OperatorRegistry getOperatorRegistry() {
         return operatorRegistry;
     }
+
+    public java.util.Optional<String> getExchangeRateProviderVar() {
+        if (exchangeRateProviderVar == null) {
+            discoverExchangeRateProvider();
+        }
+        return java.util.Optional.ofNullable(exchangeRateProviderVar);
+    }
+
+    private void discoverExchangeRateProvider() {
+        exchangeRateProviderVar = "";
+        if (evaluatorInfo == null || evaluatorInfo.variableDeclarations() == null) {return;}
+        String found = null;
+        for (Declaration<?> decl : evaluatorInfo.variableDeclarations()) {
+            if (decl.type() != null && decl.type().getClazz() != null
+                && org.mvel3.units.currency.ExchangeRateProvider.class.isAssignableFrom(decl.type().getClazz())) {
+                if (found != null) {
+                    throw new RuntimeException("Ambiguous exchange rate provider — found '" + found + "' and '" + decl.name() + "', only one allowed");
+                }
+                found = decl.name();
+            }
+        }
+        if (evaluatorInfo.contextDeclaration() != null && evaluatorInfo.contextDeclaration().type() != null) {
+            Class<?> ctxClass = evaluatorInfo.contextDeclaration().type().getClazz();
+            if (ctxClass != null) {
+                for (java.lang.reflect.Method m : ctxClass.getMethods()) {
+                    if (org.mvel3.units.currency.ExchangeRateProvider.class.isAssignableFrom(m.getReturnType())) {
+                        String getterName = m.getName();
+                        if (found != null) {
+                            throw new RuntimeException("Ambiguous exchange rate provider — found '" + found + "' and '" + getterName + "', only one allowed");
+                        }
+                        found = getterName + "()";
+                    }
+                }
+            }
+        }
+        if (found != null) {
+            exchangeRateProviderVar = found;
+        }
+    }
+
 
     public String getGeneratedPackageName() {
         return evaluatorInfo.classManager().getLookupSupplier().getClass().getPackage().getName();

@@ -231,12 +231,55 @@ public class MVELToJavaRewriter {
                 rewriteNode(hashTag.getExpression());
                 String tag = hashTag.getTag().asString();
                 Expression argExpr = extractHashTagArg(hashTag.getExpression());
-                MethodCallExpr unitCall = new MethodCallExpr(
-                        hashTag.getTokenRange().orElse(null),
-                        null, null,
-                        new SimpleName(tag),
-                        NodeList.nodeList(argExpr));
-                node.replace(unitCall);
+
+                // Check for currency exchange: left is Quantity<Currency>, tag is a currency alias
+                boolean isCurrencyExchange = false;
+                if (context.getResolvedStaticMethods().containsKey(tag)) {
+                    try {
+                        ResolvedType innerType = hashTag.getExpression().calculateResolvedType();
+                        String innerDesc = innerType.describe();
+                        if (innerDesc.contains("Quantity") && innerDesc.contains("Currency")) {
+                            @SuppressWarnings("unchecked")
+                            Set<ResolvedMethodDeclaration> tagMethods = (Set<ResolvedMethodDeclaration>) context.getResolvedStaticMethods().get(tag);
+                            if (tagMethods != null) {
+                                for (ResolvedMethodDeclaration rmd : tagMethods) {
+                                    String retDesc = rmd.getReturnType().describe();
+                                    if (retDesc.contains("Quantity") && retDesc.contains("Currency")) {
+                                        isCurrencyExchange = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        // Type resolution failed — fall through to standard hash-tag handling
+                    }
+                }
+
+                if (isCurrencyExchange) {
+                    java.util.Optional<String> providerVar = context.getExchangeRateProviderVar();
+                    if (providerVar.isEmpty() || providerVar.get().isEmpty()) {
+                        throw new RuntimeException("Cross-currency conversion requires an ExchangeRateProvider in scope. "
+                            + "Declare a variable of type ExchangeRateProvider in your context.");
+                    }
+                    // Generate: CurrencyOps.convert(innerExpr, TAG.INSTANCE, providerVar)
+                    String upperTag = tag.toUpperCase();
+                    FieldAccessExpr targetUnit = new FieldAccessExpr(
+                            new NameExpr("org.mvel3.units.currency." + upperTag), "INSTANCE");
+                    MethodCallExpr convertCall = new MethodCallExpr(
+                            hashTag.getTokenRange().orElse(null),
+                            new NameExpr("org.mvel3.units.currency.CurrencyOps"), null,
+                            new SimpleName("convert"),
+                            NodeList.nodeList(hashTag.getExpression().clone(), targetUnit, new NameExpr(providerVar.get())));
+                    node.replace(convertCall);
+                } else {
+                    MethodCallExpr unitCall = new MethodCallExpr(
+                            hashTag.getTokenRange().orElse(null),
+                            null, null,
+                            new SimpleName(tag),
+                            NodeList.nodeList(argExpr));
+                    node.replace(unitCall);
+                }
                 break;
             }
             case "DoubleLiteralExpr" : {
