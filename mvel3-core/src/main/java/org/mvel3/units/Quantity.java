@@ -52,26 +52,40 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
     public Quantity<?> multiplyBy(Quantity<?> other) {
         BigDecimal      resultSi   = siValue.multiply(other.siValue);
         DimensionVector resultDims = dims.multiply(other.dims);
-        UnitType<?>     resultUnit = null;
-        if (unit != null && resultDims.equals(unit.dimensionVector())) {
-            resultUnit = unit;
-        } else if (other.unit() != null && resultDims.equals(other.unit().dimensionVector())) {
-            resultUnit = other.unit();
-        }
+        UnitType<?>     resultUnit = resolveUnitForResult(resultDims, unit, other.unit());
         return new Quantity<>(resultSi, resultUnit, resultDims);
     }
 
     public Quantity<?> divideBy(Quantity<?> other) {
         BigDecimal      resultSi   = siValue.divide(other.siValue, MathContext.DECIMAL128);
         DimensionVector resultDims = dims.divide(other.dims);
-        UnitType<?>     resultUnit = null;
-        if (unit != null && resultDims.equals(unit.dimensionVector())) {
-            resultUnit = unit;
-        } else if (other.unit() != null && resultDims.equals(other.unit().dimensionVector())) {
-            resultUnit = other.unit();
-        }
+        UnitType<?>     resultUnit = resolveUnitForResult(resultDims, unit, other.unit());
         return new Quantity<>(resultSi, resultUnit, resultDims);
     }
+
+    private static UnitType<?> resolveUnitForResult(DimensionVector resultDims, UnitType<?> leftUnit, UnitType<?> rightUnit) {
+        if (leftUnit != null && resultDims.equals(leftUnit.dimensionVector())) {
+            return leftUnit;
+        }
+        if (rightUnit != null && resultDims.equals(rightUnit.dimensionVector())) {
+            return rightUnit;
+        }
+        if (leftUnit != null && isComponentOf(leftUnit.dimensionVector(), resultDims)) {
+            return leftUnit;
+        }
+        if (rightUnit != null && isComponentOf(rightUnit.dimensionVector(), resultDims)) {
+            return rightUnit;
+        }
+        return null;
+    }
+
+    private static boolean isComponentOf(DimensionVector unitDims, DimensionVector resultDims) {
+        if (unitDims.exponents().size() != 1) {return false;}
+        var     entry     = unitDims.exponents().entrySet().iterator().next();
+        Integer resultExp = resultDims.exponents().get(entry.getKey());
+        return resultExp != null && resultExp > 0;
+    }
+
 
     public BigDecimal in(UnitType<D> targetUnit) {
         if (unit != null) {
