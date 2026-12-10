@@ -2,45 +2,41 @@
 
 ## Last Session
 
-Completed #606 (range/interval types — Batches 5-6, plus #612 fix), #607 (dimensionless ratio units — pct, bps, permille, ppm). Filed #613 (interpreter parity) and #614 (slice assignment). Two items done on branch `0`, waiting to land.
+Completed #608 (currency with exchange rates). Three follow-up issues filed: #615, #616, #617. Item marked done on branch, ready to land.
 
-### #606 Summary (Batches 5-6 this session)
+### #608 Summary
 
-Batch 5 (slice lowering): `ArrayAccessExpr` with `RangeExpr` index now emits:
-- Lists: `new ArrayList<>(list.subList(begin, end+1))` / `subList(begin, end)`
-- Strings: `str.substring(begin, end+1)` / `substring(begin, end)`
-- Arrays: `java.util.Arrays.copyOfRange(arr, begin, end+1)`
-- With step: `MvelCollections.slice()`/`sliceString()`
-- Omitted start → 0, omitted end → `size()`/`length()`, full copy → `new ArrayList<>(list)`
-- `FromEndExpr` (`^n`) → `target.size() - n` or `target.length - n` (arrays)
-- `EndPositionExpr` (`$`) → `target.size()` or `target.length` in index expressions
+Currency support for MVEL3's unit framework — currency as a Dimension with provider-based exchange instead of siFactor conversion.
 
-Batch 6: 12 integration tests + 12 TCK dual-mode tests (COMPILED only). Full suite 2974 tests green.
+**Core types:** `Currency` dimension, `AbstractCurrencyUnit` base, 17 singleton UnitTypes (USD, EUR, GBP, JPY, CHF, CAD, AUD, CNY, KRW, INR, BRL, MXN, SGD, HKD, SEK, NOK, NZD), `CurrencyUnits` container, `ExchangeRateProvider` interface, `AbstractBaseRelativeProvider`, `CurrencyOps.convert()`.
 
-#612 fix: Rewriter auto-imports Range, Progression, ArrayList, MvelCollections. Also fixed stale generated visitor adapters — `mvel3-ast` and `mvel3-generators` need rebuilding after adding AST nodes.
+**Framework changes:**
+- `UnitType` gains `validateAdd()`/`validateConvert()` default no-op hooks
+- `Quantity.add()`/`subtract()` call `validateAdd`; `Quantity.in()` calls `validateConvert`
+- `Quantity.multiplyBy()`/`divideBy()` preserve unit through algebra via `resolveUnitForResult` + `isComponentOf`
+- `DimensionRegistry` registers `Currency` as base dimension
 
-### #607 Summary
+**Transpiler:**
+- `TranspilerContext` discovers `ExchangeRateProvider` from declared variable types (MAP and POJO contexts)
+- HashTagExpr handler detects `Quantity<Currency>` → different currency alias and generates `CurrencyOps.convert(expr, TARGET.INSTANCE, providerVar)`
+- Same-currency `#` detected via alias name matching and falls through to standard method call (no provider needed)
 
-- `Dimensionless` dimension interface + 4 UnitTypes: Percent (0.01), BasisPoint (0.0001), PerMille (0.001), PartsPerMillion (0.000001)
-- `RatioUnits` container: `pct`, `percent`, `permille`, `ppm` bare suffixes; `bps` function-call only (bare suffix `50bps` conflicts with BigDecimalLiteral `b` suffix)
-- OverloadRewriter: `BigDecimal * Quantity<Dimensionless>` → `left.multiply(right.siValue())`
-- 7 unit tests + 5 transpiler tests + 6 TCK tests. Full suite 2974 tests green.
+**Rate modifiers:** `RateModifiers` class with `ph`, `pd`, `ps`, `pm` — general-purpose per-time modifiers. `50usd#ph` → CurrencyPerTime.
 
-### Review Findings Fixed
+**Tests:** 20 new tests (CurrencyUnitsTest: 6, CurrencyOpsTest: 4, CurrencyTranspilerTest: 5, RateModifiersTest: 5). Full suite: 2994 pass, 0 fail.
 
-1. Step slice double-adjustment: step path now receives raw end, not +1 adjusted (MvelCollections handles inclusivity)
-2. `^n` on arrays: uses `.length` field and preserves `arr[idx]` syntax instead of `.size()`/`.get()`
+### Follow-up Issues
 
-## Immediate Next Step
+- **#615** — OverloadRewriter doesn't resolve return type of `CurrencyOps.convert()` in binary expressions. `usd("100") + 50eur#usd` keeps `+` instead of `.add()`.
+- **#616** — Hash-tag disambiguation precedence rule not enforced. Built-in aliases avoid collisions; needs explicit precedence when host defines conflicting names.
+- **#617** — Compile-time cross-currency `+` error. Currently detected at runtime via `validateAdd`; spec says transpiler should catch it.
 
-#608 (currency with exchange rates) is the next queue item — not yet started.
+### Next in Queue
 
-## Important Notes for Next Session
+#609 — type-safe tuples
 
-- AST nodes are in `mvel3-ast` module. After editing node classes, rebuild and install both `mvel3-ast` and `mvel3-generators` before `mvel3-core`.
-- `in` operator interception happens BEFORE child rewriting in `rewriteNode()`.
-- Grammar ambiguity: `list[.. step -1]` parses as `SlicePrefixExpression` with end=`step-1`. Use positive step or `list[.. step (-1)]`.
-- Compound BigDecimal expressions with nested overloaded operators (e.g., `price + price * 20pct`) have a pre-existing limitation — the upward chain in `processBinaryExpr` passes the replaced node, not the replacement. Use intermediate variables as workaround.
-- `BigDecimal * Quantity<Dimensionless>` only handles MULTIPLY. Division and addition with Quantity not supported.
-- #613: interpreter doesn't support range/slice/percentage features yet. TCK tests restricted to COMPILED.
-- #614: slice assignment (`list[1..3] = [10, 20, 30]`) not implemented.
+### Context for Next Session
+
+- The `validateAdd`/`validateConvert` hooks on `UnitType` are a general-purpose extension mechanism — any future dimension with similar constraints can use them
+- The unit preservation through algebra (`resolveUnitForResult` + `isComponentOf` in Quantity) affects all dimensions, not just currency — verify no regressions in existing physical unit algebra
+- Currency UnitTypes are singletons; physical UnitTypes are not yet — consider making them singletons for consistency in a future issue
