@@ -2,50 +2,39 @@
 
 ## Last Session
 
-Completed #626 (explicit tuple type syntax) and #627 (signature key interning). 3049 tests green, 0 regressions.
+Completed #622 (array type `[T]` and unified creation literal). 3096 tests green, 0 regressions.
 
 ### What Was Built
 
-**#626 — Explicit tuple type syntax in type position**
-- `TupleType` AST node extending `Type` in `mvel3-ast` with `TupleTypeMetaModel`
-- `tupleType` grammar rule and `typeType` override in `Mvel3Parser.g4`
-- `TypeConverter.convertTupleType()` — ANTLR context → TupleType JavaParser node
-- `MVELToJavaRewriter.rewriteTupleType()` — lowers TupleType → `ClassOrInterfaceType("TupleN<A,B,...>")`
-- Added `rewriteNode(declr.getType())` in VariableDeclarationExpr handler to rewrite declaration types
-- Registered `TupleType` in `ExtensionGeneratorRunner.MVEL_NODE_NAMES` for all visitor adapters
-- `MVELPrintVisitor` renders TupleType as `(Type1, Type2, ...)`
-- Works in all type positions: declarations, generics, nested tuples, arrays
+**#622 — Array type `[T]`, `var[]`, and target-typed collection literals**
 
-**#627 — Tuple signature key interning**
-- Added `String signatureKey()` to `Tuple` sealed interface
-- Added `signatureKey` as last record component in `Tuple2`–`Tuple8`
-- Overrode `equals()`/`hashCode()` on all TupleN to exclude signatureKey (preserves value equality)
-- Added convenience `of()` without key (defaults to "") and `of(..., String signatureKey)` overload
-- Transpiler emits signature key when explicit tuple type annotation present in variable declaration
-- Null guard on signatureKey parameter in all of() overloads
-- Guard uses `matches("Tuple[2-8]")` not `startsWith("Tuple")` to avoid false matches
+Five batches, all landed on branch `issue-622-array-type-unified-literal`:
 
-### Code Review Findings (All Fixed)
+1. **Grammar+Visitor** — `mvelArrayType` rule in `typeType`, `var[]` in `localVariableDeclaration`, `convertMvelArrayType` in TypeConverter, `var[]` branch in VariableConverter
+2. **Rewriter Arrays** — `declaredVars` migrated from `Set<String>` to `Map<String, Type>` for target-type tracking. Array literal guard intercepts `ListCreationLiteralExpression` before `rewriteNode` converts it to ArrayList
+3. **var[] Inference** — `inferElementType` with JLS primitive widening (byte→short→int→long→float→double, char→int crossover), reference LUB, empty→Object
+4. **Collection Mapping** — Set→LinkedHashSet, SortedSet/NavigableSet→TreeSet, Queue/Deque→ArrayDeque, Collection/Iterable→ArrayList. AssignExpr array interception via declaredVars lookup
+5. **Inline Cast+E2E** — `processInlineCastExpr` intercepts list literals before rewriteNode. 5 E2E compile-and-execute tests (compiled mode only, interpreter deferred to #632)
 
-1. `startsWith("Tuple")` too broad — changed to `matches("Tuple[2-8]")`
-2. Null signatureKey in `of()` overload — added null guard defaulting to ""
-3. Dead re-fetch of initializer after in-place mutation — removed
-4. Missing tuple type array test — added
+### Pre-existing: Generator regeneration needed
+
+The branch started with a build failure — `MVELPrintVisitor` had name clashes because the extension generators hadn't been re-run after `TupleType` was added. Fixed by rebuilding `mvel3-ast` + `mvel3-generators` and regenerating. Not an #622 issue — pre-existing on the branch.
 
 ### Queue
 
-#626 done, #627 done → #628 (tuple type registry lazy reification) ← active → #610 → ...
+#622 done → #623 (collection-methods-primitives) ← next
 
 ### Next Session
 
-#628 is active but not started. Work end will land #626 and #627. Next session starts #628 (lazy reification of tuple types in a registry).
+Work end will land #622. Next session starts #623 (collection methods on primitives). The diary entry "Brackets That Know What They Are" was revised with implementation details and a verified three-tier execution architecture section (GraalVM native + JVM tiered compilation).
 
 ### Key Files
 
-- Grammar: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` (typeType override, tupleType rule)
-- AST: `mvel3-ast/src/main/java/org/mvel3/parser/ast/type/TupleType.java`
-- Converter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/TypeConverter.java` (convertTupleType)
-- Rewriter: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` (rewriteTupleType ~2249, signature key emission ~771)
-- Runtime: `mvel3-core/src/main/java/org/mvel3/units/Tuple*.java` (signatureKey component)
-- Generators: `mvel3-generators/src/main/java/org/mvel3/generator/ExtensionGeneratorRunner.java`
-- Plan: `/Users/mdproctor/dev/mvel/docs/plans/2026-12-11-explicit-tuple-type-syntax.md`
+- Grammar: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` (mvelArrayType, var[])
+- TypeConverter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/TypeConverter.java` (convertMvelArrayType)
+- VariableConverter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/VariableConverter.java` (var[] branch)
+- Rewriter: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` (declaredVars migration, array/collection guards, var[] inference, inline cast interception)
+- Parser tests: `mvel3-core/src/test/java/org/mvel3/parser/antlr4/Antlr4MvelParserJavaParserASTTest.java` (14 new tests)
+- Transpiler tests: `mvel3-core/src/test/java/org/mvel3/MVELTranspilerTest.java` (11 new tests)
+- E2E tests: `mvel3-core/src/test/java/org/mvel3/tck/CollectionTest.java` (5 new tests)
+- Design spec: `docs/specs/issue-622-array-type-unified-literal/2026-12-11-array-type-unified-literal-design.md`
