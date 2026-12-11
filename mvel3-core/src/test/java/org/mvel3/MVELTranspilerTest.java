@@ -2097,4 +2097,94 @@ class MVELTranspilerTest implements TranspilerTest {
              "int[] a = new int[] { 1, 2, 3, 4, 5 };\nint[] b = java.util.Arrays.stream(a).filter(x -> x > 3).toArray();");
     }
 
+    @Test
+    void testIntArrayMap() {
+        test("int[] a = [1, 2, 3]; int[] b = a.map(x -> x * 2);",
+             "int[] a = new int[] { 1, 2, 3 };\nint[] b = java.util.Arrays.stream(a).map(x -> x * 2).toArray();");
+    }
+
+    @Test
+    void testIntArraySum() {
+        test("int[] a = [1, 2, 3]; int b = a.sum();",
+             "int[] a = new int[] { 1, 2, 3 };\nint b = java.util.Arrays.stream(a).sum();");
+    }
+
+    @Test
+    void testIntArrayForEach() {
+        test("int[] a = [1, 2, 3]; a.forEach(x -> System.out.println(x));",
+             "int[] a = new int[] { 1, 2, 3 };\njava.util.Arrays.stream(a).forEach(x -> System.out.println(x));");
+    }
+
+    @Test
+    void testIntArrayMin() {
+        test("int[] a = [1, 2, 3]; int b = a.min();",
+             "int[] a = new int[] { 1, 2, 3 };\nint b = java.util.Arrays.stream(a).min().orElseThrow();");
+    }
+
+    @Test
+    void testIntArrayMax() {
+        test("int[] a = [1, 2, 3]; int b = a.max();",
+             "int[] a = new int[] { 1, 2, 3 };\nint b = java.util.Arrays.stream(a).max().orElseThrow();");
+    }
+
+    @Test
+    void testIntArrayAverage() {
+        test("int[] a = [1, 2, 3]; double b = a.average();",
+             "int[] a = new int[] { 1, 2, 3 };\ndouble b = java.util.Arrays.stream(a).average().orElseThrow();");
+    }
+
+    @Test
+    void testIntArrayCount() {
+        test("int[] a = [1, 2, 3]; long b = a.count();",
+             "int[] a = new int[] { 1, 2, 3 };\nlong b = java.util.Arrays.stream(a).count();");
+    }
+
+    @Test
+    void testIntArraySorted() {
+        test("int[] a = [3, 1, 2]; int[] b = a.sorted();",
+             "int[] a = new int[] { 3, 1, 2 };\nint[] b = java.util.Arrays.stream(a).sorted().toArray();");
+    }
+
+    @Test
+    void testIntArrayDistinct() {
+        test("int[] a = [1, 1, 2]; int[] b = a.distinct();",
+             "int[] a = new int[] { 1, 1, 2 };\nint[] b = java.util.Arrays.stream(a).distinct().toArray();");
+    }
+
+    @Test
+    void testIntArrayReduce() {
+        test("int[] a = [1, 2, 3]; int b = a.reduce(0, (x, y) -> x + y);",
+             "int[] a = new int[] { 1, 2, 3 };\nint b = java.util.Arrays.stream(a).reduce(0, (x, y) -> x + y);");
+    }
+
+    @Test
+    void testIntArrayAnyMatch() {
+        test("int[] a = [1, 2, 3]; boolean b = a.anyMatch(x -> x > 2);",
+             "int[] a = new int[] { 1, 2, 3 };\nboolean b = java.util.Arrays.stream(a).anyMatch(x -> x > 2);");
+    }
+
+    @Test
+    void testIntArrayAllMatch() {
+        test("int[] a = [1, 2, 3]; boolean b = a.allMatch(x -> x > 0);",
+             "int[] a = new int[] { 1, 2, 3 };\nboolean b = java.util.Arrays.stream(a).allMatch(x -> x > 0);");
+    }
+
+    @Test
+    void testIntArrayNoneMatch() {
+        test("int[] a = [1, 2, 3]; boolean b = a.noneMatch(x -> x < 0);",
+             "int[] a = new int[] { 1, 2, 3 };\nboolean b = java.util.Arrays.stream(a).noneMatch(x -> x < 0);");
+    }
+
+    @Test
+    void testLongArraySum() {
+        test("long[] a = new long[] {1L, 2L, 3L}; long b = a.sum();",
+             "long[] a = new long[] { 1L, 2L, 3L };\nlong b = java.util.Arrays.stream(a).sum();");
+    }
+
+    @Test
+    void testDoubleArrayFilter() {
+        test("double[] a = new double[] {1.0, 2.5, 3.7}; double[] b = a.filter(x -> x > 2.0);",
+             "double[] a = new double[] { 1.0, 2.5, 3.7 };\ndouble[] b = java.util.Arrays.stream(a).filter(x -> x > 2.0).toArray();");
+    }
+
 }

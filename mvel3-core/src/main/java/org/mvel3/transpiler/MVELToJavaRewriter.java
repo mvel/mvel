@@ -820,8 +820,8 @@ public class MVELToJavaRewriter {
                             if (result != null) {
                                 declr.setInitializer(result);
                             }
-                        } catch (UnsupportedOperationException e) {
-                            // unresolvable method reference in initializer — leave as-is for javac
+                        } catch (UnsupportedOperationException | com.github.javaparser.resolution.MethodAmbiguityException e) {
+                            // unresolvable method reference or ambiguous generated stream call — leave as-is for javac
                         }
                     }
                 }
