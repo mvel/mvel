@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#610
-branch: issue-610-fuzzy-membership-values
+branch: issue-626-explicit-tuple-type-syntax
 
 ## Queue
 - [ ] mvel/mvel#626 — explicit-tuple-type-syntax ← active
