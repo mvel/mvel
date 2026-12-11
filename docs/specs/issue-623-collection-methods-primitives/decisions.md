@@ -52,3 +52,15 @@
 **Sources:** MVELToJavaRewriter.java MethodCallExpr handling, JavaParser AST structure
 **Exploration:** quick
 **Status:** captured
+
+## D6: Primitive value static dispatch — solver-driven, not whitelisted
+
+**Choice:** For method calls on primitives, use the symbol solver to check if the wrapper class has a static method with the same name accepting the primitive as first arg. If yes, static dispatch. If no, fall back to boxing.
+**Alternatives:**
+- Whitelist specific methods (toString, compareTo, hashCode) — manually maintains what the solver already knows
+- Always box — current behaviour, adds autoboxing overhead
+**Rationale:** The symbol solver already resolves methods on wrapper classes at transpile time. No runtime reflection needed. A whitelist would be a manual, incomplete copy of what the solver provides.
+**Trade-offs:** Slightly more complex lookup in the MethodCallExpr handler; must handle edge cases where the static method signature doesn't match (e.g., static method exists but with different parameter types)
+**Sources:** MVELToJavaRewriter.java:743, JavaParser ReflectionTypeSolver, java.lang.Integer/Long/Double static methods
+**Exploration:** quick
+**Status:** captured
