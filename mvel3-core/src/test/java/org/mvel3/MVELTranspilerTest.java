@@ -2207,4 +2207,24 @@ class MVELTranspilerTest implements TranspilerTest {
              "int[] a = new int[] { 3, 1, 4, 1, 5 };\nint[] b = java.util.Arrays.stream(a).filter(x -> x > 1).sorted().map(x -> x * 2).toArray();");
     }
 
+// === #623: Widened primitive array types ===
+
+    @Test
+    void testShortArrayFilter() {
+        test("short[] a = new short[] {1, 2, 3, 4, 5}; int[] b = a.filter(x -> x > 3);",
+             "short[] a = new short[] { 1, 2, 3, 4, 5 };\nint[] b = java.util.stream.IntStream.range(0, a.length).map(i__ -> a[i__]).filter(x -> x > 3).toArray();");
+    }
+
+    @Test
+    void testByteArraySum() {
+        test("byte[] a = new byte[] {1, 2, 3}; int b = a.sum();",
+             "byte[] a = new byte[] { 1, 2, 3 };\nint b = java.util.stream.IntStream.range(0, a.length).map(i__ -> a[i__]).sum();");
+    }
+
+    @Test
+    void testFloatArrayFilter() {
+        test("float[] a = new float[] {1.0f, 2.5f, 3.7f}; double[] b = a.filter(x -> x > 2.0);",
+             "float[] a = new float[] { 1.0f, 2.5f, 3.7f };\ndouble[] b = java.util.stream.IntStream.range(0, a.length).mapToDouble(i__ -> a[i__]).filter(x -> x > 2.0).toArray();");
+    }
+
 }
