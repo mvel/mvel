@@ -4,7 +4,6 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ParserBaseVisitor;
-
 import org.mvel3.units.Progression;
 import org.mvel3.units.Range;
 import org.mvel3.util.MvelCollections;
@@ -726,6 +725,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return visit(ctx.expression(2));
         }
     }
+
+    @Override
+    public Object visitElvisExpression(Mvel3Parser.ElvisExpressionContext ctx) {
+        Object left = visit(ctx.expression(0));
+        return left != null ? left : visit(ctx.expression(1));
+    }
+
 
     @Override
     public Object visitMemberReferenceExpression(Mvel3Parser.MemberReferenceExpressionContext ctx) {

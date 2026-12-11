@@ -1,7 +1,6 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -18,7 +17,6 @@ import org.mvel3.Person;
 import org.mvel3.SampleBean;
 import org.mvel3.TestInterface;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.transpiler.context.Declaration;
@@ -163,6 +161,39 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
         assertThat(eval(mode, "foo?.bar?.name", vars)).isEqualTo("dog");
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void elvisReturnsLeftWhenNonNull(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("name", "Mark"));
+        assertThat(eval(mode, "name ?: \"unknown\"", vars)).isEqualTo("Mark");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void elvisReturnsRightWhenNull(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("name", null);
+        assertThat(eval(mode, "name ?: \"unknown\"", vars)).isEqualTo("unknown");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void elvisWithNullSafeChain(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", null);
+        Map<String, Type<?>> types = Map.of("foo", Type.type(Foo.class));
+        assertThat(eval(mode, "foo?.name ?: \"default\"", types, vars)).isEqualTo("default");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void elvisWithNonNullChain(ExecutionMode mode) {
+        Foo                 foo  = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(eval(mode, "foo?.name ?: \"default\"", vars)).isEqualTo("dog");
+    }
+
 
     private static Set<String> getTypesTestImports() {
         Set<String> imports = new HashSet<>();

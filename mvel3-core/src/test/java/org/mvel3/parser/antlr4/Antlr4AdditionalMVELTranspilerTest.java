@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mvel3.Person;
 import org.mvel3.TranspilerTest;
-import org.mvel3.parser.MvelParser;
 
 class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
 
@@ -123,6 +122,20 @@ class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
              "return $p?.addresses?.get(0);",
              "return $p != null ? ($p.getAddresses() != null ? $p.getAddresses().get(0) : null) : null;");
+    }
+
+    @Test
+    void testElvisOperator() {
+        test(ctx -> ctx.addDeclaration("name", String.class),
+             "return name ?: \"unknown\";",
+             "return name != null ? name : \"unknown\";");
+    }
+
+    @Test
+    void testElvisWithNullSafe() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p?.name ?: \"default\";",
+             "return ($p != null ? $p.getName() : null) != null ? ($p != null ? $p.getName() : null) : \"default\";");
     }
 
 

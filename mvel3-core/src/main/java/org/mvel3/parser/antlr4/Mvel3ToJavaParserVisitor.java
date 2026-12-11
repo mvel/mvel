@@ -279,6 +279,25 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     }
 
     @Override
+    public Node visitElvisExpression(Mvel3Parser.ElvisExpressionContext ctx) {
+        com.github.javaparser.ast.expr.Expression left  = (com.github.javaparser.ast.expr.Expression) visit(ctx.expression(0));
+        com.github.javaparser.ast.expr.Expression right = (com.github.javaparser.ast.expr.Expression) visit(ctx.expression(1));
+        boolean needsParens = left instanceof org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr
+                              || left instanceof org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
+        com.github.javaparser.ast.expr.Expression leftForCondition = needsParens
+                                                                     ? new com.github.javaparser.ast.expr.EnclosedExpr(left.clone())
+                                                                     : left.clone();
+        com.github.javaparser.ast.expr.Expression leftForThen = needsParens
+                                                                ? new com.github.javaparser.ast.expr.EnclosedExpr(left.clone())
+                                                                : left.clone();
+        com.github.javaparser.ast.expr.Expression condition = new com.github.javaparser.ast.expr.BinaryExpr(
+                leftForCondition, new com.github.javaparser.ast.expr.NullLiteralExpr(),
+                com.github.javaparser.ast.expr.BinaryExpr.Operator.NOT_EQUALS);
+        return new com.github.javaparser.ast.expr.ConditionalExpr(condition, leftForThen, right);
+    }
+
+
+    @Override
     public Node visitInstanceOfOperatorExpression(Mvel3Parser.InstanceOfOperatorExpressionContext ctx) {
         return InstanceOfOperatorExpressionConverter.convertInstanceOfOperatorExpression(ctx, this);
     }
