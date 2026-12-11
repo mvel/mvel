@@ -2264,4 +2264,48 @@ class MVELTranspilerTest implements TranspilerTest {
              "Integer.valueOf(x).byteValue();");
     }
 
+// === #623: E2E compile-and-execute ===
+
+    @Test
+    void testIntArrayFilterCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "int[] a = [1, 2, 3, 4, 5]; return a.filter(x -> x > 3);",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isInstanceOf(int[].class);
+        assertThat((int[]) result).containsExactly(4, 5);
+    }
+
+    @Test
+    void testIntArraySumCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "int[] a = [1, 2, 3, 4, 5]; return a.sum();",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isEqualTo(15);
+    }
+
+    @Test
+    void testIntArrayFilterMapChainCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "int[] a = [1, 2, 3, 4, 5]; return a.filter(x -> x > 2).map(x -> x * 10);",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isInstanceOf(int[].class);
+        assertThat((int[]) result).containsExactly(30, 40, 50);
+    }
+
+    @Test
+    void testPrimitiveStaticDispatchCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "int x = 42; return x.toString();",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isEqualTo("42");
+    }
+
 }
