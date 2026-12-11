@@ -36,6 +36,7 @@ import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.stmt.Statement;
+import com.github.javaparser.ast.type.ArrayType;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.ast.type.PrimitiveType.Primitive;
@@ -126,10 +127,10 @@ public class MVELToJavaRewriter {
     private OverloadRewriter overloader;
     private int withTempCounter;
 
-    private Set<String>    declaredVars;
+    private Map<String, Type> declaredVars;
 
     public Set<String> getDeclaredVars() {
-        return declaredVars;
+        return declaredVars.keySet();
     }
 
     private TranspilerContext context;
@@ -149,7 +150,7 @@ public class MVELToJavaRewriter {
         coercer = context.getCoercer();
         overloader = context.getOverloader();
 
-        declaredVars = new HashSet<>();
+        declaredVars = new java.util.LinkedHashMap<>();
 
         stringType = solver.classToResolvedType(String.class);
         mapType = solver.classToResolvedType(Map.class);
@@ -628,7 +629,7 @@ public class MVELToJavaRewriter {
                     break;
                 }
 
-                if (declaredVars.contains(name)) {
+                if (declaredVars.containsKey(name)) {
                     // do not rewrite if this is a declared variable
                     break;
                 }
@@ -758,12 +759,18 @@ public class MVELToJavaRewriter {
                 VariableDeclarationExpr declrExpr = (VariableDeclarationExpr) node;
                 VariableDeclarator declr = declrExpr.getVariable(0);
 
-                declaredVars.add(declr.getNameAsString());
+                declaredVars.put(declr.getNameAsString(), declr.getType());
                 rewriteNode(declr.getType());
 
                 if ( declr.getInitializer().isPresent()) {
                     Expression initializer = declr.getInitializer().get();
+                    Type declaredType = declr.getType();
+
+                    if (declaredType.isArrayType() && initializer instanceof ListCreationLiteralExpression) {
+                        convertListLiteralToArray(declr, declaredType.asArrayType(), (ListCreationLiteralExpression) initializer);
+                    } else {
                     rewriteNode(initializer);
+                    }
 
                     initializer = declr.getInitializer().get(); // get again, incase it was written
 
@@ -806,12 +813,12 @@ public class MVELToJavaRewriter {
                 Set<String> newParams = new HashSet<>();
                 for (com.github.javaparser.ast.body.Parameter param : lambdaExpr.getParameters()) {
                     String paramName = param.getNameAsString();
-                    if (declaredVars.add(paramName)) {
+                    if (declaredVars.putIfAbsent(paramName, null) == null) {
                         newParams.add(paramName);
                     }
                 }
                 rewriteChildren(lambdaExpr);
-                declaredVars.removeAll(newParams);
+                newParams.forEach(declaredVars::remove);
                 break;
             }
             default:
@@ -853,6 +860,34 @@ public class MVELToJavaRewriter {
             }
         }
     }
+
+    private void convertListLiteralToArray(VariableDeclarator declr, ArrayType arrayType, ListCreationLiteralExpression listExpr) {
+        Type                 elementType = arrayType.getComponentType();
+        NodeList<Expression> elements    = listExpr.getExpressions();
+
+        NodeList<Expression> values = new NodeList<>();
+        for (Expression expr : elements) {
+            if (expr instanceof ListCreationLiteralExpressionElement elem) {
+                Expression value = elem.getValue();
+                if (value instanceof ListCreationLiteralExpression innerList && elementType.isArrayType()) {
+                    VariableDeclarator tempDeclr = new VariableDeclarator();
+                    convertListLiteralToArray(tempDeclr, elementType.asArrayType(), innerList);
+                    values.add(tempDeclr.getInitializer().get());
+                } else {
+                    rewriteNode(value);
+                    values.add(value);
+                }
+            } else {
+                rewriteNode(expr);
+                values.add(expr);
+            }
+        }
+
+        ArrayInitializerExpr initExpr      = new ArrayInitializerExpr(values);
+        ArrayCreationExpr    arrayCreation = new ArrayCreationExpr(elementType, new NodeList<>(new com.github.javaparser.ast.ArrayCreationLevel()), initExpr);
+        declr.setInitializer(arrayCreation);
+    }
+
 
     private void maybeCoerceArguments(MethodCallExpr methodCall) {
         if (methodCall.getArguments().isEmpty()) {
@@ -1163,8 +1198,8 @@ public class MVELToJavaRewriter {
                 && node.getParentNode().isPresent()
                 && node.getParentNode().get() instanceof com.github.javaparser.ast.stmt.ExpressionStmt) {
             String varName = node.getTarget().asNameExpr().getNameAsString();
-            if (!declaredVars.contains(varName)) {
-                declaredVars.add(varName);
+            if (!declaredVars.containsKey(varName)) {
+                declaredVars.put(varName, new VarType());
                 rewriteNode(node.getValue());
                 VariableDeclarator newDeclr = new VariableDeclarator(
                         new com.github.javaparser.ast.type.ClassOrInterfaceType(null, "var"),
@@ -1295,7 +1330,7 @@ public class MVELToJavaRewriter {
                     setMethod.addArgument(new NameExpr(ctxDeclr.name()));
                     setMethod.addArgument(assignExpr);
                 }
-            } else if (!declaredVars.contains(nameExpr.getNameAsString())) {
+            } else if (!declaredVars.containsKey(nameExpr.getNameAsString())) {
                 Declaration<?> ctxDeclr = context.getEvaluatorInfo().contextDeclaration();
                 if (!ctxDeclr.type().isVoid() && ctxDeclr.type().getClazz().isAssignableFrom(Map.class)) {
                     String varName = nameExpr.getNameAsString();
@@ -1311,7 +1346,7 @@ public class MVELToJavaRewriter {
                         putCall.addArgument(new NameExpr(varName));
                         block.addStatement(new ExpressionStmt(putCall));
                         block.addStatement(new ReturnStmt(new NameExpr(varName)));
-                        declaredVars.add(varName);
+                        declaredVars.put(varName, new VarType());
                         return;
                     } else if (parent instanceof ExpressionStmt exprStmt) {
                         BlockStmt block = new BlockStmt();
@@ -1323,7 +1358,7 @@ public class MVELToJavaRewriter {
                         putCall.addArgument(new StringLiteralExpr(varName));
                         putCall.addArgument(new NameExpr(varName));
                         block.addStatement(new ExpressionStmt(putCall));
-                        declaredVars.add(varName);
+                        declaredVars.put(varName, new VarType());
                         return;
                     }
                 }

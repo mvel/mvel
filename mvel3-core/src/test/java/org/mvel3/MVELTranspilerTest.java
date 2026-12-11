@@ -2002,4 +2002,37 @@ class MVELTranspilerTest implements TranspilerTest {
              "  // The ' character causes issues\n" +
              "}");
     }
+
+
+// === #622: Array type [T] and literal-to-array conversion ===
+
+
+    @Test
+    void testMvelArrayTypePrimitiveDeclaration() {
+        test("[int] x = [1, 2, 3];",
+             "int[] x = new int[] { 1, 2, 3 };");
+    }
+
+
+    @Test
+    void testMvelArrayTypeReferenceDeclaration() {
+        test("[String] x = [\"a\", \"b\"];",
+             "String[] x = new String[] { \"a\", \"b\" };");
+    }
+
+
+    @Test
+    void testJavaArrayTypeLiteralConversion() {
+        test("String[] x = [\"a\", \"b\"];",
+             "String[] x = new String[] { \"a\", \"b\" };");
+    }
+
+
+    @Test
+    void testMvelArrayTypeEmptyLiteral() {
+        test("[int] x = [];",
+             "int[] x = new int[] {};");
+    }
+
+
 }
