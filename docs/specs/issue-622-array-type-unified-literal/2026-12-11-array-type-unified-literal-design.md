@@ -223,6 +223,9 @@ The guard does NOT walk into:
 - `mvel3-core/src/test/java/org/mvel3/MVELTranspilerTest.java` — transpilation tests
 - `mvel3-core/src/test/java/org/mvel3/tck/CollectionTest.java` — end-to-end compile-and-execute tests
 
+### Interpreter (deferred — #632)
+- `mvel3-core/src/main/java/org/mvel3/interpreter/Mvel3InterpreterVisitor.java` — NOT changed by this spec. The interpreter shares the ANTLR grammar but has no `visitMvelArrayType` and no `var[]` handling. In interpreted mode, `[T]` type annotations are silently ignored (the value remains a List) and `var[]` behaves identically to `var`. Deferred to #632, following the precedent of #535 (close INTERPRETED mode gaps).
+
 ## 5. Design Constraints
 
 - **Pizza constraint:** Java syntax keeps Java semantics. `[T]` doesn't exist in Java, so no conflict.
@@ -247,6 +250,7 @@ The guard does NOT walk into:
 - `[a, b, c]` in method arguments always produces List, even if the method expects an array — use inline cast or Java's `new T[]{...}` syntax
 - Deep nesting: ternary branches (including nested ternaries) and parenthesized expressions are walked; method calls wrapping literals are not reached by the literal finder
 - Annotation on the array dimension (`T @NonNull []`) has no equivalent in `[T]` syntax — use Java's `T[]` with annotation
+- Multi-declarator statements (`[T] a = [...], b = [...]`) only target-type the first declarator's initializer — the existing rewriter processes only `getVariable(0)` (MVELToJavaRewriter.java:759). This is a pre-existing limitation; use single-declarator style for array/collection target typing
 
 ## References
 
@@ -257,5 +261,6 @@ The guard does NOT walk into:
 - TypeConverter.java:260-321 — existing typeType conversion
 - ListCreationLiteralConverter.java — existing list literal visitor
 - GitHub issue #631 — multi-dimensional syntaxes (now supported, can be closed)
+- GitHub issue #632 — deferred interpreter support for `[T]` and `var[]`
 - GitHub issue #624 — deferred lazy iterables `{T}`
 - C# 12 collection expressions — closest language-design analogue for target-typed collection literals
