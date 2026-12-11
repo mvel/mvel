@@ -119,5 +119,11 @@ class TupleTranspilerTest implements TranspilerTest {
              "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42, \"(String, Integer)\"); pair;");
     }
 
+    @Test
+    void tupleTypeArray() {
+        test("(String, Integer)[] pairs; pairs;",
+             "Tuple2<String, Integer>[] pairs; pairs;");
+    }
+
 
 }

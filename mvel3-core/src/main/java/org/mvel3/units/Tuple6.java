@@ -31,7 +31,7 @@ public record Tuple6<A, B, C, D, E, F>(A component1, B component2, C component3,
     }
 
     public static <A, B, C, D, E, F> Tuple6<A, B, C, D, E, F> of(A a, B b, C c, D d, E e, F f, String signatureKey) {
-        return new Tuple6<>(a, b, c, d, e, f, signatureKey);
+        return new Tuple6<>(a, b, c, d, e, f, signatureKey != null ? signatureKey : "");
     }
 
     @Override

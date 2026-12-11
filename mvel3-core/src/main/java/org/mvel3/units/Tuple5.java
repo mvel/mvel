@@ -30,7 +30,7 @@ public record Tuple5<A, B, C, D, E>(A component1, B component2, C component3, D 
     }
 
     public static <A, B, C, D, E> Tuple5<A, B, C, D, E> of(A a, B b, C c, D d, E e, String signatureKey) {
-        return new Tuple5<>(a, b, c, d, e, signatureKey);
+        return new Tuple5<>(a, b, c, d, e, signatureKey != null ? signatureKey : "");
     }
 
     @Override

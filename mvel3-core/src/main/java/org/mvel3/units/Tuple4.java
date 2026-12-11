@@ -29,7 +29,7 @@ public record Tuple4<A, B, C, D>(A component1, B component2, C component3, D com
     }
 
     public static <A, B, C, D> Tuple4<A, B, C, D> of(A a, B b, C c, D d, String signatureKey) {
-        return new Tuple4<>(a, b, c, d, signatureKey);
+        return new Tuple4<>(a, b, c, d, signatureKey != null ? signatureKey : "");
     }
 
     @Override

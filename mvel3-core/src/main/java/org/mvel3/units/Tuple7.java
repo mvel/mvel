@@ -32,7 +32,7 @@ public record Tuple7<A, B, C, D, E, F, G>(A component1, B component2, C componen
     }
 
     public static <A, B, C, D, E, F, G> Tuple7<A, B, C, D, E, F, G> of(A a, B b, C c, D d, E e, F f, G g, String signatureKey) {
-        return new Tuple7<>(a, b, c, d, e, f, g, signatureKey);
+        return new Tuple7<>(a, b, c, d, e, f, g, signatureKey != null ? signatureKey : "");
     }
 
     @Override

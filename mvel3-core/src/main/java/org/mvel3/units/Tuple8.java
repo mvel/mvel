@@ -33,7 +33,7 @@ public record Tuple8<A, B, C, D, E, F, G, H>(A component1, B component2, C compo
     }
 
     public static <A, B, C, D, E, F, G, H> Tuple8<A, B, C, D, E, F, G, H> of(A a, B b, C c, D d, E e, F f, G g, H h, String signatureKey) {
-        return new Tuple8<>(a, b, c, d, e, f, g, h, signatureKey);
+        return new Tuple8<>(a, b, c, d, e, f, g, h, signatureKey != null ? signatureKey : "");
     }
 
     @Override

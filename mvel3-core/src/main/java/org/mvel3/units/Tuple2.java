@@ -27,7 +27,7 @@ public record Tuple2<A, B>(A component1, B component2, String signatureKey) impl
     }
 
     public static <A, B> Tuple2<A, B> of(A a, B b, String signatureKey) {
-        return new Tuple2<>(a, b, signatureKey);
+        return new Tuple2<>(a, b, signatureKey != null ? signatureKey : "");
     }
 
     @Override

@@ -773,7 +773,7 @@ public class MVELToJavaRewriter {
                             && type.isClassOrInterfaceType()) {
                         ClassOrInterfaceType cit = type.asClassOrInterfaceType();
                         String typeName = cit.getNameAsString();
-                        if (typeName.startsWith("Tuple") && cit.getTypeArguments().isPresent()) {
+                        if (typeName.matches("Tuple[2-8]") && cit.getTypeArguments().isPresent()) {
                             StringBuilder key = new StringBuilder("(");
                             NodeList<Type> typeArgs = cit.getTypeArguments().get();
                             for (int i = 0; i < typeArgs.size(); i++) {
@@ -782,7 +782,6 @@ public class MVELToJavaRewriter {
                             }
                             key.append(")");
                             mce.addArgument(new StringLiteralExpr(key.toString()));
-                            initializer = declr.getInitializer().get();
                         }
                     }
 

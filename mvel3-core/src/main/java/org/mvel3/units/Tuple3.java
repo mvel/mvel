@@ -28,7 +28,7 @@ public record Tuple3<A, B, C>(A component1, B component2, C component3, String s
     }
 
     public static <A, B, C> Tuple3<A, B, C> of(A a, B b, C c, String signatureKey) {
-        return new Tuple3<>(a, b, c, signatureKey);
+        return new Tuple3<>(a, b, c, signatureKey != null ? signatureKey : "");
     }
 
     @Override
