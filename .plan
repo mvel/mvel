@@ -8,11 +8,11 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#622
-branch: issue-622-array-type-unified-literal
+covers: mvel/mvel#623
+branch: 
 
 ## Queue
-- [ ] mvel/mvel#622 — array-type-unified-literal ← active
+- [ ] mvel/mvel#622 — array-type-unified-literal ← done on issue-622-array-type-unified-literal
   - [ ] Batch 1: Grammar+Visitor
     - [ ] Task 1: Grammar mvelArrayType and var[]
     - [ ] Task 2: Visitor [T] to ArrayType and var[] to ArrayType(VarType)
@@ -25,7 +25,7 @@ branch: issue-622-array-type-unified-literal
   - [ ] Batch 5: Inline Cast+E2E
     - [ ] Task 6: Inline cast override for collection literals
     - [ ] Task 7: End-to-end compile-and-execute tests
-- [ ] mvel/mvel#623 — collection-methods-primitives
+- [ ] mvel/mvel#623 — collection-methods-primitives ← active
 - [ ] mvel/mvel#630 — Interpreter stepped range in brackets
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety
