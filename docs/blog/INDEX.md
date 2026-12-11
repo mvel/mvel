@@ -36,3 +36,4 @@
 | [2026-12-11-mdp03-tuple-types-and-identity.md](2026-12-11-mdp03-tuple-types-and-identity.md) | 2026-12-11 | Explicit tuple type syntax in type position and signature key interning for runtime type identity |
 | [2026-12-11-mdp04-interpreter-range-slice-parity.md](2026-12-11-mdp04-interpreter-range-slice-parity.md) | 2026-12-11 | Interpreter parity for range literals, slice operations, from-end indexing, and the in operator — closing 12 TCK gaps |
 | [2026-12-11-mdp05-brackets-that-know-what-they-are.md](2026-12-11-mdp05-brackets-that-know-what-they-are.md) | 2026-12-11 | Design session for #622: [T] array type syntax and unified [a,b,c] creation literal with target-type-driven transpilation |
+| [2026-12-11-mdp07-breaking-with-heritage.md](2026-12-11-mdp07-breaking-with-heritage.md) | 2026-12-11 | Switching null-safe from !. to ?. and adding ?: elvis operator — language design, grammar changes, and a JavaParser precedence trap |

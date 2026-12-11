@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="14">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">Elvis Operator Lowering: MVEL → Java</text>
+
+  <!-- MVEL source -->
+  <rect x="40" y="50" width="280" height="44" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="180" y="76" text-anchor="middle" font-size="13" fill="#15803d" font-weight="600">MVEL source</text>
+  <rect x="40" y="100" width="280" height="34" rx="4" fill="#fff" stroke="#d1d5db"/>
+  <text x="180" y="122" text-anchor="middle" font-family="'SF Mono', 'Menlo', monospace" font-size="13" fill="#1e293b">name ?: "unknown"</text>
+
+  <!-- Arrow down -->
+  <line x1="180" y1="134" x2="180" y2="162" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="192" y="153" font-size="11" fill="#64748b">visitor</text>
+
+  <!-- Java output simple -->
+  <rect x="40" y="168" width="280" height="44" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="180" y="194" text-anchor="middle" font-size="13" fill="#1d4ed8" font-weight="600">Java output</text>
+  <rect x="40" y="218" width="280" height="34" rx="4" fill="#fff" stroke="#d1d5db"/>
+  <text x="180" y="240" text-anchor="middle" font-family="'SF Mono', 'Menlo', monospace" font-size="12" fill="#1e293b">name != null ? name : "unknown"</text>
+
+  <!-- MVEL source compound -->
+  <rect x="400" y="50" width="280" height="44" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="540" y="76" text-anchor="middle" font-size="13" fill="#15803d" font-weight="600">MVEL source (compound)</text>
+  <rect x="400" y="100" width="280" height="34" rx="4" fill="#fff" stroke="#d1d5db"/>
+  <text x="540" y="122" text-anchor="middle" font-family="'SF Mono', 'Menlo', monospace" font-size="13" fill="#1e293b">$p?.name ?: "default"</text>
+
+  <!-- Arrow down -->
+  <line x1="540" y1="134" x2="540" y2="162" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="552" y="153" font-size="11" fill="#64748b">visitor + rewriter</text>
+
+  <!-- Java output compound -->
+  <rect x="400" y="168" width="280" height="44" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="540" y="194" text-anchor="middle" font-size="13" fill="#1d4ed8" font-weight="600">Java output (with EnclosedExpr)</text>
+  <rect x="380" y="218" width="320" height="50" rx="4" fill="#fff" stroke="#d1d5db"/>
+  <text x="540" y="237" text-anchor="middle" font-family="'SF Mono', 'Menlo', monospace" font-size="11" fill="#1e293b">(<tspan fill="#dc2626">$p != null ? $p.getName() : null</tspan>)</text>
+  <text x="540" y="257" text-anchor="middle" font-family="'SF Mono', 'Menlo', monospace" font-size="11" fill="#1e293b">  != null ? (...) : "default"</text>
+
+  <!-- Warning box -->
+  <rect x="380" y="280" width="320" height="48" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="540" y="300" text-anchor="middle" font-size="12" fill="#92400e" font-weight="600">Without EnclosedExpr: precedence bug</text>
+  <text x="540" y="316" text-anchor="middle" font-size="11" fill="#92400e">JavaParser's printer drops parens → wrong semantics</text>
+</svg>
