@@ -13,16 +13,7 @@ branch:
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
-- [ ] mvel/mvel#623 — collection-methods-primitives ← done on issue-623-collection-methods-primitives
-  - [x] Batch 1: Core stream lowering
-    - [x] Task 1: PrimitiveArrayMethodRewriter with filter
-    - [x] Task 2: Full collection method set for int/long/double
-    - [x] Task 3: Chain support single stream pipeline
-  - [x] Batch 2: Widening and dispatch
-    - [x] Task 4: Widened primitive array types byte/short/char/float
-    - [x] Task 5: Primitive value static dispatch
-  - [x] Batch 3: Verification
-    - [x] Task 6: E2E compile-and-execute tests
+- [x] mvel/mvel#623 — collection-methods-primitives
 - [ ] mvel/mvel#630 — Interpreter stepped range in brackets ← active
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety
