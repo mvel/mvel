@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#613
-branch: 
+branch: issue-613-range-slice-ratio
 
 ## Queue
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
@@ -83,9 +83,10 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
-
 - [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
+- [ ] mvel/mvel#630 — Interpreter stepped range in brackets
+
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
