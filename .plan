@@ -9,11 +9,20 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#623
-branch: 
+branch: issue-623-collection-methods-primitives
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [ ] mvel/mvel#623 — collection-methods-primitives ← active
+  - [ ] Batch 1: Core stream lowering
+    - [ ] Task 1: PrimitiveArrayMethodRewriter with filter
+    - [ ] Task 2: Full collection method set for int/long/double
+    - [ ] Task 3: Chain support single stream pipeline
+  - [ ] Batch 2: Widening and dispatch
+    - [ ] Task 4: Widened primitive array types byte/short/char/float
+    - [ ] Task 5: Primitive value static dispatch
+  - [ ] Batch 3: Verification
+    - [ ] Task 6: E2E compile-and-execute tests
 - [ ] mvel/mvel#630 — Interpreter stepped range in brackets
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety
