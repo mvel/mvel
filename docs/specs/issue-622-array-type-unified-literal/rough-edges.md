@@ -94,15 +94,17 @@ Both syntaxes produce identical `ArrayType` nodes. Mix as needed:
 String[] x = ["a"];    // Java style — identical result
 ```
 
-## Multi-dimensional: `[int[]]` works, `[[int]]` doesn't
+## Multi-dimensional arrays — three equivalent forms
 
-`[int[]]` is natural composition — `int[]` is the element type, wrapped in `[T]`:
+All three produce identical `ArrayType(ArrayType(int))` = `int[][]`:
 
 ```mvel
-[int[]] matrix = [[1, 2], [3, 4]];   // int[][]
+[int[]] matrix = [[1, 2], [3, 4]];   // explicit inner Java type
+[[int]] matrix = [[1, 2], [3, 4]];   // nested MVEL syntax
+[int][] matrix = [[1, 2], [3, 4]];   // mixed MVEL/Java
 ```
 
-The exotic syntaxes `[[int]]` and `[int][]` are not supported (tracked in #631).
+This falls out naturally from the grammar's recursive `typeType` structure — no special handling needed.
 
 ## Ternary branches are converted
 
@@ -113,3 +115,9 @@ When the target type is an array, the rewriter walks into ternary branches:
 ```
 
 But deeper nesting (ternary inside ternary, method call wrapping a literal) may not be reached. Keep literal usage direct.
+
+## `var[]` is configurable — can be disabled
+
+`var[]` is syntactic sugar with an inherent tension: it introduces type inference complexity and a new syntax token for something that can always be written explicitly. If it causes confusion or contention in your codebase, disable it via `MVELBuilder` configuration. The explicit alternatives (`String[]`, `int[]`, `[int]`, etc.) always work.
+
+Same principle applies to postfix units (#577) — `10kg` can always be written as `10#kg`. Features with inherent syntactic tension have opt-out switches; their explicit alternatives don't.

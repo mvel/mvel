@@ -244,6 +244,7 @@ The guard does NOT walk into:
 - **Expression position:** `[a, b, c]` defaults to List. Inline cast (`#Type`) is the escape hatch.
 - **`var[]` scope:** Declarations only — consistent with Java's `var`.
 - **Common denominator algorithm:** New infrastructure for N-way type inference, following JLS primitive widening rules.
+- **Feature configuration:** `var[]` is a configurable feature that can be disabled. When disabled, the grammar still parses it but the visitor/rewriter rejects it with a clear error pointing to the explicit alternative (`String[]`, `int[]`, etc.). This follows the principle that syntactic sugar with inherent tension (ambiguity with existing constructs, cognitive overhead, or stylistic contention) should have an opt-out. The explicit alternative always works. Same pattern applies to postfix units (#577) — `10kg` can always be written as `10#kg`. Configuration lives in `MVELBuilder` / `MVELCompiler` as feature flags.
 
 ## 6. Known Limitations
 
