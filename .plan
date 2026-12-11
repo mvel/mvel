@@ -76,3 +76,10 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
+- [ ] mvel/mvel#622 — array-type-unified-literal
+- [ ] mvel/mvel#623 — collection-methods-primitives
+- [ ] mvel/mvel#620 — null-safe-elvis-operators
+- [ ] mvel/mvel#621 — compile-time-null-safety
+- [ ] mvel/mvel#625 — audit-public-apis
+- [ ] mvel/mvel#619 — whole-file-mvel-compilation
+- [ ] mvel/mvel#618 — source-mapped-error-reporting
