@@ -31,7 +31,9 @@ public final class BlockConverter {
             if (ctx.blockStatement() != null) {
                 for (Mvel3Parser.BlockStatementContext blockStatementCtx : ctx.blockStatement()) {
                     Node node = convertBlockStatement(blockStatementCtx, mvel3toJavaParserVisitor);
-                    if (node instanceof Statement) {
+                    if (node instanceof BlockStmt inlinedBlock) {
+                        statements.addAll(inlinedBlock.getStatements());
+                    } else if (node instanceof Statement) {
                         statements.add((Statement) node);
                     }
                 }
@@ -48,8 +50,11 @@ public final class BlockConverter {
             return TolerantBlockConverter.convertBlockStatement(ctx, mvel3toJavaParserVisitor);
         } else {
             if (ctx.localVariableDeclaration() != null) {
-                // Handle local variable declaration
-                VariableDeclarationExpr varDecl = (VariableDeclarationExpr) VariableConverter.convertLocalVariableDeclaration(ctx.localVariableDeclaration(), mvel3toJavaParserVisitor);
+                com.github.javaparser.ast.Node varNode = VariableConverter.convertLocalVariableDeclaration(ctx.localVariableDeclaration(), mvel3toJavaParserVisitor);
+                if (varNode instanceof BlockStmt) {
+                    return varNode;
+                }
+                VariableDeclarationExpr varDecl = (VariableDeclarationExpr) varNode;
                 ExpressionStmt exprStmt = new ExpressionStmt(varDecl);
                 exprStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
                 return exprStmt;

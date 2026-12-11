@@ -1198,8 +1198,21 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitLocalVariableDeclaration(Mvel3Parser.LocalVariableDeclarationContext ctx) {
         if (ctx.VAR() != null) {
-            String name  = ctx.identifier().getText();
+            java.util.List<Mvel3Parser.IdentifierContext> identifiers = ctx.identifier();
             Object value = unwrapClassRef(visit(ctx.expression()));
+
+            if (ctx.LPAREN() != null && identifiers.size() > 1) {
+                org.mvel3.units.Tuple tuple = (org.mvel3.units.Tuple) value;
+                for (int i = 0; i < identifiers.size(); i++) {
+                    String name = identifiers.get(i).getText();
+                    if (!"_".equals(name)) {
+                        evalContext.declareVariable(name, tuple.component(i));
+                    }
+                }
+                return value;
+            }
+
+            String name = identifiers.get(0).getText();
             evalContext.declareVariable(name, value);
             return value;
         }

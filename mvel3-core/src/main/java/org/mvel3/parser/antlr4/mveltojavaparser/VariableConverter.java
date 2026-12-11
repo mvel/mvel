@@ -22,10 +22,16 @@ public final class VariableConverter {
         ModifiersAnnotations varModifiers = VariableParser.parseVariableModifiers(ctx.variableModifier());
 
         if (ctx.VAR() != null) {
+            java.util.List<Mvel3Parser.IdentifierContext> identifiers = ctx.identifier();
+
+            if (ctx.LPAREN() != null && identifiers.size() > 1) {
+                return convertTupleDestructuring(ctx, identifiers, mvel3toJavaParserVisitor);
+            }
+
             // Handle: var x = expression;
             Type varType = new VarType();
             varType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-            String varName = ctx.identifier().getText();
+            String varName = identifiers.get(0).getText();
 
             VariableDeclarator varDeclarator = new VariableDeclarator(varType, varName);
             varDeclarator.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
@@ -86,4 +92,37 @@ public final class VariableConverter {
         }
         return null;
     }
+
+    private static Node convertTupleDestructuring(
+            Mvel3Parser.LocalVariableDeclarationContext ctx,
+            java.util.List<Mvel3Parser.IdentifierContext> identifiers,
+            Mvel3ToJavaParserVisitor visitor) {
+
+        Expression initializer = (Expression) visitor.visit(ctx.expression());
+
+        String             tempName = "__tuple_temp";
+        VariableDeclarator tempDecl = new VariableDeclarator(new VarType(), tempName);
+        tempDecl.setInitializer(initializer);
+        VariableDeclarationExpr tempVarDecl = new VariableDeclarationExpr(tempDecl);
+
+        com.github.javaparser.ast.stmt.BlockStmt block = new com.github.javaparser.ast.stmt.BlockStmt();
+        block.addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(tempVarDecl));
+
+        for (int i = 0; i < identifiers.size(); i++) {
+            String name = identifiers.get(i).getText();
+            if ("_".equals(name)) {
+                continue;
+            }
+
+            com.github.javaparser.ast.expr.MethodCallExpr componentCall = new com.github.javaparser.ast.expr.MethodCallExpr(
+                    new com.github.javaparser.ast.expr.NameExpr(tempName), "component" + (i + 1));
+            VariableDeclarator varDecl = new VariableDeclarator(new VarType(), name);
+            varDecl.setInitializer(componentCall);
+            VariableDeclarationExpr varDeclExpr = new VariableDeclarationExpr(varDecl);
+            block.addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(varDeclExpr));
+        }
+
+        return block;
+    }
+
 }

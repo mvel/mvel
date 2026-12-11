@@ -208,6 +208,15 @@ compactWithAssignment
     : identifier '=' expression
     ;
 
+// Override localVariableDeclaration to add tuple destructuring
+localVariableDeclaration
+    : variableModifier* (
+        VAR '(' identifier (',' identifier)* ')' '=' expression
+        | VAR identifier '=' expression
+        | typeType variableDeclarators
+      )
+    ;
+
 // Override block without any changes. Just for ANTLR plugin convenience. We may remove this later.
 block
     : '{' blockStatement* '}'
