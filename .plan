@@ -8,12 +8,12 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#623
-branch: issue-623-collection-methods-primitives
+covers: mvel/mvel#630
+branch: 
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
-- [ ] mvel/mvel#623 — collection-methods-primitives ← active
+- [ ] mvel/mvel#623 — collection-methods-primitives ← done on issue-623-collection-methods-primitives
   - [x] Batch 1: Core stream lowering
     - [x] Task 1: PrimitiveArrayMethodRewriter with filter
     - [x] Task 2: Full collection method set for int/long/double
@@ -23,7 +23,7 @@ branch: issue-623-collection-methods-primitives
     - [x] Task 5: Primitive value static dispatch
   - [x] Batch 3: Verification
     - [x] Task 6: E2E compile-and-execute tests
-- [ ] mvel/mvel#630 — Interpreter stepped range in brackets
+- [ ] mvel/mvel#630 — Interpreter stepped range in brackets ← active
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety
 - [ ] mvel/mvel#625 — audit-public-apis
