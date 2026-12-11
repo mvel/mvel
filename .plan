@@ -14,7 +14,7 @@ branch:
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [x] mvel/mvel#623 — collection-methods-primitives
-- [ ] mvel/mvel#630 — Interpreter stepped range in brackets ← done on issue-630-interp-stepped-range-bracket
+- [x] mvel/mvel#630 — Interpreter stepped range in brackets
 - [ ] mvel/mvel#620 — null-safe-elvis-operators ← active
 - [ ] mvel/mvel#621 — compile-time-null-safety
 - [ ] mvel/mvel#625 — audit-public-apis
