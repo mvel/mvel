@@ -766,8 +766,14 @@ public class MVELToJavaRewriter {
                     Expression initializer = declr.getInitializer().get();
                     Type declaredType = declr.getType();
 
-                    if (declaredType.isArrayType() && initializer instanceof ListCreationLiteralExpression) {
-                        convertListLiteralToArray(declr, declaredType.asArrayType(), (ListCreationLiteralExpression) initializer);
+                    if (declaredType.isArrayType() && initializer instanceof ListCreationLiteralExpression listLiteral) {
+                        ArrayType arrType = declaredType.asArrayType();
+                        if (arrType.getComponentType() instanceof VarType) {
+                            Type inferred = inferElementType(listLiteral);
+                            arrType = new ArrayType(inferred);
+                            declr.setType(arrType);
+                        }
+                        convertListLiteralToArray(declr, arrType, listLiteral);
                     } else {
                     rewriteNode(initializer);
                     }
@@ -886,6 +892,96 @@ public class MVELToJavaRewriter {
         ArrayInitializerExpr initExpr      = new ArrayInitializerExpr(values);
         ArrayCreationExpr    arrayCreation = new ArrayCreationExpr(elementType, new NodeList<>(new com.github.javaparser.ast.ArrayCreationLevel()), initExpr);
         declr.setInitializer(arrayCreation);
+    }
+
+    private Type inferElementType(ListCreationLiteralExpression listExpr) {
+        NodeList<Expression> elements = listExpr.getExpressions();
+        if (elements.isEmpty()) {
+            return new ClassOrInterfaceType(null, "Object");
+        }
+
+        List<ResolvedType> resolvedTypes = new ArrayList<>();
+        boolean            hasNull       = false;
+        for (Expression expr : elements) {
+            Expression value = expr instanceof ListCreationLiteralExpressionElement elem ? elem.getValue() : expr;
+            try {
+                resolvedTypes.add(value.calculateResolvedType());
+            } catch (RuntimeException e) {
+                return new ClassOrInterfaceType(null, "Object");
+            }
+        }
+
+        for (ResolvedType rt : resolvedTypes) {
+            if (!rt.isPrimitive()) {
+                if (rt.isNull()) {
+                    hasNull = true;
+                }
+            }
+        }
+
+        boolean allPrimitive = resolvedTypes.stream().allMatch(ResolvedType::isPrimitive);
+
+        if (allPrimitive && !hasNull) {
+            return primitiveCommonDenominator(resolvedTypes);
+        }
+
+        if (hasNull || resolvedTypes.stream().anyMatch(ResolvedType::isPrimitive)) {
+            return new ClassOrInterfaceType(null, "Object");
+        }
+
+        // All reference types — find common supertype
+        // Simple heuristic: if all same type, use it; otherwise Object
+        String  firstName = resolvedTypes.get(0).describe();
+        boolean allSame   = resolvedTypes.stream().allMatch(rt -> rt.describe().equals(firstName));
+        if (allSame) {
+            ResolvedType rt = resolvedTypes.get(0);
+            String typeName = rt.describe();
+            if (typeName.startsWith("java.lang.")) {
+                typeName = typeName.substring("java.lang.".length());
+            }
+            return new ClassOrInterfaceType(null, typeName);
+        }
+        return new ClassOrInterfaceType(null, "Object");
+    }
+
+    private Type primitiveCommonDenominator(List<ResolvedType> types) {
+        // JLS §5.1.2 widening order: byte → short → int → long → float → double
+        //                              char → int
+        // boolean does not widen — mixed with other primitives → box to Object
+        int widest = -1; // 0=byte, 1=short, 2=char, 3=int, 4=long, 5=float, 6=double
+        for (ResolvedType rt : types) {
+            ResolvedPrimitiveType prim = rt.asPrimitive();
+            int rank = switch (prim) {
+                case BOOLEAN -> -1;
+                case BYTE -> 0;
+                case SHORT -> 1;
+                case CHAR -> 2;
+                case INT -> 3;
+                case LONG -> 4;
+                case FLOAT -> 5;
+                case DOUBLE -> 6;
+            };
+            if (rank == -1) {
+                return new ClassOrInterfaceType(null, "Object");
+            }
+            if (rank > widest) {
+                widest = rank;
+            } else if (widest <= 2 && rank <= 2 && widest != rank) {
+                // char vs byte or char vs short → int
+                widest = 3;
+            }
+        }
+        PrimitiveType.Primitive prim = switch (widest) {
+            case 0 -> PrimitiveType.Primitive.BYTE;
+            case 1 -> PrimitiveType.Primitive.SHORT;
+            case 2 -> PrimitiveType.Primitive.CHAR;
+            case 3 -> PrimitiveType.Primitive.INT;
+            case 4 -> PrimitiveType.Primitive.LONG;
+            case 5 -> PrimitiveType.Primitive.FLOAT;
+            case 6 -> PrimitiveType.Primitive.DOUBLE;
+            default -> throw new IllegalStateException("Unexpected widening rank: " + widest);
+        };
+        return new PrimitiveType(prim);
     }
 
 

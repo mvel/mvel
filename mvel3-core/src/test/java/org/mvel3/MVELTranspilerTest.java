@@ -2035,4 +2035,30 @@ class MVELTranspilerTest implements TranspilerTest {
     }
 
 
+// === #622 Batch 3: var[] common denominator inference ===
+
+    @Test
+    void testVarArrayInferInt() {
+        test("var[] x = [1, 2, 3];",
+             "int[] x = new int[] { 1, 2, 3 };");
+    }
+
+    @Test
+    void testVarArrayInferString() {
+        test("var[] x = [\"a\", \"b\"];",
+             "String[] x = new String[] { \"a\", \"b\" };");
+    }
+
+    @Test
+    void testVarArrayInferWideningIntDouble() {
+        test("var[] x = [1, 2.5];",
+             "double[] x = new double[] { 1, 2.5 };");
+    }
+
+    @Test
+    void testVarArrayInferEmpty() {
+        test("var[] x = [];",
+             "Object[] x = new Object[] {};");
+    }
+
 }
