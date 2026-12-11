@@ -655,6 +655,9 @@ public class MVELToJavaRewriter {
             case "RangeExpr":
                 rewriteRangeExpr((org.mvel3.parser.ast.expr.RangeExpr) node);
                 break;
+            case "TupleExpr":
+                rewriteTupleExpr((org.mvel3.parser.ast.expr.TupleExpr) node);
+                break;
             case "FromEndExpr":
             case "EndPositionExpr":
                 break;
@@ -2216,6 +2219,24 @@ public class MVELToJavaRewriter {
                     new SimpleName("closedOpen"), args);
             rangeExpr.replace(methodCall);
         }
+    }
+
+    private void rewriteTupleExpr(org.mvel3.parser.ast.expr.TupleExpr tupleExpr) {
+        tupleExpr.getElements().forEach(this::rewriteNode);
+
+        int    arity     = tupleExpr.getElements().size();
+        String className = "Tuple" + arity;
+
+        if (context.getUnit() != null) {
+            context.getUnit().addImport("org.mvel3.units." + className);
+        }
+
+        NodeList<Expression> args = new NodeList<>(tupleExpr.getElements());
+        MethodCallExpr methodCall = new MethodCallExpr(
+                tupleExpr.getTokenRange().orElse(null),
+                new NameExpr(className), null,
+                new SimpleName("of"), args);
+        tupleExpr.replace(methodCall);
     }
 
 

@@ -185,6 +185,10 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
             visit((org.mvel3.parser.ast.expr.EndPositionExpr) n, arg);
             return;
         }
+        if (n instanceof org.mvel3.parser.ast.expr.TupleExpr) {
+            visit((org.mvel3.parser.ast.expr.TupleExpr) n, arg);
+            return;
+        }
 
         if (n instanceof WithStatement) {
             visit((WithStatement) n, arg);
@@ -364,6 +368,18 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     public void visit(org.mvel3.parser.ast.expr.EndPositionExpr endPositionExpr, Void arg) {
         printComment(endPositionExpr.getComment(), arg);
         printer.print("$");
+    }
+
+    public void visit(org.mvel3.parser.ast.expr.TupleExpr tupleExpr, Void arg) {
+        printComment(tupleExpr.getComment(), arg);
+        printer.print("(");
+        for (int i = 0; i < tupleExpr.getElements().size(); i++) {
+            if (i > 0) {
+                printer.print(", ");
+            }
+            tupleExpr.getElements().get(i).accept(this, arg);
+        }
+        printer.print(")");
     }
 
 
