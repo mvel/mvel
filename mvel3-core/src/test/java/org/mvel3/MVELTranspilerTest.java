@@ -2227,4 +2227,41 @@ class MVELTranspilerTest implements TranspilerTest {
              "float[] a = new float[] { 1.0f, 2.5f, 3.7f };\ndouble[] b = java.util.stream.IntStream.range(0, a.length).mapToDouble(i__ -> a[i__]).filter(x -> x > 2.0).toArray();");
     }
 
+// === #623: Primitive value static dispatch ===
+
+    @Test
+    void testPrimitiveIntToString() {
+        test(ctx -> ctx.addDeclaration("x", int.class),
+             "x.toString();",
+             "Integer.toString(x);");
+    }
+
+    @Test
+    void testPrimitiveIntHashCode() {
+        test(ctx -> ctx.addDeclaration("x", int.class),
+             "x.hashCode();",
+             "Integer.hashCode(x);");
+    }
+
+    @Test
+    void testPrimitiveIntCompareTo() {
+        test(ctx -> ctx.addDeclaration("x", int.class),
+             "x.compareTo(10);",
+             "Integer.compare(x, 10);");
+    }
+
+    @Test
+    void testPrimitiveDoubleToString() {
+        test(ctx -> ctx.addDeclaration("x", double.class),
+             "x.toString();",
+             "Double.toString(x);");
+    }
+
+    @Test
+    void testPrimitiveIntByteValueFallsBackToBoxing() {
+        test(ctx -> ctx.addDeclaration("x", int.class),
+             "x.byteValue();",
+             "Integer.valueOf(x).byteValue();");
+    }
+
 }

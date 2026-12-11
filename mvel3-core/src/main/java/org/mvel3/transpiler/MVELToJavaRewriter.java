@@ -758,6 +758,12 @@ public class MVELToJavaRewriter {
                         }
 
                         if (languageFeatures.autoWrapPrimitiveWithMethod && scopeType.isPrimitive()) {
+                            Expression staticDispatch = tryPrimitiveStaticDispatch(
+                                    scopeType.asPrimitive(), methodCall, scope);
+                            if (staticDispatch != null) {
+                                methodCall.replace(staticDispatch);
+                                break;
+                            }
                             MethodCallExpr wrapperMethodCall = new MethodCallExpr(new NameExpr(scopeType.asPrimitive().getBoxTypeClass().getSimpleName()),
                                                                                   "valueOf");
                             methodCall.removeScope();
@@ -1180,6 +1186,40 @@ public class MVELToJavaRewriter {
             }
         }
     }
+
+    private Expression tryPrimitiveStaticDispatch(ResolvedPrimitiveType primitiveType,
+                                                  MethodCallExpr methodCall,
+                                                  Expression scope) {
+        Class<?> wrapperClass = primitiveType.getBoxTypeClass();
+        String   methodName   = methodCall.getNameAsString();
+        String   staticName   = methodName.equals("compareTo") ? "compare" : methodName;
+
+        ResolvedReferenceTypeDeclaration wrapperDecl;
+        try {
+            ResolvedType wrapperType = context.getFacade().getSymbolSolver()
+                                              .classToResolvedType(wrapperClass);
+            wrapperDecl = wrapperType.asReferenceType().getTypeDeclaration().get();
+        } catch (Exception e) {
+            return null;
+        }
+
+        for (MethodUsage candidate : wrapperDecl.getAllMethods()) {
+            if (!candidate.getName().equals(staticName)) {continue;}
+            if (!candidate.getDeclaration().isStatic()) {continue;}
+            if (candidate.getNoParams() != methodCall.getArguments().size() + 1) {continue;}
+
+            ResolvedType firstParam = candidate.getParamType(0);
+            if (firstParam.isPrimitive() && firstParam.asPrimitive() == primitiveType) {
+                NodeList<Expression> args = new NodeList<>();
+                args.add(scope.clone());
+                methodCall.getArguments().forEach(a -> args.add(a.clone()));
+                return new MethodCallExpr(
+                        new NameExpr(wrapperClass.getSimpleName()), staticName, args);
+            }
+        }
+        return null;
+    }
+
 
     private int matchCandidateParams(MethodCallExpr methodCall, ResolvedMethodDeclaration methodDeclr, ResolvedType resolvedScope, int startIndex, int endIndex, List<ResolvedType> argTypes, List<Expression> newArgs) {
         ResolvedType paramType = methodDeclr.getParam(startIndex).getType();
