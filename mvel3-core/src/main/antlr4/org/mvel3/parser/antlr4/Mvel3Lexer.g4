@@ -17,7 +17,8 @@ WITH      : 'with';
 // MVEL-specific operators
 POWER     : '**';
 HASH      : '#';
-EXCL_DOT   : '!.';
+QUESTION_DOT : '?.';
+ELVIS        : '?:';
 PLUS_MINUS : '±';
 
 // Range operators (longer match first)

@@ -81,7 +81,7 @@ expression
     | expression HASH typeType HASH (identifier arguments? | '[' expression ']')? #InlineCastExpression
 
     // MVEL null-safe operator
-    | expression EXCL_DOT typeArguments? identifier arguments?      #NullSafeExpression
+    | expression QUESTION_DOT typeArguments? identifier arguments?  #NullSafeExpression
 
     | expression bop = '.' (
         identifier
@@ -146,6 +146,8 @@ expression
     | expression bop = '&&' expression                        #BinaryOperatorExpression
     // Level 3, Logic OR
     | expression bop = '||' expression                        #BinaryOperatorExpression
+    // Level 2.5, Elvis (null-coalescing)
+    | <assoc = right> expression ELVIS expression             #ElvisExpression
     // Level 2, Ternary
     | <assoc = right> expression bop = '?' expression ':' expression #TernaryExpression
     // Level 1, Assignment
