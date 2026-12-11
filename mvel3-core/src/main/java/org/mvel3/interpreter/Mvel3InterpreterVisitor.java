@@ -515,6 +515,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return performSlice(target, start, end, range.isInclusive(), null, ctx);
         }
 
+        if (index instanceof Progression<?> prog) {
+            int start = ((Number) prog.begin()).intValue();
+            int end = ((Number) prog.end()).intValue();
+            int step = ((Number) prog.step()).intValue();
+            boolean inclusive = !(ctx.expression(1) instanceof Mvel3Parser.RangeExclExpressionContext);
+            return performSlice(target, start, end, inclusive, step, ctx);
+        }
+
         if (target instanceof java.util.Map<?, ?> map) {
             return map.get(index);
         }

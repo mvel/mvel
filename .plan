@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#630
-branch: 
+branch: issue-630-interp-stepped-range-bracket
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal

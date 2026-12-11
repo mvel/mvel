@@ -296,4 +296,19 @@ public class RangeTest implements DualModeTest {
         assertThat(result).isEqualTo(java.util.List.of("c", "d"));
     }
 
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void listSliceInclusiveWithStep(ExecutionMode mode) {
+        Object result = eval(mode, "list[1..7 step 2]", Map.of("list", new java.util.ArrayList<>(java.util.List.of(0, 10, 20, 30, 40, 50, 60, 70))));
+        assertThat(result).isEqualTo(java.util.List.of(10, 30, 50, 70));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void listSliceExclusiveWithStep(ExecutionMode mode) {
+        Object result = eval(mode, "list[0..<10 step 3]", Map.of("list", new java.util.ArrayList<>(java.util.List.of(0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100))));
+        assertThat(result).isEqualTo(java.util.List.of(0, 30, 60, 90));
+    }
+
+
 }
