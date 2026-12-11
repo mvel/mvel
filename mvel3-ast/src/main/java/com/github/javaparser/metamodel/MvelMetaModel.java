@@ -73,6 +73,7 @@ public final class MvelMetaModel {
         nodeMetaModels.add(oOPathExprMetaModel);
         nodeMetaModels.add(pointFreeExprMetaModel);
         nodeMetaModels.add(rangeExprMetaModel);
+        nodeMetaModels.add(tupleExprMetaModel);
 
         nodeMetaModels.add(withStatementMetaModel);
     }
@@ -172,6 +173,8 @@ public final class MvelMetaModel {
         rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.stepPropertyMetaModel);
         rangeExprMetaModel.inclusivePropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "inclusive", boolean.class, Optional.empty(), false, false, false, false);
         rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.inclusivePropertyMetaModel);
+        tupleExprMetaModel.elementsPropertyMetaModel = new PropertyMetaModel(tupleExprMetaModel, "elements", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, true, false);
+        tupleExprMetaModel.getDeclaredPropertyMetaModels().add(tupleExprMetaModel.elementsPropertyMetaModel);
         fromEndExprMetaModel.operandPropertyMetaModel = new PropertyMetaModel(fromEndExprMetaModel, "operand", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
         fromEndExprMetaModel.getDeclaredPropertyMetaModels().add(fromEndExprMetaModel.operandPropertyMetaModel);
 
@@ -274,6 +277,7 @@ public final class MvelMetaModel {
         rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.rightPropertyMetaModel);
         rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.stepPropertyMetaModel);
         rangeExprMetaModel.getConstructorParameters().add(rangeExprMetaModel.inclusivePropertyMetaModel);
+        tupleExprMetaModel.getConstructorParameters().add(tupleExprMetaModel.elementsPropertyMetaModel);
         fromEndExprMetaModel.getConstructorParameters().add(fromEndExprMetaModel.operandPropertyMetaModel);
     }
 
@@ -357,6 +361,9 @@ public final class MvelMetaModel {
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final RangeExprMetaModel rangeExprMetaModel = new RangeExprMetaModel(Optional.of(expressionMetaModel));
+
+    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
+    public static final TupleExprMetaModel tupleExprMetaModel = new TupleExprMetaModel(Optional.of(expressionMetaModel));
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final FromEndExprMetaModel fromEndExprMetaModel = new FromEndExprMetaModel(Optional.of(expressionMetaModel));
