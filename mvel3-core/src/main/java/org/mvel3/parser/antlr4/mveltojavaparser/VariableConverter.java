@@ -5,6 +5,7 @@ import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.VariableDeclarationExpr;
+import com.github.javaparser.ast.type.ArrayType;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.ast.type.VarType;
 import org.mvel3.parser.antlr4.ModifiersAnnotations;
@@ -38,6 +39,27 @@ public final class VariableConverter {
 
             if (ctx.LPAREN() != null && identifiers.size() > 1) {
                 return convertTupleDestructuring(ctx, identifiers, mvel3toJavaParserVisitor);
+            }
+
+            // Handle: var[] x = expression;
+            if (ctx.LBRACK() != null) {
+                Type varArrayType = new ArrayType(new VarType());
+                varArrayType.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                String varName = identifiers.get(0).getText();
+
+                VariableDeclarator varDeclarator = new VariableDeclarator(varArrayType, varName);
+                varDeclarator.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+
+                if (ctx.expression() != null) {
+                    Expression initializer = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression());
+                    varDeclarator.setInitializer(initializer);
+                }
+
+                NodeList<VariableDeclarator> declarators = new NodeList<>();
+                declarators.add(varDeclarator);
+                VariableDeclarationExpr varDecl = new VariableDeclarationExpr(varModifiers.modifiers(), varModifiers.annotations(), declarators);
+                varDecl.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+                return varDecl;
             }
 
             // Handle: var x = expression;

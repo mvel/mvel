@@ -22,9 +22,9 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.parser.antlr4.ModifiersAnnotations;
-import org.mvel3.parser.ast.type.TupleType;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
+import org.mvel3.parser.ast.type.TupleType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -268,6 +268,8 @@ public final class TypeConverter {
             baseType = (Type) convertClassOrInterfaceType(ctx.classOrInterfaceType(), mvel3toJavaParserVisitor);
         } else if (ctx.tupleType() != null) {
             baseType = convertTupleType(ctx.tupleType(), mvel3toJavaParserVisitor);
+        } else if (ctx.mvelArrayType() != null) {
+            baseType = convertMvelArrayType(ctx.mvelArrayType(), mvel3toJavaParserVisitor);
         } else if (ctx.primitiveType() != null) {
             baseType = (Type) convertPrimitiveType(ctx.primitiveType());
         }
@@ -291,7 +293,8 @@ public final class TypeConverter {
                     pendingAnnotations.add(ModifiersConverter.convertAnnotationExpr((Mvel3Parser.AnnotationContext) child));
                 } else if (child instanceof Mvel3Parser.ClassOrInterfaceTypeContext
                         || child instanceof Mvel3Parser.PrimitiveTypeContext
-                        || child instanceof Mvel3Parser.TupleTypeContext) {
+                        || child instanceof Mvel3Parser.TupleTypeContext
+                        || child instanceof Mvel3Parser.MvelArrayTypeContext) {
                     typeAnnotations = pendingAnnotations;
                     pendingAnnotations = new NodeList<>();
                     foundType = true;
@@ -328,6 +331,14 @@ public final class TypeConverter {
         }
         TupleType result = new TupleType(TokenRangeConverter.createTokenRange(ctx), elementTypes);
         visitor.associateAntlrTokenWithJPNode(ctx, result);
+        return result;
+    }
+
+    public static Type convertMvelArrayType(Mvel3Parser.MvelArrayTypeContext ctx,
+                                            Mvel3ToJavaParserVisitor visitor) {
+        Type      elementType = (Type) convertTypeType(ctx.typeType(), visitor);
+        ArrayType result      = new ArrayType(elementType);
+        result.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return result;
     }
 

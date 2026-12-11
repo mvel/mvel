@@ -208,19 +208,24 @@ compactWithAssignment
     : identifier '=' expression
     ;
 
-// Override typeType to add tuple type syntax: (String, Integer) -> Tuple2<String, Integer>
+// Override typeType to add tuple type and MVEL array type syntax
 typeType
-    : annotation* (classOrInterfaceType | primitiveType | tupleType) (annotation* '[' ']')*
+    : annotation* (classOrInterfaceType | primitiveType | tupleType | mvelArrayType) (annotation* '[' ']')*
+    ;
+
+mvelArrayType
+    : '[' typeType ']'
     ;
 
 tupleType
     : '(' typeType ',' typeType (',' typeType)* ')'
     ;
 
-// Override localVariableDeclaration to add tuple destructuring
+// Override localVariableDeclaration to add tuple destructuring and var[]
 localVariableDeclaration
     : variableModifier* (
         VAR '(' identifier (',' identifier)* ')' '=' expression
+        | VAR '[' ']' identifier '=' expression
         | VAR identifier '=' expression
         | typeType variableDeclarators
       )

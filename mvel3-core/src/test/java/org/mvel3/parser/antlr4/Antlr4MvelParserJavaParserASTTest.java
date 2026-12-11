@@ -47,14 +47,14 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.InstanceOfExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
-import com.github.javaparser.ast.expr.MatchAllPatternExpr;
-import com.github.javaparser.ast.expr.RecordPatternExpr;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.LongLiteralExpr;
+import com.github.javaparser.ast.expr.MatchAllPatternExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.MethodReferenceExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.PatternExpr;
+import com.github.javaparser.ast.expr.RecordPatternExpr;
 import com.github.javaparser.ast.expr.SwitchExpr;
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 import com.github.javaparser.ast.expr.TypePatternExpr;
@@ -2744,6 +2744,211 @@ class Antlr4MvelParserJavaParserASTTest {
         assertThat(superCall.getTypeArguments().get()).hasSize(1);
         assertThat(superCall.getTypeArguments().get().get(0).asString()).isEqualTo("String");
         assertThat(superCall.getArguments()).hasSize(1);
+    }
+
+
+// === [T] array type syntax (mvelArrayType) ===
+
+    @Test
+    void testMvelArrayTypePrimitive() {
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("[int]");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) type;
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("int");
+    }
+
+    @Test
+    void testMvelArrayTypeReference() {
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("[String]");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) type;
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("String");
+    }
+
+    @Test
+    void testMvelArrayTypeInDeclaration() {
+        String                 block  = "{ [String] x = [\"a\", \"b\"]; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        assertThat(varDecl.getVariable(0).getType()).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) varDecl.getVariable(0).getType();
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("String");
+        assertThat(varDecl.getVariable(0).getNameAsString()).isEqualTo("x");
+    }
+
+    @Test
+    void testMvelArrayTypePrimitiveInDeclaration() {
+        String                 block  = "{ [int] x = [1, 2, 3]; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        assertThat(varDecl.getVariable(0).getType()).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) varDecl.getVariable(0).getType();
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("int");
+    }
+
+    @Test
+    void testMvelArrayTypeMultiDimExplicitInner() {
+        // [int[]] → int[][]
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("[int[]]");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType outer = (ArrayType) type;
+        assertThat(outer.getComponentType()).isInstanceOf(ArrayType.class);
+        ArrayType inner = (ArrayType) outer.getComponentType();
+        assertThat(inner.getComponentType().asString()).isEqualTo("int");
+    }
+
+    @Test
+    void testMvelArrayTypeMultiDimNested() {
+        // [[int]] → int[][]
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("[[int]]");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType outer = (ArrayType) type;
+        assertThat(outer.getComponentType()).isInstanceOf(ArrayType.class);
+        ArrayType inner = (ArrayType) outer.getComponentType();
+        assertThat(inner.getComponentType().asString()).isEqualTo("int");
+    }
+
+    @Test
+    void testMvelArrayTypeMultiDimMixed() {
+        // [int][] → int[][]
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("[int][]");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType outer = (ArrayType) type;
+        assertThat(outer.getComponentType()).isInstanceOf(ArrayType.class);
+        ArrayType inner = (ArrayType) outer.getComponentType();
+        assertThat(inner.getComponentType().asString()).isEqualTo("int");
+    }
+
+    @Test
+    void testMvelArrayTypeGeneric() {
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("[List<String>]");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) type;
+        assertThat(arrayType.getComponentType()).isInstanceOf(ClassOrInterfaceType.class);
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("List<String>");
+    }
+
+// === var[] syntax ===
+
+    @Test
+    void testVarArrayDeclaration() {
+        String                 block  = "{ var[] x = [1, 2, 3]; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        Type type = varDecl.getVariable(0).getType();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) type;
+        assertThat(arrayType.getComponentType()).isInstanceOf(VarType.class);
+        assertThat(varDecl.getVariable(0).getNameAsString()).isEqualTo("x");
+    }
+
+    @Test
+    void testVarArrayDeclarationEmpty() {
+        String                 block  = "{ var[] x = []; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        Type type = varDecl.getVariable(0).getType();
+        assertThat(type).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) type;
+        assertThat(arrayType.getComponentType()).isInstanceOf(VarType.class);
+    }
+
+// === [T] in various type positions ===
+
+    @Test
+    void testMvelArrayTypeInCast() {
+        String                 block  = "{ var x = ([int]) obj; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        Expression init = varDecl.getVariable(0).getInitializer().get();
+        assertThat(init).isInstanceOf(CastExpr.class);
+        CastExpr castExpr = (CastExpr) init;
+        assertThat(castExpr.getType()).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) castExpr.getType();
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("int");
+    }
+
+    @Test
+    void testMvelArrayTypeInInstanceOf() {
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression("obj instanceof [String]");
+        assertThat(result.getResult()).isPresent();
+
+        InstanceOfExpr instanceOfExpr = (InstanceOfExpr) result.getResult().get();
+        assertThat(instanceOfExpr.getType()).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) instanceOfExpr.getType();
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("String");
+    }
+
+    @Test
+    void testMvelArrayTypeInForEach() {
+        String                 block  = "{ for ([String] s : arrays) { } }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        ForEachStmt             forEach = (ForEachStmt) result.getResult().get().getStatement(0);
+        VariableDeclarationExpr varDecl = forEach.getVariable();
+        assertThat(varDecl.getVariable(0).getType()).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) varDecl.getVariable(0).getType();
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("String");
+    }
+
+    @Test
+    void testMvelArrayTypeInLambdaParam() {
+        Antlr4MvelParser        parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression("([String] arr) -> arr.length");
+        assertThat(result.getResult()).isPresent();
+
+        LambdaExpr lambdaExpr = (LambdaExpr) result.getResult().get();
+        Parameter  param      = lambdaExpr.getParameter(0);
+        assertThat(param.getType()).isInstanceOf(ArrayType.class);
+        ArrayType arrayType = (ArrayType) param.getType();
+        assertThat(arrayType.getComponentType().asString()).isEqualTo("String");
     }
 
     private String toString(Node n) {
