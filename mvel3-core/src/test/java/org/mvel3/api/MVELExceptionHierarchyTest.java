@@ -52,9 +52,9 @@ class MVELExceptionHierarchyTest {
 
     @Test
     void transpilerExceptionExtendsMvelException() {
-        MVELTranspilerException ex = new MVELTranspilerException("rewrite failed", "x !. y", 1, 3);
+        MVELTranspilerException ex = new MVELTranspilerException("rewrite failed", "x ?. y", 1, 3);
         assertThat(ex).isInstanceOf(MVELException.class);
-        assertThat(ex.getExpression()).isEqualTo("x !. y");
+        assertThat(ex.getExpression()).isEqualTo("x ?. y");
     }
 
     @Test

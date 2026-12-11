@@ -174,10 +174,10 @@ class DrlCatchAllTest {
         String expr = "value.length ((> 1 && < 2) || (> 3 && < 4))";
     }
 
-    @Disabled("future: HalfBinaryExpr — value!.length (...) (null-safe field)")
+    @Disabled("future: HalfBinaryExpr — value?.length (...) (null-safe field)")
     @Test
     void testAndWithImplicitParameterOnNullSafeField() {
-        String expr = "value!.length ((> 1 && < 2) || (> 3 && < 4))";
+        String expr = "value?.length ((> 1 && < 2) || (> 3 && < 4))";
         // NullSafeFieldAccessExpr on the left side
     }
 

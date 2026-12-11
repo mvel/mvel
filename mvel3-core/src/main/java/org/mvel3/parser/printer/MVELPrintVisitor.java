@@ -278,7 +278,7 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     public void visit( NullSafeFieldAccessExpr nullSafeFieldAccessExpr, Void arg ) {
         printComment(nullSafeFieldAccessExpr.getComment(), arg);
         nullSafeFieldAccessExpr.getScope().accept( this, arg );
-        printer.print( "!." );
+        printer.print( "?." );
         nullSafeFieldAccessExpr.getName().accept( this, arg );
     }
 
@@ -288,7 +288,7 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         Optional<Expression> scopeExpression = nullSafeMethodCallExpr.getScope();
         if (scopeExpression.isPresent()) {
             scopeExpression.get().accept( this, arg );
-            printer.print("!.");
+            printer.print("?.");
         }
         printTypeArgs(nullSafeMethodCallExpr, arg);
         nullSafeMethodCallExpr.getName().accept( this, arg );

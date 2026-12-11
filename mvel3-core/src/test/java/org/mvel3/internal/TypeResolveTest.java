@@ -305,7 +305,7 @@ class TypeResolveTest {
     void testNullSafeFieldAccessExpr() {
 
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("person", Person.class),
-                                                       "{ return person!.address == null; }");
+                                                       "{ return person?.address == null; }");
         BlockStmt body = getFirstMethodBody(unit);
 
         NullSafeFieldAccessExpr nullSafeFieldAccessExpr = body.findFirst(NullSafeFieldAccessExpr.class)
@@ -335,7 +335,7 @@ class TypeResolveTest {
     @Test
     void testNullSafeMethodCallExpr() {
         CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("person", Person.class),
-                                                       "{ return person!.getAddress(); }");
+                                                       "{ return person?.getAddress(); }");
         BlockStmt body = getFirstMethodBody(unit);
 
         NullSafeMethodCallExpr nullSafeMethodCallExpr = body.findFirst(NullSafeMethodCallExpr.class)

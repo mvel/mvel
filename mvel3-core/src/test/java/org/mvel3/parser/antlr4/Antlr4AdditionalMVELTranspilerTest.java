@@ -100,28 +100,28 @@ class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
     @Test
     void testNullSafeFieldAccess() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
-             "return $p!.name;",
+             "return $p?.name;",
              "return $p != null ? $p.getName() : null;");
     }
 
     @Test
     void testNullSafeMethodCall() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
-             "return $p!.getName();",
+             "return $p?.getName();",
              "return $p != null ? $p.getName() : null;");
     }
 
     @Test
     void testNullSafeChainedMethodCall() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
-             "return $p!.getAddresses()!.get(0);",
+             "return $p?.getAddresses()?.get(0);",
              "return $p != null ? ($p.getAddresses() != null ? $p.getAddresses().get(0) : null) : null;");
     }
 
     @Test
     void testNullSafeChainedMix() {
         test(ctx -> ctx.addDeclaration("$p", Person.class),
-             "return $p!.addresses!.get(0);",
+             "return $p?.addresses?.get(0);",
              "return $p != null ? ($p.getAddresses() != null ? $p.getAddresses().get(0) : null) : null;");
     }
 

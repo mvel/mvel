@@ -104,14 +104,14 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", null);
         Map<String, Type<?>> types = Map.of("foo", Type.type(Foo.class));
-        assertThat(eval(mode, "foo!.bar", types, vars)).isNull();
+        assertThat(eval(mode, "foo?.bar", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullSafePropertyOnNonNull(ExecutionMode mode) {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        assertThat(eval(mode, "foo!.name", vars)).isEqualTo("dog");
+        assertThat(eval(mode, "foo?.name", vars)).isEqualTo("dog");
     }
 
     @ParameterizedTest
@@ -120,13 +120,13 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("str", null);
         Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
-        assertThat(eval(mode, "str!.length()", types, vars)).isNull();
+        assertThat(eval(mode, "str?.length()", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullSafeMethodOnNonNull(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
-        assertThat(eval(mode, "str!.length()", vars)).isEqualTo(5);
+        assertThat(eval(mode, "str?.length()", vars)).isEqualTo(5);
     }
 
     @ParameterizedTest
@@ -135,7 +135,7 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", null);
         Map<String, Type<?>> types = Map.of("foo", Type.type(Foo.class));
-        assertThat(eval(mode, "foo!.bar!.name", types, vars)).isNull();
+        assertThat(eval(mode, "foo?.bar?.name", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -144,7 +144,7 @@ public class PropertyAccessTest implements DualModeTest {
         foo.setBar(null);
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", foo);
-        assertThat(eval(mode, "foo!.bar!.name", vars)).isNull();
+        assertThat(eval(mode, "foo?.bar?.name", vars)).isNull();
     }
 
     @ParameterizedTest
@@ -153,7 +153,7 @@ public class PropertyAccessTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("str", null);
         Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
-        assertThat(eval(mode, "str!.length() != null ? str!.length() : -1", types, vars))
+        assertThat(eval(mode, "str?.length() != null ? str?.length() : -1", types, vars))
                 .isEqualTo(-1);
     }
     @ParameterizedTest
@@ -161,7 +161,7 @@ public class PropertyAccessTest implements DualModeTest {
     void nullSafeOnNonNullChainedMethodResult(ExecutionMode mode) {
         Foo foo = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        assertThat(eval(mode, "foo!.bar!.name", vars)).isEqualTo("dog");
+        assertThat(eval(mode, "foo?.bar?.name", vars)).isEqualTo("dog");
     }
 
     private static Set<String> getTypesTestImports() {

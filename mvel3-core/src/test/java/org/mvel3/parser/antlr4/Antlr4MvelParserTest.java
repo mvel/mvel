@@ -136,7 +136,7 @@ class Antlr4MvelParserTest {
 
     @Test
     void testParseNullSafeFieldAccessExpr() {
-        String expr = "person!.name == \"Mark\"";
+        String expr = "person?.name == \"Mark\"";
         assertParsedExpressionRoundTrip(expr);
     }
 
