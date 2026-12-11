@@ -2,52 +2,46 @@
 
 ## Last Session
 
-Design session for #609 (type-safe tuples) and broader MVEL3 language evolution. No implementation — design decisions only. Branch not yet created.
+Implemented #609 (type-safe tuples) end-to-end. All 6 plan tasks complete. 3037 tests green, 0 regressions.
 
-### Design Decisions (Pizza Principle)
+### What Was Built
 
-Core constraint: Java syntax keeps Java semantics. MVEL adds syntax only where Java has gaps.
+- `Tuple` sealed interface + `Tuple2`–`Tuple8` records in `org.mvel3.units`
+- `TupleExpr` AST node in `mvel3-ast` with `TupleExprMetaModel`
+- ANTLR4 grammar rule `#TupleExpression` for `(a, b, c)` creation syntax
+- `TupleExpressionConverter` and `visitTupleExpression` in visitor
+- `MVELToJavaRewriter.rewriteTupleExpr()` — lowers to `TupleN.of(...)` with auto-import
+- Grammar for `var (a, b, _) = expr` destructuring in `localVariableDeclaration`
+- `VariableConverter.convertTupleDestructuring()` — temp var + componentN() extraction
+- `BlockConverter` inlines destructuring via `DataKey` marker (scope fix)
+- Arity validation (2–8), unique temp var naming, `TolerantBlockConverter` guard
+- Extension generators updated, `MVELPrintVisitor` handles TupleExpr
+- Interpreter destructuring support in `Mvel3InterpreterVisitor`
+- 10 transpiler tests, 10 integration tests, 4 parser tests, 3 destructuring parser tests, 13 unit tests
 
-**Tuples:**
-- `(a, b, c)` syntax, `var (a, b, _) = tuple` destructuring
-- Generic TupleN with interned signature key, lazy reification via registry
-- No arity-1 tuples
+### Code Review Findings (All Fixed)
 
-**Collections:**
-- `[a, b, c]` unified creation literal — target type decides representation
-- `var x = [a, b]` → `List<T>` (default)
-- `var[] x = [a, b]` → `T[]` (array)
-- `[T]` is MVEL's cleaner array type syntax (same as `T[]`)
-- `[k:v]` map literals unchanged
-- Existing `listCreationLiteral` rule in Mvel3Parser.g4:42 needs repurposing
-
-**Null safety:**
-- Switch `!.` → `?.` and add `?:` elvis (#620)
-- `String?` nullable types with compile-time enforcement (#621)
-- Flow typing after null checks, platform types for Java interop
-
-**Primitives:**
-- Collection methods on `int[]` without autoboxing (#623)
-- `42.toString()` → `Integer.toString(42)` — no boxing
-
-**Other:**
-- #619 — whole-file `.mvel` compilation (needs Maven plugin)
-- #618 — source-mapped error reporting (JSR-45 SMAP)
-- #625 — audit public compilation/execution APIs
+1. `TolerantBlockConverter` ClassCastException on destructuring — added instanceof guard
+2. Fixed `__tuple_temp` name collides with multiple destructurings — unique counter
+3. No arity > 8 validation — added IllegalArgumentException
 
 ### Queue
 
-#609 (active) → #622 → #623 → #620 → #621 → #625 → #619 → #618
+#609 done → #626 (explicit tuple type syntax) → #627 (signature key interning) → #628 (lazy reification) → #610 → ...
 
-Done items from prior sessions (#615, #616, #617) still waiting to land.
+Filed #626, #627, #628 this session and queued them immediately after #609.
 
 ### Next Session
 
-Create branch `issue-609-type-safe-tuples` and start implementation. Design decisions are captured in `.notes/queue/mvel-mvel-609/WORK-NOTES.md` — read that first.
+Work end will land #609 and close the issue. Next active item depends on queue order — #626 (explicit tuple types in type position) is next in line.
 
-### Context
+### Key Files
 
-- `IDEAS.md` created with Ceylon mining idea
-- Diary entry committed: `docs/blog/2026-12-11-mdp01-pizza-principle-mvel3-design.md`
-- Key grammar file: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4`
-- Existing list literal at line 42-43 (`listCreationLiteral`), map at line 50-52 (`mapCreationLiteral`)
+- Grammar: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4`
+- AST: `mvel3-ast/src/main/java/org/mvel3/parser/ast/expr/TupleExpr.java`
+- Converter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/expressions/TupleExpressionConverter.java`
+- Rewriter: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` (lines ~2224-2243)
+- Destructuring: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/VariableConverter.java`
+- Block inlining: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/BlockConverter.java`
+- Runtime: `mvel3-core/src/main/java/org/mvel3/units/Tuple*.java`
+- Plan: `/Users/mdproctor/claude-workspace/writing-styles/plans/2026-12-11-type-safe-tuples.md`
