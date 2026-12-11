@@ -33,3 +33,4 @@
 | [2026-12-10-mdp02-closing-currency-gaps.md](2026-12-10-mdp02-closing-currency-gaps.md) | 2026-12-10 | Three currency transpiler fixes: type resolution for synthetic AST nodes, compile-time cross-currency detection, precedence verification |
 | [2026-12-11-mdp01-pizza-principle-mvel3-design.md](2026-12-11-mdp01-pizza-principle-mvel3-design.md) | 2026-12-11 | Design session: Pizza language approach for MVEL3 — tuples, collection unification, null safety, primitives, Ceylon mining |
 | [2026-12-11-mdp02-tuples-from-parentheses-to-records.md](2026-12-11-mdp02-tuples-from-parentheses-to-records.md) | 2026-12-11 | Implementing type-safe tuples: grammar, AST, rewriter, destructuring, and the scope trap |
+| [2026-12-11-mdp03-tuple-types-and-identity.md](2026-12-11-mdp03-tuple-types-and-identity.md) | 2026-12-11 | Explicit tuple type syntax in type position and signature key interning for runtime type identity |

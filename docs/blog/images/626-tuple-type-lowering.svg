@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <style>
+      .box { rx: 6; ry: 6; }
+      .label { font-size: 11px; fill: #64748b; }
+      .title { font-weight: 600; fill: #1e293b; }
+      .code { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; fill: #334155; }
+      .arrow { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .phase { font-size: 10px; fill: #94a3b8; font-weight: 600; letter-spacing: 0.5px; }
+    </style>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title" font-size="15">Tuple Type Lowering Pipeline</text>
+
+  <!-- Phase labels -->
+  <text x="130" y="60" text-anchor="middle" class="phase">PARSE</text>
+  <text x="360" y="60" text-anchor="middle" class="phase">VISIT</text>
+  <text x="590" y="60" text-anchor="middle" class="phase">REWRITE</text>
+
+  <!-- MVEL Source -->
+  <rect x="30" y="75" width="200" height="50" fill="#f0f9ff" stroke="#bae6fd" class="box"/>
+  <text x="130" y="94" text-anchor="middle" class="label">MVEL Source</text>
+  <text x="130" y="112" text-anchor="middle" class="code">(String, Integer) pair</text>
+
+  <!-- Arrow Parse→Visit -->
+  <line x1="230" y1="100" x2="258" y2="100" class="arrow"/>
+
+  <!-- TupleType AST -->
+  <rect x="260" y="75" width="200" height="50" fill="#faf5ff" stroke="#d8b4fe" class="box"/>
+  <text x="360" y="94" text-anchor="middle" class="label">JavaParser AST</text>
+  <text x="360" y="112" text-anchor="middle" class="code">TupleType[String, Integer]</text>
+
+  <!-- Arrow Visit→Rewrite -->
+  <line x1="460" y1="100" x2="488" y2="100" class="arrow"/>
+
+  <!-- ClassOrInterfaceType -->
+  <rect x="490" y="75" width="200" height="50" fill="#f0fdf4" stroke="#86efac" class="box"/>
+  <text x="590" y="94" text-anchor="middle" class="label">Lowered Java</text>
+  <text x="590" y="112" text-anchor="middle" class="code">Tuple2&lt;String, Integer&gt;</text>
+
+  <!-- Components row -->
+  <text x="130" y="160" text-anchor="middle" class="phase">GRAMMAR</text>
+  <text x="360" y="160" text-anchor="middle" class="phase">CONVERTER</text>
+  <text x="590" y="160" text-anchor="middle" class="phase">REWRITER</text>
+
+  <!-- Grammar box -->
+  <rect x="30" y="175" width="200" height="65" fill="#fff7ed" stroke="#fed7aa" class="box"/>
+  <text x="130" y="195" text-anchor="middle" class="code" font-size="11">tupleType</text>
+  <text x="130" y="213" text-anchor="middle" class="code" font-size="10">'(' typeType ',' typeType</text>
+  <text x="130" y="228" text-anchor="middle" class="code" font-size="10">    (',' typeType)* ')'</text>
+
+  <!-- Converter box -->
+  <rect x="260" y="175" width="200" height="65" fill="#fff7ed" stroke="#fed7aa" class="box"/>
+  <text x="360" y="195" text-anchor="middle" class="code" font-size="11">TypeConverter</text>
+  <text x="360" y="213" text-anchor="middle" class="code" font-size="10">.convertTupleType()</text>
+  <text x="360" y="228" text-anchor="middle" class="code" font-size="10">→ TupleType node</text>
+
+  <!-- Rewriter box -->
+  <rect x="490" y="175" width="200" height="65" fill="#fff7ed" stroke="#fed7aa" class="box"/>
+  <text x="590" y="195" text-anchor="middle" class="code" font-size="11">MVELToJavaRewriter</text>
+  <text x="590" y="213" text-anchor="middle" class="code" font-size="10">.rewriteTupleType()</text>
+  <text x="590" y="228" text-anchor="middle" class="code" font-size="10">→ ClassOrInterfaceType</text>
+
+  <!-- Arrows between component boxes -->
+  <line x1="230" y1="207" x2="258" y2="207" class="arrow"/>
+  <line x1="460" y1="207" x2="488" y2="207" class="arrow"/>
+
+  <!-- Signature key section -->
+  <rect x="130" y="270" width="460" height="55" fill="#fffbeb" stroke="#fde68a" class="box"/>
+  <text x="360" y="290" text-anchor="middle" class="title" font-size="12">Signature Key Interning (#627)</text>
+  <text x="360" y="310" text-anchor="middle" class="code" font-size="11">Tuple2.of("Alice", 42, "(String, Integer)")</text>
+
+  <!-- Arrow from rewriter to signature -->
+  <line x1="590" y1="240" x2="590" y2="262" class="arrow" stroke-dasharray="4,3"/>
+  <line x1="590" y1="262" x2="590" y2="268" class="arrow"/>
+</svg>
