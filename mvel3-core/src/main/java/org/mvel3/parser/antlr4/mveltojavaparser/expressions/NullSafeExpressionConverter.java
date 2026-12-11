@@ -19,7 +19,7 @@ public final class NullSafeExpressionConverter {
     public static Node convertNullSafeExpression(
             final Mvel3Parser.NullSafeExpressionContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        // Extract the scope (left side of !.)
+        // Extract the scope (left side of ?.)
         Expression scope = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression());
 
         // Extract the identifier name
@@ -27,7 +27,7 @@ public final class NullSafeExpressionConverter {
 
         // Check if there are arguments (method call) or not (field access)
         if (ctx.arguments() != null) {
-            // Method call: $p!.getName()
+            // Method call: $p?.getName()
             NodeList<Expression> arguments = new NodeList<>();
             if (ctx.arguments().expressionList() != null) {
                 for (Mvel3Parser.ExpressionContext argCtx : ctx.arguments().expressionList().expression()) {
@@ -47,7 +47,7 @@ public final class NullSafeExpressionConverter {
             methodCall.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return methodCall;
         } else {
-            // Field access: $p!.name
+            // Field access: $p?.name
             NullSafeFieldAccessExpr fieldAccess = new NullSafeFieldAccessExpr(scope, name);
             fieldAccess.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return fieldAccess;
