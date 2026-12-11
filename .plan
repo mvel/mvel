@@ -15,7 +15,7 @@ branch:
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [x] mvel/mvel#623 — collection-methods-primitives
 - [x] mvel/mvel#630 — Interpreter stepped range in brackets
-- [ ] mvel/mvel#620 — null-safe-elvis-operators ← done on issue-620-null-safe-elvis-operators
+- [x] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety ← active
 - [ ] mvel/mvel#625 — audit-public-apis
 - [ ] mvel/mvel#619 — whole-file-mvel-compilation
