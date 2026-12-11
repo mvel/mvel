@@ -101,6 +101,7 @@ In the existing `case "VariableDeclarationExpr"` block, before coercion logic:
 2. If declared type is an array type and initializer contains `ListCreationLiteralExpression`:
    - Walk into the initializer (including ternary branches) to find literal nodes
    - Convert each `ListCreationLiteralExpression` to `ArrayCreationExpr` with the declared element type
+   - For multi-dim arrays (e.g., `[int[]] x = [[1, 2], [3, 4]]`), recurse: inner `ListCreationLiteralExpression` nodes become nested `ArrayInitializerExpr` entries, matching how `new int[][]{{1, 2}, {3, 4}}` works in Java
    - Apply element coercion via existing `rewriteArrayInitializer`
 3. If declared type is a collection interface/class:
    - Convert `ListCreationLiteralExpression` to the appropriate construction (see §3.5)
@@ -109,8 +110,8 @@ In the existing `case "VariableDeclarationExpr"` block, before coercion logic:
 ### 3.2 `AssignExpr` — assignment to typed variables
 
 When processing `AssignExpr`:
-1. If the target is a variable with a known array/collection type (resolved from declared type)
-2. And the value contains `ListCreationLiteralExpression`
+1. If the target is a `NameExpr` (variable reference), look up its declared type. The rewriter already tracks declared variables in `declaredVars` (line 761); extend this to also track their types in a `Map<String, Type>`, populated when processing `VariableDeclarationExpr`.
+2. If the resolved type is an array/collection type and the value contains `ListCreationLiteralExpression`
 3. Apply the same target-type-driven conversion as §3.1
 
 ### 3.3 `InlineCastExpr` — inline cast override
