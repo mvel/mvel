@@ -2061,4 +2061,21 @@ class MVELTranspilerTest implements TranspilerTest {
              "Object[] x = new Object[] {};");
     }
 
+
+// === #622 Batch 4: Collection type mapping and AssignExpr ===
+
+
+    @Test
+    void testSetLiteralConversion() {
+        test("Set<String> x = [\"a\", \"b\"];",
+             "Set<String> x = new java.util.LinkedHashSet(java.util.Arrays.asList(\"a\", \"b\"));");
+    }
+
+
+    @Test
+    void testArrayAssignExprConversion() {
+        test("[int] x = [1, 2]; x = [3, 4];",
+             "int[] x = new int[] { 1, 2 };\nx = new int[] { 3, 4 };");
+    }
+
 }

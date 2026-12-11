@@ -774,8 +774,12 @@ public class MVELToJavaRewriter {
                             declr.setType(arrType);
                         }
                         convertListLiteralToArray(declr, arrType, listLiteral);
+                    } else if (declaredType.isClassOrInterfaceType()
+                            && initializer instanceof ListCreationLiteralExpression listLiteral
+                            && isCollectionTargetType(declaredType.asClassOrInterfaceType())) {
+                        convertListLiteralToCollection(declr, declaredType.asClassOrInterfaceType(), listLiteral);
                     } else {
-                    rewriteNode(initializer);
+                        rewriteNode(initializer);
                     }
 
                     initializer = declr.getInitializer().get(); // get again, incase it was written
@@ -867,7 +871,13 @@ public class MVELToJavaRewriter {
         }
     }
 
+
     private void convertListLiteralToArray(VariableDeclarator declr, ArrayType arrayType, ListCreationLiteralExpression listExpr) {
+        declr.setInitializer(buildArrayCreationFromLiteral(arrayType, listExpr));
+    }
+
+
+    private ArrayCreationExpr buildArrayCreationFromLiteral(ArrayType arrayType, ListCreationLiteralExpression listExpr) {
         Type                 elementType = arrayType.getComponentType();
         NodeList<Expression> elements    = listExpr.getExpressions();
 
@@ -876,9 +886,7 @@ public class MVELToJavaRewriter {
             if (expr instanceof ListCreationLiteralExpressionElement elem) {
                 Expression value = elem.getValue();
                 if (value instanceof ListCreationLiteralExpression innerList && elementType.isArrayType()) {
-                    VariableDeclarator tempDeclr = new VariableDeclarator();
-                    convertListLiteralToArray(tempDeclr, elementType.asArrayType(), innerList);
-                    values.add(tempDeclr.getInitializer().get());
+                    values.add(buildArrayCreationFromLiteral(elementType.asArrayType(), innerList));
                 } else {
                     rewriteNode(value);
                     values.add(value);
@@ -889,10 +897,57 @@ public class MVELToJavaRewriter {
             }
         }
 
-        ArrayInitializerExpr initExpr      = new ArrayInitializerExpr(values);
-        ArrayCreationExpr    arrayCreation = new ArrayCreationExpr(elementType, new NodeList<>(new com.github.javaparser.ast.ArrayCreationLevel()), initExpr);
-        declr.setInitializer(arrayCreation);
+        ArrayInitializerExpr initExpr = new ArrayInitializerExpr(values);
+        return new ArrayCreationExpr(elementType, new NodeList<>(new com.github.javaparser.ast.ArrayCreationLevel()), initExpr);
     }
+
+    private static final Map<String, String> COLLECTION_TYPE_MAP = Map.of(
+            "Set", "java.util.LinkedHashSet",
+            "SortedSet", "java.util.TreeSet",
+            "NavigableSet", "java.util.TreeSet",
+            "Queue", "java.util.ArrayDeque",
+            "Deque", "java.util.ArrayDeque",
+            "Collection", "java.util.ArrayList",
+            "Iterable", "java.util.ArrayList"
+                                                                         );
+
+    private static boolean isCollectionTargetType(ClassOrInterfaceType cit) {
+        return COLLECTION_TYPE_MAP.containsKey(cit.getNameAsString());
+    }
+
+    private void convertListLiteralToCollection(VariableDeclarator declr, ClassOrInterfaceType targetType, ListCreationLiteralExpression listExpr) {
+        String               implClass = COLLECTION_TYPE_MAP.get(targetType.getNameAsString());
+        NodeList<Expression> elements  = listExpr.getExpressions();
+
+        NodeList<Expression> actualValues = new NodeList<>();
+        for (Expression expr : elements) {
+            if (expr instanceof ListCreationLiteralExpressionElement elem) {
+                rewriteNode(elem.getValue());
+                actualValues.add(elem.getValue());
+            } else {
+                rewriteNode(expr);
+                actualValues.add(expr);
+            }
+        }
+
+        MethodCallExpr asList = new MethodCallExpr(
+                listExpr.getTokenRange().orElse(null),
+                new FieldAccessExpr(
+                        new FieldAccessExpr(new NameExpr("java"), "util"),
+                        "Arrays"
+                ),
+                null,
+                new SimpleName("asList"),
+                actualValues
+        );
+        ObjectCreationExpr creation = new ObjectCreationExpr(
+                null,
+                new ClassOrInterfaceType(null, implClass),
+                NodeList.nodeList(asList)
+        );
+        declr.setInitializer(creation);
+    }
+
 
     private Type inferElementType(ListCreationLiteralExpression listExpr) {
         NodeList<Expression> elements = listExpr.getExpressions();
@@ -1308,6 +1363,15 @@ public class MVELToJavaRewriter {
 
         AssignExpr assignExpr = node;
 
+        if (assignExpr.getTarget().isNameExpr()
+                && assignExpr.getValue() instanceof ListCreationLiteralExpression listLiteral) {
+            Type targetType = declaredVars.get(assignExpr.getTarget().asNameExpr().getNameAsString());
+            if (targetType != null && targetType.isArrayType()) {
+                ArrayCreationExpr arrayExpr = buildArrayCreationFromLiteral(targetType.asArrayType(), listLiteral);
+                assignExpr.setValue(arrayExpr);
+                return;
+            }
+        }
 
         rewriteNode(assignExpr.getValue());
 
