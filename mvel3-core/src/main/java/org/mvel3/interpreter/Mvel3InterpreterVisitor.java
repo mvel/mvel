@@ -5,6 +5,10 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ParserBaseVisitor;
 
+import org.mvel3.units.Progression;
+import org.mvel3.units.Range;
+import org.mvel3.util.MvelCollections;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
@@ -264,6 +268,30 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return ArithmeticOps.pow(base, exponent);
     }
 
+    @SuppressWarnings("unchecked")
+    @Override
+    public Object visitRangeExpression(Mvel3Parser.RangeExpressionContext ctx) {
+        Object left = visit(ctx.expression(0));
+        Object right = visit(ctx.expression(1));
+        if (ctx.STEP() != null) {
+            Object step = visit(ctx.expression(2));
+            return Progression.of(left, right, step);
+        }
+        return Range.closed((Comparable) left, (Comparable) right);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public Object visitRangeExclExpression(Mvel3Parser.RangeExclExpressionContext ctx) {
+        Object left = visit(ctx.expression(0));
+        Object right = visit(ctx.expression(1));
+        if (ctx.STEP() != null) {
+            Object step = visit(ctx.expression(2));
+            return Progression.of(left, right, step);
+        }
+        return Range.closedOpen((Comparable) left, (Comparable) right);
+    }
+
     private Object handleAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
 
@@ -373,6 +401,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return null;
     }
 
+
+    static int sizeOf(Object target) {
+        if (target instanceof java.util.List<?> list) return list.size();
+        if (target instanceof String s) return s.length();
+        if (target != null && target.getClass().isArray()) return java.lang.reflect.Array.getLength(target);
+        throw new IllegalArgumentException("Cannot determine size of " + (target == null ? "null" : target.getClass().getName()));
+    }
 
     static boolean toBoolean(Object val) {
         if (val instanceof Boolean b) return b;
@@ -594,6 +629,19 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 throw createException("Cannot index " + (target == null ? "null" : target.getClass().getName()), ctx);
             }
             return castTo(value, type);
+        }
+        if ("in".equals(operatorName) && !imperfect) {
+            Object left = visit(ctx.expression(0));
+            Object right = visit(ctx.expression(1));
+            if (right instanceof Range range) {
+                @SuppressWarnings("unchecked")
+                boolean result = range.contains(left);
+                return result;
+            }
+            if (right instanceof java.util.Collection<?> coll) {
+                return coll.contains(left);
+            }
+            throw createException("Unsupported 'in' target: " + (right == null ? "null" : right.getClass().getName()), ctx);
         }
         throw createException("Unsupported infix operator: " + operatorName, ctx);
     }

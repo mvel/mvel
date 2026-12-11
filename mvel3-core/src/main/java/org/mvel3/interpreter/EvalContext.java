@@ -10,6 +10,7 @@ public class EvalContext {
     private final List<PropertyResolver> resolvers;
     private final EvalContext            parent;
     private final Set<String>            imports;
+    private Object                       indexTarget;
 
     public EvalContext(Map<String, Object> variables) {
         this(variables, List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), Set.of());
@@ -69,6 +70,20 @@ public class EvalContext {
 
     public Set<String> getImports() {
         return imports;
+    }
+
+    public void setIndexTarget(Object target) {
+        this.indexTarget = target;
+    }
+
+    public Object getIndexTarget() {
+        if (indexTarget != null) return indexTarget;
+        if (parent != null) return parent.getIndexTarget();
+        return null;
+    }
+
+    public void clearIndexTarget() {
+        this.indexTarget = null;
     }
 
     public Class<?> resolveClass(String simpleName) {
