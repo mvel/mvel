@@ -319,9 +319,15 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                                            Object value,
                                            ParserRuleContext ctx) {
         Object target = visit(sbec.expression(0));
-        Object index  = visit(sbec.expression(1));
         if (target == null) {
             throw createException("Cannot index into null for assignment", ctx);
+        }
+        evalContext.setIndexTarget(target);
+        Object index;
+        try {
+            index = visit(sbec.expression(1));
+        } finally {
+            evalContext.clearIndexTarget();
         }
         if (target.getClass().isArray()) {
             int idx = ((Number) index).intValue();
@@ -406,7 +412,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (target instanceof java.util.List<?> list) return list.size();
         if (target instanceof String s) return s.length();
         if (target != null && target.getClass().isArray()) return java.lang.reflect.Array.getLength(target);
-        throw new IllegalArgumentException("Cannot determine size of " + (target == null ? "null" : target.getClass().getName()));
+        throw new InterpreterException("Cannot determine size of " + (target == null ? "null" : target.getClass().getName()),
+                0, 0, "", null, null);
     }
 
     static boolean toBoolean(Object val) {
@@ -625,7 +632,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return str.substring(s, endExclusive);
         }
         if (target.getClass().isArray()) {
-            return java.util.Arrays.copyOfRange((Object[]) target, s, endExclusive);
+            int len = endExclusive - s;
+            Object result = java.lang.reflect.Array.newInstance(target.getClass().getComponentType(), len);
+            System.arraycopy(target, s, result, 0, len);
+            return result;
         }
         throw createException("Cannot slice " + target.getClass().getName(), ctx);
     }
