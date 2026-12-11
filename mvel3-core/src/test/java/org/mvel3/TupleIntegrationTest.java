@@ -156,4 +156,18 @@ class TupleIntegrationTest {
         assertThat(inner.component2()).isEqualTo(42);
     }
 
+    @Test
+    void explicitTupleTypeHasSignatureKey() {
+        Tuple2<String, Integer> result = evalBlock(
+                "(String, Integer) pair = (\"Alice\", 42); return pair;");
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
+    }
+
+    @Test
+    void implicitTupleTypeHasEmptySignatureKey() {
+        Tuple2<String, Integer> result = eval("(\"Alice\", 42)");
+        assertThat(result.signatureKey()).isEmpty();
+    }
+
+
 }

@@ -90,27 +90,33 @@ class TupleTranspilerTest implements TranspilerTest {
     @Test
     void tupleTypeInVariableDeclaration() {
         test("(String, Integer) pair = (\"Alice\", 42); pair;",
-             "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42); pair;");
+             "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42, \"(String, Integer)\"); pair;");
     }
 
     @Test
     void tuple3TypeInVariableDeclaration() {
         test("(String, Integer, Boolean) triple = (\"Alice\", 42, true); triple;",
-             "Tuple3<String, Integer, Boolean> triple = Tuple3.of(\"Alice\", 42, true); triple;");
+             "Tuple3<String, Integer, Boolean> triple = Tuple3.of(\"Alice\", 42, true, \"(String, Integer, Boolean)\"); triple;");
     }
 
     @Test
     void nestedTupleType() {
         test("((String, Integer), Boolean) nested = ((\"Alice\", 42), true); nested;",
-             "Tuple2<Tuple2<String, Integer>, Boolean> nested = Tuple2.of(Tuple2.of(\"Alice\", 42), true); nested;");
+             "Tuple2<Tuple2<String, Integer>, Boolean> nested = Tuple2.of(Tuple2.of(\"Alice\", 42), true, \"(Tuple2<String, Integer>, Boolean)\"); nested;");
     }
 
     @Test
     void tupleTypeAutoImport() {
         test(ctx -> {}, "(String, Integer) pair = (\"Alice\", 42); pair;",
-             "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42); pair;",
+             "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42, \"(String, Integer)\"); pair;",
              result -> assertThat(result.getUnit().getImports().stream()
                                         .anyMatch(i -> i.getNameAsString().equals("org.mvel3.units.Tuple2"))).isTrue());
+    }
+
+    @Test
+    void tupleTypeEmitsSignatureKey() {
+        test("(String, Integer) pair = (\"Alice\", 42); pair;",
+             "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42, \"(String, Integer)\"); pair;");
     }
 
 

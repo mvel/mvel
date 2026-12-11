@@ -767,8 +767,26 @@ public class MVELToJavaRewriter {
 
                     initializer = declr.getInitializer().get(); // get again, incase it was written
 
-                    // Don't coerce 'var' types, as they will be assigned to what ever the return type is
                     Type type = declr.getType();
+                    if (initializer instanceof MethodCallExpr mce
+                            && mce.getNameAsString().equals("of")
+                            && type.isClassOrInterfaceType()) {
+                        ClassOrInterfaceType cit = type.asClassOrInterfaceType();
+                        String typeName = cit.getNameAsString();
+                        if (typeName.startsWith("Tuple") && cit.getTypeArguments().isPresent()) {
+                            StringBuilder key = new StringBuilder("(");
+                            NodeList<Type> typeArgs = cit.getTypeArguments().get();
+                            for (int i = 0; i < typeArgs.size(); i++) {
+                                if (i > 0) key.append(", ");
+                                key.append(typeArgs.get(i).asString());
+                            }
+                            key.append(")");
+                            mce.addArgument(new StringLiteralExpr(key.toString()));
+                            initializer = declr.getInitializer().get();
+                        }
+                    }
+
+                    // Don't coerce 'var' types, as they will be assigned to what ever the return type is
                     if (!(initializer instanceof TextBlockLiteralExpr) &&
                         !(type.isClassOrInterfaceType() && type.asClassOrInterfaceType().getNameAsString().equals("var"))) {
                         try {
