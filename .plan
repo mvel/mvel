@@ -87,6 +87,7 @@ branch: issue-620-null-safe-elvis-operators
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
+- [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
