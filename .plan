@@ -12,19 +12,7 @@ covers: mvel/mvel#623
 branch: 
 
 ## Queue
-- [ ] mvel/mvel#622 — array-type-unified-literal ← done on issue-622-array-type-unified-literal
-  - [ ] Batch 1: Grammar+Visitor
-    - [ ] Task 1: Grammar mvelArrayType and var[]
-    - [ ] Task 2: Visitor [T] to ArrayType and var[] to ArrayType(VarType)
-  - [ ] Batch 2: Rewriter Arrays
-    - [ ] Task 3: declaredVars migration and literal-to-array conversion
-  - [ ] Batch 3: Rewriter Inference
-    - [ ] Task 4: var[] common denominator inference
-  - [ ] Batch 4: Rewriter Collections
-    - [ ] Task 5: Collection type mapping and AssignExpr support
-  - [ ] Batch 5: Inline Cast+E2E
-    - [ ] Task 6: Inline cast override for collection literals
-    - [ ] Task 7: End-to-end compile-and-execute tests
+- [x] mvel/mvel#622 — array-type-unified-literal
 - [ ] mvel/mvel#623 — collection-methods-primitives ← active
 - [ ] mvel/mvel#630 — Interpreter stepped range in brackets
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
