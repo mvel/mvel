@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#fafaf9" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Unified Creation Literal — Target-Type-Driven Transpilation</text>
+
+  <!-- Source expression -->
+  <rect x="260" y="50" width="200" height="36" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="360" y="73" text-anchor="middle" font-weight="600" fill="#3730a3" font-size="14">[&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="86" x2="360" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Parser box -->
+  <rect x="240" y="112" width="240" height="32" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="360" y="133" text-anchor="middle" fill="#475569">ListCreationLiteralExpression</text>
+
+  <!-- Arrow down to decision -->
+  <line x1="360" y1="144" x2="360" y2="175" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Decision diamond -->
+  <polygon points="360,175 460,210 360,245 260,210" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="360" y="214" text-anchor="middle" font-size="12" fill="#92400e">Target type?</text>
+
+  <!-- Left branch: Array -->
+  <line x1="260" y1="210" x2="120" y2="210" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="190" y="203" text-anchor="middle" font-size="11" fill="#64748b">array</text>
+
+  <rect x="20" y="260" width="200" height="90" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="120" y="280" text-anchor="middle" font-weight="600" font-size="12" fill="#166534">String[] / [String] / var[]</text>
+  <text x="120" y="300" text-anchor="middle" font-size="11" fill="#166534">↓</text>
+  <text x="120" y="318" text-anchor="middle" font-size="12" fill="#166534" font-family="monospace">new String[] {"a","b","c"}</text>
+  <text x="120" y="340" text-anchor="middle" font-size="10" fill="#4ade80">ArrayCreationExpr</text>
+  <line x1="120" y1="245" x2="120" y2="260" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="120" y1="210" x2="120" y2="245" stroke="#475569" stroke-width="1.5"/>
+
+  <!-- Center branch: List -->
+  <line x1="360" y1="245" x2="360" y2="260" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="380" y="255" font-size="11" fill="#64748b">List / var</text>
+
+  <rect x="260" y="260" width="200" height="90" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="360" y="280" text-anchor="middle" font-weight="600" font-size="12" fill="#1e40af">List&lt;String&gt; / var</text>
+  <text x="360" y="300" text-anchor="middle" font-size="11" fill="#1e40af">↓</text>
+  <text x="360" y="318" text-anchor="middle" font-size="11" fill="#1e40af" font-family="monospace">new ArrayList(asList(...))</text>
+  <text x="360" y="340" text-anchor="middle" font-size="10" fill="#60a5fa">unchanged (existing)</text>
+
+  <!-- Right branch: Collection -->
+  <line x1="460" y1="210" x2="600" y2="210" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="530" y="203" text-anchor="middle" font-size="11" fill="#64748b">Set / Queue / ...</text>
+
+  <rect x="500" y="260" width="200" height="90" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+  <text x="600" y="280" text-anchor="middle" font-weight="600" font-size="12" fill="#9d174d">Set&lt;String&gt;</text>
+  <text x="600" y="300" text-anchor="middle" font-size="11" fill="#9d174d">↓</text>
+  <text x="600" y="318" text-anchor="middle" font-size="11" fill="#9d174d" font-family="monospace">new LinkedHashSet(asList(...))</text>
+  <text x="600" y="340" text-anchor="middle" font-size="10" fill="#f472b6">target-type mapping</text>
+  <line x1="600" y1="245" x2="600" y2="260" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="600" y1="210" x2="600" y2="245" stroke="#475569" stroke-width="1.5"/>
+
+  <!-- Footer note -->
+  <text x="360" y="390" text-anchor="middle" font-size="11" fill="#94a3b8">Same MVEL literal → different Java output based on declaration context</text>
+  <text x="360" y="408" text-anchor="middle" font-size="11" fill="#94a3b8">Inline cast #Type overrides in expression position</text>
+</svg>

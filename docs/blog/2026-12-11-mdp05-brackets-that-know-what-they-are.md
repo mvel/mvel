@@ -1,0 +1,66 @@
+---
+layout: post
+title: "Brackets That Know What They Are"
+date: 2026-12-11
+entry_type: note
+subtype: diary
+projects: [mvel/mvel]
+tags: [grammar, transpiler, arrays, collections, type-inference]
+series: issue-622-array-type-unified-literal
+---
+
+# Brackets That Know What They Are
+
+MVEL3 already has `[a, b, c]` for list literals and `[k:v]` for maps. Java has `new String[]{"a", "b"}` for arrays. The question behind #622 was whether one syntax could serve all three — and what that means for a transpiler that generates Java.
+
+The answer is a context-sensitive literal. `["a", "b"]` on its own is a List. Put `String[]` on the left and it becomes an array. Put `Set<String>` and it becomes a `LinkedHashSet`. The literal doesn't change. The declaration does.
+
+```mvel
+var x = ["a", "b"];            // ArrayList — default
+String[] x = ["a", "b"];      // new String[]{"a", "b"}
+[String] x = ["a", "b"];      // same — [T] is sugar for T[]
+Set<String> x = ["a", "b"];   // new LinkedHashSet<>(Arrays.asList("a", "b"))
+var[] x = ["a", "b"];         // String[] — element type inferred
+```
+
+This is not a new idea. C# 12's collection expressions do the same thing. But the design has real tension in a transpiled language where the parser, visitor, and rewriter are separate stages that don't naturally talk to each other about intent.
+
+## The grammar problem
+
+`[T]` as a type and `[a, b, c]` as an expression both start with `[`. In a `blockStatement`, the parser sees `[` and doesn't know if it's looking at a declaration or an expression.
+
+ANTLR4's ALL(*) parser handles this by looking past `]`. If an identifier follows — it's a type in a declaration. If a semicolon or operator follows — it's a list literal. The content inside the brackets doesn't matter for disambiguation. `[String]` could be a type or a one-element list, but the token *after* `]` resolves it every time.
+
+This meant `[T]` could go directly into the `typeType` rule alongside `classOrInterfaceType`, `primitiveType`, and `tupleType`. No lexer modes, no predicates, no special handling.
+
+```antlr
+mvelArrayType
+    : '[' typeType ']'
+    ;
+```
+
+Because `mvelArrayType` accepts `typeType` recursively, multi-dimensional arrays fall out for free. `[int[]]` is `[` + `int[]` + `]` = `int[][]`. Even `[[int]]` works — nested MVEL syntax producing the same `ArrayType(ArrayType(int))`. I'd originally deferred multi-dim to a separate issue, but the grammar makes it unnecessary.
+
+## The rewriter problem
+
+The harder part is the rewriter. The existing code unconditionally converts `ListCreationLiteralExpression` to `new ArrayList(Arrays.asList(...))` before anything else can look at it. By the time the `VariableDeclarationExpr` handler runs, the literal is already gone.
+
+The fix is a guard: check the declared type *before* calling `rewriteNode` on the initializer. If the target is an array, convert the literal directly to `ArrayCreationExpr`. If it's a collection type, wrap in the appropriate constructor. If it's `List` or `var`, fall through to the existing path.
+
+![Unified literal transpilation pipeline](images/622-unified-literal-pipeline.svg)
+
+The guard also walks into ternary branches. `String[] x = cond ? ["a"] : ["b"]` converts each branch independently — the condition is rewritten normally, each branch gets its own `ArrayCreationExpr`. This matters because without it, the ternary produces `ArrayList` in both branches and javac rejects the assignment.
+
+## `var[]` and type inference
+
+`var[]` says "I want an array, infer the element type." The inference uses a common denominator algorithm: `int` + `double` → `double[]`, `String` + `Integer` → `Object[]`, empty → `Object[]`.
+
+The interesting edge case was `var[] x = []`. With no elements, there's nothing to infer from. The right answer is `Object[]` — the top type. It's consistent with how `var x = []` already produces `List<Object>` today. Rarely useful, but correct.
+
+`var[]` is also the first MVEL3 feature to get a configuration switch. The principle: syntactic sugar that has inherent tension with existing constructs should be opt-out. If `var[]` causes confusion in a codebase, disable it and use `String[]` or `[int]` instead. The explicit alternatives always work.
+
+## What this opens up
+
+The target-type-driven rewriting pattern is reusable. Any future syntax that produces a generic AST node but should specialise based on context can follow the same guard-before-rewrite approach. It's also the foundation for how postfix units (#577) could work — `10kg` producing different code depending on what the declaration expects.
+
+The rough edges are documented: method arguments always get List (no target type to drive the conversion), and inline cast (`#Set<String>`) is the escape hatch for expression position. These are deliberate scope limits, not oversights.
