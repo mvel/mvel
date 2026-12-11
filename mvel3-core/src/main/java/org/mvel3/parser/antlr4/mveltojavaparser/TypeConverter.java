@@ -22,6 +22,7 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.parser.antlr4.ModifiersAnnotations;
+import org.mvel3.parser.ast.type.TupleType;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 
@@ -265,6 +266,8 @@ public final class TypeConverter {
         // Handle different type possibilities
         if (ctx.classOrInterfaceType() != null) {
             baseType = (Type) convertClassOrInterfaceType(ctx.classOrInterfaceType(), mvel3toJavaParserVisitor);
+        } else if (ctx.tupleType() != null) {
+            baseType = convertTupleType(ctx.tupleType(), mvel3toJavaParserVisitor);
         } else if (ctx.primitiveType() != null) {
             baseType = (Type) convertPrimitiveType(ctx.primitiveType());
         }
@@ -287,7 +290,8 @@ public final class TypeConverter {
                 if (child instanceof Mvel3Parser.AnnotationContext) {
                     pendingAnnotations.add(ModifiersConverter.convertAnnotationExpr((Mvel3Parser.AnnotationContext) child));
                 } else if (child instanceof Mvel3Parser.ClassOrInterfaceTypeContext
-                        || child instanceof Mvel3Parser.PrimitiveTypeContext) {
+                        || child instanceof Mvel3Parser.PrimitiveTypeContext
+                        || child instanceof Mvel3Parser.TupleTypeContext) {
                     typeAnnotations = pendingAnnotations;
                     pendingAnnotations = new NodeList<>();
                     foundType = true;
@@ -315,6 +319,18 @@ public final class TypeConverter {
 
         return resultType;
     }
+
+    public static Type convertTupleType(Mvel3Parser.TupleTypeContext ctx,
+                                        Mvel3ToJavaParserVisitor visitor) {
+        NodeList<Type> elementTypes = new NodeList<>();
+        for (Mvel3Parser.TypeTypeContext typeCtx : ctx.typeType()) {
+            elementTypes.add((Type) visitor.visit(typeCtx));
+        }
+        TupleType result = new TupleType(TokenRangeConverter.createTokenRange(ctx), elementTypes);
+        visitor.associateAntlrTokenWithJPNode(ctx, result);
+        return result;
+    }
+
 
     public static Node convertPrimitiveType(Mvel3Parser.PrimitiveTypeContext ctx) {
         // Map ANTLR primitive types to JavaParser PrimitiveType

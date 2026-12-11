@@ -109,4 +109,10 @@ public class TupleType extends Type {
         throw new UnsupportedOperationException("TupleType must be lowered to ClassOrInterfaceType before resolution");
     }
 
+    @Override
+    public com.github.javaparser.resolution.types.ResolvedType convertToUsage(com.github.javaparser.resolution.Context context) {
+        throw new UnsupportedOperationException("TupleType must be lowered to ClassOrInterfaceType before resolution");
+    }
+
+
 }

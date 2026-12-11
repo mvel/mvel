@@ -382,6 +382,12 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     }
 
     @Override
+    public Node visitTupleType(Mvel3Parser.TupleTypeContext ctx) {
+        return TypeConverter.convertTupleType(ctx, this);
+    }
+
+
+    @Override
     public Node visitPrimitiveType(Mvel3Parser.PrimitiveTypeContext ctx) {
         return TypeConverter.convertPrimitiveType(ctx);
     }

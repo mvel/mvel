@@ -208,6 +208,15 @@ compactWithAssignment
     : identifier '=' expression
     ;
 
+// Override typeType to add tuple type syntax: (String, Integer) -> Tuple2<String, Integer>
+typeType
+    : annotation* (classOrInterfaceType | primitiveType | tupleType) (annotation* '[' ']')*
+    ;
+
+tupleType
+    : '(' typeType ',' typeType (',' typeType)* ')'
+    ;
+
 // Override localVariableDeclaration to add tuple destructuring
 localVariableDeclaration
     : variableModifier* (
