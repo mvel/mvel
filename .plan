@@ -13,7 +13,7 @@ branch:
 
 ## Queue
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
-- [ ] mvel/mvel#627 — tuple-signature-key-interning ← done on issue-627-tuple-signature-key-intern
+- [x] mvel/mvel#627 — tuple-signature-key-interning
 - [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← active
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
