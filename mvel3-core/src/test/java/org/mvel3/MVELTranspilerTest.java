@@ -2227,6 +2227,18 @@ class MVELTranspilerTest implements TranspilerTest {
              "float[] a = new float[] { 1.0f, 2.5f, 3.7f };\ndouble[] b = java.util.stream.IntStream.range(0, a.length).mapToDouble(i__ -> a[i__]).filter(x -> x > 2.0).toArray();");
     }
 
+    @Test
+    void testCharArrayFilter() {
+        test("char[] a = new char[] {'a', 'b', 'c'}; int[] b = a.filter(x -> x > 'a');",
+             "char[] a = new char[] { 'a', 'b', 'c' };\nint[] b = java.util.stream.IntStream.range(0, a.length).map(i__ -> a[i__]).filter(x -> x > 'a').toArray();");
+    }
+
+    @Test
+    void testUnrecognizedMethodOnPrimitiveArrayFallsThrough() {
+        test("int[] a = [1, 2, 3]; a.clone();",
+             "int[] a = new int[] { 1, 2, 3 };\na.clone();");
+    }
+
 // === #623: Primitive value static dispatch ===
 
     @Test

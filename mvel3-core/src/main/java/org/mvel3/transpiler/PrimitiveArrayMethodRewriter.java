@@ -34,6 +34,9 @@ public class PrimitiveArrayMethodRewriter {
         if (!componentType.isPrimitive()) {
             return Optional.empty();
         }
+        if (componentType.asPrimitive() == ResolvedPrimitiveType.BOOLEAN) {
+            return Optional.empty();
+        }
 
         String methodName = methodCall.getNameAsString();
         if (!isRecognizedMethod(methodName)) {
@@ -84,21 +87,33 @@ public class PrimitiveArrayMethodRewriter {
     }
 
     static boolean isStreamExpression(Expression expr) {
-        if (!(expr instanceof MethodCallExpr mce)) return false;
+        if (!(expr instanceof MethodCallExpr mce)) {return false;}
         String name = mce.getNameAsString();
         if (name.equals("toArray") || name.equals("orElseThrow")) {
-            return mce.getScope().isPresent() && isStreamOperation(mce.getScope().get());
+            return mce.getScope().isPresent() && isStreamExpression(mce.getScope().get());
         }
-        return isStreamOperation(expr);
+        if (isRecognizedMethod(name) || name.equals("mapToDouble")) {
+            return mce.getScope().isPresent() && isStreamExpression(mce.getScope().get());
+        }
+        return isGeneratedStreamRoot(mce);
     }
 
-    private static boolean isStreamOperation(Expression expr) {
-        if (!(expr instanceof MethodCallExpr mce)) return false;
+    private static boolean isGeneratedStreamRoot(MethodCallExpr mce) {
+        if (mce == null) {return false;}
         String name = mce.getNameAsString();
-        return TRANSFORM_METHODS.contains(name) || SCALAR_TERMINAL_METHODS.contains(name)
-                || OPTIONAL_TERMINAL_METHODS.contains(name) || PREDICATE_METHODS.contains(name)
-                || VOID_METHODS.contains(name) || name.equals("stream") || name.equals("range")
-                || name.equals("map") || name.equals("mapToDouble");
+        if (name.equals("stream") && mce.getScope().isPresent()) {
+            Expression scope = mce.getScope().get();
+            return scope instanceof NameExpr ne && ne.getNameAsString().equals("java.util.Arrays");
+        }
+        if (name.equals("range") && mce.getScope().isPresent()) {
+            Expression scope = mce.getScope().get();
+            return scope instanceof NameExpr ne && ne.getNameAsString().equals("java.util.stream.IntStream");
+        }
+        if ((name.equals("map") || name.equals("mapToDouble")) && mce.getScope().isPresent()
+            && mce.getScope().get() instanceof MethodCallExpr inner) {
+            return isGeneratedStreamRoot(inner);
+        }
+        return false;
     }
 
     static Expression unwrapTerminal(Expression expr) {
