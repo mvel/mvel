@@ -127,4 +127,33 @@ class TupleIntegrationTest {
         Integer result = evalBlock("var (a, b) = (1, 2); var (c, d) = (3, 4); return a + b + c + d;");
         assertThat(result).isEqualTo(10);
     }
+
+    @Test
+    void explicitTupleTypeVariable() {
+        Tuple2<String, Integer> result = evalBlock(
+                "(String, Integer) pair = (\"Alice\", 42); return pair;");
+        assertThat(result.component1()).isEqualTo("Alice");
+        assertThat(result.component2()).isEqualTo(42);
+    }
+
+    @Test
+    void explicitTuple3TypeVariable() {
+        Tuple3<String, Integer, Boolean> result = evalBlock(
+                "(String, Integer, Boolean) triple = (\"Alice\", 42, true); return triple;");
+        assertThat(result.component1()).isEqualTo("Alice");
+        assertThat(result.component2()).isEqualTo(42);
+        assertThat(result.component3()).isEqualTo(true);
+    }
+
+    @Test
+    void nestedTupleTypeVariable() {
+        Tuple2<?, ?> result = evalBlock(
+                "((String, Integer), Boolean) nested = ((\"Alice\", 42), true); return nested;");
+        assertThat(result.component1()).isInstanceOf(Tuple2.class);
+        assertThat(result.component2()).isEqualTo(true);
+        Tuple2<?, ?> inner = (Tuple2<?, ?>) result.component1();
+        assertThat(inner.component1()).isEqualTo("Alice");
+        assertThat(inner.component2()).isEqualTo(42);
+    }
+
 }
