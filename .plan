@@ -8,14 +8,14 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#613
-branch: issue-613-range-slice-ratio
+covers: mvel/mvel#622
+branch: 
 
 ## Queue
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
 - [x] mvel/mvel#627 — tuple-signature-key-interning
-- [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio ← active
-- [ ] mvel/mvel#622 — array-type-unified-literal
+- [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio ← done on issue-613-range-slice-ratio
+- [ ] mvel/mvel#622 — array-type-unified-literal ← active
 - [ ] mvel/mvel#623 — collection-methods-primitives
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety
