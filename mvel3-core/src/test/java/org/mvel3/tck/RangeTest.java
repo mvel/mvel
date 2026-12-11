@@ -310,5 +310,4 @@ public class RangeTest implements DualModeTest {
         assertThat(result).isEqualTo(java.util.List.of(0, 30, 60, 90));
     }
 
-
 }
