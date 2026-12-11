@@ -490,23 +490,144 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitSquareBracketExpression(Mvel3Parser.SquareBracketExpressionContext ctx) {
         Object target = visit(ctx.expression(0));
-        Object index  = visit(ctx.expression(1));
         if (target == null) {
             throw createException("Cannot index into null", ctx);
         }
-        if (target instanceof java.util.List<?> list) {
-            return list.get(((Number) index).intValue());
+
+        evalContext.setIndexTarget(target);
+        Object index;
+        try {
+            index = visit(ctx.expression(1));
+        } finally {
+            evalContext.clearIndexTarget();
         }
+
+        if (index instanceof Range<?> range) {
+            int start = ((Number) range.begin()).intValue();
+            int end = ((Number) range.end()).intValue();
+            return performSlice(target, start, end, range.isInclusive(), null, ctx);
+        }
+
         if (target instanceof java.util.Map<?, ?> map) {
             return map.get(index);
         }
+        int idx = ((Number) index).intValue();
+        if (target instanceof java.util.List<?> list) {
+            return list.get(idx);
+        }
         if (target.getClass().isArray()) {
-            return java.lang.reflect.Array.get(target, ((Number) index).intValue());
+            return java.lang.reflect.Array.get(target, idx);
         }
         if (target instanceof String s) {
-            return s.charAt(((Number) index).intValue());
+            return s.charAt(idx);
         }
         throw createException("Cannot index " + target.getClass().getName(), ctx);
+    }
+
+    @Override
+    public Object visitFromEndExpression(Mvel3Parser.FromEndExpressionContext ctx) {
+        Object target = evalContext.getIndexTarget();
+        if (target == null) {
+            throw createException("From-end expression (^) used outside of indexing context", ctx);
+        }
+        int n = ((Number) visit(ctx.expression())).intValue();
+        return sizeOf(target) - n;
+    }
+
+    @Override
+    public Object visitEndPositionExpression(Mvel3Parser.EndPositionExpressionContext ctx) {
+        Object target = evalContext.getIndexTarget();
+        if (target == null) {
+            throw createException("End-position expression ($) used outside of indexing context", ctx);
+        }
+        return sizeOf(target);
+    }
+
+    @Override
+    public Object visitSlicePrefixExpression(Mvel3Parser.SlicePrefixExpressionContext ctx) {
+        Object target = visit(ctx.expression(0));
+        if (target == null) throw createException("Cannot slice null", ctx);
+        evalContext.setIndexTarget(target);
+        try {
+            int end = ((Number) visit(ctx.expression(1))).intValue();
+            Integer step = ctx.STEP() != null ? ((Number) visit(ctx.expression(2))).intValue() : null;
+            return performSlice(target, 0, end, true, step, ctx);
+        } finally {
+            evalContext.clearIndexTarget();
+        }
+    }
+
+    @Override
+    public Object visitSlicePrefixExclExpression(Mvel3Parser.SlicePrefixExclExpressionContext ctx) {
+        Object target = visit(ctx.expression(0));
+        if (target == null) throw createException("Cannot slice null", ctx);
+        evalContext.setIndexTarget(target);
+        try {
+            int end = ((Number) visit(ctx.expression(1))).intValue();
+            Integer step = ctx.STEP() != null ? ((Number) visit(ctx.expression(2))).intValue() : null;
+            return performSlice(target, 0, end, false, step, ctx);
+        } finally {
+            evalContext.clearIndexTarget();
+        }
+    }
+
+    @Override
+    public Object visitSlicePostfixExpression(Mvel3Parser.SlicePostfixExpressionContext ctx) {
+        Object target = visit(ctx.expression(0));
+        if (target == null) throw createException("Cannot slice null", ctx);
+        evalContext.setIndexTarget(target);
+        try {
+            int start = ((Number) visit(ctx.expression(1))).intValue();
+            return performSlice(target, start, null, true, null, ctx);
+        } finally {
+            evalContext.clearIndexTarget();
+        }
+    }
+
+    @Override
+    public Object visitSliceFullExpression(Mvel3Parser.SliceFullExpressionContext ctx) {
+        Object target = visit(ctx.expression(0));
+        if (target == null) throw createException("Cannot slice null", ctx);
+        evalContext.setIndexTarget(target);
+        try {
+            Integer step = ctx.STEP() != null ? ((Number) visit(ctx.expression(1))).intValue() : null;
+            return performSlice(target, null, null, true, step, ctx);
+        } finally {
+            evalContext.clearIndexTarget();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object performSlice(Object target, Integer start, Integer end, boolean inclusive,
+                                Integer step, ParserRuleContext ctx) {
+        int size = sizeOf(target);
+        int s = start != null ? start : 0;
+        int e = end != null ? end : size - (inclusive ? 1 : 0);
+
+        if (step != null) {
+            if (target instanceof java.util.List<?> list) {
+                return MvelCollections.slice((java.util.List<Object>) list, s, e, step, inclusive);
+            }
+            if (target instanceof String str) {
+                return MvelCollections.sliceString(str, s, e, step, inclusive);
+            }
+            throw createException("Step slicing not supported for " + target.getClass().getName(), ctx);
+        }
+
+        int endExclusive = inclusive ? e + 1 : e;
+        endExclusive = Math.min(endExclusive, size);
+        s = Math.max(0, s);
+
+        if (target instanceof java.util.List<?> list) {
+            return new java.util.ArrayList<>(list.subList(s, endExclusive));
+        }
+        if (target instanceof String str) {
+            return str.substring(s, endExclusive);
+        }
+        if (target.getClass().isArray()) {
+            return java.util.Arrays.copyOfRange((Object[]) target, s, endExclusive);
+        }
+        throw createException("Cannot slice " + target.getClass().getName(), ctx);
     }
 
     @Override
