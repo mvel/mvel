@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    .title { font-size: 15px; font-weight: 600; fill: #1a1a2e; }
+    .header { font-size: 12px; font-weight: 600; fill: #fff; }
+    .label { font-size: 12px; fill: #1a1a2e; }
+    .code { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 11px; fill: #2d3748; }
+    .note { font-size: 10px; fill: #718096; }
+    .mvel-bg { fill: #e8f4f8; stroke: #4a9ebb; stroke-width: 1.5; rx: 8; }
+    .java-bg { fill: #f0f0f0; stroke: #888; stroke-width: 1.5; rx: 8; }
+    .new-tag { fill: #38a169; }
+    .java-tag { fill: #718096; }
+    .arrow { stroke: #4a9ebb; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4a9ebb"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="30" text-anchor="middle" class="title">MVEL3 Bracket Allocation — Pizza Principle</text>
+  <text x="360" y="48" text-anchor="middle" class="note">Java syntax keeps Java semantics. MVEL adds syntax where Java has gaps.</text>
+
+  <!-- MVEL New Syntax -->
+  <text x="30" y="82" class="label" font-weight="600" fill="#38a169">NEW — MVEL adds</text>
+
+  <!-- Tuples -->
+  <rect x="20" y="95" width="215" height="80" class="mvel-bg"/>
+  <rect x="20" y="95" width="215" height="22" rx="8" fill="#4a9ebb"/>
+  <text x="128" y="110" text-anchor="middle" class="header">Tuples  ( )</text>
+  <text x="35" y="135" class="code">(name, age, active)</text>
+  <text x="35" y="152" class="code">var x = ("Alice", 42)</text>
+  <text x="35" y="167" class="note">→ Tuple3.of(name, age, active)</text>
+
+  <!-- Sequences -->
+  <rect x="253" y="95" width="215" height="80" class="mvel-bg"/>
+  <rect x="253" y="95" width="215" height="22" rx="8" fill="#4a9ebb"/>
+  <text x="360" y="110" text-anchor="middle" class="header">Array Type  [T]</text>
+  <text x="268" y="135" class="code">[String] x = ["a", "b"]</text>
+  <text x="268" y="152" class="code">var[] x = ["a", "b"]</text>
+  <text x="268" y="167" class="note">→ String[] (cleaner syntax)</text>
+
+  <!-- Null safety -->
+  <rect x="486" y="95" width="215" height="80" class="mvel-bg"/>
+  <rect x="486" y="95" width="215" height="22" rx="8" fill="#4a9ebb"/>
+  <text x="593" y="110" text-anchor="middle" class="header">Null Safety  ?</text>
+  <text x="501" y="135" class="code">person?.name</text>
+  <text x="501" y="152" class="code">name ?: "default"</text>
+  <text x="501" y="167" class="note">→ ternary null checks</text>
+
+  <!-- Unified literal -->
+  <rect x="20" y="195" width="215" height="80" class="mvel-bg"/>
+  <rect x="20" y="195" width="215" height="22" rx="8" fill="#4a9ebb"/>
+  <text x="128" y="210" text-anchor="middle" class="header">Creation Literal  [ ]</text>
+  <text x="35" y="235" class="code">var x = ["a", "b"]  → List</text>
+  <text x="35" y="252" class="code">var[] x = [1, 2]    → int[]</text>
+  <text x="35" y="267" class="note">Target type decides representation</text>
+
+  <!-- Primitive methods -->
+  <rect x="253" y="195" width="215" height="80" class="mvel-bg"/>
+  <rect x="253" y="195" width="215" height="22" rx="8" fill="#4a9ebb"/>
+  <text x="360" y="210" text-anchor="middle" class="header">Primitives  .method()</text>
+  <text x="268" y="235" class="code">scores.filter(s -> s > 3)</text>
+  <text x="268" y="252" class="code">42.toString()</text>
+  <text x="268" y="267" class="note">→ IntStream / Integer.toString()</text>
+
+  <!-- String? -->
+  <rect x="486" y="195" width="215" height="80" class="mvel-bg"/>
+  <rect x="486" y="195" width="215" height="22" rx="8" fill="#4a9ebb"/>
+  <text x="593" y="210" text-anchor="middle" class="header">Nullable Types  T?</text>
+  <text x="501" y="235" class="code">String? name = null  // OK</text>
+  <text x="501" y="252" class="code">String name = null   // ERROR</text>
+  <text x="501" y="267" class="note">Compile-time enforcement</text>
+
+  <!-- Java Unchanged -->
+  <text x="30" y="310" class="label" font-weight="600" fill="#718096">UNCHANGED — Java semantics preserved</text>
+
+  <rect x="20" y="323" width="215" height="65" class="java-bg"/>
+  <rect x="20" y="323" width="215" height="22" rx="8" fill="#888"/>
+  <text x="128" y="338" text-anchor="middle" class="header">String[]</text>
+  <text x="35" y="360" class="code">String[] x = new String[]{}</text>
+  <text x="35" y="377" class="note">Java array — same semantics</text>
+
+  <rect x="253" y="323" width="215" height="65" class="java-bg"/>
+  <rect x="253" y="323" width="215" height="22" rx="8" fill="#888"/>
+  <text x="360" y="338" text-anchor="middle" class="header">List&lt;String&gt;</text>
+  <text x="268" y="360" class="code">List&lt;String&gt; x = List.of()</text>
+  <text x="268" y="377" class="note">Java List — same semantics</text>
+
+  <rect x="486" y="323" width="215" height="65" class="java-bg"/>
+  <rect x="486" y="323" width="215" height="22" rx="8" fill="#888"/>
+  <text x="593" y="338" text-anchor="middle" class="header">Map&lt;K,V&gt;</text>
+  <text x="501" y="360" class="code">Map.of("k", "v")</text>
+  <text x="501" y="377" class="note">Java Map — same semantics</text>
+
+  <text x="360" y="412" text-anchor="middle" class="note" font-style="italic">Every MVEL3 feature transpiles to valid, readable Java. The output is what you'd write by hand.</text>
+</svg>
