@@ -737,6 +737,14 @@ public class MVELToJavaRewriter {
                         scope = methodCall.getScope().get();
                     }
 
+                    if (PrimitiveArrayMethodRewriter.isStreamExpression(scope)
+                            && PrimitiveArrayMethodRewriter.isRecognizedMethod(methodCall.getNameAsString())) {
+                        Expression rewritten = PrimitiveArrayMethodRewriter.chainOnStream(
+                                methodCall, scope);
+                        methodCall.replace(rewritten);
+                        break;
+                    }
+
                     try {
                         ResolvedType scopeType = scope.calculateResolvedType();
 

@@ -58,6 +58,23 @@ public class PrimitiveArrayMethodRewriter {
         }
     }
 
+    public static Expression chainOnStream(MethodCallExpr methodCall, Expression scope) {
+        String     methodName = methodCall.getNameAsString();
+        Expression streamExpr = unwrapTerminal(scope);
+
+        MethodCallExpr streamCall = new MethodCallExpr(streamExpr.clone(), methodName);
+        methodCall.getArguments().forEach(arg -> streamCall.addArgument(arg.clone()));
+
+        if (TRANSFORM_METHODS.contains(methodName)) {
+            return new MethodCallExpr(streamCall, "toArray");
+        } else if (OPTIONAL_TERMINAL_METHODS.contains(methodName)) {
+            return new MethodCallExpr(streamCall, "orElseThrow");
+        } else {
+            return streamCall;
+        }
+    }
+
+
     static boolean isRecognizedMethod(String name) {
         return TRANSFORM_METHODS.contains(name)
                 || SCALAR_TERMINAL_METHODS.contains(name)

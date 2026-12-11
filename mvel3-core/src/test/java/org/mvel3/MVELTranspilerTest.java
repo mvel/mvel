@@ -2187,4 +2187,24 @@ class MVELTranspilerTest implements TranspilerTest {
              "double[] a = new double[] { 1.0, 2.5, 3.7 };\ndouble[] b = java.util.Arrays.stream(a).filter(x -> x > 2.0).toArray();");
     }
 
+// === #623: Chained collection methods ===
+
+    @Test
+    void testIntArrayFilterMapChain() {
+        test("int[] a = [1, 2, 3, 4, 5]; int[] b = a.filter(x -> x > 2).map(x -> x * 10);",
+             "int[] a = new int[] { 1, 2, 3, 4, 5 };\nint[] b = java.util.Arrays.stream(a).filter(x -> x > 2).map(x -> x * 10).toArray();");
+    }
+
+    @Test
+    void testIntArrayFilterSumChain() {
+        test("int[] a = [1, 2, 3, 4, 5]; int b = a.filter(x -> x > 2).sum();",
+             "int[] a = new int[] { 1, 2, 3, 4, 5 };\nint b = java.util.Arrays.stream(a).filter(x -> x > 2).sum();");
+    }
+
+    @Test
+    void testIntArrayFilterSortedMapChain() {
+        test("int[] a = [3, 1, 4, 1, 5]; int[] b = a.filter(x -> x > 1).sorted().map(x -> x * 2);",
+             "int[] a = new int[] { 3, 1, 4, 1, 5 };\nint[] b = java.util.Arrays.stream(a).filter(x -> x > 1).sorted().map(x -> x * 2).toArray();");
+    }
+
 }
