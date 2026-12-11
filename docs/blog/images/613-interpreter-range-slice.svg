@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#fafafa" rx="6"/>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Interpreter: Range/Slice Expression Dispatch</text>
+
+  <!-- MVEL Expression box -->
+  <rect x="260" y="45" width="200" height="32" rx="4" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.2"/>
+  <text x="360" y="66" text-anchor="middle" font-weight="600" fill="#0c4a6e">MVEL Expression</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="77" x2="360" y2="100" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- ANTLR Parse Tree -->
+  <rect x="250" y="100" width="220" height="32" rx="4" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="360" y="121" text-anchor="middle" font-weight="600" fill="#166534">ANTLR4 Parse Tree</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="132" x2="360" y2="155" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- Mvel3InterpreterVisitor -->
+  <rect x="200" y="155" width="320" height="32" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="360" y="176" text-anchor="middle" font-weight="600" fill="#92400e">Mvel3InterpreterVisitor</text>
+
+  <!-- Fan out to visitor methods -->
+  <line x1="180" y1="187" x2="100" y2="220" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="300" y1="187" x2="240" y2="220" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="420" y1="187" x2="440" y2="220" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="540" y1="187" x2="610" y2="220" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Visitor method boxes -->
+  <rect x="20" y="220" width="160" height="52" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1"/>
+  <text x="100" y="239" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">visitRangeExpression</text>
+  <text x="100" y="255" text-anchor="middle" font-size="10" fill="#64748b">1..10 → Range.closed()</text>
+  <text x="100" y="267" text-anchor="middle" font-size="10" fill="#64748b">1..10 step 2 → Progression</text>
+
+  <rect x="190" y="220" width="150" height="52" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1"/>
+  <text x="265" y="239" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">visitSlice*</text>
+  <text x="265" y="255" text-anchor="middle" font-size="10" fill="#64748b">list[..3] → subList(0,4)</text>
+  <text x="265" y="267" text-anchor="middle" font-size="10" fill="#64748b">list[2..] → subList(2,size)</text>
+
+  <rect x="360" y="220" width="160" height="52" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1"/>
+  <text x="440" y="239" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">visitFromEnd/EndPos</text>
+  <text x="440" y="255" text-anchor="middle" font-size="10" fill="#64748b">^1 → size - 1</text>
+  <text x="440" y="267" text-anchor="middle" font-size="10" fill="#64748b">$ → size</text>
+
+  <rect x="540" y="220" width="160" height="52" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1"/>
+  <text x="620" y="239" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">visitInfixOperator</text>
+  <text x="620" y="255" text-anchor="middle" font-size="10" fill="#64748b">x in 1..10</text>
+  <text x="620" y="267" text-anchor="middle" font-size="10" fill="#64748b">→ range.contains(x)</text>
+
+  <!-- Index target threading callout -->
+  <rect x="250" y="295" width="220" height="44" rx="4" fill="#fce7f3" stroke="#ec4899" stroke-width="1"/>
+  <text x="360" y="313" text-anchor="middle" font-size="11" font-weight="600" fill="#9d174d">EvalContext.indexTarget</text>
+  <text x="360" y="328" text-anchor="middle" font-size="10" fill="#9d174d">threads target to ^n and $</text>
+
+  <!-- Arrows from slice and from-end to indexTarget -->
+  <line x1="265" y1="272" x2="310" y2="295" stroke="#ec4899" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <line x1="440" y1="272" x2="410" y2="295" stroke="#ec4899" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+
+  <!-- Results row -->
+  <line x1="100" y1="272" x2="100" y2="365" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="265" y1="272" x2="265" y2="365" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="440" y1="272" x2="440" y2="365" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="620" y1="272" x2="620" y2="365" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="20" y="365" width="160" height="30" rx="4" fill="#f0fdf4" stroke="#22c55e" stroke-width="1"/>
+  <text x="100" y="385" text-anchor="middle" font-size="11" fill="#166534">Range / Progression</text>
+
+  <rect x="190" y="365" width="150" height="30" rx="4" fill="#f0fdf4" stroke="#22c55e" stroke-width="1"/>
+  <text x="265" y="385" text-anchor="middle" font-size="11" fill="#166534">List / String / Array</text>
+
+  <rect x="360" y="365" width="160" height="30" rx="4" fill="#f0fdf4" stroke="#22c55e" stroke-width="1"/>
+  <text x="440" y="385" text-anchor="middle" font-size="11" fill="#166534">int (resolved index)</text>
+
+  <rect x="540" y="365" width="160" height="30" rx="4" fill="#f0fdf4" stroke="#22c55e" stroke-width="1"/>
+  <text x="620" y="385" text-anchor="middle" font-size="11" fill="#166534">boolean</text>
+
+  <!-- Legend -->
+  <text x="20" y="412" font-size="10" fill="#94a3b8">Dashed pink: index-target context threading via EvalContext</text>
+</svg>
