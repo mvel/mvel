@@ -740,6 +740,15 @@ public class MVELToJavaRewriter {
                     try {
                         ResolvedType scopeType = scope.calculateResolvedType();
 
+                        if (scopeType.isArray() && scopeType.asArrayType().getComponentType().isPrimitive()) {
+                            Optional<Expression> rewritten = PrimitiveArrayMethodRewriter.tryRewrite(
+                                    methodCall, scope, scopeType, context);
+                            if (rewritten.isPresent()) {
+                                methodCall.replace(rewritten.get());
+                                break;
+                            }
+                        }
+
                         if (languageFeatures.autoWrapPrimitiveWithMethod && scopeType.isPrimitive()) {
                             MethodCallExpr wrapperMethodCall = new MethodCallExpr(new NameExpr(scopeType.asPrimitive().getBoxTypeClass().getSimpleName()),
                                                                                   "valueOf");

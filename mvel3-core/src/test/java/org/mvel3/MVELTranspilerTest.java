@@ -2089,4 +2089,12 @@ class MVELTranspilerTest implements TranspilerTest {
     }
 
 
+// === #623: Collection methods on primitive arrays ===
+
+    @Test
+    void testIntArrayFilter() {
+        test("int[] a = [1, 2, 3, 4, 5]; int[] b = a.filter(x -> x > 3);",
+             "int[] a = new int[] { 1, 2, 3, 4, 5 };\nint[] b = java.util.Arrays.stream(a).filter(x -> x > 3).toArray();");
+    }
+
 }
