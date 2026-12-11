@@ -15,16 +15,7 @@ branch:
 - [x] mvel/mvel#615 — overloadrewriter-currency-convert-return-type
 - [x] mvel/mvel#616 — hashtag-disambiguation-precedence
 - [x] mvel/mvel#617 — compile-time-cross-currency-addition-error
-- [ ] mvel/mvel#609 — type-safe tuples ← done on issue-609-type-safe-tuples
-  - [x] Batch 1: Foundation
-    - [x] Task 1: TupleN runtime classes
-    - [x] Task 2: TupleExpr AST node and MetaModel
-  - [x] Batch 2: Parsing
-    - [x] Task 3: Grammar converter visitor for tuple creation
-    - [x] Task 4: Rewriter TupleExpr to TupleN.of
-  - [x] Batch 3: Destructuring
-    - [x] Task 5: Grammar and converter for destructuring
-    - [x] Task 6: Destructuring transpiler and integration tests
+- [x] mvel/mvel#609 — type-safe tuples
 - [ ] mvel/mvel#610 — fuzzy membership values ← active
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio
