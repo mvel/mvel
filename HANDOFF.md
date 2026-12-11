@@ -2,46 +2,50 @@
 
 ## Last Session
 
-Implemented #609 (type-safe tuples) end-to-end. All 6 plan tasks complete. 3037 tests green, 0 regressions.
+Completed #626 (explicit tuple type syntax) and #627 (signature key interning). 3049 tests green, 0 regressions.
 
 ### What Was Built
 
-- `Tuple` sealed interface + `Tuple2`–`Tuple8` records in `org.mvel3.units`
-- `TupleExpr` AST node in `mvel3-ast` with `TupleExprMetaModel`
-- ANTLR4 grammar rule `#TupleExpression` for `(a, b, c)` creation syntax
-- `TupleExpressionConverter` and `visitTupleExpression` in visitor
-- `MVELToJavaRewriter.rewriteTupleExpr()` — lowers to `TupleN.of(...)` with auto-import
-- Grammar for `var (a, b, _) = expr` destructuring in `localVariableDeclaration`
-- `VariableConverter.convertTupleDestructuring()` — temp var + componentN() extraction
-- `BlockConverter` inlines destructuring via `DataKey` marker (scope fix)
-- Arity validation (2–8), unique temp var naming, `TolerantBlockConverter` guard
-- Extension generators updated, `MVELPrintVisitor` handles TupleExpr
-- Interpreter destructuring support in `Mvel3InterpreterVisitor`
-- 10 transpiler tests, 10 integration tests, 4 parser tests, 3 destructuring parser tests, 13 unit tests
+**#626 — Explicit tuple type syntax in type position**
+- `TupleType` AST node extending `Type` in `mvel3-ast` with `TupleTypeMetaModel`
+- `tupleType` grammar rule and `typeType` override in `Mvel3Parser.g4`
+- `TypeConverter.convertTupleType()` — ANTLR context → TupleType JavaParser node
+- `MVELToJavaRewriter.rewriteTupleType()` — lowers TupleType → `ClassOrInterfaceType("TupleN<A,B,...>")`
+- Added `rewriteNode(declr.getType())` in VariableDeclarationExpr handler to rewrite declaration types
+- Registered `TupleType` in `ExtensionGeneratorRunner.MVEL_NODE_NAMES` for all visitor adapters
+- `MVELPrintVisitor` renders TupleType as `(Type1, Type2, ...)`
+- Works in all type positions: declarations, generics, nested tuples, arrays
+
+**#627 — Tuple signature key interning**
+- Added `String signatureKey()` to `Tuple` sealed interface
+- Added `signatureKey` as last record component in `Tuple2`–`Tuple8`
+- Overrode `equals()`/`hashCode()` on all TupleN to exclude signatureKey (preserves value equality)
+- Added convenience `of()` without key (defaults to "") and `of(..., String signatureKey)` overload
+- Transpiler emits signature key when explicit tuple type annotation present in variable declaration
+- Null guard on signatureKey parameter in all of() overloads
+- Guard uses `matches("Tuple[2-8]")` not `startsWith("Tuple")` to avoid false matches
 
 ### Code Review Findings (All Fixed)
 
-1. `TolerantBlockConverter` ClassCastException on destructuring — added instanceof guard
-2. Fixed `__tuple_temp` name collides with multiple destructurings — unique counter
-3. No arity > 8 validation — added IllegalArgumentException
+1. `startsWith("Tuple")` too broad — changed to `matches("Tuple[2-8]")`
+2. Null signatureKey in `of()` overload — added null guard defaulting to ""
+3. Dead re-fetch of initializer after in-place mutation — removed
+4. Missing tuple type array test — added
 
 ### Queue
 
-#609 done → #626 (explicit tuple type syntax) → #627 (signature key interning) → #628 (lazy reification) → #610 → ...
-
-Filed #626, #627, #628 this session and queued them immediately after #609.
+#626 done, #627 done → #628 (tuple type registry lazy reification) ← active → #610 → ...
 
 ### Next Session
 
-Work end will land #609 and close the issue. Next active item depends on queue order — #626 (explicit tuple types in type position) is next in line.
+#628 is active but not started. Work end will land #626 and #627. Next session starts #628 (lazy reification of tuple types in a registry).
 
 ### Key Files
 
-- Grammar: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4`
-- AST: `mvel3-ast/src/main/java/org/mvel3/parser/ast/expr/TupleExpr.java`
-- Converter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/expressions/TupleExpressionConverter.java`
-- Rewriter: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` (lines ~2224-2243)
-- Destructuring: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/VariableConverter.java`
-- Block inlining: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/BlockConverter.java`
-- Runtime: `mvel3-core/src/main/java/org/mvel3/units/Tuple*.java`
-- Plan: `/Users/mdproctor/claude-workspace/writing-styles/plans/2026-12-11-type-safe-tuples.md`
+- Grammar: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` (typeType override, tupleType rule)
+- AST: `mvel3-ast/src/main/java/org/mvel3/parser/ast/type/TupleType.java`
+- Converter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/TypeConverter.java` (convertTupleType)
+- Rewriter: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` (rewriteTupleType ~2249, signature key emission ~771)
+- Runtime: `mvel3-core/src/main/java/org/mvel3/units/Tuple*.java` (signatureKey component)
+- Generators: `mvel3-generators/src/main/java/org/mvel3/generator/ExtensionGeneratorRunner.java`
+- Plan: `/Users/mdproctor/dev/mvel/docs/plans/2026-12-11-explicit-tuple-type-syntax.md`
