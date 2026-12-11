@@ -71,4 +71,54 @@ class TupleIntegrationTest {
         assertThat(result.component1()).isEqualTo(3);
         assertThat(result.component2()).isEqualTo(12);
     }
+
+    @SuppressWarnings("unchecked")
+    private <T> T evalBlock(String block, Declaration<?>... declarations) {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                MVEL.map(declarations).out(Type.OBJECT)
+                    .block(block)
+                    .imports(defaultImports())
+                    .compile();
+        return (T) evaluator.eval(Map.of());
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T evalBlock(String block, Map<String, Object> vars, Declaration<?>... declarations) {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                MVEL.map(declarations).out(Type.OBJECT)
+                    .block(block)
+                    .imports(defaultImports())
+                    .compile();
+        return (T) evaluator.eval(vars);
+    }
+
+    @Test
+    void destructureTuple2() {
+        String result = evalBlock("var (name, age) = (\"Alice\", 42); return name;");
+        assertThat(result).isEqualTo("Alice");
+    }
+
+    @Test
+    void destructureWithDiscard() {
+        Integer result = evalBlock("var (first, _, third) = (10, 20, 30); return third;");
+        assertThat(result).isEqualTo(30);
+    }
+
+    @Test
+    void destructureAndUseComponents() {
+        Integer result = evalBlock("var (a, b) = (10, 20); return a + b;");
+        assertThat(result).isEqualTo(30);
+    }
+
+    @Test
+    void destructureFromVariable() {
+        Integer result = evalBlock("var t = (1, 2, 3); var (a, b, c) = t; return a + b + c;");
+        assertThat(result).isEqualTo(6);
+    }
+
+    @Test
+    void nestedTupleCreationAndDestructure() {
+        Integer result = evalBlock("var (a, b) = (1 + 2, 3 * 4); return a + b;");
+        assertThat(result).isEqualTo(15);
+    }
 }

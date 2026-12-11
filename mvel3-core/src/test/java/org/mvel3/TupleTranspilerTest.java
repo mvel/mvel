@@ -63,4 +63,20 @@ class TupleTranspilerTest implements TranspilerTest {
              result -> assertThat(result.getUnit().getImports().stream()
                                         .anyMatch(i -> i.getNameAsString().equals("org.mvel3.units.Tuple3"))).isTrue());
     }
+
+    @Test
+    void destructureTuple2() {
+        test(ctx -> {
+            ctx.addImport("org.mvel3.units.Tuple2");
+        }, "var (a, b) = (\"Alice\", 42); a;",
+           "var __tuple_temp = Tuple2.of(\"Alice\", 42); var a = __tuple_temp.component1(); var b = __tuple_temp.component2(); a;");
+    }
+
+    @Test
+    void destructureWithDiscard() {
+        test(ctx -> {
+            ctx.addImport("org.mvel3.units.Tuple3");
+        }, "var (a, _, c) = (1, 2, 3); c;",
+           "var __tuple_temp = Tuple3.of(1, 2, 3); var a = __tuple_temp.component1(); var c = __tuple_temp.component3(); c;");
+    }
 }
