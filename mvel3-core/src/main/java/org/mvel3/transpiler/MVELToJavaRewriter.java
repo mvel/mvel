@@ -915,7 +915,13 @@ public class MVELToJavaRewriter {
         return COLLECTION_TYPE_MAP.containsKey(cit.getNameAsString());
     }
 
+
     private void convertListLiteralToCollection(VariableDeclarator declr, ClassOrInterfaceType targetType, ListCreationLiteralExpression listExpr) {
+        declr.setInitializer(buildCollectionFromLiteral(targetType, listExpr));
+    }
+
+
+    private Expression buildCollectionFromLiteral(ClassOrInterfaceType targetType, ListCreationLiteralExpression listExpr) {
         String               implClass = COLLECTION_TYPE_MAP.get(targetType.getNameAsString());
         NodeList<Expression> elements  = listExpr.getExpressions();
 
@@ -940,12 +946,11 @@ public class MVELToJavaRewriter {
                 new SimpleName("asList"),
                 actualValues
         );
-        ObjectCreationExpr creation = new ObjectCreationExpr(
+        return new ObjectCreationExpr(
                 null,
                 new ClassOrInterfaceType(null, implClass),
                 NodeList.nodeList(asList)
         );
-        declr.setInitializer(creation);
     }
 
 
@@ -1208,6 +1213,19 @@ public class MVELToJavaRewriter {
 
     private Expression processInlineCastExpr(InlineCastExpr node) {
         Expression expr;
+
+        if (node.getExpression() instanceof ListCreationLiteralExpression listLiteral) {
+            Type castType = node.getType();
+            if (castType.isArrayType()) {
+                ArrayCreationExpr arrayExpr = buildArrayCreationFromLiteral(castType.asArrayType(), listLiteral);
+                node.replace(arrayExpr);
+                return arrayExpr;
+            } else if (castType.isClassOrInterfaceType() && isCollectionTargetType(castType.asClassOrInterfaceType())) {
+                Expression collExpr = buildCollectionFromLiteral(castType.asClassOrInterfaceType(), listLiteral);
+                node.replace(collExpr);
+                return collExpr;
+            }
+        }
 
         rewriteNode(node.getExpression());
 

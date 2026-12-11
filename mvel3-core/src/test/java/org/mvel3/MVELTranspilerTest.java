@@ -2078,4 +2078,15 @@ class MVELTranspilerTest implements TranspilerTest {
              "int[] x = new int[] { 1, 2 };\nx = new int[] { 3, 4 };");
     }
 
+
+// === #622 Batch 5: Inline cast and E2E ===
+
+
+    @Test
+    void testInlineCastToSetConversion() {
+        test("var x = [\"a\", \"b\"]#Set#;",
+             "var x = new java.util.LinkedHashSet(java.util.Arrays.asList(\"a\", \"b\"));");
+    }
+
+
 }

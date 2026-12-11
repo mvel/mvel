@@ -1,8 +1,6 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -14,7 +12,6 @@ import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MiscTestClass;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
@@ -34,7 +31,6 @@ import java.util.Vector;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class CollectionTest implements DualModeTest {
 
@@ -1481,7 +1477,45 @@ void shouldFailTypeMismatchInArray() {
             .isInstanceOf(Exception.class);
 }
 
-public static class MiscTriangle {
+
+// === #622: Array type [T] and unified creation literal E2E ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mvelArrayTypePrimitiveE2E(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
+        assertEval(mode, "[int] x = [1, 2, 3]; return x;", new int[]{1, 2, 3});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mvelArrayTypeStringE2E(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
+        assertEval(mode, "[String] x = [\"a\", \"b\"]; return x;", new String[]{"a", "b"});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javaArrayTypeLiteralE2E(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
+        assertEval(mode, "String[] x = [\"hello\", \"world\"]; return x;", new String[]{"hello", "world"});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void varArrayInferIntE2E(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
+        assertEval(mode, "var[] x = [1, 2, 3]; return x;", new int[]{1, 2, 3});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void setLiteralE2E(ExecutionMode mode) {
+        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
+        assertEval(mode, "Set<String> x = [\"a\", \"b\"]; return x;", new LinkedHashSet<>(Arrays.asList("a", "b")));
+    }
+
+    public static class MiscTriangle {
     private java.util.List<Map<String, Object>> deliveries = new java.util.ArrayList<>();
     public java.util.List<Map<String, Object>> getDeliveries() { return deliveries; }
 }

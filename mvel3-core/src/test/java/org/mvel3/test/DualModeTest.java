@@ -18,6 +18,8 @@ public interface DualModeTest {
         imports.add("java.util.ArrayList");
         imports.add("java.util.HashMap");
         imports.add("java.util.Map");
+        imports.add("java.util.Set");
+        imports.add("java.util.LinkedHashSet");
         imports.add("java.math.BigDecimal");
         imports.add(Foo.class.getCanonicalName());
         imports.add(Bar.class.getCanonicalName());
