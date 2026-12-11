@@ -13,7 +13,13 @@ import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 
 public final class VariableConverter {
 
+    private static final com.github.javaparser.ast.DataKey<Boolean> INLINE_DESTRUCTURING = new com.github.javaparser.ast.DataKey<>() {};
+
     private VariableConverter() {
+    }
+
+    static boolean isInlineDestructuring(com.github.javaparser.ast.stmt.BlockStmt block) {
+        return block.containsData(INLINE_DESTRUCTURING);
     }
 
     public static Node convertLocalVariableDeclaration(final Mvel3Parser.LocalVariableDeclarationContext ctx,
@@ -106,6 +112,7 @@ public final class VariableConverter {
         VariableDeclarationExpr tempVarDecl = new VariableDeclarationExpr(tempDecl);
 
         com.github.javaparser.ast.stmt.BlockStmt block = new com.github.javaparser.ast.stmt.BlockStmt();
+        block.setData(INLINE_DESTRUCTURING, true);
         block.addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(tempVarDecl));
 
         for (int i = 0; i < identifiers.size(); i++) {

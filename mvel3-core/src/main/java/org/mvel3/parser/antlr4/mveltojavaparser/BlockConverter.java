@@ -31,7 +31,7 @@ public final class BlockConverter {
             if (ctx.blockStatement() != null) {
                 for (Mvel3Parser.BlockStatementContext blockStatementCtx : ctx.blockStatement()) {
                     Node node = convertBlockStatement(blockStatementCtx, mvel3toJavaParserVisitor);
-                    if (node instanceof BlockStmt inlinedBlock) {
+                    if (node instanceof BlockStmt inlinedBlock && VariableConverter.isInlineDestructuring(inlinedBlock)) {
                         statements.addAll(inlinedBlock.getStatements());
                     } else if (node instanceof Statement) {
                         statements.add((Statement) node);
