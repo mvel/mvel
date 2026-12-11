@@ -8,13 +8,13 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#610
-branch: issue-626-explicit-tuple-type-syntax
+covers: mvel/mvel#628
+branch: 
 
 ## Queue
-- [ ] mvel/mvel#626 — explicit-tuple-type-syntax ← active
-- [ ] mvel/mvel#627 — tuple-signature-key-interning
-- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification
+- [ ] mvel/mvel#626 — explicit-tuple-type-syntax ← done on issue-626-explicit-tuple-type-syntax
+- [ ] mvel/mvel#627 — tuple-signature-key-interning ← done on issue-627-tuple-signature-key-intern
+- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← active
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#613 — interpreter-parity-range-slice-ratio
