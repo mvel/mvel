@@ -121,4 +121,10 @@ class TupleIntegrationTest {
         Integer result = evalBlock("var (a, b) = (1 + 2, 3 * 4); return a + b;");
         assertThat(result).isEqualTo(15);
     }
+
+    @Test
+    void multipleDestructuringsInSameBlock() {
+        Integer result = evalBlock("var (a, b) = (1, 2); var (c, d) = (3, 4); return a + b + c + d;");
+        assertThat(result).isEqualTo(10);
+    }
 }

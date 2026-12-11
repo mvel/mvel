@@ -1,10 +1,17 @@
 package org.mvel3;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mvel3.parser.antlr4.mveltojavaparser.VariableConverter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TupleTranspilerTest implements TranspilerTest {
+
+    @BeforeEach
+    void resetCounter() {
+        VariableConverter.resetDestructuringCounter();
+    }
 
     private void tupleTest(String inputExpression, String expectedResult) {
         test(ctx -> {
@@ -69,7 +76,7 @@ class TupleTranspilerTest implements TranspilerTest {
         test(ctx -> {
             ctx.addImport("org.mvel3.units.Tuple2");
         }, "var (a, b) = (\"Alice\", 42); a;",
-           "var __tuple_temp = Tuple2.of(\"Alice\", 42); var a = __tuple_temp.component1(); var b = __tuple_temp.component2(); a;");
+           "var __tuple_0 = Tuple2.of(\"Alice\", 42); var a = __tuple_0.component1(); var b = __tuple_0.component2(); a;");
     }
 
     @Test
@@ -77,6 +84,6 @@ class TupleTranspilerTest implements TranspilerTest {
         test(ctx -> {
             ctx.addImport("org.mvel3.units.Tuple3");
         }, "var (a, _, c) = (1, 2, 3); c;",
-           "var __tuple_temp = Tuple3.of(1, 2, 3); var a = __tuple_temp.component1(); var c = __tuple_temp.component3(); c;");
+           "var __tuple_0 = Tuple3.of(1, 2, 3); var a = __tuple_0.component1(); var c = __tuple_0.component3(); c;");
     }
 }

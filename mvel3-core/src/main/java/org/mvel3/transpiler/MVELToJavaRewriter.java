@@ -2225,6 +2225,9 @@ public class MVELToJavaRewriter {
         tupleExpr.getElements().forEach(this::rewriteNode);
 
         int    arity     = tupleExpr.getElements().size();
+        if (arity < 2 || arity > 8) {
+            throw new IllegalArgumentException("Tuple arity must be between 2 and 8, got: " + arity);
+        }
         String className = "Tuple" + arity;
 
         if (context.getUnit() != null) {

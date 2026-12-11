@@ -15,10 +15,16 @@ public final class VariableConverter {
 
     private static final com.github.javaparser.ast.DataKey<Boolean> INLINE_DESTRUCTURING = new com.github.javaparser.ast.DataKey<>() {};
 
+    private static int tupleDestructuringCounter = 0;
+
     private VariableConverter() {
     }
 
-    static boolean isInlineDestructuring(com.github.javaparser.ast.stmt.BlockStmt block) {
+    public static void resetDestructuringCounter() {
+        tupleDestructuringCounter = 0;
+    }
+
+    public static boolean isInlineDestructuring(com.github.javaparser.ast.stmt.BlockStmt block) {
         return block.containsData(INLINE_DESTRUCTURING);
     }
 
@@ -106,7 +112,7 @@ public final class VariableConverter {
 
         Expression initializer = (Expression) visitor.visit(ctx.expression());
 
-        String             tempName = "__tuple_temp";
+        String             tempName = "__tuple_" + tupleDestructuringCounter++;
         VariableDeclarator tempDecl = new VariableDeclarator(new VarType(), tempName);
         tempDecl.setInitializer(initializer);
         VariableDeclarationExpr tempVarDecl = new VariableDeclarationExpr(tempDecl);

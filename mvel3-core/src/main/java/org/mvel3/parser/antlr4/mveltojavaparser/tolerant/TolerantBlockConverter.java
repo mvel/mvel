@@ -46,6 +46,16 @@ public final class TolerantBlockConverter {
             // TODO: review if this can be simplified. Probably we can chain statements after collecting them all
             for (Mvel3Parser.BlockStatementContext blockStatementCtx : ctx.blockStatement()) {
                 Node node = convertBlockStatement(blockStatementCtx, mvel3toJavaParserVisitor);
+                if (node instanceof BlockStmt inlinedBlock && VariableConverter.isInlineDestructuring(inlinedBlock)) {
+                    if (chainedExpression != null) {
+                        ExpressionStmt chainedStmt = new ExpressionStmt(chainedExpression);
+                        chainedExpression.setParentNode(chainedStmt);
+                        statements.add(chainedStmt);
+                        chainedExpression = null;
+                    }
+                    statements.addAll(inlinedBlock.getStatements());
+                    continue;
+                }
                 if (node instanceof Statement) {
                     Statement stmt = (Statement) node;
 
@@ -103,8 +113,11 @@ public final class TolerantBlockConverter {
             final Mvel3Parser.BlockStatementContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
         if (ctx.localVariableDeclaration() != null) {
-            // Handle local variable declaration
-            VariableDeclarationExpr varDecl = (VariableDeclarationExpr) VariableConverter.convertLocalVariableDeclaration(ctx.localVariableDeclaration(), mvel3toJavaParserVisitor);
+            com.github.javaparser.ast.Node varNode = VariableConverter.convertLocalVariableDeclaration(ctx.localVariableDeclaration(), mvel3toJavaParserVisitor);
+            if (varNode instanceof BlockStmt) {
+                return varNode;
+            }
+            VariableDeclarationExpr varDecl = (VariableDeclarationExpr) varNode;
             ExpressionStmt exprStmt = new ExpressionStmt(varDecl);
             exprStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return exprStmt;
