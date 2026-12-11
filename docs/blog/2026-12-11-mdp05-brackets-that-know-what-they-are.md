@@ -5,7 +5,7 @@ date: 2026-12-11
 entry_type: note
 subtype: diary
 projects: [mvel/mvel]
-tags: [grammar, transpiler, arrays, collections, type-inference]
+tags: [grammar, transpiler, arrays, collections, type-inference, graalvm, performance]
 series: issue-622-array-type-unified-literal
 ---
 
@@ -53,14 +53,47 @@ The guard also walks into ternary branches. `String[] x = cond ? ["a"] : ["b"]` 
 
 ## `var[]` and type inference
 
-`var[]` says "I want an array, infer the element type." The inference uses a common denominator algorithm: `int` + `double` → `double[]`, `String` + `Integer` → `Object[]`, empty → `Object[]`.
+`var[]` says "I want an array, infer the element type." The inference uses a common denominator algorithm following JLS primitive widening: `int` + `double` → `double[]`, `String` + `Integer` → `Object[]`, empty → `Object[]`.
 
-The interesting edge case was `var[] x = []`. With no elements, there's nothing to infer from. The right answer is `Object[]` — the top type. It's consistent with how `var x = []` already produces `List<Object>` today. Rarely useful, but correct.
+The widening graph is a DAG, not a linear chain. `char` widens to `int` but not to `short`. Mix `char` and `byte` and you get `int` — the first common ancestor. The algorithm handles this by tracking widening rank and detecting cross-overs between the `byte→short` and `char` paths.
 
 `var[]` is also the first MVEL3 feature to get a configuration switch. The principle: syntactic sugar that has inherent tension with existing constructs should be opt-out. If `var[]` causes confusion in a codebase, disable it and use `String[]` or `[int]` instead. The explicit alternatives always work.
+
+## `declaredVars` and assignment tracking
+
+Making target-type conversion work for assignments — not just declarations — required migrating `declaredVars` from `Set<String>` to `Map<String, Type>`. Now when the rewriter sees `x = [3, 4]` it can look up that `x` was declared as `int[]` and convert accordingly, rather than producing an `ArrayList`.
+
+The same mechanism extends to collection types. The mapping table covers the standard collection hierarchy:
+
+| Target type | Generated code |
+|---|---|
+| `T[]` / `[T]` / `var[]` | `new T[] {elements}` |
+| `Set<T>` | `new LinkedHashSet<>(Arrays.asList(elements))` |
+| `SortedSet<T>` / `NavigableSet<T>` | `new TreeSet<>(Arrays.asList(elements))` |
+| `Queue<T>` / `Deque<T>` | `new ArrayDeque<>(Arrays.asList(elements))` |
+
+## Three speed tiers, one language
+
+Implementing #622 got me thinking about where MVEL3 sits relative to Python for LLM scripting. The syntax is getting expressive enough — bracket arrays, tuples, units, ranges, inline casts — but the performance story is what makes it genuinely different. MVEL3 has three execution tiers, and an expression moves between them without changing a single character of source code.
+
+**Interpreted mode** walks the ANTLR4 AST directly via `Mvel3InterpreterVisitor`. No transpilation, no javac, no bytecode. Parse and execute — same model as CPython. This gives you Python-like immediacy: an expression arrives, it runs.
+
+**Compiled mode** transpiles to Java source, compiles via javac, and loads bytecode through `defineHiddenClass`. One-time compilation cost, then JVM-speed execution with C2 JIT optimisation on hot paths. The same `Evaluator<C,W,O>` interface, the same context object — just faster.
+
+**GraalVM native** is the third tier. A GraalVM native image eliminates JVM startup entirely — the MVEL3 runtime starts as a native executable with the interpreter built in. Expressions execute immediately with zero cold-start latency.
+
+![Tiered execution architecture](images/622-tiered-execution.svg)
+
+The interesting architecture is a hybrid: GraalVM native for instant startup with the interpreter, coupled with a standard JVM for tiered compilation of hot expressions. The native image handles the first invocations. In the background, a JVM process transpiles and compiles hot expressions with full access to `defineHiddenClass`, shared heap context (no serialisation), and C2 JIT. Future invocations route to the compiled path.
+
+I looked into whether the entire pipeline could stay in GraalVM native — compiling expressions to shared libraries via `CEntryPoint` and loading them via Panama's `libraryLookup()`. GraalVM supports this: Panama downcalls work in native images since GraalVM 25, and `dlopen` at runtime is not blocked by the closed-world assumption. But `CEntryPoint` functions run in separate Isolates with their own heaps, so sharing context between the core and a compiled expression requires marshalling into an off-heap struct. It works, but it's not zero-cost — you're writing fields to a Panama `Arena` before each call.
+
+The hybrid model avoids this entirely. The JVM has a single shared heap. The compiled expression and the caller's context map live in the same memory space. `VariableAnalyser` already determines at compile time exactly which variables an expression reads — the compiled evaluator accesses them directly, no map lookup needed.
+
+Python has nothing equivalent to this progression. CPython interprets. PyPy JITs. Cython compiles ahead of time. But you can't write one expression and have it transparently move from interpreted to JIT-compiled to native-speed without changing the code or the toolchain. MVEL3 can.
 
 ## What this opens up
 
 The target-type-driven rewriting pattern is reusable. Any future syntax that produces a generic AST node but should specialise based on context can follow the same guard-before-rewrite approach. It's also the foundation for how postfix units (#577) could work — `10kg` producing different code depending on what the declaration expects.
 
-The rough edges are documented: method arguments always get List (no target type to drive the conversion), and inline cast (`#Set<String>`) is the escape hatch for expression position. These are deliberate scope limits, not oversights.
+The rough edges are documented: method arguments always get List (no target type to drive the conversion), and inline cast is the escape hatch for expression position. These are deliberate scope limits, not oversights. The interpreter doesn't know about `[T]` or `var[]` yet — that's #632, following the established pattern of closing interpreter gaps after the transpiler work lands.
