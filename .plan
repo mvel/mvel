@@ -8,14 +8,14 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#630
-branch: issue-630-interp-stepped-range-bracket
+covers: mvel/mvel#620
+branch: 
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [x] mvel/mvel#623 — collection-methods-primitives
-- [ ] mvel/mvel#630 — Interpreter stepped range in brackets ← active
-- [ ] mvel/mvel#620 — null-safe-elvis-operators
+- [ ] mvel/mvel#630 — Interpreter stepped range in brackets ← done on issue-630-interp-stepped-range-bracket
+- [ ] mvel/mvel#620 — null-safe-elvis-operators ← active
 - [ ] mvel/mvel#621 — compile-time-null-safety
 - [ ] mvel/mvel#625 — audit-public-apis
 - [ ] mvel/mvel#619 — whole-file-mvel-compilation
