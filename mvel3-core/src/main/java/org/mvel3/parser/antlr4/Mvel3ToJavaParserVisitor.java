@@ -70,6 +70,7 @@ import org.mvel3.parser.antlr4.mveltojavaparser.expressions.RangeExpressionConve
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.SliceExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.SquareBracketExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.TernaryExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.TupleExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.UnaryOperatorExpressionConverter;
 import org.mvel3.parser.ast.expr.CompactWithExpression;
 
@@ -224,6 +225,12 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     public Node visitRangeExclExpression(Mvel3Parser.RangeExclExpressionContext ctx) {
         return RangeExpressionConverter.convertExcl(ctx, this);
     }
+
+    @Override
+    public Node visitTupleExpression(Mvel3Parser.TupleExpressionContext ctx) {
+        return TupleExpressionConverter.convert(ctx, this);
+    }
+
 
     @Override
     public Node visitFromEndExpression(Mvel3Parser.FromEndExpressionContext ctx) {

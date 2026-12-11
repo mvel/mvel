@@ -63,6 +63,7 @@ expression
     : (DECIMAL_LITERAL | FLOAT_LITERAL) identifier                  #BareSuffixExpression
     | DOLLAR                                                        #EndPositionExpression
     | primary                                                       #PrimaryExpression
+    | '(' expression ',' expression (',' expression)* ')'           #TupleExpression
     | listCreationLiteral                                           #ListCreationLiteralExpression
     | mapCreationLiteral                                            #MapCreationLiteralExpression
     // MVEL bracket-slice expressions (must precede SquareBracketExpression)
