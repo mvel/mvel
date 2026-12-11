@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="340" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Tuple Compilation Pipeline</text>
+
+  <!-- MVEL Source -->
+  <rect x="30" y="55" width="200" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="130" y="75" text-anchor="middle" font-size="12" fill="#1e40af">MVEL Source</text>
+  <text x="130" y="92" text-anchor="middle" font-size="11" fill="#3b82f6" font-family="monospace">var (a, b) = (1, 2)</text>
+
+  <!-- Arrow 1 -->
+  <line x1="230" y1="80" x2="275" y2="80" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ANTLR4 Parser -->
+  <rect x="280" y="55" width="160" height="50" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="360" y="75" text-anchor="middle" font-size="12" fill="#92400e">ANTLR4 Parser</text>
+  <text x="360" y="92" text-anchor="middle" font-size="11" fill="#b45309">Mvel3Parser.g4</text>
+
+  <!-- Arrow 2 -->
+  <line x1="440" y1="80" x2="485" y2="80" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- TupleExpr AST -->
+  <rect x="490" y="55" width="200" height="50" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="590" y="75" text-anchor="middle" font-size="12" fill="#166534">TupleExpr AST Node</text>
+  <text x="590" y="92" text-anchor="middle" font-size="11" fill="#16a34a" font-family="monospace">elements: [1, 2]</text>
+
+  <!-- Arrow 3 (down) -->
+  <line x1="590" y1="105" x2="590" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Rewriter -->
+  <rect x="440" y="150" width="300" height="50" rx="6" fill="#fce7f3" stroke="#ec4899" stroke-width="1.5"/>
+  <text x="590" y="170" text-anchor="middle" font-size="12" fill="#9d174d">MVELToJavaRewriter</text>
+  <text x="590" y="187" text-anchor="middle" font-size="11" fill="#be185d" font-family="monospace">TupleExpr → Tuple2.of(1, 2)</text>
+
+  <!-- Arrow 4 (left) -->
+  <line x1="440" y1="175" x2="275" y2="175" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Generated Java -->
+  <rect x="30" y="150" width="240" height="50" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="150" y="170" text-anchor="middle" font-size="12" fill="#3730a3">Generated Java Source</text>
+  <text x="150" y="187" text-anchor="middle" font-size="11" fill="#4f46e5" font-family="monospace">var t = Tuple2.of(1, 2);</text>
+
+  <!-- Arrow 5 (down) -->
+  <line x1="150" y1="200" x2="150" y2="240" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Runtime -->
+  <rect x="30" y="245" width="240" height="70" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="150" y="268" text-anchor="middle" font-size="12" fill="#166534">Runtime: Tuple2 Record</text>
+  <text x="150" y="286" text-anchor="middle" font-size="11" fill="#16a34a" font-family="monospace">component1() → 1</text>
+  <text x="150" y="302" text-anchor="middle" font-size="11" fill="#16a34a" font-family="monospace">component2() → 2</text>
+
+  <!-- Destructuring box -->
+  <rect x="340" y="245" width="350" height="70" rx="6" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+  <text x="515" y="268" text-anchor="middle" font-size="12" fill="#9a3412">Destructuring Expansion</text>
+  <text x="515" y="286" text-anchor="middle" font-size="11" fill="#c2410c" font-family="monospace">var __tuple_0 = Tuple2.of(1, 2);</text>
+  <text x="515" y="302" text-anchor="middle" font-size="11" fill="#c2410c" font-family="monospace">var a = __tuple_0.component1();</text>
+
+  <!-- Arrow from rewriter to destructuring -->
+  <line x1="590" y1="200" x2="515" y2="240" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="4,3"/>
+</svg>
