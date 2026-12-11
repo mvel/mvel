@@ -12,16 +12,20 @@ covers: mvel/mvel#622
 branch: 
 
 ## Queue
-- [x] mvel/mvel#626 — explicit-tuple-type-syntax
-- [x] mvel/mvel#627 — tuple-signature-key-interning
-- [x] mvel/mvel#613 — interpreter-parity-range-slice-ratio
 - [ ] mvel/mvel#622 — array-type-unified-literal ← active
 - [ ] mvel/mvel#623 — collection-methods-primitives
+- [ ] mvel/mvel#630 — Interpreter stepped range in brackets
 - [ ] mvel/mvel#620 — null-safe-elvis-operators
 - [ ] mvel/mvel#621 — compile-time-null-safety
 - [ ] mvel/mvel#625 — audit-public-apis
 - [ ] mvel/mvel#619 — whole-file-mvel-compilation
 - [ ] mvel/mvel#618 — source-mapped-error-reporting
+- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification
+- [ ] mvel/mvel#610 — fuzzy membership values
+- [ ] mvel/mvel#611 — imperfect reasoning operators
+- [x] mvel/mvel#626 — explicit-tuple-type-syntax
+- [x] mvel/mvel#627 — tuple-signature-key-interning
+- [x] mvel/mvel#613 — interpreter-parity-range-slice-ratio
 - [x] mvel/mvel#615 — overloadrewriter-currency-convert-return-type
 - [x] mvel/mvel#616 — hashtag-disambiguation-precedence
 - [x] mvel/mvel#617 — compile-time-cross-currency-addition-error
@@ -83,10 +87,6 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
-- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification
-- [ ] mvel/mvel#610 — fuzzy membership values
-- [ ] mvel/mvel#611 — imperfect reasoning operators
-- [ ] mvel/mvel#630 — Interpreter stepped range in brackets
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
