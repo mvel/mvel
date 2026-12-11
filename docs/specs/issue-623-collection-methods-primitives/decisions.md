@@ -30,3 +30,25 @@
 **Sources:** MVELToJavaRewriter.java, Java stream API behaviour
 **Exploration:** quick
 **Status:** captured
+
+## D4: Supported collection methods — full set
+
+**Choice:** Support the full set of primitive stream methods: filter, map, sum, forEach, min, max, average, count, sorted, reduce, anyMatch, allMatch, noneMatch, distinct
+**Alternatives:**
+- Only the four from the issue (filter, map, sum, forEach) — tighter scope but incomplete
+**Rationale:** All methods have direct stream equivalents with no ambiguity. Users expect the full stream vocabulary once collection methods exist.
+**Trade-offs:** More test cases; distinct requires boxing internally (IntStream has no native distinct)
+**Sources:** Java IntStream/LongStream/DoubleStream API, issue #623
+**Exploration:** quick
+**Status:** captured
+
+## D5: Chaining — single stream pipeline
+
+**Choice:** Detect chains and emit one continuous stream pipeline (scores.filter(...).map(...) → Arrays.stream(scores).filter(...).map(...).toArray())
+**Alternatives:**
+- Materialise at each step — each call wraps in Arrays.stream() and .toArray() independently. Generates unnecessary intermediate arrays and is slower.
+**Rationale:** The AST represents chains as nested MemberReferenceExpression nodes. We detect when the scope is itself a rewritten stream call and skip materialise/re-stream. This matches Kotlin/Scala behaviour and user expectations.
+**Trade-offs:** More complex rewriting logic — must track when we're inside a chain vs. a terminal position
+**Sources:** MVELToJavaRewriter.java MethodCallExpr handling, JavaParser AST structure
+**Exploration:** quick
+**Status:** captured
