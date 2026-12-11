@@ -658,6 +658,9 @@ public class MVELToJavaRewriter {
             case "TupleExpr":
                 rewriteTupleExpr((org.mvel3.parser.ast.expr.TupleExpr) node);
                 break;
+            case "TupleType":
+                rewriteTupleType((org.mvel3.parser.ast.type.TupleType) node);
+                break;
             case "FromEndExpr":
             case "EndPositionExpr":
                 break;
@@ -756,6 +759,7 @@ public class MVELToJavaRewriter {
                 VariableDeclarator declr = declrExpr.getVariable(0);
 
                 declaredVars.add(declr.getNameAsString());
+                rewriteNode(declr.getType());
 
                 if ( declr.getInitializer().isPresent()) {
                     Expression initializer = declr.getInitializer().get();
@@ -2240,6 +2244,25 @@ public class MVELToJavaRewriter {
                 new NameExpr(className), null,
                 new SimpleName("of"), args);
         tupleExpr.replace(methodCall);
+    }
+
+    private void rewriteTupleType(org.mvel3.parser.ast.type.TupleType tupleType) {
+        tupleType.getElementTypes().forEach(this::rewriteNode);
+
+        int arity = tupleType.getElementTypes().size();
+        if (arity < 2 || arity > 8) {
+            throw new IllegalArgumentException("Tuple type arity must be between 2 and 8, got: " + arity);
+        }
+        String className = "Tuple" + arity;
+
+        if (context.getUnit() != null) {
+            context.getUnit().addImport("org.mvel3.units." + className);
+        }
+
+        NodeList<Type>       typeArgs    = new NodeList<>(tupleType.getElementTypes());
+        ClassOrInterfaceType replacement = new ClassOrInterfaceType(null, className);
+        replacement.setTypeArguments(typeArgs);
+        tupleType.replace(replacement);
     }
 
 

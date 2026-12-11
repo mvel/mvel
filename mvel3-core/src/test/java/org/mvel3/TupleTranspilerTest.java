@@ -86,4 +86,11 @@ class TupleTranspilerTest implements TranspilerTest {
         }, "var (a, _, c) = (1, 2, 3); c;",
            "var __tuple_0 = Tuple3.of(1, 2, 3); var a = __tuple_0.component1(); var c = __tuple_0.component3(); c;");
     }
+
+    @Test
+    void tupleTypeInVariableDeclaration() {
+        test("(String, Integer) pair = (\"Alice\", 42); pair;",
+             "Tuple2<String, Integer> pair = Tuple2.of(\"Alice\", 42); pair;");
+    }
+
 }
