@@ -65,47 +65,55 @@ public class MVEL {
         return builder;
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <V> MVELBuilder.WithBuilder<Map<String, V>> map() {
-        return new MVELBuilder.WithBuilder<>(ContextType.MAP, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.MAP), null);
+        return new MVELBuilder.WithBuilder(ContextType.MAP, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.MAP), null);
     }
 
     public static <V> MVELBuilder.WithBuilder<Map<String, V>> map(TypesBuilderCollector types) {
         return map(types.toArray());
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <V> MVELBuilder.WithBuilder<Map<String, V>> map(Declaration<?>... types) {
-        return new MVELBuilder.WithBuilder<>(ContextType.MAP, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.MAP), types);
+        return new MVELBuilder.WithBuilder(ContextType.MAP, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.MAP), types);
     }
 
     public static <V> MVELBuilder.WithBuilder<List<V>> list(TypesBuilderCollector types) {
         return list(types.toArray());
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <V> MVELBuilder.WithBuilder<List<V>> list(Declaration<?>... types) {
-        return new MVELBuilder.WithBuilder<>(ContextType.LIST, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.LIST), types);
+        return new MVELBuilder.WithBuilder(ContextType.LIST, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.LIST), types);
     }
 
-    public static <C> MVELBuilder.WithBuilder<C> pojo(Class cls) {
-        return new MVELBuilder.WithBuilder<>(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), null);
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <C> MVELBuilder.WithBuilder<C> pojo(Class<? extends C> cls) {
+        return new MVELBuilder.WithBuilder(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), null);
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <C> MVELBuilder.WithBuilder<C> pojo(Type type) {
-        return new MVELBuilder.WithBuilder<>(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, type), null);
+        return new MVELBuilder.WithBuilder(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, type), null);
     }
 
-    public static <C> MVELBuilder.WithBuilder<C> pojo(Class cls, TypesBuilderCollector types) {
-        return new MVELBuilder.WithBuilder<>(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), types.toArray());
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <C> MVELBuilder.WithBuilder<C> pojo(Class<? extends C> cls, TypesBuilderCollector types) {
+        return new MVELBuilder.WithBuilder(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), types.toArray());
     }
 
-    public static <V> MVELBuilder.WithBuilder<V> pojo(Class cls, Declaration<?> type, Declaration<?>... types) {
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <V> MVELBuilder.WithBuilder<V> pojo(Class<? extends V> cls, Declaration<?> type, Declaration<?>... types) {
         Declaration<?>[] merged = new Declaration[types.length + 1];
         merged[0] = type;
         System.arraycopy(types, 0, merged, 1, types.length);
-        return new MVELBuilder.WithBuilder<>(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), merged);
+        return new MVELBuilder.WithBuilder(ContextType.POJO, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.type(cls)), merged);
     }
 
-    public static <W> MVELBuilder.OutBuilder<Void, W> with(Class cls) {
-        return new MVELBuilder.OutBuilder<>(ContextType.NONE, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.VOID));
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <W> MVELBuilder.OutBuilder<Void, W> with(Class<W> cls) {
+        return new MVELBuilder.OutBuilder(ContextType.NONE, Declaration.of(MVELBuilder.CONTEXT_NAME, Type.VOID));
     }
 
     public <C, W, O> Evaluator<C, W, O> compile(CompilerParameters<C, W, O> evalInfo) {
@@ -154,7 +162,7 @@ public class MVEL {
         return compileListBlock(content, outClass, imports, types, new ClassManager(), ClassLoader.getSystemClassLoader());
     }
 
-    public <V, R> Evaluator<List<V>, Void, R> compileListBlock(final String content, Class outClass, final Set<String> imports, final Declaration<V>[] types,
+    public <V, R> Evaluator<List<V>, Void, R> compileListBlock(final String content, Class<R> outClass, final Set<String> imports, final Declaration<V>[] types,
                                                                ClassManager clsManager, ClassLoader classLoader) {
 
         Evaluator<List<V>, Void, R> evaluator = MVEL.<V>list(types)
@@ -173,7 +181,7 @@ public class MVEL {
         return compileListExpression(content, outClass, imports, types, new ClassManager(), ClassLoader.getSystemClassLoader());
     }
 
-    public <V, R> Evaluator<List<V>, Void, R> compileListExpression(final String content, Class outClass, final Set<String> imports, final Declaration<V>[] types,
+    public <V, R> Evaluator<List<V>, Void, R> compileListExpression(final String content, Class<R> outClass, final Set<String> imports, final Declaration<V>[] types,
                                                                     ClassManager clsManager, ClassLoader classLoader) {
         Evaluator<List<V>, Void, R> evaluator = MVEL.<V>list(types)
                                                     .<R>out(outClass)

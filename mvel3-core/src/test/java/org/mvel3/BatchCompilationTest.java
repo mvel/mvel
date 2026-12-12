@@ -25,7 +25,7 @@ class BatchCompilationTest {
         ClassManager classManager = new ClassManager();
 
         // Transpile three POJO expressions to Java source without compiling
-        CompilerParameters<Object, Void, Boolean> ageCheck = MVEL.pojo(Person.class,
+        CompilerParameters<Person, Void, Boolean> ageCheck = MVEL.pojo(Person.class,
                         Declaration.of("age", int.class),
                         Declaration.of("name", String.class))
                 .<Boolean>out(Boolean.class)
@@ -35,7 +35,7 @@ class BatchCompilationTest {
                 .build();
         MVELCompiler.TranspiledSource src0 = compiler.transpileToSource(ageCheck);
 
-        CompilerParameters<Object, Void, Boolean> nameCheck = MVEL.pojo(Person.class,
+        CompilerParameters<Person, Void, Boolean> nameCheck = MVEL.pojo(Person.class,
                         Declaration.of("age", int.class),
                         Declaration.of("name", String.class))
                 .<Boolean>out(Boolean.class)
@@ -45,7 +45,7 @@ class BatchCompilationTest {
                 .build();
         MVELCompiler.TranspiledSource src1 = compiler.transpileToSource(nameCheck);
 
-        CompilerParameters<Object, Void, Boolean> combinedCheck = MVEL.pojo(Person.class,
+        CompilerParameters<Person, Void, Boolean> combinedCheck = MVEL.pojo(Person.class,
                         Declaration.of("age", int.class),
                         Declaration.of("name", String.class))
                 .<Boolean>out(Boolean.class)

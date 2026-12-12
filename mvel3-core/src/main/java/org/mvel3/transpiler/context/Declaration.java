@@ -26,16 +26,16 @@ public class Declaration<T> {
 
     private final Type<T> type;
 
-    public static <Y> Declaration of(String name, Class<Y> clazz) {
-        return new Declaration(name, clazz);
+    public static <Y> Declaration<Y> of(String name, Class<Y> clazz) {
+        return new Declaration<>(name, clazz);
     }
 
-    public static <Y> Declaration of(String name, Type<Y> type) {
-        return new Declaration(name, type);
+    public static <Y> Declaration<Y> of(String name, Type<Y> type) {
+        return new Declaration<>(name, type);
     }
 
-    public static Declaration[] from(Map<String, Type<?>> types) {
-        Declaration[]  declrs = types.entrySet().stream().map(e -> Declaration.of(e.getKey(), e.getValue()))
+    public static Declaration<?>[] from(Map<String, Type<?>> types) {
+        Declaration<?>[]  declrs = types.entrySet().stream().map(e -> Declaration.of(e.getKey(), e.getValue()))
                                      .collect(Collectors.toList()).toArray(new Declaration[0]);
         return declrs;
     }
@@ -45,8 +45,8 @@ public class Declaration<T> {
         this.type = type;
     }
 
-    public static <T> Declaration of(String name, Class<T> clazz, String generics) {
-        return new Declaration(name, clazz, generics);
+    public static <T> Declaration<T> of(String name, Class<T> clazz, String generics) {
+        return new Declaration<>(name, clazz, generics);
     }
 
     public Declaration(String name, Class<T> clazz) {

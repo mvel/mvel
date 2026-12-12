@@ -6,32 +6,36 @@ import java.util.Map;
 public class Type<T> {
     public static Type<Void> VOID = Type.type(Void.class);
     public static Type<Object> OBJECT = Type.type(Object.class);
-    public static Type<Map> MAP = Type.type(Map.class);
-    public static Type<List> LIST = Type.type(List.class);
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Type<Map> MAP = (Type) Type.type(Map.class);
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Type<List> LIST = (Type) Type.type(List.class);
 
-    private final Class clazz;
+    private final Class<T> clazz;
 
     private final String generics;
 
     public Type(Class<T> clazz) {
-        this.clazz = clazz;
+        this.clazz = (Class<T>) clazz;
         this.generics = "";
     }
 
-    public Type(Class clazz, String generics) {
-        this.clazz = clazz;
+    @SuppressWarnings("unchecked")
+    public Type(Class<?> clazz, String generics) {
+        this.clazz = (Class<T>) clazz;
         this.generics = generics != null ? generics : "";
     }
 
     public static <K> Type<K> type(Class<K> clazz) {
-        return new Type(clazz, "");
+        return new Type<>(clazz, "");
     }
 
-    public static <K> Type<K> type(Class clazz, String generics) {
+    @SuppressWarnings("unchecked")
+    public static <K> Type<K> type(Class<?> clazz, String generics) {
         return new Type(clazz, generics);
     }
 
-    public Class getClazz() {
+    public Class<T> getClazz() {
         return clazz;
     }
 

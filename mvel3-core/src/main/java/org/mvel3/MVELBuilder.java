@@ -57,25 +57,25 @@ public class MVELBuilder<C, W, O> {
             this.vars = vars;
         }
 
-        public <W> OutBuilder<C, W> with(Class cls) {
-            return new OutBuilder(contextType, contextDeclaration, vars, new Declaration(WITH_NAME, Type.type(cls)));
+        public <W> OutBuilder<C, W> with(Class<W> cls) {
+            return new OutBuilder<>(contextType, contextDeclaration, vars, new Declaration<>(WITH_NAME, Type.type(cls)));
         }
 
-        public <O> ContentBuilder<C, Void, O> out(Class cls) {
+        public <O> ContentBuilder<C, Void, O> out(Class<O> cls) {
             return out(Type.type(cls));
         }
 
-        public <O> ContentBuilder<C, Void, O> out(Type outType) {
-            return new ContentBuilder(contextType, contextDeclaration, vars, VOID_DECLARATION, outType);
+        public <O> ContentBuilder<C, Void, O> out(Type<O> outType) {
+            return new ContentBuilder<>(contextType, contextDeclaration, vars, VOID_DECLARATION, outType);
         }
 
         public MVELBuilder<C, Void, Void> expression(String expression) {
-            ContentBuilder builder = new ContentBuilder<>(contextType, contextDeclaration, vars, VOID_DECLARATION, Type.VOID);
+            ContentBuilder<C, Void, Void> builder = new ContentBuilder<>(contextType, contextDeclaration, vars, VOID_DECLARATION, Type.VOID);
             return builder.expression(expression);
         }
 
         public MVELBuilder<C, Void, Void> block(String block) {
-            ContentBuilder builder = new ContentBuilder<>(contextType, contextDeclaration, vars, VOID_DECLARATION, Type.VOID);
+            ContentBuilder<C, Void, Void> builder = new ContentBuilder<>(contextType, contextDeclaration, vars, VOID_DECLARATION, Type.VOID);
             return builder.block(block);
         }
     }
@@ -98,8 +98,8 @@ public class MVELBuilder<C, W, O> {
             this.withDeclaration    = withDeclaration;
         }
 
-        public <O> ContentBuilder<C, W, O> out(Class cls) {
-            return new ContentBuilder(contextType, contextDeclaration, vars, withDeclaration, Type.type(cls));
+        public <O> ContentBuilder<C, W, O> out(Class<O> cls) {
+            return new ContentBuilder<>(contextType, contextDeclaration, vars, withDeclaration, Type.type(cls));
         }
     }
 
@@ -108,11 +108,11 @@ public class MVELBuilder<C, W, O> {
         private Declaration<C> contextDeclaration;
         private Declaration<?>[] vars;
         private Declaration<W>   withDeclaration;
-        private Type             outType;
+        private Type<O>          outType;
 
 
         public ContentBuilder(ContextType contextType, Declaration<C> contextDeclaration, Declaration<?>[] vars,
-                              Declaration<W> withDeclaration, Type outType) {
+                              Declaration<W> withDeclaration, Type<O> outType) {
             this.contextType        = contextType;
             this.contextDeclaration = contextDeclaration;
             this.vars               = vars;
@@ -281,7 +281,8 @@ public class MVELBuilder<C, W, O> {
         return this;
     }
 
-    public MVELBuilder<C, W, O> withDeclaration(Declaration<W> withDeclaration) {
+    @SuppressWarnings("unchecked")
+    public MVELBuilder<C, W, O> withDeclaration(Declaration<?> withDeclaration) {
         this.withDeclaration = withDeclaration;
         addDeclaration(withDeclaration);
         return this;
