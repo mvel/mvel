@@ -26,7 +26,7 @@ A `String?` that only works for MVEL-declared variables but treats every Java re
 
 Kotlin solved the Java interop problem with platform types: a third nullability state meaning "unknown, use at your own risk." Unannotated Java `String` becomes `String!` — not `String`, not `String?`, but a type the compiler deliberately leaves ambiguous. The user decides how to treat it.
 
-That's intellectually honest. But it required deep integration: the compiler tracks platform types through inference, smart casts, and diagnostics. It's a substantial type-checker feature, not a syntax addition. Building that inside MVEL3's transpiler pipeline would be building a type checker — and MVEL3 isn't a language that justifies one. Its expressions are short. They live inside Drools rules, where the pattern matcher already guarantees null narrowing before MVEL even sees the variables.
+That's intellectually honest. But it required deep integration: the compiler tracks platform types through inference, smart casts, and diagnostics. It's a substantial type-checker feature, not a syntax addition. Building that inside MVEL3's transpiler pipeline would be building a type checker. The cost only makes sense when the language owns enough of the type surface to deliver on the guarantee — and MVEL3's expressions, whether embedded in a rule engine or running standalone, are calling into Java objects that carry no nullability information.
 
 ## What users actually need
 
