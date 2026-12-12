@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#610
-branch: 
+branch: issue-610-fuzzy-membership-values
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
@@ -86,6 +86,7 @@ branch:
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
+- [ ] mvel/mvel#644 — interpreter-tuple-type-disambiguation ← done on issue-644-interpreter-tuple-type-dis
 - [ ] mvel/mvel#610 — fuzzy membership values ← active
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
@@ -96,7 +97,8 @@ branch:
 - [ ] mvel/mvel#638 — comprehensive-apitest
 - [ ] mvel/mvel#639 — compile-mode-unification
 - [ ] mvel/mvel#642 — interpreter-signature-key-interning
-- [ ] mvel/mvel#644 — interpreter-tuple-type-disambiguation
+- [ ] mvel/mvel#645 — object-array-collection-methods
+- [ ] mvel/mvel#646 — infer-tuple-signature-key
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
