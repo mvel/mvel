@@ -88,6 +88,20 @@ branch: issue-610-fuzzy-membership-values
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [ ] mvel/mvel#644 — interpreter-tuple-type-disambiguation ← done on issue-644-interpreter-tuple-type-dis
 - [ ] mvel/mvel#610 — fuzzy membership values ← active
+  - [ ] Batch 1: Core Types
+    - [ ] Task 1: FuzzyValue record and algebra
+    - [ ] Task 2: Membership functions and shapes
+    - [ ] Task 3: FuzzySetProvider and FuzzyOps
+  - [ ] Batch 2: Operators
+    - [ ] Task 4: OverloadRewriter FuzzyValue && || comparisons
+    - [ ] Task 5: UnaryExpr FuzzyValue NOT
+  - [ ] Batch 3: Transpiler #
+    - [ ] Task 6: TranspilerContext provider discovery
+    - [ ] Task 7: MVELToJavaRewriter fuzzy dispatch
+  - [ ] Batch 4: Interpreter #
+    - [ ] Task 8: EvalContext provider fields
+    - [ ] Task 9: visitHashTagExpression
+    - [ ] Task 10: Integration tests
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 - [ ] mvel/mvel#634 — move-runtime-helpers
