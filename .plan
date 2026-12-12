@@ -114,6 +114,7 @@ branch: issue-610-fuzzy-membership-values
 - [ ] mvel/mvel#645 — object-array-collection-methods
 - [ ] mvel/mvel#646 — infer-tuple-signature-key
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
+- [ ] mvel/mvel#654 — qualified-parameterized-hash-modifier
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
