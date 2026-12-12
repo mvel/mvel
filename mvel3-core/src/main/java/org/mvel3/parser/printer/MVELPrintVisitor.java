@@ -349,7 +349,19 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         printComment(hashTagExpr.getComment(), arg);
         hashTagExpr.getExpression().accept(this, arg);
         printer.print("#");
+        if (hashTagExpr.getQualifier() != null) {
+            printer.print(hashTagExpr.getQualifier());
+            printer.print(".");
+        }
         printer.print(hashTagExpr.getTag().asString());
+        if (hashTagExpr.getArguments() != null && !hashTagExpr.getArguments().isEmpty()) {
+            printer.print("(");
+            for (int i = 0; i < hashTagExpr.getArguments().size(); i++) {
+                if (i > 0) {printer.print(", ");}
+                hashTagExpr.getArguments().get(i).accept(this, arg);
+            }
+            printer.print(")");
+        }
     }
 
     public void visit(org.mvel3.parser.ast.expr.RangeExpr rangeExpr, Void arg) {

@@ -123,9 +123,16 @@ public class HashTagExpr extends Expression {
     }
 
     @Override
-    @Generated("org.mvel3.generator.ExtensionNodeMethodsGenerator")
     public HashTagExpr clone() {
-        return (HashTagExpr) accept(CloneVisitor.create(), null);
+        HashTagExpr cloned = (HashTagExpr) accept(CloneVisitor.create(), null);
+        cloned.qualifier = this.qualifier;
+        if (this.arguments != null) {
+            cloned.arguments = new java.util.ArrayList<>();
+            for (Expression arg : this.arguments) {
+                cloned.arguments.add(arg.clone());
+            }
+        }
+        return cloned;
     }
 
     @Override
