@@ -76,4 +76,4 @@ When no static equivalent exists — `x.byteValue()`, for instance — the solve
 
 Object arrays (`String[].filter(...)`) are the obvious next step. The rewriter already checks `componentType.isPrimitive()` — an `else` branch handling reference arrays through `Arrays.stream()` → `Stream<T>` is mechanically straightforward, though return type inference for lambdas on generic streams is a harder problem.
 
-The broader pattern here is MVEL acting as the language Java should have been. You write one surface syntax; the transpiler finds the optimal lowering. The user never thinks about whether they have an `int` or an `Integer`, an `int[]` or a `List<Integer>`. The transpiler does.
+The broader pattern here is MVEL acting as the language Java should have been. You write one surface syntax; the transpiler finds the optimal lowering. The user never thinks about whether they have an `int` or an `Integer`, an `int[]` or a `List<Integer>`. The transpiler does. 
