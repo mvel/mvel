@@ -11,19 +11,22 @@
 **Exploration:** quick
 **Status:** captured
 
-## D2: Interned signature key is the type identity mechanism
+## D2: Dual-store signature key registry — static fast path, dynamic concurrent path
 
-**Choice:** Interned strings with `==` (pointer comparison) for type identity. Two construction paths:
-- **Literal** (compiled): string literal, auto-interned by JVM — zero cost
-- **Programmatic** (interpreted): built from component `Class<?>` values, interned on demand — one-off cost per unique combination
+**Choice:** Two stores keyed by provenance, not by compilation mode:
+- **Static** (types visible in source — both compiled and interpreted): plain `HashMap`, populated once at parse/compile time, immutable at runtime. Fastest path. Transpiler emits string literals (auto-interned by JVM); interpreter resolves declared types at parse time.
+- **Dynamic** (types only known at runtime — variable values): `ConcurrentHashMap`, thread-safe, used only when static resolution is impossible.
+- Runtime discriminator selects which store, avoiding concurrency overhead on the static path.
+- Comparison uses `.equals()` (which checks `==` first). Optimize to `==`-only later if profiling shows need.
 **Alternatives:**
+- Single global `ConcurrentHashMap` — unnecessary concurrency overhead on the static path
+- `String.intern()` — JVM string pool has its own contention and no eviction
 - Reified concrete classes as type identity — same `instanceof` problem as D1
-- Hash-based identity — loses human readability, debugging harder
-**Rationale:** String interning gives O(1) identity checks. The JVM already does it for literals. The registry handles the programmatic path.
-**Trade-offs:** Interning has a small one-time cost per unique type combination in interpreted mode
-**Sources:** #627 (signature key interning), Tuple2.java signatureKey field
+**Rationale:** Statically-known types are the common case in both modes. Giving them a lock-free, immutable lookup avoids paying for concurrency that only the dynamic path needs.
+**Trade-offs:** Two stores adds complexity; dynamic path has ConcurrentHashMap overhead. Static path has zero overhead after setup.
+**Sources:** #627 (signature key interning), Tuple2.java signatureKey field, first-principles analysis of comparison costs
 **Exploration:** deep-analysis
-**Status:** captured
+**Status:** revised
 
 ## D3: Tuple carries a reference, not a wrapper
 
