@@ -8,7 +8,7 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#625
+covers: mvel/mvel#628
 branch: 
 
 ## Queue
@@ -17,10 +17,10 @@ branch:
 - [x] mvel/mvel#630 — Interpreter stepped range in brackets
 - [x] mvel/mvel#620 — null-safe-elvis-operators
 - [x] mvel/mvel#621 — compile-time-null-safety
-- [ ] mvel/mvel#625 — audit-public-apis ← active
-- [ ] mvel/mvel#619 — whole-file-mvel-compilation
-- [ ] mvel/mvel#618 — source-mapped-error-reporting
-- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification
+- [ ] mvel/mvel#625 — audit-public-apis ← done on issue-625-audit-public-apis
+- [ ] mvel/mvel#619 — whole-file-mvel-compilation ← done on issue-619-whole-file-mvel-compilation
+- [ ] mvel/mvel#618 — source-mapped-error-reporting ← done on issue-618-source-mapped-error-reporting
+- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← active
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
@@ -88,6 +88,12 @@ branch:
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
+- [ ] mvel/mvel#634 — move-runtime-helpers
+- [ ] mvel/mvel#635 — builder-convenience
+- [ ] mvel/mvel#636 — fix-raw-types
+- [ ] mvel/mvel#637 — hide-internals-error-messages
+- [ ] mvel/mvel#638 — comprehensive-apitest
+- [ ] mvel/mvel#639 — compile-mode-unification
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
