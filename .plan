@@ -85,7 +85,7 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
-- [ ] mvel/mvel#641 — interpreter-tuple-creation-parity ← done on issue-642-interpreter-signature-keys
+- [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [ ] mvel/mvel#610 — fuzzy membership values ← active
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
