@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#fafaf9" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="14" font-weight="600" fill="#1e293b">Type Identity: Two Paths, One Pointer</text>
+
+  <!-- Static path (left) -->
+  <rect x="30" y="55" width="310" height="310" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <text x="185" y="78" text-anchor="middle" font-size="12" font-weight="600" fill="#166534">Static Path (types in source)</text>
+  <text x="185" y="94" text-anchor="middle" font-size="10" fill="#15803d">Both compiled and interpreted</text>
+
+  <!-- Compiled sub-path -->
+  <rect x="50" y="110" width="130" height="44" rx="4" fill="white" stroke="#86efac"/>
+  <text x="115" y="128" text-anchor="middle" font-size="10" fill="#166534">Transpiler</text>
+  <text x="115" y="142" text-anchor="middle" font-size="9" fill="#4b5563">string literal</text>
+
+  <!-- Interpreted sub-path -->
+  <rect x="195" y="110" width="130" height="44" rx="4" fill="white" stroke="#86efac"/>
+  <text x="260" y="128" text-anchor="middle" font-size="10" fill="#166534">Interpreter</text>
+  <text x="260" y="142" text-anchor="middle" font-size="9" fill="#4b5563">parse-time resolve</text>
+
+  <!-- HashMap -->
+  <rect x="100" y="185" width="175" height="40" rx="4" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="187" y="210" text-anchor="middle" font-size="11" font-weight="500" fill="#166534">HashMap (immutable)</text>
+
+  <!-- Arrows to HashMap -->
+  <line x1="115" y1="154" x2="155" y2="185" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="260" y1="154" x2="220" y2="185" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Cost label -->
+  <rect x="105" y="240" width="165" height="24" rx="3" fill="#bbf7d0"/>
+  <text x="187" y="256" text-anchor="middle" font-size="10" font-weight="500" fill="#166534">Zero cost at runtime</text>
+
+  <!-- Dynamic path (right) -->
+  <rect x="370" y="55" width="320" height="310" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.2"/>
+  <text x="530" y="78" text-anchor="middle" font-size="12" font-weight="600" fill="#92400e">Dynamic Path (runtime types)</text>
+  <text x="530" y="94" text-anchor="middle" font-size="10" fill="#a16207">Variable types change per eval</text>
+
+  <!-- buildKey -->
+  <rect x="430" y="110" width="200" height="44" rx="4" fill="white" stroke="#fcd34d"/>
+  <text x="530" y="128" text-anchor="middle" font-size="10" fill="#92400e">buildKey(Class&lt;?&gt;...)</text>
+  <text x="530" y="142" text-anchor="middle" font-size="9" fill="#4b5563">one String per eval</text>
+
+  <!-- ConcurrentHashMap -->
+  <rect x="430" y="185" width="200" height="40" rx="4" fill="#fef9c3" stroke="#eab308"/>
+  <text x="530" y="210" text-anchor="middle" font-size="11" font-weight="500" fill="#92400e">ConcurrentHashMap</text>
+
+  <!-- Arrow -->
+  <line x1="530" y1="154" x2="530" y2="185" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Cost label -->
+  <rect x="440" y="240" width="180" height="24" rx="3" fill="#fde68a"/>
+  <text x="530" y="256" text-anchor="middle" font-size="10" font-weight="500" fill="#92400e">Thread-safe, one-time cost</text>
+
+  <!-- Convergence -->
+  <rect x="175" y="295" width="370" height="55" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="360" y="316" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">Tuple / Collection</text>
+  <text x="360" y="334" text-anchor="middle" font-size="10" fill="#475569">signatureKey = one pointer to deduplicated String</text>
+
+  <!-- Arrows to convergence -->
+  <line x1="187" y1="264" x2="300" y2="295" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="530" y1="264" x2="420" y2="295" stroke="#475569" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Footer -->
+  <text x="360" y="390" text-anchor="middle" font-size="10" fill="#64748b">Both paths converge to the same result: 1 reference, zero extra objects at tuple creation time</text>
+  <text x="360" y="406" text-anchor="middle" font-size="10" fill="#64748b">.equals() for comparison (== as first check, built into String.equals)</text>
+</svg>
