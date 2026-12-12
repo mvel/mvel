@@ -110,5 +110,14 @@ class InterpreterFuzzyHashTagTest {
         assertThat(result.setName()).isEqualTo("hot");
     }
 
+    @Test
+    void unqualifiedParameterizedHashTag() {
+        // temperature#hot(0.7) — unqualified with args, uses context provider
+        FuzzyValue result = eval("temperature#hot(0.7)",
+                                 Map.of("temperature", Quantity.of("35", new Celsius())));
+        assertThat(result.degree()).isEqualTo(1.0);
+        assertThat(result.setName()).isEqualTo("hot");
+    }
+
 
 }
