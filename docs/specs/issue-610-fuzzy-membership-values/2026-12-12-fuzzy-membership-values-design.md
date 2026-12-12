@@ -28,7 +28,7 @@ public record FuzzyValue(double degree, String setName)
         implements Comparable<FuzzyValue> {
 
     public FuzzyValue {
-        if (degree < 0.0 || degree > 1.0) {
+        if (!(degree >= 0.0 && degree <= 1.0)) {   // catches NaN, -Inf, +Inf, and out-of-range
             throw new IllegalArgumentException(
                 "Fuzzy degree must be in [0.0, 1.0], got: " + degree);
         }
@@ -56,6 +56,13 @@ public record FuzzyValue(double degree, String setName)
     }
 }
 ```
+
+**NaN rejection:** The negated form `!(degree >= 0.0 && degree <= 1.0)` is
+required, not `degree < 0.0 || degree > 1.0`. Per IEEE 754, all comparisons
+involving NaN return `false`, so `NaN < 0.0 || NaN > 1.0` evaluates to
+`false || false = false`, admitting NaN silently. The negated form makes
+`NaN >= 0.0` → `false`, causing the whole expression to be `true` and
+correctly throwing.
 
 **`setName` semantics:** The set name identifies which fuzzy set produced this
 value. It is a semantic identifier, not just debugging metadata — `FuzzyValue(0.7,
@@ -155,14 +162,29 @@ Parameters are in the declared unit (Celsius). `FuzzyOps.evaluate()` converts
 the input quantity from SI to the membership function's unit before evaluation,
 so `85fahrenheit#hot` correctly evaluates against Celsius parameters.
 
-Dynamic sets — runtime-loaded via provider:
+Dynamic sets — extend `AbstractMembershipFunction` to inherit null/NaN handling
+and [0,1] clamping:
 ```java
-public class LearnedMembership implements MembershipFunction {
-    private final String name;
+public class LearnedMembership extends AbstractMembershipFunction {
     private final double[] dataPoints;
-    // interpolates from data
+
+    public LearnedMembership(String name, double[] dataPoints) {
+        super(name);
+        this.dataPoints = dataPoints;
+    }
+
+    @Override
+    protected double computeDegree(double value) {
+        // interpolate from dataPoints
+    }
 }
 ```
+
+Dynamic implementations should always extend `AbstractMembershipFunction` rather
+than directly implement `MembershipFunction`. Direct `MembershipFunction`
+implementations bypass the null/NaN guards and [0,1] clamping provided by
+`AbstractMembershipFunction.evaluate()`. For ML-derived functions that may return
+values outside [0,1], skipping clamping produces incorrect FuzzyValues.
 
 ## FuzzySetProvider
 
@@ -192,11 +214,18 @@ a general typed dispatch mechanism.
 
 The type of the left-hand expression determines `#` behaviour:
 
-| Left-hand type | `#` tag | Behaviour |
-|---------------|---------|-----------|
-| `Quantity<Currency>` | currency code | Currency conversion via `CurrencyOps.convert()` |
-| `Quantity<D>` (non-Currency) | set name | Fuzzy evaluation via `FuzzyOps.evaluate()` |
-| Any type | Type name | Static method call — unit function (existing) |
+| Priority | Left-hand type | Tag condition | Behaviour |
+|----------|---------------|---------------|-----------|
+| 1 | `Quantity<Currency>` | tag is known static method returning `Quantity<Currency>` | Currency conversion via `CurrencyOps.convert()` |
+| 2 | Any type | tag IS in `resolvedStaticMethods` | Static method call — unit function |
+| 3 | `Quantity<D>` (non-Currency) | tag NOT in `resolvedStaticMethods`, FuzzySetProvider in scope | Fuzzy evaluation via `FuzzyOps.evaluate()` |
+| 4 | Any type | (fallthrough) | Static method call (will compile-error if not imported) |
+
+**Critical ordering:** Static method resolution (priority 2) takes precedence over
+fuzzy dispatch (priority 3). This prevents `distance#km` from being routed to
+`FuzzyOps.evaluate()` when a FuzzySetProvider is in scope — `km` is a known static
+import and must remain a unit function call. Only tags that are NOT in
+`resolvedStaticMethods` are eligible for fuzzy dispatch.
 
 The fallthrough is a static method call, e.g. `10#kg` becomes `kg("10")`. This
 is not a cast — it invokes a statically-imported unit function.
@@ -213,40 +242,58 @@ public class FuzzyOps {
         if (fn == null) {
             throw new IllegalArgumentException("Unknown fuzzy set: " + setName);
         }
-        BigDecimal crispValue = fn.unit() != null
-                ? input.in(fn.unit())
-                : input.siValue();
+        BigDecimal crispValue;
+        if (fn.unit() != null) {
+            if (input.unit() == null) {
+                throw new IllegalArgumentException(
+                    "Cannot convert null-unit Quantity to " + fn.unit()
+                    + " for fuzzy set '" + setName + "'. "
+                    + "Quantities used in fuzzy evaluation must have an explicit unit.");
+            }
+            @SuppressWarnings("unchecked")
+            BigDecimal converted = input.in((UnitType) fn.unit());
+            crispValue = converted;
+        } else {
+            crispValue = input.siValue();
+        }
         double degree = fn.evaluate(crispValue);
         return new FuzzyValue(degree, setName);
     }
 }
 ```
 
-When the membership function declares a `unit()`, the input quantity is converted
-to that unit before evaluation. This allows membership functions to be defined in
-natural units (e.g. Celsius for "hot") while accepting input in any compatible
-unit (Fahrenheit, Kelvin). When no unit is declared, the SI value is used directly.
+**Wildcard type constraint:** `Quantity.in()` is declared as `BigDecimal in(UnitType<D>)`,
+where `D` is the record's type parameter. When `input` is `Quantity<?>`, D is
+a captured wildcard and passing `UnitType<?>` requires a raw-type cast. The
+`@SuppressWarnings("unchecked")` cast is safe at runtime **only when
+`input.unit()` is non-null** — a precondition now explicitly enforced.
+
+**Null-unit guard:** `Quantity.in()` only calls `unit.validateConvert(targetUnit)`
+when `input.unit() != null`. A null-unit Quantity would skip dimension checking
+entirely and divide the SI value by the target unit's SI factor regardless of
+dimensional compatibility. The explicit null check in `FuzzyOps.evaluate()` catches
+this case with a clear error message rather than silently returning a wrong crisp
+value.
+
+When no membership function unit is declared, `input.siValue()` is used — this
+always works regardless of null unit.
 
 ### Transpiler Changes
 
-`MVELToJavaRewriter` HashTagExpr handling:
-1. Check if left-hand type is `Quantity<Currency>` → currency path (existing)
-2. Check if left-hand type is `Quantity<D>` for non-Currency D, AND a
-   `FuzzySetProvider` variable is in scope → emit
-   `FuzzyOps.evaluate(expr, providerVar, "setName")`
-3. Fall through to static method call — unit function (existing)
+`MVELToJavaRewriter` HashTagExpr handling — updated ordering:
 
-**Transpile-time fuzzy set resolution:** The transpiler does not resolve individual
-set names at compile time. Instead, it checks whether a `FuzzySetProvider` variable
-exists in the declaration scope (via `TranspilerContext.getFuzzySetProviderVar()`,
-mirroring the existing `getExchangeRateProviderVar()` pattern). If a provider is
-available and the left-hand type is a non-Currency `Quantity`, the `#` tag is
-treated as a fuzzy set name and dispatched to `FuzzyOps.evaluate()`. Actual set
-name resolution happens at runtime through the provider.
+1. If tag is in `context.getResolvedStaticMethods()`:
+   - If left-hand type is `Quantity<Currency>` AND tag returns `Quantity<Currency>` → currency path
+   - Else → static method call (unit function path)
+2. If left-hand type is `Quantity<D>` for non-Currency D AND `getFuzzySetProviderVar()` is present →
+   emit `FuzzyOps.evaluate(expr, providerVar, "setName")`
+3. Fall through to static method call (will compile-error if tag not imported)
 
-If no `FuzzySetProvider` is in scope, `temperature#hot` falls through to the
-static method call path, where `hot(temperature)` would produce a compile error
-if no such method is imported — a clear signal that the provider is missing.
+**Transpile-time fuzzy set resolution:** The transpiler checks whether a
+`FuzzySetProvider` variable exists in the declaration scope (via
+`TranspilerContext.getFuzzySetProviderVar()`). If a provider is available and the
+tag is NOT a known static method import, the `#` tag is treated as a fuzzy set
+name. Actual set name resolution happens at runtime through the provider.
 
 ### Interpreter Changes
 
@@ -254,17 +301,31 @@ Add `visitHashTagExpression` to `Mvel3InterpreterVisitor`. The `#` modifier
 currently has NO interpreter support — it only works in transpiled mode. This
 method must handle the full dispatch, not just fuzzy:
 
-1. Evaluate the left-hand expression
-2. If result is a `Quantity<Currency>` and the tag matches a currency unit →
-   currency conversion via `CurrencyOps.convert()` using `ExchangeRateProvider`
-   from `EvalContext`
-3. If result is any `Quantity` and a `FuzzySetProvider` is configured →
-   fuzzy evaluation via `FuzzyOps.evaluate()`
-4. Fall through to static method lookup via `EvalContext` resolvers
+1. **Static method fallthrough:** Scan `evalContext.getImports()` for a static
+   method named `tag`. For each import string, resolve the declaring class via
+   `Class.forName()` or `EvalContext.resolveClass()`, then look for a public
+   static method named `tag` taking the LHS result type. If found, invoke via
+   `MethodInvoker.invokeStatic(cls, tag, result)` and return. This matches the
+   transpiler's priority-2 path: a unit function call like `temperature#celsius`
+   finds the class that imports the static `celsius()` method.
+2. Evaluate the left-hand expression to get `result`
+3. If `result` is a `Quantity<Currency>` (i.e., `result instanceof Quantity<?> q && q.unit() instanceof AbstractCurrencyUnit`) AND `ExchangeRateProvider` is configured → currency conversion via `CurrencyOps.convert()`
+4. If `result` is a **non-Currency** `Quantity` (i.e., `result instanceof Quantity<?> q && !(q.unit() instanceof AbstractCurrencyUnit)`) AND `FuzzySetProvider` is configured → fuzzy evaluation via `FuzzyOps.evaluate()`
+5. Throw: `"Cannot apply '#' modifier to tag '" + tag + "' on " + result.getClass()`
+
+**Step ordering note:** Step 1 (static method lookup via imports) runs first,
+before evaluating the LHS, to match the transpiler's priority-2 behavior. For
+unit function tags like `celsius`, `km`, `usd`, this avoids incorrectly routing
+them to currency or fuzzy paths. The import scan only succeeds for tags that
+correspond to actual static imports — unknown tags fall through to step 2.
+
+**Currency detection:** At runtime, `Quantity<Currency>` is identified by checking
+`unit() instanceof AbstractCurrencyUnit` (all concrete currency units extend
+`org.mvel3.units.currency.AbstractCurrencyUnit`). This matches the runtime type
+without needing generic type information.
 
 This is a larger scope than fuzzy alone — it brings the entire `#` modifier to
-the interpreter for the first time. Currency `#` conversion in interpreter mode
-is a prerequisite for fuzzy `#` evaluation.
+the interpreter for the first time.
 
 ## Operator Dispatch
 
@@ -303,15 +364,44 @@ preferred.
 ### Unary: `!` via MVELToJavaRewriter
 
 The `OverloadRewriter` has no unary expression support. The `UnaryExpr` case in
-`MVELToJavaRewriter` (the `rewriteNode` method) handles only BigDecimal/BigInteger
-literal folding, `BITWISE_COMPLEMENT` for BigInteger, and increment/decrement
-for context write-back.
+`MVELToJavaRewriter.rewriteNode()` performs no `calculateResolvedType()` calls
+today — it uses only AST instance checks (`instanceof BigDecimalLiteralExpr`,
+`instanceof BigIntegerLiteralExpr`).
 
-Add a new case to the `UnaryExpr` handling in `rewriteNode`:
-- When operator is `LOGICAL_COMPLEMENT` and the operand resolves to `FuzzyValue`,
-  rewrite `!fuzzyA` to `FuzzyValue.not(fuzzyA)`
-- This requires resolving the operand's type, which the transpiler already does
-  for other rewrite decisions
+A new LOGICAL_COMPLEMENT case is added as the first check in the UnaryExpr
+if-else chain:
+
+```java
+case "UnaryExpr":
+    UnaryExpr unaryExpr = (UnaryExpr) node;
+    if (unaryExpr.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT) {
+        rewriteNode(unaryExpr.getExpression());  // rewrite children first
+        try {
+            ResolvedType operandType = unaryExpr.getExpression().calculateResolvedType();
+            if (operandType.describe().equals(FUZZY_VALUE_NAME)) {
+                context.getUnit().addImport("org.mvel3.imperfect.FuzzyValue");
+                MethodCallExpr notCall = new MethodCallExpr(
+                    null, new NameExpr("FuzzyValue"), null,
+                    new SimpleName("not"),
+                    NodeList.nodeList(unaryExpr.getExpression().clone()));
+                unaryExpr.replace(notCall);
+                break;
+            }
+        } catch (Exception e) {
+            // Type resolution failed — leave !expr for Java boolean handling
+        }
+        // Fall through: not FuzzyValue, leave !expr for Java boolean semantics
+    } else if ((unaryExpr.getOperator() == UnaryExpr.Operator.MINUS || ...
+```
+
+Where `FUZZY_VALUE_NAME = "org.mvel3.imperfect.FuzzyValue"` (a constant mirroring
+`QUANTITY_NAME` in `OverloadRewriter`).
+
+**Mechanism:**
+1. LOGICAL_COMPLEMENT is checked first, before the MINUS/PLUS/BITWISE_COMPLEMENT literal-folding cases
+2. Children are rewritten before type resolution (same pattern as HashTagExpr)
+3. `calculateResolvedType()` is wrapped in try-catch — same pattern as HashTagExpr line 243 which also uses try-catch on `calculateResolvedType()`
+4. On type resolution failure: silent fallthrough leaves `!expr` as-is, which is correct Java boolean semantics and will compile-error if expr is not boolean
 
 | Expression | Rewritten to |
 |-----------|-------------|
@@ -332,8 +422,9 @@ SETTLED: The imperfect operator prefix is `~` (tilde), as defined in the grammar
 
 ### Transpiler Path: TranspilerContext
 
-Add `getFuzzySetProviderVar()` to `TranspilerContext`, mirroring the existing
-`getExchangeRateProviderVar()` pattern:
+Add `getFuzzySetProviderVar()` and `discoverFuzzySetProvider()` to `TranspilerContext`,
+mirroring the existing `getExchangeRateProviderVar()` / `discoverExchangeRateProvider()`
+pattern exactly:
 
 ```java
 public class TranspilerContext<T, K, R> {
@@ -349,33 +440,100 @@ public class TranspilerContext<T, K, R> {
 
     private void discoverFuzzySetProvider() {
         fuzzySetProviderScanned = true;
-        // Scan variable declarations for FuzzySetProvider type
-        // Mirror the ExchangeRateProvider discovery logic
+        if (evaluatorInfo == null || evaluatorInfo.variableDeclarations() == null) { return; }
+        String found = null;
+        for (Declaration<?> decl : evaluatorInfo.variableDeclarations()) {
+            if (decl.type() != null && decl.type().getClazz() != null
+                && org.mvel3.imperfect.FuzzySetProvider.class.isAssignableFrom(decl.type().getClazz())) {
+                if (found != null) {
+                    throw new RuntimeException("Ambiguous fuzzy set provider — found '"
+                        + found + "' and '" + decl.name() + "', only one allowed");
+                }
+                found = decl.name();
+            }
+        }
+        if (evaluatorInfo.contextDeclaration() != null
+                && evaluatorInfo.contextDeclaration().type() != null) {
+            Class<?> ctxClass = evaluatorInfo.contextDeclaration().type().getClazz();
+            if (ctxClass != null) {
+                for (java.lang.reflect.Method m : ctxClass.getMethods()) {
+                    if (org.mvel3.imperfect.FuzzySetProvider.class.isAssignableFrom(m.getReturnType())) {
+                        String getterName = m.getName();
+                        if (found != null) {
+                            throw new RuntimeException("Ambiguous fuzzy set provider — found '"
+                                + found + "' and '" + getterName + "', only one allowed");
+                        }
+                        found = getterName + "()";
+                    }
+                }
+            }
+        }
+        if (found != null) {
+            fuzzySetProviderVar = found;
+        }
     }
 }
 ```
 
-The transpiler emits `FuzzyOps.evaluate(expr, providerVar, "setName")` where
-`providerVar` is the discovered variable name.
+This is a line-for-line mirror of `discoverExchangeRateProvider()` with
+`ExchangeRateProvider.class` replaced by `FuzzySetProvider.class`. Ambiguity
+(multiple providers found) throws at transpile time. Context getters are
+discovered in addition to direct variable declarations.
 
 ### Interpreter Path: EvalContext
 
-`EvalContext` gains a `FuzzySetProvider` field. This is a NEW pattern — the
-existing currency path (`ExchangeRateProvider`) does not have interpreter support.
+`EvalContext` gains `FuzzySetProvider` and `ExchangeRateProvider` fields with
+setter access and parent-child propagation:
 
 ```java
 public class EvalContext {
+    // ... existing fields ...
     private FuzzySetProvider fuzzySetProvider;
     private ExchangeRateProvider exchangeRateProvider;
-    // ... existing fields ...
+
+    // --- Provider access ---
+
+    public EvalContext withFuzzySetProvider(FuzzySetProvider provider) {
+        this.fuzzySetProvider = provider;
+        return this;
+    }
+
+    public EvalContext withExchangeRateProvider(ExchangeRateProvider provider) {
+        this.exchangeRateProvider = provider;
+        return this;
+    }
+
+    public FuzzySetProvider getFuzzySetProvider() {
+        if (fuzzySetProvider != null) return fuzzySetProvider;
+        return parent != null ? parent.getFuzzySetProvider() : null;
+    }
+
+    public ExchangeRateProvider getExchangeRateProvider() {
+        if (exchangeRateProvider != null) return exchangeRateProvider;
+        return parent != null ? parent.getExchangeRateProvider() : null;
+    }
 }
 ```
 
-When no provider is configured, fuzzy `#` evaluation throws a clear error:
-"No FuzzySetProvider configured. Register one to use fuzzy membership evaluation."
+**Provider inheritance:** Providers propagate from parent to child contexts via the
+`parent` field (same pattern as `resolvers` and `imports`). A child context's
+`getFuzzySetProvider()` checks the child first, then the parent chain.
 
-The `ExchangeRateProvider` field is also added here to support currency `#`
-conversion in interpreter mode (prerequisite for full `visitHashTagExpression`).
+**Existing constructors:** All three existing constructors are unchanged. Providers
+are injected via the `with*()` builder methods after construction:
+
+```java
+EvalContext ctx = new EvalContext(variables)
+    .withFuzzySetProvider(new StaticFuzzySetProvider(sets))
+    .withExchangeRateProvider(fixedRateProvider);
+```
+
+When no `FuzzySetProvider` is configured, `visitHashTagExpression` with a fuzzy
+tag throws: "No FuzzySetProvider configured. Register one via
+EvalContext.withFuzzySetProvider()."
+
+This is a NEW pattern — `ExchangeRateProvider` did not previously exist in
+`EvalContext` (the currency `#` path was transpiler-only).
 
 ## Drools Integration
 
@@ -426,19 +584,24 @@ design:
 
 ## Testing Strategy
 
-1. **FuzzyValue unit tests** — degree clamping, and/or/not algebra, comparisons,
-   null setName for computed values
+1. **FuzzyValue unit tests** — degree clamping, NaN rejection (the `!(>= &&
+   <=)` check), and/or/not algebra, comparisons, null setName for computed values
 2. **Membership function tests** — each shape (triangular, trapezoidal, gaussian,
    sigmoid) with known inputs and expected outputs, unit conversion
 3. **AbstractMembershipFunction tests** — null/NaN handling, [0,1] clamping
 4. **Provider tests** — static, dynamic, composite resolution
-5. **FuzzyOps integration tests** — `#` evaluation on quantities, unit conversion
-6. **Interpreter tests** — `visitHashTagExpression` with full dispatch (currency,
-   fuzzy, unit fallthrough)
-7. **Transpiler tests** — compiled-mode fuzzy evaluation, provider discovery
+5. **FuzzyOps integration tests** — `#` evaluation on quantities, unit conversion;
+   null-unit Quantity with unit-declaring membership function throws clear error
+6. **Interpreter tests** — `visitHashTagExpression` with full dispatch (static
+   method via imports, currency, fuzzy, error fallthrough);
+   `EvalContext.withFuzzySetProvider()` injection; Currency Quantity not routed
+   to fuzzy path
+7. **Transpiler tests** — compiled-mode fuzzy evaluation, provider discovery,
+   static-method-takes-precedence-over-fuzzy (e.g. `distance#km` with provider in scope)
 8. **OverloadRewriter tests** — `&&`, `||`, comparison operators on FuzzyValue
-9. **UnaryExpr tests** — `!` on FuzzyValue
+9. **UnaryExpr tests** — `!` on FuzzyValue; type resolution failure fallthrough
 10. **Cross-domain tests** — combining fuzzy values from different dimensions
+11. **Dispatch ordering tests** — `Quantity#unitMethod` beats `Quantity#fuzzySet`
 
 ## Decisions
 
@@ -448,11 +611,14 @@ design:
 | D2 | `org.mvel3.imperfect` package | Shared package for all imperfect reasoning formalisms |
 | D3 | `&&`/`\|\|` lose short-circuit | Documented; both operands are typically already-evaluated FuzzyValues |
 | D4 | Named `AND`/`OR` available via infix SPI | Alternative for explicit non-short-circuit semantics |
-| D5 | `#` triggers fuzzy when FuzzySetProvider is in scope | Transpiler checks provider presence, not individual set names |
+| D5 | Static method takes priority over fuzzy dispatch | `distance#km` must stay a unit call even with FuzzySetProvider in scope |
 | D6 | Degrees universal within fuzzy formalism | Cross-set operations (hot AND humid) are valid; cross-formalism (#611) is not |
 | D7 | `~` is the imperfect operator prefix | Grammar uses tilde; `±` is for UncertainQuantity only |
 | D8 | Null setName for computed values | Avoids unbounded string growth; computed values with same degree are equal |
 | D9 | MembershipFunction has optional unit() | Enables natural-unit parameterisation; SI fallback when unset |
+| D10 | Unchecked cast in FuzzyOps.evaluate, guarded by null check | Cast safe only when input.unit() non-null; null-unit guard throws before cast |
+| D11 | EvalContext.with*() builder methods | Consistent with existing mutable field (indexTarget); no constructor churn |
+| D12 | NaN rejected via `!(>= && <=)` negated form | Direct comparison `< 0.0 \|\| > 1.0` admits NaN silently per IEEE 754 |
 
 ## Out of Scope
 
@@ -472,6 +638,8 @@ design:
 - `OverloadRewriter.java` — operator dispatch mechanism (extends to logical operators)
 - `MVELToJavaRewriter.java` — HashTagExpr handling, UnaryExpr extension point
 - `TranspilerContext.java` — provider discovery (new `getFuzzySetProviderVar()`)
-- `Mvel3InterpreterVisitor.java` — interpreter visitor (new `visitHashTagExpression`)
+- `Mvel3InterpreterVisitor.java` — interpreter visitor (new `visitHashTagExpression`);
+  `dispatchStatic()` for static method invocation pattern
 - `Mvel3Parser.g4:136-138` — `~` prefix for imperfect operators
 - `OperatorRegistry.java` — crisp/imperfect operator separation
+- `AbstractCurrencyUnit.java` — runtime currency detection in interpreter
