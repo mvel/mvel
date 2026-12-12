@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.mvel3.imperfect.FuzzySetProvider;
+
 public class EvalContext {
 
     private final Map<String, Object>    variables;
@@ -11,6 +13,7 @@ public class EvalContext {
     private final EvalContext            parent;
     private final Set<String>            imports;
     private Object                       indexTarget;
+    private FuzzySetProvider             fuzzySetProvider;
 
     public EvalContext(Map<String, Object> variables) {
         this(variables, List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), Set.of());
@@ -84,6 +87,16 @@ public class EvalContext {
 
     public void clearIndexTarget() {
         this.indexTarget = null;
+    }
+
+    public EvalContext withFuzzySetProvider(FuzzySetProvider provider) {
+        this.fuzzySetProvider = provider;
+        return this;
+    }
+
+    public FuzzySetProvider getFuzzySetProvider() {
+        if (fuzzySetProvider != null) return fuzzySetProvider;
+        return parent != null ? parent.getFuzzySetProvider() : null;
     }
 
     public Class<?> resolveClass(String simpleName) {

@@ -702,6 +702,25 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     @Override
+    public Object visitHashTagExpression(Mvel3Parser.HashTagExpressionContext ctx) {
+        String tag = ctx.identifier().getText();
+        Object result = visit(ctx.expression());
+
+        if (result instanceof org.mvel3.units.Quantity<?> q) {
+            var fsp = evalContext.getFuzzySetProvider();
+            if (fsp != null) {
+                return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, tag);
+            }
+            throw createException(
+                "No FuzzySetProvider configured. Register one via EvalContext.withFuzzySetProvider().",
+                ctx);
+        }
+
+        throw createException("Cannot apply '#' modifier with tag '" + tag
+            + "' on " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
+    }
+
+    @Override
     public Object visitInlineCastExpression(Mvel3Parser.InlineCastExpressionContext ctx) {
         Object   value    = visit(ctx.expression(0));
         String   typeName = ctx.typeType().getText();

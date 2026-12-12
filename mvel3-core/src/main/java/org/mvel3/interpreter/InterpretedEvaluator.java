@@ -8,11 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.mvel3.imperfect.FuzzySetProvider;
+
 public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
 
-    private final ParseTree   tree;
-    private final String      expression;
-    private final Set<String> imports;
+    private final ParseTree         tree;
+    private final String            expression;
+    private final Set<String>       imports;
+    private FuzzySetProvider        fuzzySetProvider;
 
     public InterpretedEvaluator(String expression) {
         this(expression, Set.of());
@@ -24,11 +27,19 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         this.tree       = Antlr4MvelParser.parseExpressionAsAntlrAST(expression);
     }
 
+    public InterpretedEvaluator<C, W, O> withFuzzySetProvider(FuzzySetProvider provider) {
+        this.fuzzySetProvider = provider;
+        return this;
+    }
+
     @Override
     @SuppressWarnings("unchecked")
     public O eval(C context) {
         EvalContext evalCtx = new EvalContext((Map<String, Object>) context,
                                               List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), imports);
+        if (fuzzySetProvider != null) {
+            evalCtx.withFuzzySetProvider(fuzzySetProvider);
+        }
         return (O) new Mvel3InterpreterVisitor(expression).evaluate(tree, evalCtx);
     }
 }
