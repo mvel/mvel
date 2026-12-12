@@ -100,6 +100,30 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         throw createException("Unsupported primary expression: " + ctx.getText(), ctx);
     }
 
+
+    @Override
+    public Object visitTupleExpression(Mvel3Parser.TupleExpressionContext ctx) {
+        java.util.List<Mvel3Parser.ExpressionContext> exprs = ctx.expression();
+        int                                           arity = exprs.size();
+        if (arity < 2 || arity > 8) {
+            throw createException("Tuple arity must be between 2 and 8, got: " + arity, ctx);
+        }
+        Object[] components = new Object[arity];
+        for (int i = 0; i < arity; i++) {
+            components[i] = visit(exprs.get(i));
+        }
+        return switch (arity) {
+            case 2 -> org.mvel3.units.Tuple2.of(components[0], components[1]);
+            case 3 -> org.mvel3.units.Tuple3.of(components[0], components[1], components[2]);
+            case 4 -> org.mvel3.units.Tuple4.of(components[0], components[1], components[2], components[3]);
+            case 5 -> org.mvel3.units.Tuple5.of(components[0], components[1], components[2], components[3], components[4]);
+            case 6 -> org.mvel3.units.Tuple6.of(components[0], components[1], components[2], components[3], components[4], components[5]);
+            case 7 -> org.mvel3.units.Tuple7.of(components[0], components[1], components[2], components[3], components[4], components[5], components[6]);
+            case 8 -> org.mvel3.units.Tuple8.of(components[0], components[1], components[2], components[3], components[4], components[5], components[6], components[7]);
+            default -> throw createException("Tuple arity must be between 2 and 8, got: " + arity, ctx);
+        };
+    }
+
     @Override
     public Object visitListCreationLiteralExpression(Mvel3Parser.ListCreationLiteralExpressionContext ctx) {
         return visit(ctx.listCreationLiteral());
