@@ -8,11 +8,13 @@ public class ReifiableHashSet<T> extends HashSet<T> implements Reifiable {
     private final String signatureKey;
 
     public ReifiableHashSet(String signatureKey) {
+        java.util.Objects.requireNonNull(signatureKey, "signatureKey");
         this.signatureKey = signatureKey;
     }
 
     public ReifiableHashSet(String signatureKey, Collection<? extends T> c) {
         super(c);
+        java.util.Objects.requireNonNull(signatureKey, "signatureKey");
         this.signatureKey = signatureKey;
     }
 

@@ -8,11 +8,13 @@ public class ReifiableHashMap<K, V> extends HashMap<K, V> implements Reifiable {
     private final String signatureKey;
 
     public ReifiableHashMap(String signatureKey) {
+        java.util.Objects.requireNonNull(signatureKey, "signatureKey");
         this.signatureKey = signatureKey;
     }
 
     public ReifiableHashMap(String signatureKey, Map<? extends K, ? extends V> m) {
         super(m);
+        java.util.Objects.requireNonNull(signatureKey, "signatureKey");
         this.signatureKey = signatureKey;
     }
 

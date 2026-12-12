@@ -4,6 +4,4 @@ public sealed interface Tuple extends Reifiable permits Tuple2, Tuple3, Tuple4, 
     int arity();
 
     Object component(int index);
-
-    String signatureKey();
 }

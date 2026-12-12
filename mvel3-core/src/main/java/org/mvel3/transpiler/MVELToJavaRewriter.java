@@ -925,6 +925,7 @@ public class MVELToJavaRewriter {
     }
 
     private static final Map<String, String> COLLECTION_TYPE_MAP =
+
             Map.ofEntries(
                     Map.entry("List", "org.mvel3.units.ReifiableArrayList"),
                     Map.entry("ArrayList", "org.mvel3.units.ReifiableArrayList"),
@@ -937,9 +938,7 @@ public class MVELToJavaRewriter {
                     Map.entry("Queue", "java.util.ArrayDeque"),
                     Map.entry("Deque", "java.util.ArrayDeque"),
                     Map.entry("Collection", "org.mvel3.units.ReifiableArrayList"),
-                    Map.entry("Iterable", "org.mvel3.units.ReifiableArrayList"),
-                    Map.entry("Map", "org.mvel3.units.ReifiableHashMap"),
-                    Map.entry("HashMap", "org.mvel3.units.ReifiableHashMap")
+                    Map.entry("Iterable", "org.mvel3.units.ReifiableArrayList")
                          );
 
     private static boolean isCollectionTargetType(ClassOrInterfaceType cit) {
