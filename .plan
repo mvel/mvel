@@ -20,7 +20,7 @@ branch:
 - [x] mvel/mvel#625 — audit-public-apis
 - [x] mvel/mvel#619 — whole-file-mvel-compilation
 - [x] mvel/mvel#618 — source-mapped-error-reporting
-- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← done on issue-628-tuple-type-registry-lazy
+- [x] mvel/mvel#628 — tuple-type-registry-lazy-reification
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
 - [x] mvel/mvel#627 — tuple-signature-key-interning
 - [x] mvel/mvel#613 — interpreter-parity-range-slice-ratio
