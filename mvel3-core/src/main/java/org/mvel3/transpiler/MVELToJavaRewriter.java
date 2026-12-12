@@ -924,15 +924,23 @@ public class MVELToJavaRewriter {
         return new ArrayCreationExpr(elementType, new NodeList<>(new com.github.javaparser.ast.ArrayCreationLevel()), initExpr);
     }
 
-    private static final Map<String, String> COLLECTION_TYPE_MAP = Map.of(
-            "Set", "java.util.LinkedHashSet",
-            "SortedSet", "java.util.TreeSet",
-            "NavigableSet", "java.util.TreeSet",
-            "Queue", "java.util.ArrayDeque",
-            "Deque", "java.util.ArrayDeque",
-            "Collection", "java.util.ArrayList",
-            "Iterable", "java.util.ArrayList"
-                                                                         );
+    private static final Map<String, String> COLLECTION_TYPE_MAP =
+            Map.ofEntries(
+                    Map.entry("List", "org.mvel3.units.ReifiableArrayList"),
+                    Map.entry("ArrayList", "org.mvel3.units.ReifiableArrayList"),
+                    Map.entry("LinkedList", "org.mvel3.units.ReifiableLinkedList"),
+                    Map.entry("Set", "java.util.LinkedHashSet"),
+                    Map.entry("HashSet", "org.mvel3.units.ReifiableHashSet"),
+                    Map.entry("SortedSet", "org.mvel3.units.ReifiableTreeSet"),
+                    Map.entry("NavigableSet", "org.mvel3.units.ReifiableTreeSet"),
+                    Map.entry("TreeSet", "org.mvel3.units.ReifiableTreeSet"),
+                    Map.entry("Queue", "java.util.ArrayDeque"),
+                    Map.entry("Deque", "java.util.ArrayDeque"),
+                    Map.entry("Collection", "org.mvel3.units.ReifiableArrayList"),
+                    Map.entry("Iterable", "org.mvel3.units.ReifiableArrayList"),
+                    Map.entry("Map", "org.mvel3.units.ReifiableHashMap"),
+                    Map.entry("HashMap", "org.mvel3.units.ReifiableHashMap")
+                         );
 
     private static boolean isCollectionTargetType(ClassOrInterfaceType cit) {
         return COLLECTION_TYPE_MAP.containsKey(cit.getNameAsString());
@@ -969,11 +977,39 @@ public class MVELToJavaRewriter {
                 new SimpleName("asList"),
                 actualValues
         );
-        return new ObjectCreationExpr(
-                null,
-                new ClassOrInterfaceType(null, implClass),
-                NodeList.nodeList(asList)
-        );
+
+        boolean isReifiable = implClass.startsWith("org.mvel3.units.Reifiable");
+        if (isReifiable) {
+            String               signatureKey = buildSignatureKey(targetType);
+            NodeList<Expression> ctorArgs     = new NodeList<>();
+            ctorArgs.add(new StringLiteralExpr(signatureKey));
+            ctorArgs.add(asList);
+            return new ObjectCreationExpr(
+                    null,
+                    new ClassOrInterfaceType(null, implClass),
+                    ctorArgs
+            );
+        } else {
+            return new ObjectCreationExpr(
+                    null,
+                    new ClassOrInterfaceType(null, implClass),
+                    NodeList.nodeList(asList)
+            );
+        }
+    }
+
+    private static String buildSignatureKey(ClassOrInterfaceType targetType) {
+        StringBuilder key = new StringBuilder(targetType.getNameAsString());
+        if (targetType.getTypeArguments().isPresent()) {
+            NodeList<Type> typeArgs = targetType.getTypeArguments().get();
+            key.append("<");
+            for (int i = 0; i < typeArgs.size(); i++) {
+                if (i > 0) {key.append(", ");}
+                key.append(typeArgs.get(i).asString());
+            }
+            key.append(">");
+        }
+        return key.toString();
     }
 
 
