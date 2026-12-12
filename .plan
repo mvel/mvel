@@ -8,7 +8,7 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#628
+covers: mvel/mvel#610
 branch: 
 
 ## Queue
@@ -20,9 +20,7 @@ branch:
 - [x] mvel/mvel#625 — audit-public-apis
 - [x] mvel/mvel#619 — whole-file-mvel-compilation
 - [x] mvel/mvel#618 — source-mapped-error-reporting
-- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← active
-- [ ] mvel/mvel#610 — fuzzy membership values
-- [ ] mvel/mvel#611 — imperfect reasoning operators
+- [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← done on issue-628-tuple-type-registry-lazy
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
 - [x] mvel/mvel#627 — tuple-signature-key-interning
 - [x] mvel/mvel#613 — interpreter-parity-range-slice-ratio
@@ -87,6 +85,9 @@ branch:
 - [x] mvel/mvel#606 — range/interval types
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
+- [ ] mvel/mvel#641 — interpreter-tuple-creation-parity ← done on issue-628-tuple-type-registry-lazy
+- [ ] mvel/mvel#610 — fuzzy membership values ← active
+- [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 - [ ] mvel/mvel#634 — move-runtime-helpers
 - [ ] mvel/mvel#635 — builder-convenience
@@ -94,6 +95,7 @@ branch:
 - [ ] mvel/mvel#637 — hide-internals-error-messages
 - [ ] mvel/mvel#638 — comprehensive-apitest
 - [ ] mvel/mvel#639 — compile-mode-unification
+- [ ] mvel/mvel#642 — interpreter-signature-key-interning
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
