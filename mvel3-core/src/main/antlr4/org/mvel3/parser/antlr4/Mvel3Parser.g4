@@ -77,8 +77,8 @@ expression
     | identifier '{' compactWithAssignment (',' compactWithAssignment)* '}'  #CompactWithExpression
 
     // Mvel 3
-    | expression HASH identifier                                    #HashTagExpression
     | expression HASH typeType HASH (identifier arguments? | '[' expression ']')? #InlineCastExpression
+    | expression HASH qualifiedHashTag                              #HashTagExpression
 
     // MVEL null-safe operator
     | expression QUESTION_DOT typeArguments? identifier arguments?  #NullSafeExpression
@@ -278,6 +278,10 @@ infixIdentifier
 identifier
     : infixIdentifier
     | STEP
+    ;
+
+qualifiedHashTag
+    : identifier ('.' identifier)* ('(' expressionList? ')')?
     ;
 
 mvelCompilationUnit

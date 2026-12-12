@@ -14,12 +14,18 @@ public final class HashTagExpressionConverter {
 
     public static HashTagExpr convert(Mvel3Parser.HashTagExpressionContext ctx,
                                       Mvel3ToJavaParserVisitor visitor) {
-        Expression expression = (Expression) visitor.visit(ctx.expression());
-        String tag = ctx.identifier().getText();
+        Expression expression  = (Expression) visitor.visit(ctx.expression());
+        var        identifiers = ctx.qualifiedHashTag().identifier();
+        // Build full qualified tag name (e.g. "climate.hot" or just "hot")
+        StringBuilder tagBuilder = new StringBuilder(identifiers.get(0).getText());
+        for (int i = 1; i < identifiers.size(); i++) {
+            tagBuilder.append('.').append(identifiers.get(i).getText());
+        }
+        String tag = tagBuilder.toString();
         HashTagExpr result = new HashTagExpr(
                 TokenRangeConverter.createTokenRange(ctx),
                 expression,
-                new SimpleName(tag));
+                new SimpleName(identifiers.get(identifiers.size() - 1).getText()));
         visitor.associateAntlrTokenWithJPNode(ctx, result);
         return result;
     }

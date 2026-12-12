@@ -723,18 +723,37 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitHashTagExpression(Mvel3Parser.HashTagExpressionContext ctx) {
-        String tag = ctx.identifier().getText();
-        Object result = visit(ctx.expression());
+        var    qualifiedHashTag = ctx.qualifiedHashTag();
+        var    identifiers      = qualifiedHashTag.identifier();
+        Object result           = visit(ctx.expression());
+
+        if (identifiers.size() > 1) {
+            // Qualified hash tag: expression#provider.setName
+            String providerName = identifiers.get(0).getText();
+            String setName      = identifiers.get(identifiers.size() - 1).getText();
+            Object providerObj  = evalContext.getVariable(providerName);
+            if (providerObj instanceof org.mvel3.imperfect.FuzzySetProvider fsp) {
+                if (!(result instanceof org.mvel3.units.Quantity<?> q)) {
+                    throw createException("Qualified #" + providerName + "." + setName
+                                          + " requires a Quantity, got " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
+                }
+                return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName);
+            }
+            throw createException("Cannot resolve provider '" + providerName + "' for qualified hash tag", ctx);
+        }
+
+        // Unqualified hash tag: expression#tag (existing behavior)
+        String tag = identifiers.get(0).getText();
 
         // Priority 1: static method via imports (e.g. temperature#celsius → celsius(temperature))
         for (String imp : evalContext.getImports()) {
             try {
                 int lastDot = imp.lastIndexOf('.');
-                if (lastDot < 0) continue;
+                if (lastDot < 0) {continue;}
                 String tail = imp.substring(lastDot + 1);
                 if (tail.equals("*") || tail.equals(tag)) {
-                    String className = tail.equals("*") ? imp.substring(0, lastDot) : imp.substring(0, lastDot);
-                    Class<?> cls = Class.forName(className);
+                    String   className = tail.equals("*") ? imp.substring(0, lastDot) : imp.substring(0, lastDot);
+                    Class<?> cls       = Class.forName(className);
                     for (java.lang.reflect.Method m : cls.getMethods()) {
                         if (m.getName().equals(tag)
                             && java.lang.reflect.Modifier.isStatic(m.getModifiers())
@@ -759,7 +778,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
 
         throw createException("Cannot apply '#' modifier with tag '" + tag
-            + "' on " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
+                              + "' on " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
     }
 
     @Override

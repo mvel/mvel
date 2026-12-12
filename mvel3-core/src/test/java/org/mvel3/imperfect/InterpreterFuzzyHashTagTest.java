@@ -8,7 +8,9 @@ import org.mvel3.units.temperature.Celsius;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 class InterpreterFuzzyHashTagTest {
 
@@ -65,4 +67,38 @@ class InterpreterFuzzyHashTagTest {
                 .eval(new HashMap<>(Map.of("temperature", Quantity.of("35", new Celsius())))))
             .hasMessageContaining("#");
     }
+
+    @SuppressWarnings("unchecked")
+    private <T> T evalWithProviderVar(String expression, Map<String, Object> vars) {
+        return (T) new InterpretedEvaluator<>(expression)
+                           .eval(new HashMap<>(vars));
+    }
+
+    @Test
+    void qualifiedHashTag_providerDotSetName() {
+        FuzzyValue result = evalWithProviderVar("temperature#climate.hot",
+                                                Map.of("temperature", Quantity.of("35", new Celsius()),
+                                                       "climate", provider));
+        assertThat(result.degree()).isEqualTo(1.0);
+        assertThat(result.setName()).isEqualTo("hot");
+    }
+
+    @Test
+    void qualifiedHashTag_partialMembership() {
+        FuzzyValue result = evalWithProviderVar("temperature#climate.hot",
+                                                Map.of("temperature", Quantity.of("27.5", new Celsius()),
+                                                       "climate", provider));
+        assertThat(result.degree()).isCloseTo(0.5, within(1e-10));
+    }
+
+    @Test
+    void qualifiedHashTag_differentSet() {
+        FuzzyValue result = evalWithProviderVar("temperature#climate.cold",
+                                                Map.of("temperature", Quantity.of("5", new Celsius()),
+                                                       "climate", provider));
+        assertThat(result.degree()).isEqualTo(1.0);
+        assertThat(result.setName()).isEqualTo("cold");
+    }
+
+
 }
