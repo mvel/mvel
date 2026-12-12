@@ -3,6 +3,7 @@ package org.mvel3.tck;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mvel3.Mode;
 import org.mvel3.MVEL;
 import org.mvel3.parser.MvelParser;
 
@@ -36,13 +37,13 @@ class CrossPathConsistencyTest {
         Throwable interpretedException = null;
 
         try {
-            compiledResult = MVEL.COMPILED.executeExpression(expr, imports(), new HashMap<>(vars));
+            compiledResult = MVEL.executeExpression(Mode.COMPILED, expr, imports(), new HashMap<>(vars));
         } catch (Throwable t) {
             compiledException = t;
         }
 
         try {
-            interpretedResult = MVEL.INTERPRETED.executeExpression(expr, imports(), new HashMap<>(vars));
+            interpretedResult = MVEL.executeExpression(Mode.INTERPRETED, expr, imports(), new HashMap<>(vars));
         } catch (Throwable t) {
             interpretedException = t;
         }

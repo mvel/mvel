@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mvel3.ClassFilterException;
 import org.mvel3.ClassFilterException.Violation;
+import org.mvel3.Mode;
 import org.mvel3.MVEL;
 import org.mvel3.MVELCompilationException;
 import org.mvel3.MVELException;
@@ -85,7 +86,7 @@ class MVELExceptionHierarchyTest {
     @Test
     void compiledPathWrapsJavacErrorInMVELCompilationException() {
         assertThatThrownBy(() ->
-                MVEL.COMPILED.executeExpression("undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
+                MVEL.executeExpression(Mode.COMPILED, "undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(MVELCompilationException.class)
                 .hasMessageNotContaining("GeneratorEvaluator__");
     }
@@ -93,21 +94,21 @@ class MVELExceptionHierarchyTest {
     @Test
     void compiledPathThrowsMvelParseExceptionForInvalidSyntax() {
         assertThatThrownBy(() ->
-                MVEL.COMPILED.executeExpression("(((", new HashSet<>(), new HashMap<>()))
+                MVEL.executeExpression(Mode.COMPILED, "(((", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(MVELParseException.class);
     }
 
     @Test
     void interpretedPathThrowsMvelParseExceptionForInvalidSyntax() {
         assertThatThrownBy(() ->
-                MVEL.INTERPRETED.executeExpression("(((", new HashSet<>(), new HashMap<>()))
+                MVEL.executeExpression(Mode.INTERPRETED, "(((", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(MVELParseException.class);
     }
 
     @Test
     void interpretedPathThrowsInterpreterExceptionForUndefinedVar() {
         assertThatThrownBy(() ->
-                MVEL.INTERPRETED.executeExpression("undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
+                MVEL.executeExpression(Mode.INTERPRETED, "undefinedVar123xyz", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(InterpreterException.class)
                 .hasMessageContaining("undefinedVar123xyz");
     }
@@ -115,7 +116,7 @@ class MVELExceptionHierarchyTest {
     @Test
     void interpretedPathErrorsAreMvelExceptions() {
         assertThatThrownBy(() ->
-                MVEL.INTERPRETED.executeExpression("1 / 0", new HashSet<>(), new HashMap<>()))
+                MVEL.executeExpression(Mode.INTERPRETED, "1 / 0", new HashSet<>(), new HashMap<>()))
                 .isInstanceOf(MVELException.class);
     }
 }

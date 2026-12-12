@@ -32,8 +32,13 @@ import java.util.Set;
 
 public class MVEL {
 
-    public static final MVEL COMPILED    = new MVEL(false);
-    public static final MVEL INTERPRETED = new MVEL(true);
+    private static final MVEL COMPILED_INSTANCE    = new MVEL(false);
+    private static final MVEL INTERPRETED_INSTANCE = new MVEL(true);
+
+    @Deprecated(forRemoval = true)
+    public static final MVEL COMPILED    = COMPILED_INSTANCE;
+    @Deprecated(forRemoval = true)
+    public static final MVEL INTERPRETED = INTERPRETED_INSTANCE;
 
     private final boolean interpreted;
 
@@ -41,6 +46,7 @@ public class MVEL {
         this(false);
     }
 
+    @Deprecated(forRemoval = true)
     public MVEL(boolean interpreted) {
         this.interpreted = interpreted;
     }
@@ -48,6 +54,11 @@ public class MVEL {
     public boolean isInterpreted() {
         return interpreted;
     }
+
+    private static MVEL instance(Mode mode) {
+        return mode == Mode.INTERPRETED ? INTERPRETED_INSTANCE : COMPILED_INSTANCE;
+    }
+
 
     public <T, K, R> MVELBuilder<T, K, R> content(String content) {
         MVELBuilder<T, K, R> builder = new MVELBuilder<>();
@@ -257,8 +268,25 @@ public class MVEL {
     }
 
     public static Object eval(String expression, Map<String, Object> vars) {
-        return INTERPRETED.executeExpression(expression, new HashSet<>(), vars);
+        return instance(Mode.INTERPRETED).executeExpression(expression, new HashSet<>(), vars);
     }
+
+    public static Object executeExpression(Mode mode, final String expression, Set<String> imports, final Map<String, Object> vars) {
+        return instance(mode).executeExpression(expression, imports, vars);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <R> R executeExpression(Mode mode, final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
+        return instance(mode).executeExpression(expr, imports, vars, outClass);
+    }
+
+    public static <R> R executeExpression(Mode mode, final String expr, Set<String> imports,
+                                          final Map<String, Type<?>> types,
+                                          Type<R> outType,
+                                          final Map<String, Object> vars) {
+        return instance(mode).executeExpression(expr, imports, types, outType, vars);
+    }
+
 
     public static Map<String, Type<?>> getTypeMap(Map<String, ?> vars) {
         Map<String, Type<?>> types = new HashMap<>();

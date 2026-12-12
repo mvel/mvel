@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mvel3.Mode;
 import org.mvel3.MVEL;
 import org.mvel3.MVELParseException;
 import org.mvel3.parser.MvelParser;
@@ -23,12 +24,12 @@ class MvelValidationTest {
     enum Mode {
         COMPILED {
             Object eval(String expr) {
-                return MVEL.COMPILED.executeExpression(expr, new HashSet<>(), new HashMap<>());
+                return MVEL.executeExpression(org.mvel3.Mode.COMPILED, expr, new HashSet<>(), new HashMap<>());
             }
         },
         INTERPRETED {
             Object eval(String expr) {
-                return MVEL.INTERPRETED.executeExpression(expr, new HashSet<>(), new HashMap<>());
+                return MVEL.executeExpression(org.mvel3.Mode.INTERPRETED, expr, new HashSet<>(), new HashMap<>());
             }
         };
         abstract Object eval(String expr);

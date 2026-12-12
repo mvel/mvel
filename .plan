@@ -8,13 +8,13 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#611
-branch: issue-654-qualified-param-hash-mod
+covers: mvel/mvel#639
+branch: issue-639-compile-mode-unification
 active: mvel/mvel#654
 
 ## Queue
-- [ ] mvel/mvel#654 — qualified-parameterized-hash-modifier ← active
-- [ ] mvel/mvel#639 — compile-mode-unification
+- [ ] mvel/mvel#654 — qualified-parameterized-hash-modifier ← done on issue-654-qualified-param-hash-mod
+- [ ] mvel/mvel#639 — compile-mode-unification ← active
 - [ ] mvel/mvel#636 — fix-raw-types
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#653 — fuzzy-value-serialization-llm

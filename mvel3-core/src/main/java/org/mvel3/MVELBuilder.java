@@ -357,9 +357,17 @@ public class MVELBuilder<C, W, O> {
         return this;
     }
 
+    @Deprecated(forRemoval = true)
     public MVELBuilder<C, W, O> interpreted() {
         this.interpreted = true;
         return this;
+    }
+
+    public Evaluator<C, W, O> compile(Mode mode) {
+        if (mode == Mode.INTERPRETED) {
+            return new org.mvel3.interpreter.InterpretedEvaluator<>(content);
+        }
+        return compile(build());
     }
 
 
