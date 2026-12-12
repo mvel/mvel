@@ -2,39 +2,51 @@
 
 ## Last Session
 
-Completed #622 (array type `[T]` and unified creation literal). 3096 tests green, 0 regressions.
+Completed #644 (tuple type disambiguation) and #610 (fuzzy membership values). 3256 tests green, 0 regressions.
 
 ### What Was Built
 
-**#622 — Array type `[T]`, `var[]`, and target-typed collection literals**
+**#644 — ANTLR4 tuple type disambiguation**
+- Reordered `mvelStart` alternatives so `blockStatement+ EOF` precedes `mvelExpression SEMI? EOF`
+- Set `PredictionMode.LL` in `parseExpressionAsAntlrAST` — SLL prediction couldn't disambiguate due to `InfixOperatorExpression` accepting identifiers after any expression
+- Both changes needed together: reordering alone fails under SLL, LL alone fails due to genuine ambiguity
 
-Five batches, all landed on branch `issue-622-array-type-unified-literal`:
+**#610 — Fuzzy membership values as first-class type**
+- `FuzzyValue` record in `org.mvel3.imperfect` with min/max/complement algebra
+- `MembershipFunction` interface + `AbstractMembershipFunction` base + 4 shapes (triangular, trapezoidal, gaussian, sigmoid)
+- `FuzzySetProvider` + `FuzzyOps.evaluate()` for membership evaluation
+- `OverloadRewriter` handles `&&`/`||`/comparisons for FuzzyValue
+- `MVELToJavaRewriter` handles `!` via LOGICAL_COMPLEMENT case
+- `TranspilerContext.getFuzzySetProviderVar()` mirrors ExchangeRateProvider discovery
+- `MVELToJavaRewriter` HashTagExpr fuzzy dispatch (static methods take priority)
+- `MVELTranspiler` pre-registers provider variables for MAP evaluator binding
+- `EvalContext` gains FuzzySetProvider with auto-discovery from variables map
+- `visitHashTagExpression` in interpreter with full dispatch (static imports → fuzzy → error)
+- `&&`/`||`/`!` in interpreter with FuzzyValue dispatch preserving boolean short-circuit
+- TCK tests: 14 scenarios × 2 modes (COMPILED/INTERPRETED), climate control theme
 
-1. **Grammar+Visitor** — `mvelArrayType` rule in `typeType`, `var[]` in `localVariableDeclaration`, `convertMvelArrayType` in TypeConverter, `var[]` branch in VariableConverter
-2. **Rewriter Arrays** — `declaredVars` migrated from `Set<String>` to `Map<String, Type>` for target-type tracking. Array literal guard intercepts `ListCreationLiteralExpression` before `rewriteNode` converts it to ArrayList
-3. **var[] Inference** — `inferElementType` with JLS primitive widening (byte→short→int→long→float→double, char→int crossover), reference LUB, empty→Object
-4. **Collection Mapping** — Set→LinkedHashSet, SortedSet/NavigableSet→TreeSet, Queue/Deque→ArrayDeque, Collection/Iterable→ArrayList. AssignExpr array interception via declaredVars lookup
-5. **Inline Cast+E2E** — `processInlineCastExpr` intercepts list literals before rewriteNode. 5 E2E compile-and-execute tests (compiled mode only, interpreter deferred to #632)
+### Design Decisions Surfaced
 
-### Pre-existing: Generator regeneration needed
+- **D9:** `#` modifier is coercion ("view through a lens"), not function application
+- **D10:** Dual syntax — `temperature#climate.hot` and `climate.hot(temperature)` coexist
+- **D11:** Fuzzy sets should be qualified (`climate.hot`), not bare (`hot`)
+- **D12:** `#` should support parameters: `temperature#climate.hot(0.7)` — grammar extension needed
 
-The branch started with a build failure — `MVELPrintVisitor` had name clashes because the extension generators hadn't been re-run after `TupleType` was added. Fixed by rebuilding `mvel3-ast` + `mvel3-generators` and regenerating. Not an #622 issue — pre-existing on the branch.
+### Issues Filed This Session
 
-### Queue
+- #645 — object array collection methods (`String[].filter(...)`)
+- #646 — infer tuple signature key from expression types
+- #647 — upgrade TCK tests to themed tutorials
+- #648 — epic: advanced fuzzy reasoning (parent)
+- #649 — defuzzification methods
+- #650 — fuzzy rule aggregation strategies
+- #651 — weighted fuzzy operators
+- #652 — runtime fuzzy set learning
+- #653 — fuzzy value serialization for human + LLM
+- #654 — grammar: qualified and parameterized `#` modifier
 
-#622 done → #623 (collection-methods-primitives) ← next
+### What's Next
 
-### Next Session
+Active item: #611 (imperfect reasoning operators — probability, certainty factors, belief). Builds on #610's foundation. The `org.mvel3.imperfect` package and operator dispatch via OverloadRewriter are ready.
 
-Work end will land #622. Next session starts #623 (collection methods on primitives). The diary entry "Brackets That Know What They Are" was revised with implementation details and a verified three-tier execution architecture section (GraalVM native + JVM tiered compilation).
-
-### Key Files
-
-- Grammar: `mvel3-core/src/main/antlr4/org/mvel3/parser/antlr4/Mvel3Parser.g4` (mvelArrayType, var[])
-- TypeConverter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/TypeConverter.java` (convertMvelArrayType)
-- VariableConverter: `mvel3-core/src/main/java/org/mvel3/parser/antlr4/mveltojavaparser/VariableConverter.java` (var[] branch)
-- Rewriter: `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` (declaredVars migration, array/collection guards, var[] inference, inline cast interception)
-- Parser tests: `mvel3-core/src/test/java/org/mvel3/parser/antlr4/Antlr4MvelParserJavaParserASTTest.java` (14 new tests)
-- Transpiler tests: `mvel3-core/src/test/java/org/mvel3/MVELTranspilerTest.java` (11 new tests)
-- E2E tests: `mvel3-core/src/test/java/org/mvel3/tck/CollectionTest.java` (5 new tests)
-- Design spec: `docs/specs/issue-622-array-type-unified-literal/2026-12-11-array-type-unified-literal-design.md`
+#654 (qualified/parameterized `#` grammar) should land before #611 — it establishes the qualified set name syntax that all imperfect reasoning formalisms will use.
