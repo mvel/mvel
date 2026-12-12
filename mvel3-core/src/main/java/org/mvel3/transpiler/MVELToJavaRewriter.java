@@ -235,17 +235,23 @@ public class MVELToJavaRewriter {
                 String tag = hashTag.getTag().asString();
                 Expression argExpr = extractHashTagArg(hashTag.getExpression());
 
-                // Qualified hash tag: expression#provider.setName → FuzzyOps.evaluate(expr, provider, "setName")
+                // Qualified hash tag: expression#provider.setName(args) → FuzzyOps.evaluate(expr, provider, "setName", args...)
                 if (hashTag.getQualifier() != null) {
                     context.getUnit().addImport("org.mvel3.imperfect.FuzzyOps");
+                    NodeList<Expression> evalArgs = new NodeList<>();
+                    evalArgs.add(hashTag.getExpression().clone());
+                    evalArgs.add(new NameExpr(hashTag.getQualifier()));
+                    evalArgs.add(new StringLiteralExpr(tag));
+                    if (hashTag.getArguments() != null) {
+                        for (Expression arg : hashTag.getArguments()) {
+                            evalArgs.add(arg.clone());
+                        }
+                    }
                     MethodCallExpr evalCall = new MethodCallExpr(
                         hashTag.getTokenRange().orElse(null),
                         new NameExpr("FuzzyOps"), null,
                         new SimpleName("evaluate"),
-                        NodeList.nodeList(
-                            hashTag.getExpression().clone(),
-                            new NameExpr(hashTag.getQualifier()),
-                            new StringLiteralExpr(tag)));
+                        evalArgs);
                     node.replace(evalCall);
                     break;
                 }

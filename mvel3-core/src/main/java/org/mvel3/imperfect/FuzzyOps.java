@@ -30,4 +30,10 @@ public class FuzzyOps {
         double degree = fn.evaluate(crispValue);
         return new FuzzyValue(degree, setName);
     }
+
+    public static FuzzyValue evaluate(Quantity<?> input, FuzzySetProvider provider,
+                                      String setName, Object... args) {
+        return evaluate(input, provider, setName);
+    }
+
 }

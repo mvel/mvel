@@ -21,6 +21,7 @@ public class HashTagExpr extends Expression {
 
     private SimpleName tag;
     private String     qualifier;
+    private java.util.List<Expression> arguments;
 
 
     @AllFieldsConstructor
@@ -63,6 +64,15 @@ public class HashTagExpr extends Expression {
 
     public HashTagExpr setQualifier(final String qualifier) {
         this.qualifier = qualifier;
+        return this;
+    }
+
+    public java.util.List<Expression> getArguments() {
+        return arguments;
+    }
+
+    public HashTagExpr setArguments(final java.util.List<Expression> arguments) {
+        this.arguments = arguments;
         return this;
     }
 

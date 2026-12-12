@@ -14,10 +14,11 @@ public final class HashTagExpressionConverter {
 
     public static HashTagExpr convert(Mvel3Parser.HashTagExpressionContext ctx,
                                       Mvel3ToJavaParserVisitor visitor) {
-        Expression expression  = (Expression) visitor.visit(ctx.expression());
-        var        identifiers = ctx.qualifiedHashTag().identifier();
-        String     tag         = identifiers.get(identifiers.size() - 1).getText();
-        String     qualifier   = null;
+        Expression expression   = (Expression) visitor.visit(ctx.expression());
+        var        qualifiedTag = ctx.qualifiedHashTag();
+        var        identifiers  = qualifiedTag.identifier();
+        String     tag          = identifiers.get(identifiers.size() - 1).getText();
+        String     qualifier    = null;
         if (identifiers.size() > 1) {
             StringBuilder qb = new StringBuilder(identifiers.get(0).getText());
             for (int i = 1; i < identifiers.size() - 1; i++) {
@@ -31,6 +32,13 @@ public final class HashTagExpressionConverter {
                 new SimpleName(tag));
         if (qualifier != null) {
             result.setQualifier(qualifier);
+        }
+        if (qualifiedTag.expressionList() != null) {
+            java.util.List<Expression> args = new java.util.ArrayList<>();
+            for (var exprCtx : qualifiedTag.expressionList().expression()) {
+                args.add((Expression) visitor.visit(exprCtx));
+            }
+            result.setArguments(args);
         }
         visitor.associateAntlrTokenWithJPNode(ctx, result);
         return result;

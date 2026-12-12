@@ -737,6 +737,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     throw createException("Qualified #" + providerName + "." + setName
                                           + " requires a Quantity, got " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
                 }
+                if (qualifiedHashTag.expressionList() != null) {
+                    Object[] args = qualifiedHashTag.expressionList().expression().stream()
+                        .map(this::visit).toArray();
+                    return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName, args);
+                }
                 return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName);
             }
             throw createException("Cannot resolve provider '" + providerName + "' for qualified hash tag", ctx);

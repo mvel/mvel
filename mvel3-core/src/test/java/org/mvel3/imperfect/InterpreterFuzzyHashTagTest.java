@@ -100,5 +100,15 @@ class InterpreterFuzzyHashTagTest {
         assertThat(result.setName()).isEqualTo("cold");
     }
 
+    @Test
+    void parameterizedHashTag_passesArgsToEvaluate() {
+        // temperature#climate.hot(0.7) — passes 0.7 as parameter
+        FuzzyValue result = evalWithProviderVar("temperature#climate.hot(0.7)",
+                                                Map.of("temperature", Quantity.of("35", new Celsius()),
+                                                       "climate", provider));
+        assertThat(result.degree()).isEqualTo(1.0);
+        assertThat(result.setName()).isEqualTo("hot");
+    }
+
 
 }

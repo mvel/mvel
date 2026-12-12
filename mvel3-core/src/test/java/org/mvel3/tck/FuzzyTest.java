@@ -239,5 +239,14 @@ public class FuzzyTest implements DualModeTest {
         assertThat(result.degree()).isCloseTo(0.5, within(1e-10));
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void parameterizedHashTag_argsPassedThrough(ExecutionMode mode) {
+        // temperature#climateProvider.hot(0.7) — args are parsed and passed through
+        FuzzyValue result = (FuzzyValue) evalClimate(mode, "temperature#climateProvider.hot(0.7)", 35, 50);
+        assertThat(result.degree()).isEqualTo(1.0);
+        assertThat(result.setName()).isEqualTo("hot");
+    }
+
 
 }
