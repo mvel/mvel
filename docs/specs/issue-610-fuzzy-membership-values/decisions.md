@@ -81,3 +81,15 @@
 **Sources:** Prior design decision, UncertainQuantity support
 **Exploration:** quick
 **Status:** captured
+
+## D8: Package naming
+
+**Choice:** `org.mvel3.imperfect` — "imperfect reasoning" is more encompassing than "probability" or "fuzzy". Fuzzy classes live here; #611 adds sibling types in the same package.
+**Alternatives:**
+- `org.mvel3.fuzzy` — too narrow, doesn't accommodate #611's formalisms
+- `org.mvel3.probability` — also too narrow, and misleading for fuzzy/belief
+**Rationale:** Imperfect reasoning is the established umbrella term covering fuzzy logic, probability, certainty factors, and belief functions.
+**Trade-offs:** None significant.
+**Sources:** Domain terminology, #611 scope
+**Exploration:** quick
+**Status:** captured
