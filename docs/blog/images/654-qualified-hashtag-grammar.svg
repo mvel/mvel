@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320">
+  <style>
+    text { font-family: 'SF Mono', 'Menlo', monospace; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: bold; }
+    .label { font-size: 11px; fill: #6b7280; }
+    .code { font-size: 12px; fill: #9333ea; }
+    .arrow { fill: none; stroke: #6b7280; stroke-width: 1.5; marker-end: url(#arrowhead); }
+    .box { fill: #f8fafc; stroke: #d1d5db; stroke-width: 1.5; rx: 6; }
+    .box-new { fill: #ecfdf5; stroke: #10b981; stroke-width: 1.5; rx: 6; }
+    .divider { stroke: #e5e7eb; stroke-width: 1; stroke-dasharray: 4,4; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Hash Tag Grammar: Before → After</text>
+
+  <!-- Before section -->
+  <text x="20" y="60" class="label">BEFORE</text>
+  <line x1="20" y1="66" x2="340" y2="66" class="divider"/>
+
+  <rect x="30" y="80" width="300" height="36" class="box"/>
+  <text x="180" y="103" text-anchor="middle" class="code">expression HASH identifier</text>
+
+  <text x="30" y="140" class="label">temperature#hot → ✓</text>
+  <text x="30" y="158" class="label">temperature#climate.hot → parsed as</text>
+  <text x="30" y="176" class="label">(temperature#climate).hot → ✗ wrong tree</text>
+
+  <!-- After section -->
+  <text x="380" y="60" class="label">AFTER</text>
+  <line x1="380" y1="66" x2="700" y2="66" class="divider"/>
+
+  <rect x="390" y="80" width="300" height="36" class="box-new"/>
+  <text x="540" y="103" text-anchor="middle" class="code">expression HASH qualifiedHashTag</text>
+
+  <rect x="390" y="130" width="300" height="50" class="box-new"/>
+  <text x="540" y="150" text-anchor="middle" class="code">qualifiedHashTag:</text>
+  <text x="540" y="170" text-anchor="middle" class="code">id ('.' id)* ('(' args ')')?</text>
+
+  <!-- Examples -->
+  <text x="390" y="210" class="label">temperature#hot → ✓ (bare tag)</text>
+  <text x="390" y="228" class="label">temperature#climate.hot → ✓ (qualified)</text>
+  <text x="390" y="246" class="label">temperature#climate.hot(0.7) → ✓ (parameterized)</text>
+
+  <!-- Resolution -->
+  <rect x="30" y="210" width="300" height="90" class="box"/>
+  <text x="180" y="235" text-anchor="middle" class="label">Resolution</text>
+  <text x="40" y="255" class="code">climate → provider variable</text>
+  <text x="40" y="275" class="code">hot → set name</text>
+  <text x="40" y="290" class="code">(0.7) → operator params</text>
+
+  <!-- Arrow -->
+  <line x1="340" y1="98" x2="380" y2="98" class="arrow"/>
+</svg>
