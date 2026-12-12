@@ -19,7 +19,7 @@ branch:
 - [x] mvel/mvel#621 — compile-time-null-safety
 - [x] mvel/mvel#625 — audit-public-apis
 - [x] mvel/mvel#619 — whole-file-mvel-compilation
-- [ ] mvel/mvel#618 — source-mapped-error-reporting ← done on issue-618-source-mapped-error-reporting
+- [x] mvel/mvel#618 — source-mapped-error-reporting
 - [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification ← active
 - [ ] mvel/mvel#610 — fuzzy membership values
 - [ ] mvel/mvel#611 — imperfect reasoning operators
