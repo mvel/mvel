@@ -229,6 +229,30 @@ public class PropertyAccessTest implements DualModeTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullAssertChained(ExecutionMode mode) {
+        Foo                 foo  = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(eval(mode, "foo!.bar!.name", vars)).isEqualTo("dog");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullSafeThenNullAssert(ExecutionMode mode) {
+        Foo                 foo  = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(eval(mode, "foo?.bar!.name", vars)).isEqualTo("dog");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullAssertWithElvis(ExecutionMode mode) {
+        Foo                 foo  = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(eval(mode, "foo!.name ?: \"default\"", vars)).isEqualTo("dog");
+    }
+
 
     private static Set<String> getTypesTestImports() {
         Set<String> imports = new HashSet<>();
