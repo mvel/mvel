@@ -11,9 +11,9 @@ options {
 
 // Start rule for MVEL expressions
 mvelStart
-    : mvelExpression SEMI? EOF
-    | block EOF
+    : block EOF
     | blockStatement+ EOF
+    | mvelExpression SEMI? EOF
     ;
 
 // MVEL expression - start with simple expression support

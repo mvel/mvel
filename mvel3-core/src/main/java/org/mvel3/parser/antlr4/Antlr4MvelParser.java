@@ -59,6 +59,7 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.atn.PredictionMode;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.MVELParseException;
 import org.mvel3.parser.MvelParser;
@@ -87,13 +88,12 @@ public class Antlr4MvelParser implements MvelParser {
     // Simple parse to return Antlr AST. For testing purposes only.
     public static ParseTree parseExpressionAsAntlrAST(final String expression) {
         try {
-            // Create ANTLR4 lexer and parser
             CharStream charStream = CharStreams.fromString(expression);
             Mvel3Lexer lexer = new Mvel3Lexer(charStream);
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             Mvel3Parser parser = new Mvel3Parser(tokens);
-            
-            // Add error handling
+            parser.getInterpreter().setPredictionMode(PredictionMode.LL);
+
             List<String> errors = new ArrayList<>();
             parser.addErrorListener(new BaseErrorListener() {
                 @Override
@@ -102,18 +102,17 @@ public class Antlr4MvelParser implements MvelParser {
                     errors.add(String.format("line %d:%d %s", line, charPositionInLine, msg));
                 }
             });
-            
-            // Parse the expression
+
             ParseTree tree = parser.mvelStart();
-            
+
             if (!errors.isEmpty()) {
                 String firstError = errors.get(0);
                 throw new MVELParseException("Parse errors: " + String.join(", ", errors),
                         expression, extractLine(firstError), extractColumn(firstError));
             }
-            
+
             return tree;
-            
+
         } catch (MVELParseException e) {
             throw e;
         } catch (Exception e) {

@@ -5,6 +5,7 @@ import org.mvel3.units.Tuple;
 import org.mvel3.units.Tuple2;
 import org.mvel3.units.Tuple3;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +14,7 @@ class InterpreterTupleTest {
 
     @SuppressWarnings("unchecked")
     private <T> T eval(String expression) {
-        return (T) new InterpretedEvaluator<>(expression).eval(Map.of());
+        return (T) new InterpretedEvaluator<>(expression).eval(new HashMap<>());
     }
 
     @SuppressWarnings("unchecked")
@@ -69,5 +70,12 @@ class InterpreterTupleTest {
         Tuple result = eval("(\"x\", 42)");
         assertThat(result.component(0)).isEqualTo("x");
         assertThat(result.component(1)).isEqualTo(42);
+    }
+
+    @Test
+    void tupleTypeDeclaration() {
+        Tuple2<String, Integer> result = eval("(String, Integer) pair = (\"Alice\", 42); pair;");
+        assertThat(result.component1()).isEqualTo("Alice");
+        assertThat(result.component2()).isEqualTo(42);
     }
 }
