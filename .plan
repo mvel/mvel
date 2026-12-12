@@ -13,8 +13,8 @@ branch:
 active: mvel/mvel#654
 
 ## Queue
-- [ ] mvel/mvel#654 — qualified-parameterized-hash-modifier ← done on issue-654-qualified-param-hash-mod
-- [ ] mvel/mvel#639 — compile-mode-unification ← done on issue-639-compile-mode-unification
+- [x] mvel/mvel#654 — qualified-parameterized-hash-modifier
+- [x] mvel/mvel#639 — compile-mode-unification
 - [ ] mvel/mvel#636 — fix-raw-types ← done on issue-636-fix-raw-types
 - [ ] mvel/mvel#611 — imperfect reasoning operators ← active
 - [ ] mvel/mvel#653 — fuzzy-value-serialization-llm
