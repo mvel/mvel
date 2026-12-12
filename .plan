@@ -86,7 +86,7 @@ branch:
 - [x] mvel/mvel#607 — percentages as first-class type
 - [x] mvel/mvel#608 — currency with exchange rates
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
-- [ ] mvel/mvel#644 — interpreter-tuple-type-disambiguation ← done on issue-644-interpreter-tuple-type-dis
+- [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
 - [ ] mvel/mvel#610 — fuzzy membership values ← done on issue-610-fuzzy-membership-values
   - [x] Batch 1: Core Types
     - [x] Task 1: FuzzyValue record and algebra
