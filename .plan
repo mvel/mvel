@@ -8,16 +8,16 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#621
-branch: issue-621-non-null-assertion
+covers: mvel/mvel#625
+branch: 
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [x] mvel/mvel#623 — collection-methods-primitives
 - [x] mvel/mvel#630 — Interpreter stepped range in brackets
 - [x] mvel/mvel#620 — null-safe-elvis-operators
-- [ ] mvel/mvel#621 — compile-time-null-safety ← active
-- [ ] mvel/mvel#625 — audit-public-apis
+- [ ] mvel/mvel#621 — compile-time-null-safety ← done on issue-621-non-null-assertion
+- [ ] mvel/mvel#625 — audit-public-apis ← active
 - [ ] mvel/mvel#619 — whole-file-mvel-compilation
 - [ ] mvel/mvel#618 — source-mapped-error-reporting
 - [ ] mvel/mvel#628 — tuple-type-registry-lazy-reification
