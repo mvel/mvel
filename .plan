@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#610
-branch: issue-610-fuzzy-membership-values
+covers: mvel/mvel#611
+branch: 
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal
@@ -87,7 +87,7 @@ branch: issue-610-fuzzy-membership-values
 - [x] mvel/mvel#608 — currency with exchange rates
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [ ] mvel/mvel#644 — interpreter-tuple-type-disambiguation ← done on issue-644-interpreter-tuple-type-dis
-- [ ] mvel/mvel#610 — fuzzy membership values ← active
+- [ ] mvel/mvel#610 — fuzzy membership values ← done on issue-610-fuzzy-membership-values
   - [x] Batch 1: Core Types
     - [x] Task 1: FuzzyValue record and algebra
     - [x] Task 2: Membership functions and shapes
@@ -102,7 +102,7 @@ branch: issue-610-fuzzy-membership-values
     - [x] Task 8: EvalContext provider fields
     - [x] Task 9: visitHashTagExpression
     - [x] Task 10: Integration tests
-- [ ] mvel/mvel#611 — imperfect reasoning operators
+- [ ] mvel/mvel#611 — imperfect reasoning operators ← active
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 - [ ] mvel/mvel#634 — move-runtime-helpers
 - [ ] mvel/mvel#635 — builder-convenience
