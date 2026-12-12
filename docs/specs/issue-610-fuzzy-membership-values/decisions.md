@@ -93,3 +93,38 @@
 **Sources:** Domain terminology, #611 scope
 **Exploration:** quick
 **Status:** captured
+
+## D9: # modifier is coercion, not function application
+
+**Choice:** `temperature#hot` is a coercion — "view this value through this lens" — producing a `FuzzyValue`. Same concept as `85#fahrenheit` (number → Quantity) and `50eur#usd` (Currency → Currency).
+**Alternatives:**
+- Dedicated symbol (`~`, `±`) for fuzzy evaluation — fragments the concept
+- Function-only syntax (`hot(temperature)`) — works but loses the unified `#` framing
+**Rationale:** All `#` uses share the pattern "value viewed through a lens." Unit, currency, type cast, and fuzzy membership are all lens types. The result type depends on the lens, not the operator. This is one concept, not a swiss-army knife.
+**Trade-offs:** `#` does more than casting in the narrow sense — but the broader "coercion" framing holds.
+**Sources:** Brainstorming discussion — reframing from "evaluation" to "coercion" resolved the coherence concern
+**Exploration:** deep-analysis
+**Status:** captured
+
+## D10: Dual syntax — `#` and method call
+
+**Choice:** Both `temperature#hot` (concise, provider from scope) and `climate.hot(temperature)` (explicit provenance) are valid. Same runtime mechanics.
+**Alternatives:**
+- `#` only — forces implicit provider discovery
+- Method call only — loses conciseness in rule constraints
+**Rationale:** `#` is natural in Drools constraints (`value#hot > 0.7`). Method calls are natural in general code where provenance matters. Both coexist without conflict.
+**Trade-offs:** Two ways to do the same thing — but with different affordances for different contexts, not duplicated semantics.
+**Sources:** Brainstorming discussion
+**Exploration:** quick
+**Status:** captured
+
+## D11: Qualified fuzzy set names — grouped, not bare
+
+**Choice:** Fuzzy sets should be namespaced: `temperature#climate.hot`, not `temperature#hot`. Bare names are too ambiguous. The provider name qualifies the set.
+**Alternatives:**
+- Bare names (`temperature#hot`) — ambiguous provenance, too magical
+**Rationale:** Grouped names give clear provenance. `climate.hot` tells you which provider defines "hot." Consistent with method call syntax `climate.hot(temperature)`.
+**Trade-offs:** Grammar needs extending — `expression HASH identifier DOT identifier` for qualified tags. Current grammar parses `temperature#climate.hot` as `(temperature#climate).hot`.
+**Sources:** Brainstorming discussion
+**Exploration:** quick
+**Status:** captured — grammar change deferred to follow-up
