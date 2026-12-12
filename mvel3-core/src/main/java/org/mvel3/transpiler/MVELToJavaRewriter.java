@@ -577,10 +577,22 @@ public class MVELToJavaRewriter {
                 break;
             }
             case "UnaryExpr":
-                // JavaParser's extension to detect BigDecimal and BigNumber does not pass  the negative prefix on the number.
-                // This detects this and adds it back in.
                 UnaryExpr unaryExpr = (UnaryExpr) node;
-                if ((unaryExpr.getOperator() == UnaryExpr.Operator.MINUS ||
+                if (unaryExpr.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT) {
+                    rewriteNode(unaryExpr.getExpression());
+                    try {
+                        ResolvedType operandType = unaryExpr.getExpression().calculateResolvedType();
+                        if (operandType.describe().equals("org.mvel3.imperfect.FuzzyValue")) {
+                            context.getUnit().addImport("org.mvel3.imperfect.FuzzyValue");
+                            MethodCallExpr notCall = new MethodCallExpr("not", unaryExpr.getExpression().clone());
+                            notCall.setScope(new NameExpr("FuzzyValue"));
+                            unaryExpr.replace(notCall);
+                            break;
+                        }
+                    } catch (Exception e) {
+                        // Type resolution failed — leave !expr for Java boolean handling
+                    }
+                } else if ((unaryExpr.getOperator() == UnaryExpr.Operator.MINUS ||
                      unaryExpr.getOperator() == UnaryExpr.Operator.PLUS) &&
                     (unaryExpr.getExpression() instanceof BigDecimalLiteralExpr ||
                      unaryExpr.getExpression() instanceof BigIntegerLiteralExpr)) {

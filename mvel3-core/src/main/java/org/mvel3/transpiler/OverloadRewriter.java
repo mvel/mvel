@@ -53,6 +53,7 @@ public class OverloadRewriter {
         quantityOverload();
         pointOverload();
         uncertainQuantityOverload();
+        fuzzyValueOverload();
     }
 
 
@@ -265,6 +266,37 @@ public class OverloadRewriter {
         if (type == null) { return false; }
         String desc = type.describe();
         return desc.equals(UNCERTAIN_QUANTITY_NAME) || desc.startsWith(UNCERTAIN_QUANTITY_NAME + "<");
+    }
+
+    private static final String FUZZY_VALUE_NAME = "org.mvel3.imperfect.FuzzyValue";
+
+    private void fuzzyValueOverload() {
+        overloads.put(FUZZY_VALUE_NAME, h -> {
+            context.getUnit().addImport("org.mvel3.imperfect.FuzzyValue");
+            return switch (h.getOperator()) {
+                case AND -> {
+                    MethodCallExpr call = new MethodCallExpr("and", h.getLeft().clone(), h.getRight().clone());
+                    call.setScope(new NameExpr("FuzzyValue"));
+                    yield call;
+                }
+                case OR -> {
+                    MethodCallExpr call = new MethodCallExpr("or", h.getLeft().clone(), h.getRight().clone());
+                    call.setScope(new NameExpr("FuzzyValue"));
+                    yield call;
+                }
+                case LESS, LESS_EQUALS, GREATER, GREATER_EQUALS, EQUALS, NOT_EQUALS -> {
+                    if (h.getRightType() != null && h.getRightType().describe().equals(FUZZY_VALUE_NAME)) {
+                        MethodCallExpr compareTo = new MethodCallExpr("compareTo", h.getRight().clone());
+                        compareTo.setScope(h.getLeft().clone());
+                        yield new BinaryExpr(compareTo, new IntegerLiteralExpr("0"), h.getOperator());
+                    }
+                    MethodCallExpr degreeCall = new MethodCallExpr("degree");
+                    degreeCall.setScope(h.getLeft().clone());
+                    yield new BinaryExpr(degreeCall, h.getRight().clone(), h.getOperator());
+                }
+                default -> null;
+            };
+        });
     }
 
     private Expression rewritePointMethodCall(Expression scope, String method, Expression arg) {
