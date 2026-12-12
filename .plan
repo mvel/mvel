@@ -88,20 +88,20 @@ branch: issue-610-fuzzy-membership-values
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [ ] mvel/mvel#644 — interpreter-tuple-type-disambiguation ← done on issue-644-interpreter-tuple-type-dis
 - [ ] mvel/mvel#610 — fuzzy membership values ← active
-  - [ ] Batch 1: Core Types
-    - [ ] Task 1: FuzzyValue record and algebra
-    - [ ] Task 2: Membership functions and shapes
-    - [ ] Task 3: FuzzySetProvider and FuzzyOps
-  - [ ] Batch 2: Operators
-    - [ ] Task 4: OverloadRewriter FuzzyValue && || comparisons
-    - [ ] Task 5: UnaryExpr FuzzyValue NOT
-  - [ ] Batch 3: Transpiler #
-    - [ ] Task 6: TranspilerContext provider discovery
-    - [ ] Task 7: MVELToJavaRewriter fuzzy dispatch
-  - [ ] Batch 4: Interpreter #
-    - [ ] Task 8: EvalContext provider fields
-    - [ ] Task 9: visitHashTagExpression
-    - [ ] Task 10: Integration tests
+  - [x] Batch 1: Core Types
+    - [x] Task 1: FuzzyValue record and algebra
+    - [x] Task 2: Membership functions and shapes
+    - [x] Task 3: FuzzySetProvider and FuzzyOps
+  - [x] Batch 2: Operators
+    - [x] Task 4: OverloadRewriter FuzzyValue && || comparisons
+    - [x] Task 5: UnaryExpr FuzzyValue NOT
+  - [x] Batch 3: Transpiler #
+    - [x] Task 6: TranspilerContext provider discovery
+    - [x] Task 7: MVELToJavaRewriter fuzzy dispatch
+  - [x] Batch 4: Interpreter #
+    - [x] Task 8: EvalContext provider fields
+    - [x] Task 9: visitHashTagExpression
+    - [x] Task 10: Integration tests
 - [ ] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 - [ ] mvel/mvel#634 — move-runtime-helpers
@@ -113,6 +113,7 @@ branch: issue-610-fuzzy-membership-values
 - [ ] mvel/mvel#642 — interpreter-signature-key-interning
 - [ ] mvel/mvel#645 — object-array-collection-methods
 - [ ] mvel/mvel#646 — infer-tuple-signature-key
+- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.

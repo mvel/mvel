@@ -255,8 +255,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
 
             Object left = visit(ctx.expression(0));
-            if ("&&".equals(op)) {return toBoolean(left) && toBoolean(visit(ctx.expression(1)));}
-            if ("||".equals(op)) {return toBoolean(left) || toBoolean(visit(ctx.expression(1)));}
+            if ("&&".equals(op)) {
+                if (left instanceof org.mvel3.imperfect.FuzzyValue fl) {
+                    return org.mvel3.imperfect.FuzzyValue.and(fl, (org.mvel3.imperfect.FuzzyValue) visit(ctx.expression(1)));
+                }
+                return toBoolean(left) && toBoolean(visit(ctx.expression(1)));
+            }
+            if ("||".equals(op)) {
+                if (left instanceof org.mvel3.imperfect.FuzzyValue fl) {
+                    return org.mvel3.imperfect.FuzzyValue.or(fl, (org.mvel3.imperfect.FuzzyValue) visit(ctx.expression(1)));
+                }
+                return toBoolean(left) || toBoolean(visit(ctx.expression(1)));
+            }
 
             Object right = visit(ctx.expression(1));
             return switch (op) {
@@ -491,7 +501,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return switch (op) {
                 case "-" -> ArithmeticOps.negate(value);
                 case "+" -> value;
-                case "!" -> !toBoolean(value);
+                case "!" -> value instanceof org.mvel3.imperfect.FuzzyValue fv
+                            ? org.mvel3.imperfect.FuzzyValue.not(fv)
+                            : !toBoolean(value);
                 case "~" -> {
                     if (value instanceof Integer i) {yield ~i;}
                     if (value instanceof Long l) {yield ~l;}

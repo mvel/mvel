@@ -129,6 +129,11 @@ public class MVELTranspiler {
 
         analyser.getUsed().stream().forEach(v -> context.addInput(v));
 
+        String erp = (String) context.getExchangeRateProviderVar().orElse(null);
+        if (erp != null) context.addInput(erp);
+        String fsp = (String) context.getFuzzySetProviderVar().orElse(null);
+        if (fsp != null) context.addInput(fsp);
+
         CompilationUnit unit = new CompilationUnit(context.getGeneratedPackageName());
         context.setUnit(unit);
 

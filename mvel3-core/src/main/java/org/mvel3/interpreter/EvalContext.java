@@ -24,6 +24,15 @@ public class EvalContext {
         this.resolvers = resolvers;
         this.parent    = null;
         this.imports   = imports;
+        discoverProviders();
+    }
+
+    private void discoverProviders() {
+        for (Object v : variables.values()) {
+            if (v instanceof FuzzySetProvider fsp && this.fuzzySetProvider == null) {
+                this.fuzzySetProvider = fsp;
+            }
+        }
     }
 
     public EvalContext(EvalContext parent) {
