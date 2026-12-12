@@ -63,7 +63,7 @@ public class FuzzyTest implements DualModeTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static final Map<String, Type<?>> CLIMATE_TYPES = Map.of(
         "temperature", Type.type(Quantity.class, "<Temperature>"),
-        "humidity",    Type.type(Quantity.class, "<Temperature>"),
+        "humidity",    Type.type(Quantity.class, "<Temperature>"), // stand-in: no Humidity dimension yet; works because membership fns use siValue() directly
         "climateProvider", Type.type(FuzzySetProvider.class)
     );
 

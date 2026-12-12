@@ -257,13 +257,21 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             Object left = visit(ctx.expression(0));
             if ("&&".equals(op)) {
                 if (left instanceof org.mvel3.imperfect.FuzzyValue fl) {
-                    return org.mvel3.imperfect.FuzzyValue.and(fl, (org.mvel3.imperfect.FuzzyValue) visit(ctx.expression(1)));
+                    Object right = visit(ctx.expression(1));
+                    if (!(right instanceof org.mvel3.imperfect.FuzzyValue)) {
+                        throw createException("Cannot AND FuzzyValue with " + (right == null ? "null" : right.getClass().getSimpleName()), ctx);
+                    }
+                    return org.mvel3.imperfect.FuzzyValue.and(fl, (org.mvel3.imperfect.FuzzyValue) right);
                 }
                 return toBoolean(left) && toBoolean(visit(ctx.expression(1)));
             }
             if ("||".equals(op)) {
                 if (left instanceof org.mvel3.imperfect.FuzzyValue fl) {
-                    return org.mvel3.imperfect.FuzzyValue.or(fl, (org.mvel3.imperfect.FuzzyValue) visit(ctx.expression(1)));
+                    Object right = visit(ctx.expression(1));
+                    if (!(right instanceof org.mvel3.imperfect.FuzzyValue)) {
+                        throw createException("Cannot OR FuzzyValue with " + (right == null ? "null" : right.getClass().getSimpleName()), ctx);
+                    }
+                    return org.mvel3.imperfect.FuzzyValue.or(fl, (org.mvel3.imperfect.FuzzyValue) right);
                 }
                 return toBoolean(left) || toBoolean(visit(ctx.expression(1)));
             }
@@ -718,14 +726,36 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         String tag = ctx.identifier().getText();
         Object result = visit(ctx.expression());
 
+        // Priority 1: static method via imports (e.g. temperature#celsius → celsius(temperature))
+        for (String imp : evalContext.getImports()) {
+            try {
+                int lastDot = imp.lastIndexOf('.');
+                if (lastDot < 0) continue;
+                String tail = imp.substring(lastDot + 1);
+                if (tail.equals("*") || tail.equals(tag)) {
+                    String className = tail.equals("*") ? imp.substring(0, lastDot) : imp.substring(0, lastDot);
+                    Class<?> cls = Class.forName(className);
+                    for (java.lang.reflect.Method m : cls.getMethods()) {
+                        if (m.getName().equals(tag)
+                            && java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                            && m.getParameterCount() == 1) {
+                            return m.invoke(null, result);
+                        }
+                    }
+                }
+            } catch (ClassNotFoundException ignored) {
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw createException("Error invoking #" + tag + ": " + e.getCause().getMessage(), ctx);
+            } catch (Exception ignored) {
+            }
+        }
+
+        // Priority 2: fuzzy evaluation (non-Currency Quantity with provider in scope)
         if (result instanceof org.mvel3.units.Quantity<?> q) {
             var fsp = evalContext.getFuzzySetProvider();
             if (fsp != null) {
                 return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, tag);
             }
-            throw createException(
-                "No FuzzySetProvider configured. Register one via EvalContext.withFuzzySetProvider().",
-                ctx);
         }
 
         throw createException("Cannot apply '#' modifier with tag '" + tag

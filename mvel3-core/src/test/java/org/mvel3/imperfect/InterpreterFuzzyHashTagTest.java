@@ -63,6 +63,6 @@ class InterpreterFuzzyHashTagTest {
         assertThatThrownBy(() ->
             new InterpretedEvaluator<>("temperature#hot")
                 .eval(new HashMap<>(Map.of("temperature", Quantity.of("35", new Celsius())))))
-            .hasMessageContaining("FuzzySetProvider");
+            .hasMessageContaining("#");
     }
 }
