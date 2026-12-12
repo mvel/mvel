@@ -10,8 +10,27 @@ flyway-next-v: unknown
 status: active
 covers: mvel/mvel#611
 branch: 
+active: mvel/mvel#654
 
 ## Queue
+- [ ] mvel/mvel#654 — qualified-parameterized-hash-modifier ← active
+- [ ] mvel/mvel#639 — compile-mode-unification
+- [ ] mvel/mvel#636 — fix-raw-types
+- [ ] mvel/mvel#611 — imperfect reasoning operators
+- [ ] mvel/mvel#653 — fuzzy-value-serialization-llm
+- [ ] mvel/mvel#634 — move-runtime-helpers
+- [ ] mvel/mvel#635 — builder-convenience
+- [ ] mvel/mvel#637 — hide-internals-error-messages
+- [ ] mvel/mvel#638 — comprehensive-apitest
+- [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
+- [ ] mvel/mvel#642 — interpreter-signature-key-interning
+- [ ] mvel/mvel#645 — object-array-collection-methods
+- [ ] mvel/mvel#646 — infer-tuple-signature-key
+- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
+- [ ] mvel/mvel#649 — defuzzification-methods
+- [ ] mvel/mvel#650 — fuzzy-rule-aggregation
+- [ ] mvel/mvel#651 — weighted-fuzzy-operators
+- [ ] mvel/mvel#652 — runtime-fuzzy-set-learning
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [x] mvel/mvel#623 — collection-methods-primitives
 - [x] mvel/mvel#630 — Interpreter stepped range in brackets
@@ -88,24 +107,6 @@ branch:
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
 - [x] mvel/mvel#610 — fuzzy membership values
-- [ ] mvel/mvel#611 — imperfect reasoning operators ← active
-- [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
-- [ ] mvel/mvel#634 — move-runtime-helpers
-- [ ] mvel/mvel#635 — builder-convenience
-- [ ] mvel/mvel#636 — fix-raw-types
-- [ ] mvel/mvel#637 — hide-internals-error-messages
-- [ ] mvel/mvel#638 — comprehensive-apitest
-- [ ] mvel/mvel#639 — compile-mode-unification
-- [ ] mvel/mvel#642 — interpreter-signature-key-interning
-- [ ] mvel/mvel#645 — object-array-collection-methods
-- [ ] mvel/mvel#646 — infer-tuple-signature-key
-- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
-- [ ] mvel/mvel#654 — qualified-parameterized-hash-modifier (S/Med)
-- [ ] mvel/mvel#649 — defuzzification-methods
-- [ ] mvel/mvel#650 — fuzzy-rule-aggregation
-- [ ] mvel/mvel#651 — weighted-fuzzy-operators
-- [ ] mvel/mvel#652 — runtime-fuzzy-set-learning
-- [ ] mvel/mvel#653 — fuzzy-value-serialization-llm
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
