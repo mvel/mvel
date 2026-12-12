@@ -19,6 +19,7 @@ POWER     : '**';
 HASH      : '#';
 QUESTION_DOT : '?.';
 ELVIS        : '?:';
+EXCL_DOT     : '!.';
 PLUS_MINUS : '±';
 
 // Range operators (longer match first)

@@ -82,6 +82,8 @@ expression
 
     // MVEL null-safe operator
     | expression QUESTION_DOT typeArguments? identifier arguments?  #NullSafeExpression
+    // MVEL non-null assertion operator
+    | expression EXCL_DOT typeArguments? identifier arguments?      #NullAssertExpression
 
     | expression bop = '.' (
         identifier
