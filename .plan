@@ -15,7 +15,7 @@ active: mvel/mvel#654
 ## Queue
 - [x] mvel/mvel#654 — qualified-parameterized-hash-modifier
 - [x] mvel/mvel#639 — compile-mode-unification
-- [ ] mvel/mvel#636 — fix-raw-types ← done on issue-636-fix-raw-types
+- [x] mvel/mvel#636 — fix-raw-types
 - [ ] mvel/mvel#611 — imperfect reasoning operators ← active
 - [ ] mvel/mvel#653 — fuzzy-value-serialization-llm
 - [ ] mvel/mvel#634 — move-runtime-helpers
