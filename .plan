@@ -16,7 +16,7 @@ branch:
 - [x] mvel/mvel#623 — collection-methods-primitives
 - [x] mvel/mvel#630 — Interpreter stepped range in brackets
 - [x] mvel/mvel#620 — null-safe-elvis-operators
-- [ ] mvel/mvel#621 — compile-time-null-safety ← done on issue-621-non-null-assertion
+- [x] mvel/mvel#621 — compile-time-null-safety
 - [ ] mvel/mvel#625 — audit-public-apis ← active
 - [ ] mvel/mvel#619 — whole-file-mvel-compilation
 - [ ] mvel/mvel#618 — source-mapped-error-reporting
