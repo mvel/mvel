@@ -138,5 +138,19 @@ class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
              "return ($p != null ? $p.getName() : null) != null ? ($p != null ? $p.getName() : null) : \"default\";");
     }
 
+    @Test
+    void testNullAssertFieldAccess() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p!.name;",
+             "return java.util.Objects.requireNonNull($p, \"$p\").getName();");
+    }
+
+    @Test
+    void testNullAssertMethodCall() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p!.getName();",
+             "return java.util.Objects.requireNonNull($p, \"$p\").getName();");
+    }
+
 
 }

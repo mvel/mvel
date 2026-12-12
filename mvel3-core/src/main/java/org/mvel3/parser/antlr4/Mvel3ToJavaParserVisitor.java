@@ -376,6 +376,31 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     }
 
     @Override
+    public Node visitNullAssertExpression(Mvel3Parser.NullAssertExpressionContext ctx) {
+        com.github.javaparser.ast.expr.Expression scope = (com.github.javaparser.ast.expr.Expression) visit(ctx.expression());
+        String                                    name  = ctx.identifier().getText();
+        com.github.javaparser.ast.expr.MethodCallExpr requireNonNull = new com.github.javaparser.ast.expr.MethodCallExpr(
+                new com.github.javaparser.ast.expr.NameExpr("java.util.Objects"),
+                "requireNonNull",
+                com.github.javaparser.ast.NodeList.nodeList(
+                        scope,
+                        new com.github.javaparser.ast.expr.StringLiteralExpr(ctx.expression().getText())
+                                                           )
+        );
+        if (ctx.arguments() != null) {
+            com.github.javaparser.ast.NodeList<com.github.javaparser.ast.expr.Expression> arguments = new com.github.javaparser.ast.NodeList<>();
+            if (ctx.arguments().expressionList() != null) {
+                for (Mvel3Parser.ExpressionContext argCtx : ctx.arguments().expressionList().expression()) {
+                    arguments.add((com.github.javaparser.ast.expr.Expression) visit(argCtx));
+                }
+            }
+            return new com.github.javaparser.ast.expr.MethodCallExpr(requireNonNull, name, arguments);
+        }
+        return new com.github.javaparser.ast.expr.FieldAccessExpr(requireNonNull, name);
+    }
+
+
+    @Override
     public Node visitCastExpression(Mvel3Parser.CastExpressionContext ctx) {
         return CastExpressionConverter.convertCastExpression(ctx, this);
     }

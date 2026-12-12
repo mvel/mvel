@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 covers: mvel/mvel#621
-branch: 
+branch: issue-621-non-null-assertion
 
 ## Queue
 - [x] mvel/mvel#622 — array-type-unified-literal

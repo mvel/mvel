@@ -194,6 +194,41 @@ public class PropertyAccessTest implements DualModeTest {
         assertThat(eval(mode, "foo?.name ?: \"default\"", vars)).isEqualTo("dog");
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullAssertOnNonNull(ExecutionMode mode) {
+        Foo                 foo  = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        assertThat(eval(mode, "foo!.name", vars)).isEqualTo("dog");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullAssertOnNull(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", null);
+        Map<String, Type<?>> types = Map.of("foo", Type.type(Foo.class));
+        assertThatThrownBy(() -> eval(mode, "foo!.name", types, vars))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullAssertMethodOnNonNull(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
+        assertThat(eval(mode, "str!.length()", vars)).isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nullAssertMethodOnNull(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("str", null);
+        Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
+        assertThatThrownBy(() -> eval(mode, "str!.length()", types, vars))
+                .isInstanceOf(RuntimeException.class);
+    }
+
 
     private static Set<String> getTypesTestImports() {
         Set<String> imports = new HashSet<>();

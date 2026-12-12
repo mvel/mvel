@@ -892,6 +892,25 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     @Override
+    public Object visitNullAssertExpression(Mvel3Parser.NullAssertExpressionContext ctx) {
+        Object target = visit(ctx.expression());
+        if (target == null) {
+            throw createException("Non-null assertion failed: '" + ctx.expression().getText() + "' is null", ctx);
+        }
+        String memberName = ctx.identifier().getText();
+        if (ctx.arguments() != null) {
+            Object[] args = evaluateArguments(ctx.arguments());
+            try {
+                return MethodInvoker.invoke(target, memberName, args);
+            } catch (Exception e) {
+                throw wrapException(e, ctx);
+            }
+        }
+        return resolveProperty(target, memberName, ctx);
+    }
+
+
+    @Override
     public Object visitCompactWithExpression(Mvel3Parser.CompactWithExpressionContext ctx) {
         String name   = ctx.identifier().getText();
         Object target = evalContext.getVariable(name);
