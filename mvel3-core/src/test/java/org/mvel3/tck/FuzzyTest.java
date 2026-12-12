@@ -5,7 +5,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Type;
 import org.mvel3.imperfect.FuzzySetProvider;
 import org.mvel3.imperfect.FuzzyValue;
-import org.mvel3.imperfect.GaussianMembership;
 import org.mvel3.imperfect.MembershipFunction;
 import org.mvel3.imperfect.TrapezoidalMembership;
 import org.mvel3.imperfect.TriangularMembership;
@@ -13,13 +12,14 @@ import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.units.Quantity;
 import org.mvel3.units.temperature.Celsius;
-import org.mvel3.units.temperature.Temperature;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * TCK for fuzzy membership values.
@@ -221,4 +221,23 @@ public class FuzzyTest implements DualModeTest {
         assertThatThrownBy(() -> evalClimate(mode, "temperature#warm", 22, 50))
             .hasMessageContaining("Unknown fuzzy set");
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void qualifiedHashTag_providerDotSetName(ExecutionMode mode) {
+        // temperature#climateProvider.hot — explicit provider qualification
+        FuzzyValue result = (FuzzyValue) evalClimate(mode, "temperature#climateProvider.hot", 35, 50);
+        assertThat(result.degree()).isEqualTo(1.0);
+        assertThat(result.setName()).isEqualTo("hot");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void qualifiedHashTag_partialMembership(ExecutionMode mode) {
+        // 27.5°C is halfway up the ramp — 50% hot via qualified provider
+        FuzzyValue result = (FuzzyValue) evalClimate(mode, "temperature#climateProvider.hot", 27.5, 50);
+        assertThat(result.degree()).isCloseTo(0.5, within(1e-10));
+    }
+
+
 }

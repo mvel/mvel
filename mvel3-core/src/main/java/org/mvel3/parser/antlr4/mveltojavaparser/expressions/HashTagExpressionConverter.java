@@ -16,16 +16,22 @@ public final class HashTagExpressionConverter {
                                       Mvel3ToJavaParserVisitor visitor) {
         Expression expression  = (Expression) visitor.visit(ctx.expression());
         var        identifiers = ctx.qualifiedHashTag().identifier();
-        // Build full qualified tag name (e.g. "climate.hot" or just "hot")
-        StringBuilder tagBuilder = new StringBuilder(identifiers.get(0).getText());
-        for (int i = 1; i < identifiers.size(); i++) {
-            tagBuilder.append('.').append(identifiers.get(i).getText());
+        String     tag         = identifiers.get(identifiers.size() - 1).getText();
+        String     qualifier   = null;
+        if (identifiers.size() > 1) {
+            StringBuilder qb = new StringBuilder(identifiers.get(0).getText());
+            for (int i = 1; i < identifiers.size() - 1; i++) {
+                qb.append('.').append(identifiers.get(i).getText());
+            }
+            qualifier = qb.toString();
         }
-        String tag = tagBuilder.toString();
         HashTagExpr result = new HashTagExpr(
                 TokenRangeConverter.createTokenRange(ctx),
                 expression,
-                new SimpleName(identifiers.get(identifiers.size() - 1).getText()));
+                new SimpleName(tag));
+        if (qualifier != null) {
+            result.setQualifier(qualifier);
+        }
         visitor.associateAntlrTokenWithJPNode(ctx, result);
         return result;
     }

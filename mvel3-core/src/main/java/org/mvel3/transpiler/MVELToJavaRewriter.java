@@ -235,6 +235,21 @@ public class MVELToJavaRewriter {
                 String tag = hashTag.getTag().asString();
                 Expression argExpr = extractHashTagArg(hashTag.getExpression());
 
+                // Qualified hash tag: expression#provider.setName → FuzzyOps.evaluate(expr, provider, "setName")
+                if (hashTag.getQualifier() != null) {
+                    context.getUnit().addImport("org.mvel3.imperfect.FuzzyOps");
+                    MethodCallExpr evalCall = new MethodCallExpr(
+                        hashTag.getTokenRange().orElse(null),
+                        new NameExpr("FuzzyOps"), null,
+                        new SimpleName("evaluate"),
+                        NodeList.nodeList(
+                            hashTag.getExpression().clone(),
+                            new NameExpr(hashTag.getQualifier()),
+                            new StringLiteralExpr(tag)));
+                    node.replace(evalCall);
+                    break;
+                }
+
                 // Precedence: currency exchange wins over standard method call when inner type is Quantity<Currency>
                 boolean isCurrencyExchange = false;
                 ResolvedType currencyResolvedType = null;
