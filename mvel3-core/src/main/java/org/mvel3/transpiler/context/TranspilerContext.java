@@ -67,6 +67,8 @@ public class TranspilerContext<T, K, R> {
     private org.mvel3.operator.OperatorRegistry operatorRegistry;
     private String                              exchangeRateProviderVar;
     private boolean                             exchangeRateProviderScanned;
+    private String                              fuzzySetProviderVar;
+    private boolean                             fuzzySetProviderScanned;
 
 
     public TranspilerContext(MvelParser parser, TypeSolver typeSolver, CompilerParameters<T, K, R> evaluatorInfo) {
@@ -227,6 +229,44 @@ public class TranspilerContext<T, K, R> {
         }
     }
 
+    public java.util.Optional<String> getFuzzySetProviderVar() {
+        if (!fuzzySetProviderScanned) {
+            discoverFuzzySetProvider();
+        }
+        return java.util.Optional.ofNullable(fuzzySetProviderVar);
+    }
+
+    private void discoverFuzzySetProvider() {
+        fuzzySetProviderScanned = true;
+        if (evaluatorInfo == null || evaluatorInfo.variableDeclarations() == null) {return;}
+        String found = null;
+        for (Declaration<?> decl : evaluatorInfo.variableDeclarations()) {
+            if (decl.type() != null && decl.type().getClazz() != null
+                && org.mvel3.imperfect.FuzzySetProvider.class.isAssignableFrom(decl.type().getClazz())) {
+                if (found != null) {
+                    throw new RuntimeException("Ambiguous fuzzy set provider — found '" + found + "' and '" + decl.name() + "', only one allowed");
+                }
+                found = decl.name();
+            }
+        }
+        if (evaluatorInfo.contextDeclaration() != null && evaluatorInfo.contextDeclaration().type() != null) {
+            Class<?> ctxClass = evaluatorInfo.contextDeclaration().type().getClazz();
+            if (ctxClass != null) {
+                for (java.lang.reflect.Method m : ctxClass.getMethods()) {
+                    if (org.mvel3.imperfect.FuzzySetProvider.class.isAssignableFrom(m.getReturnType())) {
+                        String getterName = m.getName();
+                        if (found != null) {
+                            throw new RuntimeException("Ambiguous fuzzy set provider — found '" + found + "' and '" + getterName + "', only one allowed");
+                        }
+                        found = getterName + "()";
+                    }
+                }
+            }
+        }
+        if (found != null) {
+            fuzzySetProviderVar = found;
+        }
+    }
 
     public String getGeneratedPackageName() {
         return evaluatorInfo.classManager().getLookupSupplier().getClass().getPackage().getName();

@@ -289,12 +289,39 @@ public class MVELToJavaRewriter {
                     knownResolvedTypes.put(convertCall, currencyResolvedType);
                     node.replace(convertCall);
                 } else {
-                    MethodCallExpr unitCall = new MethodCallExpr(
-                            hashTag.getTokenRange().orElse(null),
-                            null, null,
-                            new SimpleName(tag),
-                            NodeList.nodeList(argExpr));
-                    node.replace(unitCall);
+                    boolean isFuzzy = false;
+                    if (!context.getResolvedStaticMethods().containsKey(tag)) {
+                        try {
+                            ResolvedType innerType = hashTag.getExpression().calculateResolvedType();
+                            String innerDesc = innerType.describe();
+                            if (innerDesc.startsWith("org.mvel3.units.Quantity") && !isCurrencyQuantityType(innerDesc)) {
+                                java.util.Optional<String> providerVar = context.getFuzzySetProviderVar();
+                                if (providerVar.isPresent()) {
+                                    isFuzzy = true;
+                                    context.getUnit().addImport("org.mvel3.imperfect.FuzzyOps");
+                                    MethodCallExpr evalCall = new MethodCallExpr(
+                                        hashTag.getTokenRange().orElse(null),
+                                        new NameExpr("FuzzyOps"), null,
+                                        new SimpleName("evaluate"),
+                                        NodeList.nodeList(
+                                            hashTag.getExpression().clone(),
+                                            new NameExpr(providerVar.get()),
+                                            new StringLiteralExpr(tag)));
+                                    node.replace(evalCall);
+                                }
+                            }
+                        } catch (Exception e) {
+                            // Type resolution failed — fall through to standard method call
+                        }
+                    }
+                    if (!isFuzzy) {
+                        MethodCallExpr unitCall = new MethodCallExpr(
+                                hashTag.getTokenRange().orElse(null),
+                                null, null,
+                                new SimpleName(tag),
+                                NodeList.nodeList(argExpr));
+                        node.replace(unitCall);
+                    }
                 }
                 break;
             }
