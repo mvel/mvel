@@ -16,7 +16,7 @@ public class Type<T> {
     private final String generics;
 
     public Type(Class<T> clazz) {
-        this.clazz = (Class<T>) clazz;
+        this.clazz = clazz;
         this.generics = "";
     }
 
