@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#634
-branch: issue-634-move-runtime-helpers
+covers: mvel/mvel#635
+branch: issue-635-builder-convenience
 active: mvel/mvel#654
 
 ## Queue
@@ -18,8 +18,8 @@ active: mvel/mvel#654
 - [x] mvel/mvel#636 — fix-raw-types
 - [x] mvel/mvel#611 — imperfect reasoning operators
 - [ ] mvel/mvel#653 — fuzzy-value-serialization-llm ← done on issue-653-fuzzy-value-serial
-- [ ] mvel/mvel#634 — move-runtime-helpers ← active
-- [ ] mvel/mvel#635 — builder-convenience
+- [ ] mvel/mvel#634 — move-runtime-helpers ← done on issue-634-move-runtime-helpers
+- [ ] mvel/mvel#635 — builder-convenience ← active
 - [ ] mvel/mvel#637 — hide-internals-error-messages
 - [ ] mvel/mvel#638 — comprehensive-apitest
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence

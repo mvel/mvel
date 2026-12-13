@@ -35,6 +35,25 @@ public class Type<T> {
         return new Type(clazz, generics);
     }
 
+    @SuppressWarnings("unchecked")
+    public static <K> Type<K> of(Class<?> raw, Object... typeParams) {
+        if (typeParams.length == 0) {
+            return (Type<K>) new Type<>(raw, "");
+        }
+        StringBuilder sb = new StringBuilder("<");
+        for (int i = 0; i < typeParams.length; i++) {
+            if (i > 0) {sb.append(", ");}
+            if (typeParams[i] instanceof Class<?> cls) {
+                sb.append(cls.getCanonicalName());
+            } else {
+                sb.append(typeParams[i]);
+            }
+        }
+        sb.append(">");
+        return new Type(raw, sb.toString());
+    }
+
+
     public Class<T> getClazz() {
         return clazz;
     }

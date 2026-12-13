@@ -57,6 +57,23 @@ public class MVELBuilder<C, W, O> {
             this.vars = vars;
         }
 
+        public WithBuilder<C> var(String name, Class<?> type) {
+            return var(name, type, "");
+        }
+
+        public WithBuilder<C> var(String name, Class<?> type, String generics) {
+            Declaration<?> decl = Declaration.of(name, Type.type(type, generics));
+            if (vars == null) {
+                vars = new Declaration<?>[]{decl};
+            } else {
+                Declaration<?>[] newVars = java.util.Arrays.copyOf(vars, vars.length + 1);
+                newVars[vars.length] = decl;
+                                       vars = newVars;
+            }
+            return this;
+        }
+
+
         public <W> OutBuilder<C, W> with(Class<W> cls) {
             return new OutBuilder<>(contextType, contextDeclaration, vars, new Declaration<>(WITH_NAME, Type.type(cls)));
         }
@@ -402,6 +419,18 @@ public class MVELBuilder<C, W, O> {
         if (classManager == null) {
             classManager = new ClassManager();
         }
+
+        if (classLoader == null) {
+            classLoader = getClass().getClassLoader();
+        }
+
+        if (imports == null) {
+            imports = new java.util.HashSet<>();
+        } else {
+            imports = new java.util.HashSet<>(imports);
+        }
+        imports.add("java.util.*");
+        imports.add("java.lang.*");
 
         CompilerParameters<C, W, O> info = new CompilerParameters<>(contextType, classLoader, classManager, imports, staticImports, outType,
                                                                     contextDeclaration, variableDeclarations, withDeclaration, contentType, content,
