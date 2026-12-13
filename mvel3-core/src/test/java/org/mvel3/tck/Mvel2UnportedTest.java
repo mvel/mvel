@@ -193,6 +193,10 @@ public class Mvel2UnportedTest implements DualModeTest {
     void thisReference3() {
     }
 
+    // MVEL2's chained 'or' (a or b or c) returned the first non-null/non-empty value.
+    // MVEL3's elvis operator (a ?: b ?: c) provides identical semantics. The 'or' keyword
+    // in MVEL3 is Java's || (boolean OR), not null-coalescing. No syntax gap — just
+    // different spelling. See PropertyAccessTest for elvis TCK tests.
     @Disabled("MVEL2 feature — chained 'or' (chor) operator has no Java equivalent")
     @Test
     void literalReduction() {
