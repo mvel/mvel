@@ -13,9 +13,9 @@ branch:
 active: mvel/mvel#654
 
 ## Queue
-- [ ] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low) ← done on issue-632-interpreter-array-type
-- [ ] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med) ← done on issue-661-interpreter-array-methods
-- [ ] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low) ← done on issue-662-primitive-static-dispatch
+- [x] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low)
+- [x] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med)
+- [x] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
 - [ ] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med) ← done on issue-631-multidim-array-type
 - [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med) ← active
 - [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low)
