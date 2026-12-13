@@ -8,11 +8,30 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#647
+covers: mvel/mvel#632
 branch: 
 active: mvel/mvel#654
 
 ## Queue
+- [ ] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low) ← active
+- [ ] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med)
+- [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med)
+- [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low)
+- [ ] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
+- [ ] mvel/mvel#590 — chained-or-chor (S/Med)
+- [ ] mvel/mvel#562 — block-level-context-writeback (S/Med)
+- [ ] mvel/mvel#614 — slice-assignment (S/Med)
+- [ ] mvel/mvel#649 — defuzzification-methods
+- [ ] mvel/mvel#650 — fuzzy-rule-aggregation
+- [ ] mvel/mvel#651 — weighted-fuzzy-operators
+- [ ] mvel/mvel#652 — runtime-fuzzy-set-learning
+- [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
+- [ ] mvel/mvel#659 — prefix-operators-shadowed-properties (S/Med)
+- [ ] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
+- [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High)
+- [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
+- [ ] mvel/mvel#658 — shadow-companion-architecture (L/High)
+- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [x] mvel/mvel#654 — qualified-parameterized-hash-modifier
 - [x] mvel/mvel#639 — compile-mode-unification
 - [x] mvel/mvel#636 — fix-raw-types
@@ -26,11 +45,6 @@ active: mvel/mvel#654
 - [x] mvel/mvel#642 — interpreter-signature-key-interning
 - [x] mvel/mvel#645 — object-array-collection-methods
 - [x] mvel/mvel#646 — infer-tuple-signature-key
-- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials ← active
-- [ ] mvel/mvel#649 — defuzzification-methods
-- [ ] mvel/mvel#650 — fuzzy-rule-aggregation
-- [ ] mvel/mvel#651 — weighted-fuzzy-operators
-- [ ] mvel/mvel#652 — runtime-fuzzy-set-learning
 - [x] mvel/mvel#622 — array-type-unified-literal
 - [x] mvel/mvel#623 — collection-methods-primitives
 - [x] mvel/mvel#630 — Interpreter stepped range in brackets
@@ -107,7 +121,12 @@ active: mvel/mvel#654
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
 - [x] mvel/mvel#610 — fuzzy membership values
-- [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
+- [ ] upgrade-tck-themed-tutorials (S / Med) []
+- [ ] defuzzification-methods (M / Med) []
+- [ ] fuzzy-rule-aggregation (S / Med) []
+- [ ] weighted-fuzzy-operators (M / High) []
+- [ ] runtime-fuzzy-set-learning (L / High) []
+- [ ] imperfect-reasoning-algebra-types-full-coverage (M / Med) []
