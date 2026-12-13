@@ -18,9 +18,9 @@ covers: mvel/mvel#614
 - [x] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
 - [x] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med)
 - [x] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med)
-- [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low) ← done on issue-587-unsigned-left-shift
-- [ ] mvel/mvel#506 — with-statement-dotted-expressions (S/Low) ← done on issue-506-with-dotted-expressions
-- [ ] mvel/mvel#590 — chained-or-chor (S/Med) ← done on issue-590-chained-or
+- [x] mvel/mvel#587 — unsigned-left-shift (XS/Low)
+- [x] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
+- [x] mvel/mvel#590 — chained-or-chor (S/Med)
 - [ ] mvel/mvel#562 — block-level-context-writeback (S/Med) ← done on issue-562-block-context-writeback
 - [ ] mvel/mvel#614 — slice-assignment (S/Med) ← active
 - [ ] mvel/mvel#649 — defuzzification-methods
