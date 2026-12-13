@@ -8,15 +8,15 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#611
-branch: issue-611-imperfect-reasoning
+covers: mvel/mvel#653
+branch: 
 active: mvel/mvel#654
 
 ## Queue
 - [x] mvel/mvel#654 — qualified-parameterized-hash-modifier
 - [x] mvel/mvel#639 — compile-mode-unification
 - [x] mvel/mvel#636 — fix-raw-types
-- [ ] mvel/mvel#611 — imperfect reasoning operators ← active
+- [ ] mvel/mvel#611 — imperfect reasoning operators ← done on issue-611-imperfect-reasoning
   - [x] Batch 1: Value Types + Type Migrations
     - [x] Task 1: Probability value type
     - [x] Task 2: CertaintyFactor + InfixOperator
@@ -26,7 +26,7 @@ active: mvel/mvel#654
   - [x] Batch 3: Interpreted Mode + E2E
     - [x] Task 5: Interpreter convention dispatch
     - [x] Task 6: Imperfect reasoning TCK test
-- [ ] mvel/mvel#653 — fuzzy-value-serialization-llm
+- [ ] mvel/mvel#653 — fuzzy-value-serialization-llm ← active
 - [ ] mvel/mvel#634 — move-runtime-helpers
 - [ ] mvel/mvel#635 — builder-convenience
 - [ ] mvel/mvel#637 — hide-internals-error-messages
