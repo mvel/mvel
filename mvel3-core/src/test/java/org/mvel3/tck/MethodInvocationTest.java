@@ -1,7 +1,6 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -1138,7 +1137,41 @@ public static class RegressionMvelContext {
     public void setRegkeys(String regkey) { this.regkeys = regkey.split(","); }
 }
 
-public static double minim(double[] tab) {
+
+// === #662: Primitive static dispatch parity ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void primitiveIntToStringE2E(ExecutionMode mode) {
+        assertEval(mode, "int x = 42; return x.toString();", "42");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void primitiveDoubleToStringE2E(ExecutionMode mode) {
+        assertEval(mode, "double x = 3.14; return x.toString();", "3.14");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void primitiveIntCompareToE2E(ExecutionMode mode) {
+        assertEval(mode, "int x = 42; int y = 10; return x.compareTo(y);", 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void primitiveIntHashCodeE2E(ExecutionMode mode) {
+        assertEval(mode, "int x = 42; return x.hashCode();", 42);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void primitiveIntEqualsE2E(ExecutionMode mode) {
+        assertEval(mode, "int x = 42; return x.equals(42);", true);
+    }
+
+
+    public static double minim(double[] tab) {
     double min = Float.MAX_VALUE;
     for (int i = 0; i < tab.length; i++) {
         if (min > tab[i]) min = tab[i];

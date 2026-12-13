@@ -8,14 +8,14 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#661
-branch: issue-661-interpreter-array-methods
+covers: mvel/mvel#662
+branch: issue-662-primitive-static-dispatch
 active: mvel/mvel#654
 
 ## Queue
 - [ ] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low) ← done on issue-632-interpreter-array-type
-- [ ] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med) ← active
-- [ ] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
+- [ ] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med) ← done on issue-661-interpreter-array-methods
+- [ ] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low) ← active
 - [ ] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med)
 - [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med)
 - [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low)
