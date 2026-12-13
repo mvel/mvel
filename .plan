@@ -8,8 +8,6 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#643
-branch: issue-643-reifiedtype-from-sig-keys
 active: mvel/mvel#654
 
 ## Queue
@@ -17,8 +15,8 @@ active: mvel/mvel#654
 - [x] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med)
 - [x] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
 - [x] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med)
-- [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med) ← active
-- [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low)
+- [x] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med)
+- [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low) ← active
 - [ ] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
 - [ ] mvel/mvel#590 — chained-or-chor (S/Med)
 - [ ] mvel/mvel#562 — block-level-context-writeback (S/Med)
