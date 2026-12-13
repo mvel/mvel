@@ -8,16 +8,16 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#631
-branch: issue-631-multidim-array-type
+covers: mvel/mvel#643
+branch: 
 active: mvel/mvel#654
 
 ## Queue
 - [ ] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low) ← done on issue-632-interpreter-array-type
 - [ ] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med) ← done on issue-661-interpreter-array-methods
 - [ ] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low) ← done on issue-662-primitive-static-dispatch
-- [ ] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med) ← active
-- [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med)
+- [ ] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med) ← done on issue-631-multidim-array-type
+- [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med) ← active
 - [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low)
 - [ ] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
 - [ ] mvel/mvel#590 — chained-or-chor (S/Med)

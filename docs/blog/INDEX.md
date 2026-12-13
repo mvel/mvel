@@ -44,3 +44,4 @@
 | [2026-12-13-mdp02-convention-kills-the-handler.md](2026-12-13-mdp02-convention-kills-the-handler.md) | 2026-12-13 | Convention-based OverloadRewriter replaces four hard-coded handlers; Probability and CertaintyFactor ship as imperfect value types |
 | [2026-12-13-mdp03-algebra-not-labels.md](2026-12-13-mdp03-algebra-not-labels.md) | 2026-12-13 | Five API cleanup issues plus CaseHub integration discussion — algebra types are open-ended, convention dispatch is the answer |
 | [2026-12-13-mdp04-three-gaps-one-pass.md](2026-12-13-mdp04-three-gaps-one-pass.md) | 2026-12-13 | Printer precedence fix, object array collection methods, tuple signature key inference |
+| [2026-12-13-mdp05-interpreter-array-parity.md](2026-12-13-mdp05-interpreter-array-parity.md) | 2026-12-13 | Closing interpreter array gaps — type syntax, collection methods, multi-dimensional support |
