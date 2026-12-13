@@ -6,6 +6,8 @@ import java.util.Map;
 public final class TupleTypeRegistry {
 
     private final Map<String, String> keys = new HashMap<>();
+    private final Map<String, ReifiedType> reifiedTypes = new HashMap<>();
+
 
     public static String buildKey(Class<?>... componentTypes) {
         StringBuilder sb = new StringBuilder("(");
@@ -24,5 +26,9 @@ public final class TupleTypeRegistry {
 
     public String resolve(String signatureKey) {
         return keys.computeIfAbsent(signatureKey, k -> k);
+    }
+
+    public ReifiedType reify(String signatureKey, ClassLoader cl) {
+        return reifiedTypes.computeIfAbsent(resolve(signatureKey), k -> ReifiedType.parse(k, cl));
     }
 }
