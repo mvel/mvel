@@ -1,0 +1,32 @@
+package org.mvel3.imperfect;
+
+import org.mvel3.units.Quantity;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public record FuzzyProfile(List<FuzzyValue> values) {
+
+    public static FuzzyProfile of(Quantity<?> input, FuzzySetProvider provider) {
+        List<FuzzyValue> evaluated = provider.setNames().stream()
+                .map(name -> FuzzyOps.evaluate(input, provider, name))
+                .sorted(Comparator.comparingDouble(FuzzyValue::degree).reversed())
+                .toList();
+        return new FuzzyProfile(evaluated);
+    }
+
+    public String toProse() {
+        return values.stream()
+                .filter(v -> v.degree() > 0.0)
+                .map(FuzzyValue::toProseString)
+                .collect(Collectors.joining(", "));
+    }
+
+    public String toJsonString() {
+        return "[" + values.stream()
+                .filter(v -> v.degree() > 0.0)
+                .map(FuzzyValue::toJsonString)
+                .collect(Collectors.joining(", ")) + "]";
+    }
+}

@@ -27,6 +27,28 @@ public record FuzzyValue(double degree, String setName)
         return degree;
     }
 
+    public String toProseString() {
+        if (setName == null) {
+            return String.valueOf(degree);
+        }
+        return setName + " (" + degree + ")";
+    }
+
+    public String toAnnotatedString(String template, String subject) {
+        return template
+                       .replace("{subject}", subject)
+                       .replace("{set}", setName != null ? setName : "")
+                       .replace("{degree}", String.valueOf(degree));
+    }
+
+    public String toJsonString() {
+        if (setName == null) {
+            return "{\"degree\": " + degree + "}";
+        }
+        return "{\"set\": \"" + setName + "\", \"degree\": " + degree + "}";
+    }
+
+
     @Override
     public int compareTo(FuzzyValue other) {
         return Double.compare(this.degree, other.degree);

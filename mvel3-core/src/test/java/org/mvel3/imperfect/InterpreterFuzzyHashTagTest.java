@@ -14,14 +14,22 @@ import static org.assertj.core.api.Assertions.within;
 
 class InterpreterFuzzyHashTagTest {
 
-    private final FuzzySetProvider provider = name -> {
-        if ("hot".equals(name)) {
-            return new TrapezoidalMembership("hot", 25, 30, 100, 100);
+    private final FuzzySetProvider provider = new FuzzySetProvider() {
+        @Override
+        public MembershipFunction resolve(String name) {
+            if ("hot".equals(name)) {
+                return new TrapezoidalMembership("hot", 25, 30, 100, 100);
+            }
+            if ("cold".equals(name)) {
+                return new TrapezoidalMembership("cold", -100, -100, 10, 15);
+            }
+            return null;
         }
-        if ("cold".equals(name)) {
-            return new TrapezoidalMembership("cold", -100, -100, 10, 15);
+
+        @Override
+        public java.util.Set<String> setNames() {
+            return java.util.Set.of("hot", "cold");
         }
-        return null;
     };
 
     @SuppressWarnings("unchecked")

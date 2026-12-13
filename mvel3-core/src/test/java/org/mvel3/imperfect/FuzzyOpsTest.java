@@ -4,15 +4,25 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.units.Quantity;
 import org.mvel3.units.temperature.Celsius;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 class FuzzyOpsTest {
 
-    private final FuzzySetProvider provider = name -> {
-        if ("hot".equals(name)) {
-            return new TrapezoidalMembership("hot", 25, 30, 100, 100);
+    private final FuzzySetProvider provider = new FuzzySetProvider() {
+        @Override
+        public MembershipFunction resolve(String setName) {
+            if ("hot".equals(setName)) {
+                return new TrapezoidalMembership("hot", 25, 30, 100, 100);
+            }
+            return null;
         }
-        return null;
+
+        @Override
+        public java.util.Set<String> setNames() {
+            return java.util.Set.of("hot");
+        }
     };
 
     @Test

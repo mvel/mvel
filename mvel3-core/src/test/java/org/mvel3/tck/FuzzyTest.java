@@ -40,13 +40,23 @@ public class FuzzyTest implements DualModeTest {
     static final MembershipFunction HUMID = new TrapezoidalMembership("humid", 50, 65, 100, 100);
     static final MembershipFunction DRY  = new TrapezoidalMembership("dry", 0, 0, 25, 35);
 
-    static final FuzzySetProvider CLIMATE_SETS = name -> switch (name) {
-        case "hot"         -> HOT;
-        case "cold"        -> COLD;
-        case "comfortable" -> COMFORTABLE;
-        case "humid"       -> HUMID;
-        case "dry"         -> DRY;
-        default            -> null;
+    static final FuzzySetProvider CLIMATE_SETS = new FuzzySetProvider() {
+        @Override
+        public MembershipFunction resolve(String name) {
+            return switch (name) {
+                case "hot" -> HOT;
+                case "cold" -> COLD;
+                case "comfortable" -> COMFORTABLE;
+                case "humid" -> HUMID;
+                case "dry" -> DRY;
+                default -> null;
+            };
+        }
+
+        @Override
+        public Set<String> setNames() {
+            return Set.of("hot", "cold", "comfortable", "humid", "dry");
+        }
     };
 
     @Override
