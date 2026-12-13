@@ -2322,9 +2322,6 @@ public class MVELToJavaRewriter {
         if (isNullSafeConditional(currentScope)) {
             ConditionalExpr conditionalExpr = (ConditionalExpr) currentScope;
             Expression wrappedThen = wrapNullSafeInternal(conditionalExpr.getThenExpr().clone(), onNotNull);
-            if (wrappedThen instanceof ConditionalExpr) {
-                wrappedThen = new EnclosedExpr(wrappedThen);
-            }
             return new ConditionalExpr(
                 conditionalExpr.getCondition().clone(),
                 wrappedThen,
