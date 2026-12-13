@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.mvel3.internal;
+package org.mvel3;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.expr.CastExpr;
@@ -29,15 +29,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.mvel3.Address;
-import org.mvel3.ClassManager;
-import org.mvel3.Gender;
-import org.mvel3.MVEL;
-import org.mvel3.MVELBuilder;
-import org.mvel3.MVELCompiler;
-import org.mvel3.Person;
 import org.mvel3.TranspilerTest.BaseExecutorClass;
-import org.mvel3.Type;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;

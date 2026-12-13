@@ -287,7 +287,7 @@ public class MVELBuilder<C, W, O> {
 
     private MVELBuilder<C, W, O> outType(Type<O> outType) {
         if (outType.getClazz().isPrimitive()) {
-            throw new RuntimeException("Return type must match generics and cannot be a primitive");
+            throw new IllegalArgumentException("Output type cannot be a primitive — use the boxed type instead (e.g., Integer.class instead of int.class). Got: " + outType.getClazz().getName());
         }
         this.outType = outType;
         return this;
@@ -336,17 +336,17 @@ public class MVELBuilder<C, W, O> {
         variableDeclarations.add(declaration);
     }
 
-    public MVELBuilder<C, W, O>  generatedClassName(String generatedClassName) {
+    MVELBuilder<C, W, O> generatedClassName(String generatedClassName) {
         this.generatedClassName = generatedClassName;
         return this;
     }
 
-    public MVELBuilder<C, W, O>  generatedMethodName(String generatedMethodName) {
+    MVELBuilder<C, W, O> generatedMethodName(String generatedMethodName) {
         this.generatedMethodName = generatedMethodName;
         return this;
     }
 
-    public MVELBuilder<C, W, O>  generatedSuperName(String generatedSuperName) {
+    MVELBuilder<C, W, O> generatedSuperName(String generatedSuperName) {
         this.generatedSuperName = generatedSuperName;
         return this;
     }
@@ -405,15 +405,13 @@ public class MVELBuilder<C, W, O> {
         // Either the root and context vars are the same, and no context variables.
         // Or the root variable must be a
         if ( variableDeclarations.isEmpty() && contextDeclaration == null) {
-            throw new RuntimeException("These should be declared Void if not used");
+            throw new IllegalStateException("No context type configured. Use MVEL.map(), MVEL.list(), or MVEL.pojo() to create a builder with a context type.");
         }
 
         if (withDeclaration != VOID_DECLARATION &&
             (!withDeclaration.equals(contextDeclaration)) &&
             !variableDeclarations.contains(withDeclaration)) {
-            throw new IllegalStateException("Using a root declaration requires matching context declaration with no additional variables. " +
-                                            "Or the context must have  matching variable name' root "
-                                            + withDeclaration + " context " + variableDeclarations);
+            throw new IllegalStateException("The 'with' root object declaration must match the context declaration or be declared as a context variable. Got with=" + withDeclaration + ", context variables=" + variableDeclarations);
         }
 
         if (classManager == null) {

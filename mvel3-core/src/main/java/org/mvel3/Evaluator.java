@@ -45,9 +45,7 @@ public interface Evaluator<C, W, O> {
      * @return the result of evaluating the expression
      * @throws RuntimeException if this method is not implemented for this evaluator
      */
-    default O eval(C c) {
-        throw new RuntimeException("Not Implemented");
-    }
+    default O eval(C c) {throw new UnsupportedOperationException("This evaluator does not support eval(context). Use the eval method matching your compilation context type — eval(context) for map/list/pojo, eval(context, with) when a 'with' root object is configured.");}
 
     /**
      * Evaluates the compiled expression with both a context and a "with" root object.
@@ -60,9 +58,7 @@ public interface Evaluator<C, W, O> {
      * @return the result of evaluating the expression
      * @throws RuntimeException if this method is not implemented for this evaluator
      */
-    default O eval(C c, W w) {
-        throw new RuntimeException("Not Implemented");
-    }
+    default O eval(C c, W w) {throw new UnsupportedOperationException("This evaluator does not support eval(context, with). If you compiled without a 'with' root object, use eval(context) instead.");}
 
     /**
      * Evaluates the compiled expression with only a "with" root object.
@@ -74,9 +70,7 @@ public interface Evaluator<C, W, O> {
      * @return the result of evaluating the expression
      * @throws RuntimeException if this method is not implemented for this evaluator
      */
-    default O evalWith(W w) {
-        throw new RuntimeException("Not Implemented");
-    }
+    default O evalWith(W w) {throw new UnsupportedOperationException("This evaluator does not support evalWith(with). Compile with MVEL.with() to use a root object without a context.");}
 
     /**
      * Returns the names of properties that the compiled expression reads from
