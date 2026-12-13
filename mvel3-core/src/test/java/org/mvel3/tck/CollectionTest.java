@@ -1503,6 +1503,29 @@ void shouldFailTypeMismatchInArray() {
     void varArrayInferIntE2E(ExecutionMode mode) {
         assertEval(mode, "var[] x = [1, 2, 3]; return x;", new int[]{1, 2, 3});
     }
+// === #631: Multi-dimensional [T] syntax ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mvelArrayType2DPrimitiveE2E(ExecutionMode mode) {
+        assertEval(mode, "[[int]] x = [[1, 2], [3, 4]]; return x;",
+                   new int[][]{{1, 2}, {3, 4}});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mvelArrayType2DStringE2E(ExecutionMode mode) {
+        assertEval(mode, "[[String]] x = [[\"a\", \"b\"], [\"c\"]]; return x;",
+                   new String[][]{{"a", "b"}, {"c"}});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javaArrayType2DPrimitiveE2E(ExecutionMode mode) {
+        assertEval(mode, "int[][] x = [[1, 2], [3, 4]]; return x;",
+                   new int[][]{{1, 2}, {3, 4}});
+    }
+
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)

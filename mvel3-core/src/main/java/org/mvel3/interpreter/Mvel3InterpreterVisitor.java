@@ -1949,7 +1949,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         Class<?> primitiveType = toPrimitive(componentType);
         Object   array         = java.lang.reflect.Array.newInstance(primitiveType, list.size());
         for (int i = 0; i < list.size(); i++) {
-            java.lang.reflect.Array.set(array, i, coerceArrayElement(primitiveType, list.get(i)));
+            Object elem = list.get(i);
+            if (elem instanceof java.util.List<?> innerList && primitiveType.isArray()) {
+                elem = listToTypedArray(innerList, primitiveType.getComponentType());
+            } else {
+                elem = coerceArrayElement(primitiveType, elem);
+            }
+            java.lang.reflect.Array.set(array, i, elem);
         }
         return array;
     }
@@ -1971,12 +1977,19 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (typeCtx.mvelArrayType() != null) {
             return resolveTypeFromTypeType(typeCtx.mvelArrayType().typeType());
         }
-        if (!typeCtx.LBRACK().isEmpty()) {
+        int dims = typeCtx.LBRACK().size();
+        if (dims > 0) {
+            Class<?> baseType = null;
             if (typeCtx.classOrInterfaceType() != null) {
-                return evalContext.resolveClass(typeCtx.classOrInterfaceType().getText());
+                baseType = evalContext.resolveClass(typeCtx.classOrInterfaceType().getText());
+            } else if (typeCtx.primitiveType() != null) {
+                baseType = evalContext.resolveClass(typeCtx.primitiveType().getText());
             }
-            if (typeCtx.primitiveType() != null) {
-                return evalContext.resolveClass(typeCtx.primitiveType().getText());
+            if (baseType != null) {
+                for (int i = 1; i < dims; i++) {
+                    baseType = java.lang.reflect.Array.newInstance(baseType, 0).getClass();
+                }
+                return baseType;
             }
         }
         return null;
