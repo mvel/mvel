@@ -25,7 +25,7 @@ active: mvel/mvel#654
 - [x] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 - [x] mvel/mvel#642 — interpreter-signature-key-interning
 - [x] mvel/mvel#645 — object-array-collection-methods
-- [ ] mvel/mvel#646 — infer-tuple-signature-key ← done on issue-646-infer-tuple-sig-key
+- [x] mvel/mvel#646 — infer-tuple-signature-key
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials ← active
 - [ ] mvel/mvel#649 — defuzzification-methods
 - [ ] mvel/mvel#650 — fuzzy-rule-aggregation
