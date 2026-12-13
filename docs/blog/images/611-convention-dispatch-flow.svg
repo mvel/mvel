@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 12px; font-weight: 500; }
+    .detail { font-size: 10px; fill: #555; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #555; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Convention-Based Operator Dispatch</text>
+
+  <!-- BinaryExpr input -->
+  <rect x="260" y="45" width="200" height="36" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="360" y="68" text-anchor="middle" class="label">BinaryExpr (left op right)</text>
+
+  <line x1="360" y1="81" x2="360" y2="105" class="arrow"/>
+
+  <!-- BigDecimal check -->
+  <rect x="240" y="105" width="240" height="34" class="box" fill="#fce8e6" stroke="#ea4335"/>
+  <text x="360" y="126" text-anchor="middle" class="label">BigDecimal / BigInteger?</text>
+  <text x="490" y="126" class="detail">→ retained handler</text>
+
+  <line x1="360" y1="139" x2="360" y2="163" class="arrow"/>
+  <text x="348" y="156" text-anchor="end" class="detail">no</text>
+
+  <!-- java.lang guard -->
+  <rect x="250" y="163" width="220" height="34" class="box" fill="#fef7e0" stroke="#f9ab00"/>
+  <text x="360" y="184" text-anchor="middle" class="label">java.lang.* type?</text>
+  <text x="478" y="184" class="detail">→ pass through</text>
+
+  <line x1="360" y1="197" x2="360" y2="221" class="arrow"/>
+  <text x="348" y="214" text-anchor="end" class="detail">no</text>
+
+  <!-- Convention table -->
+  <rect x="220" y="221" width="280" height="34" class="box" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="360" y="242" text-anchor="middle" class="label">Convention table: op → candidate methods</text>
+
+  <line x1="360" y1="255" x2="360" y2="279" class="arrow"/>
+
+  <!-- Static search -->
+  <rect x="80" y="279" width="250" height="50" class="box" fill="#f3e8fd" stroke="#9334e6"/>
+  <text x="205" y="298" text-anchor="middle" class="label">Static method search</text>
+  <text x="205" y="314" text-anchor="middle" class="detail">Type.candidate(LeftType, RightType)</text>
+
+  <!-- Instance search -->
+  <rect x="390" y="279" width="250" height="50" class="box" fill="#f3e8fd" stroke="#9334e6"/>
+  <text x="515" y="298" text-anchor="middle" class="label">Instance method search</text>
+  <text x="515" y="314" text-anchor="middle" class="detail">left.candidate(RightType)</text>
+
+  <!-- Arrows from convention to searches -->
+  <line x1="300" y1="255" x2="205" y2="279" class="arrow"/>
+  <line x1="420" y1="255" x2="515" y2="279" class="arrow"/>
+
+  <!-- toCrisp fallback -->
+  <rect x="220" y="345" width="280" height="34" class="box" fill="#fce8e6" stroke="#ea4335"/>
+  <text x="360" y="366" text-anchor="middle" class="label">Numeric fallback: toCrisp() comparison</text>
+
+  <line x1="205" y1="329" x2="300" y2="345" class="arrow"/>
+  <text x="240" y="340" class="detail">no match</text>
+  <line x1="515" y1="329" x2="420" y2="345" class="arrow"/>
+  <text x="470" y="340" class="detail">no match</text>
+
+  <!-- Error reporting -->
+  <rect x="250" y="393" width="220" height="28" class="box" fill="#fff" stroke="#999"/>
+  <text x="360" y="412" text-anchor="middle" class="detail">Convention-aware error or pass through</text>
+  <line x1="360" y1="379" x2="360" y2="393" class="arrow"/>
+</svg>
