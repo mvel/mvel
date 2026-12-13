@@ -464,12 +464,55 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return Range.closedOpen((Comparable) left, (Comparable) right);
     }
 
+
     private Object handleAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
 
         if (leftExpr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
             Object value = unwrapClassRef(visit(ctx.expression(1)));
             return handleIndexedAssignment(sbec, value, ctx);
+        }
+
+        if (leftExpr instanceof Mvel3Parser.SlicePrefixExpressionContext sliceCtx) {
+            Object target = visit(sliceCtx.expression(0));
+            evalContext.setIndexTarget(target);
+            try {
+                int    end   = ((Number) visit(sliceCtx.expression(1))).intValue();
+                Object value = unwrapClassRef(visit(ctx.expression(1)));
+                return handleSliceAssignment(target, 0, end, true, value, ctx);
+            } finally {
+                evalContext.clearIndexTarget();
+            }
+        }
+
+        if (leftExpr instanceof Mvel3Parser.SlicePrefixExclExpressionContext sliceCtx) {
+            Object target = visit(sliceCtx.expression(0));
+            evalContext.setIndexTarget(target);
+            try {
+                int    end   = ((Number) visit(sliceCtx.expression(1))).intValue();
+                Object value = unwrapClassRef(visit(ctx.expression(1)));
+                return handleSliceAssignment(target, 0, end, false, value, ctx);
+            } finally {
+                evalContext.clearIndexTarget();
+            }
+        }
+
+        if (leftExpr instanceof Mvel3Parser.SlicePostfixExpressionContext sliceCtx) {
+            Object target = visit(sliceCtx.expression(0));
+            evalContext.setIndexTarget(target);
+            try {
+                int    start = ((Number) visit(sliceCtx.expression(1))).intValue();
+                Object value = unwrapClassRef(visit(ctx.expression(1)));
+                return handleSliceAssignment(target, start, sizeOf(target), false, value, ctx);
+            } finally {
+                evalContext.clearIndexTarget();
+            }
+        }
+
+        if (leftExpr instanceof Mvel3Parser.SliceFullExpressionContext sliceCtx) {
+            Object target = visit(sliceCtx.expression(0));
+            Object value  = unwrapClassRef(visit(ctx.expression(1)));
+            return handleSliceAssignment(target, 0, sizeOf(target), false, value, ctx);
         }
 
         if (leftExpr instanceof Mvel3Parser.MemberReferenceExpressionContext mrec) {
@@ -490,6 +533,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return value;
     }
 
+
     @SuppressWarnings("unchecked")
     private Object handleIndexedAssignment(Mvel3Parser.SquareBracketExpressionContext sbec,
                                            Object value,
@@ -504,6 +548,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             index = visit(sbec.expression(1));
         } finally {
             evalContext.clearIndexTarget();
+        }
+        if (target instanceof java.util.List list && index instanceof Range range) {
+            int begin = ((Number) range.begin()).intValue();
+            int end   = ((Number) range.end()).intValue() + (range.isInclusive() ? 1 : 0);
+            return MvelCollections.sliceAssign(list, begin, end, (java.util.List) value);
         }
         if (target.getClass().isArray()) {
             int idx = ((Number) index).intValue();
@@ -520,6 +569,27 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         throw createException("Cannot assign to indexed target of type " + target.getClass().getName(), ctx);
     }
+
+    @SuppressWarnings("unchecked")
+    private Object handleSliceAssignment(Mvel3Parser.ExpressionContext targetExpr, int begin, int end, boolean inclusive,
+                                         Object value, ParserRuleContext ctx) {
+        Object target = visit(targetExpr);
+        return handleSliceAssignment(target, begin, end, inclusive, value, ctx);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object handleSliceAssignment(Object target, int begin, int end, boolean inclusive,
+                                         Object value, ParserRuleContext ctx) {
+        if (target == null) {
+            throw createException("Cannot slice-assign into null", ctx);
+        }
+        if (!(target instanceof java.util.List)) {
+            throw createException("Slice assignment is only supported for lists, got " + target.getClass().getName(), ctx);
+        }
+        int endExclusive = inclusive ? end + 1 : end;
+        return MvelCollections.sliceAssign((java.util.List) target, begin, endExclusive, (java.util.List) value);
+    }
+
 
     @SuppressWarnings("unchecked")
     private Object handlePropertyAssignment(Mvel3Parser.MemberReferenceExpressionContext mrec,

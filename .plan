@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#654
-branch: 
+branch: issue-614-slice-assignment
 covers: mvel/mvel#614
 
 ## Queue

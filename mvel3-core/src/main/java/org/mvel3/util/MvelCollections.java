@@ -48,4 +48,12 @@ public final class MvelCollections {
         }
         return sb.toString();
     }
+
+    public static <T> java.util.List<T> sliceAssign(java.util.List<T> list, int begin, int end, java.util.List<T> values) {
+        list.subList(begin, end).clear();
+        list.addAll(begin, values);
+        return values;
+    }
+
+
 }

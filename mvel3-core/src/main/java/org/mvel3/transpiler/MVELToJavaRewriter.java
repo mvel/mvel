@@ -1616,6 +1616,10 @@ public class MVELToJavaRewriter {
 
             ResolvedType array = arrayAccessor.getName().calculateResolvedType();
 
+            if (arrayAccessor.getIndex() instanceof org.mvel3.parser.ast.expr.RangeExpr rangeExpr) {
+                rewriteSliceAssign(assignExpr, arrayAccessor, rangeExpr, array);
+                return;
+            }
 
             boolean isMap = isAssignableBy(mapType, array);
             boolean isList = isAssignableBy(listType, array);
@@ -2553,6 +2557,40 @@ public class MVELToJavaRewriter {
             return newArrayList;
         }
     }
+
+    private void rewriteSliceAssign(AssignExpr assignExpr, ArrayAccessExpr arrayAccessor,
+                                    org.mvel3.parser.ast.expr.RangeExpr rangeExpr, ResolvedType resolvedType) {
+        rangeExpr.getLeft().ifPresent(this::rewriteNode);
+        rangeExpr.getRight().ifPresent(this::rewriteNode);
+
+        String sizeMethod = "size";
+
+        boolean hasLeft  = rangeExpr.getLeft().isPresent();
+        boolean hasRight = rangeExpr.getRight().isPresent();
+
+        Expression begin = hasLeft
+                           ? resolveSliceBound(rangeExpr.getLeft().get().clone(), arrayAccessor.getName(), sizeMethod, false)
+                           : new IntegerLiteralExpr("0");
+
+        Expression rawEnd;
+        if (!hasRight) {
+            rawEnd = new MethodCallExpr(arrayAccessor.getName().clone(), sizeMethod);
+        } else {
+            rawEnd = resolveSliceBound(rangeExpr.getRight().get().clone(), arrayAccessor.getName(), sizeMethod, false);
+        }
+
+        Expression endIndex = (!hasRight || !rangeExpr.isInclusive()) ? rawEnd : inclusiveEndIndex(rawEnd);
+
+        if (context.getUnit() != null) {
+            context.getUnit().addImport("org.mvel3.util.MvelCollections");
+        }
+
+        MethodCallExpr sliceAssignCall = new MethodCallExpr(
+                new NameExpr("MvelCollections"), "sliceAssign",
+                new NodeList<>(arrayAccessor.getName().clone(), begin, endIndex, assignExpr.getValue().clone()));
+        assignExpr.replace(sliceAssignCall);
+    }
+
 
     private Expression inclusiveEndIndex(Expression end) {
         if (end instanceof IntegerLiteralExpr literal) {

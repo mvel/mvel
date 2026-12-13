@@ -310,4 +310,71 @@ public class RangeTest implements DualModeTest {
         assertThat(result).isEqualTo(java.util.List.of(0, 30, 60, 90));
     }
 
+// --- Slice assignment TCK ---
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignInclusiveReplacesRange(ExecutionMode mode) {
+        // Inventory restock: replace items at positions 1-3
+        java.util.List<String> inventory = new java.util.ArrayList<>(java.util.List.of("flour", "sugar", "salt", "pepper", "oil"));
+        eval(mode, "items[1..3] = [\"cumin\", \"paprika\", \"turmeric\"];", Map.of("items", inventory));
+        assertThat(inventory).containsExactly("flour", "cumin", "paprika", "turmeric", "oil");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignExclusiveReplacesRange(ExecutionMode mode) {
+        // Schedule update: replace time slots 1 and 2 (exclusive of 3)
+        java.util.List<String> slots = new java.util.ArrayList<>(java.util.List.of("9am", "10am", "11am", "12pm", "1pm"));
+        eval(mode, "slots[1..<3] = [\"workshop\", \"review\"];", Map.of("slots", slots));
+        assertThat(slots).containsExactly("9am", "workshop", "review", "12pm", "1pm");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignOmittedStartReplacesFromBeginning(ExecutionMode mode) {
+        // Replace first 3 elements of a priority queue
+        java.util.List<Integer> priorities = new java.util.ArrayList<>(java.util.List.of(1, 2, 3, 4, 5));
+        eval(mode, "priorities[..2] = [10, 20, 30];", Map.of("priorities", priorities));
+        assertThat(priorities).containsExactly(10, 20, 30, 4, 5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignOmittedEndReplacesToEnd(ExecutionMode mode) {
+        // Replace trailing sensor readings
+        java.util.List<Integer> readings = new java.util.ArrayList<>(java.util.List.of(10, 20, 30, 40, 50));
+        eval(mode, "readings[3..] = [99, 100];", Map.of("readings", readings));
+        assertThat(readings).containsExactly(10, 20, 30, 99, 100);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignDifferentSizeReplacement(ExecutionMode mode) {
+        // Replace 2 elements with 4 — list grows
+        java.util.List<String> crew = new java.util.ArrayList<>(java.util.List.of("captain", "engineer", "medic"));
+        eval(mode, "crew[1..2] = [\"navigator\", \"pilot\", \"comms\", \"cook\"];", Map.of("crew", crew));
+        assertThat(crew).containsExactly("captain", "navigator", "pilot", "comms", "cook");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignReturnsAssignedValues(ExecutionMode mode) {
+        // Assignment expression returns the assigned values
+        java.util.List<Integer> nums   = new java.util.ArrayList<>(java.util.List.of(1, 2, 3, 4, 5));
+        Object                  result = eval(mode, "nums[1..3] = [10, 20, 30];", Map.of("nums", nums));
+        assertThat(result).isEqualTo(java.util.List.of(10, 20, 30));
+        assertThat(nums).containsExactly(1, 10, 20, 30, 5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExecutionMode.class)
+    void sliceAssignFromEnd(ExecutionMode mode) {
+        // Replace last 2 elements using from-end indexing
+        java.util.List<String> colors = new java.util.ArrayList<>(java.util.List.of("red", "green", "blue", "yellow"));
+        eval(mode, "colors[^2..] = [\"purple\", \"orange\"];", Map.of("colors", colors));
+        assertThat(colors).containsExactly("red", "green", "purple", "orange");
+    }
+
+
 }
