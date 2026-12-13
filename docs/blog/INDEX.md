@@ -46,3 +46,4 @@
 | [2026-12-13-mdp04-three-gaps-one-pass.md](2026-12-13-mdp04-three-gaps-one-pass.md) | 2026-12-13 | Printer precedence fix, object array collection methods, tuple signature key inference |
 | [2026-12-13-mdp05-interpreter-array-parity.md](2026-12-13-mdp05-interpreter-array-parity.md) | 2026-12-13 | Closing interpreter array gaps — type syntax, collection methods, multi-dimensional support |
 | [2026-12-13-mdp06-giving-signature-keys-a-spine.md](2026-12-13-mdp06-giving-signature-keys-a-spine.md) | 2026-12-13 | ReifiedType: structured type representation parsed from signature key strings, with cache on TupleTypeRegistry |
+| [2026-12-13-mdp07-clearing-the-queue.md](2026-12-13-mdp07-clearing-the-queue.md) | 2026-12-13 | Session cleared 4 backlog items: closed <<< and chor as won't-fix, fixed with-statement interpreter+transpiler, added block-level context writeback optimisation |
