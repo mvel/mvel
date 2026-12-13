@@ -16,7 +16,7 @@ active: mvel/mvel#654
 - [x] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low)
 - [x] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med)
 - [x] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
-- [ ] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med) ← done on issue-631-multidim-array-type
+- [x] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med)
 - [ ] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med) ← active
 - [ ] mvel/mvel#587 — unsigned-left-shift (XS/Low)
 - [ ] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
