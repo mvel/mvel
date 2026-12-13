@@ -1511,6 +1511,97 @@ void shouldFailTypeMismatchInArray() {
         assertEval(mode, "Set<String> x = [\"a\", \"b\"]; return x;", new LinkedHashSet<>(Arrays.asList("a", "b")));
     }
 
+
+// === #661: Array collection methods parity ===
+
+// --- Primitive array methods ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayFilterE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 2, 3, 4, 5]; return a.filter(x -> x > 3);", new int[]{4, 5});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayMapE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 2, 3]; return a.map(x -> x * 10);", new int[]{10, 20, 30});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArraySortedE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [3, 1, 4, 1, 5]; return a.sorted();", new int[]{1, 1, 3, 4, 5});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArraySumE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 2, 3, 4, 5]; return a.sum();", 15);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayFilterMapChainE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 2, 3, 4, 5]; return a.filter(x -> x > 2).map(x -> x * 10);", new int[]{30, 40, 50});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayCountE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 2, 3]; return a.count();", 3L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayMinE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [3, 1, 4]; return a.min();", 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayMaxE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [3, 1, 4]; return a.max();", 4);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayAnyMatchE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 2, 3]; return a.anyMatch(x -> x > 2);", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayAllMatchE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [2, 4, 6]; return a.allMatch(x -> x % 2 == 0);", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void intArrayNoneMatchE2E(ExecutionMode mode) {
+        assertEval(mode, "int[] a = [1, 3, 5]; return a.noneMatch(x -> x % 2 == 0);", true);
+    }
+
+// --- Object array methods ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringArrayFilterE2E(ExecutionMode mode) {
+        assertEval(mode, "String[] a = new String[] {\"Alice\", \"Bob\", \"Charlie\"}; return a.filter(x -> x.startsWith(\"A\"));", new String[]{"Alice"});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringArraySortedE2E(ExecutionMode mode) {
+        assertEval(mode, "String[] a = new String[] {\"Charlie\", \"Alice\", \"Bob\"}; return a.sorted();", new String[]{"Alice", "Bob", "Charlie"});
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringArrayFilterSortedChainE2E(ExecutionMode mode) {
+        assertEval(mode, "String[] a = new String[] {\"Charlie\", \"Alice\", \"Bob\", \"Anna\"}; return a.filter(x -> x.startsWith(\"A\")).sorted();", new String[]{"Alice", "Anna"});
+    }
+
     public static class MiscTriangle {
     private java.util.List<Map<String, Object>> deliveries = new java.util.ArrayList<>();
     public java.util.List<Map<String, Object>> getDeliveries() { return deliveries; }

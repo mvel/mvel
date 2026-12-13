@@ -1100,10 +1100,19 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return cls;
     }
 
+
+    private static final Object ARRAY_METHOD_NOT_HANDLED = new Object();
+
     private Object dispatchInstance(Object target, Mvel3Parser.MemberReferenceExpressionContext ctx) {
         if (ctx.methodCall() != null) {
             String   methodName = ctx.methodCall().identifier().getText();
             Object[] args       = evaluateArguments(ctx.methodCall().arguments());
+            if (target != null && target.getClass().isArray()) {
+                Object result = tryDispatchArrayMethod(target, methodName, args, ctx);
+                if (result != ARRAY_METHOD_NOT_HANDLED) {
+                    return result;
+                }
+            }
             try {
                 return MethodInvoker.invoke(target, methodName, args);
             } catch (Exception e) {
@@ -1114,6 +1123,208 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return resolveProperty(target, ctx.identifier().getText(), ctx);
         }
         throw createException("Unsupported member reference: " + ctx.getText(), ctx);
+    }
+
+    private static final java.util.Set<String> PRIMITIVE_ARRAY_METHODS = java.util.Set.of(
+            "filter", "map", "sorted", "distinct",
+            "sum", "count", "reduce", "min", "max", "average",
+            "anyMatch", "allMatch", "noneMatch", "forEach");
+
+    private static final java.util.Set<String> OBJECT_ARRAY_METHODS = java.util.Set.of(
+            "filter", "sorted", "distinct",
+            "count", "reduce", "min", "max",
+            "anyMatch", "allMatch", "noneMatch", "forEach");
+
+    private Object tryDispatchArrayMethod(Object array, String methodName, Object[] args,
+                                          org.antlr.v4.runtime.ParserRuleContext ctx) {
+        Class<?>              componentType = array.getClass().getComponentType();
+        boolean               isPrimitive   = componentType.isPrimitive();
+        java.util.Set<String> recognized    = isPrimitive ? PRIMITIVE_ARRAY_METHODS : OBJECT_ARRAY_METHODS;
+        if (!recognized.contains(methodName)) {
+            return ARRAY_METHOD_NOT_HANDLED;
+        }
+
+        int length = java.lang.reflect.Array.getLength(array);
+
+        return switch (methodName) {
+            case "filter" -> arrayFilter(array, length, componentType, (InterpretedLambda) args[0]);
+            case "map" -> arrayMap(array, length, componentType, (InterpretedLambda) args[0]);
+            case "sorted" -> arraySorted(array, length, componentType);
+            case "distinct" -> arrayDistinct(array, length, componentType);
+            case "sum" -> arraySum(array, length);
+            case "count" -> (long) length;
+            case "min" -> arrayMinMax(array, length, true, ctx);
+            case "max" -> arrayMinMax(array, length, false, ctx);
+            case "average" -> arrayAverage(array, length, ctx);
+            case "reduce" -> arrayReduce(array, length, args);
+            case "anyMatch" -> arrayAnyMatch(array, length, (InterpretedLambda) args[0]);
+            case "allMatch" -> arrayAllMatch(array, length, (InterpretedLambda) args[0]);
+            case "noneMatch" -> arrayNoneMatch(array, length, (InterpretedLambda) args[0]);
+            case "forEach" -> {
+                arrayForEach(array, length, (InterpretedLambda) args[0]);
+                yield null;
+            }
+            default -> ARRAY_METHOD_NOT_HANDLED;
+        };
+    }
+
+    private Object arrayFilter(Object array, int length, Class<?> componentType, InterpretedLambda predicate) {
+        java.util.List<Object> results = new java.util.ArrayList<>();
+        for (int i = 0; i < length; i++) {
+            Object elem = java.lang.reflect.Array.get(array, i);
+            Object test = predicate.invoke(this, elem);
+            if (isTruthy(test)) {
+                results.add(elem);
+            }
+        }
+        return listToTypedArray(results, componentType);
+    }
+
+    private Object arrayMap(Object array, int length, Class<?> componentType, InterpretedLambda mapper) {
+        java.util.List<Object> results = new java.util.ArrayList<>();
+        for (int i = 0; i < length; i++) {
+            Object elem = java.lang.reflect.Array.get(array, i);
+            results.add(mapper.invoke(this, elem));
+        }
+        return listToTypedArray(results, componentType);
+    }
+
+    private Object arraySorted(Object array, int length, Class<?> componentType) {
+        Object copy = java.lang.reflect.Array.newInstance(componentType, length);
+        System.arraycopy(array, 0, copy, 0, length);
+        if (copy instanceof int[] a) {java.util.Arrays.sort(a);} else if (copy instanceof long[] a) {
+            java.util.Arrays.sort(a);
+        } else if (copy instanceof double[] a) {java.util.Arrays.sort(a);} else if (copy instanceof float[] a) {
+            java.util.Arrays.sort(a);
+        } else if (copy instanceof short[] a) {java.util.Arrays.sort(a);} else if (copy instanceof byte[] a) {
+            java.util.Arrays.sort(a);
+        } else if (copy instanceof char[] a) {java.util.Arrays.sort(a);} else {java.util.Arrays.sort((Object[]) copy);}
+        return copy;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object arrayDistinct(Object array, int length, Class<?> componentType) {
+        java.util.LinkedHashSet<Object> seen = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < length; i++) {
+            seen.add(java.lang.reflect.Array.get(array, i));
+        }
+        return listToTypedArray(new java.util.ArrayList<>(seen), componentType);
+    }
+
+    private Object arraySum(Object array, int length) {
+        if (array instanceof int[] a) {
+            int s = 0;
+            for (int v : a) {s += v;}
+            return s;
+        }
+        if (array instanceof long[] a) {
+            long s = 0;
+            for (long v : a) {s += v;}
+            return s;
+        }
+        if (array instanceof double[] a) {
+            double s = 0;
+            for (double v : a) {s += v;}
+            return s;
+        }
+        if (array instanceof float[] a) {
+            double s = 0;
+            for (float v : a) {s += v;}
+            return s;
+        }
+        if (array instanceof short[] a) {
+            int s = 0;
+            for (short v : a) {s += v;}
+            return s;
+        }
+        if (array instanceof byte[] a) {
+            int s = 0;
+            for (byte v : a) {s += v;}
+            return s;
+        }
+        return 0;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object arrayMinMax(Object array, int length, boolean isMin,
+                               org.antlr.v4.runtime.ParserRuleContext ctx) {
+        if (length == 0) {throw createException("No value present", ctx);}
+        if (array instanceof int[] a) {
+            return isMin ? java.util.Arrays.stream(a).min().orElseThrow() : java.util.Arrays.stream(a).max().orElseThrow();
+        }
+        if (array instanceof long[] a) {
+            return isMin ? java.util.Arrays.stream(a).min().orElseThrow() : java.util.Arrays.stream(a).max().orElseThrow();
+        }
+        if (array instanceof double[] a) {
+            return isMin ? java.util.Arrays.stream(a).min().orElseThrow() : java.util.Arrays.stream(a).max().orElseThrow();
+        }
+        if (array instanceof Object[] a) {
+            java.util.stream.Stream<Object> stream = java.util.Arrays.stream(a);
+            return isMin
+                   ? stream.min((x, y) -> ((Comparable<Object>) x).compareTo(y)).orElseThrow()
+                   : stream.max((x, y) -> ((Comparable<Object>) x).compareTo(y)).orElseThrow();
+        }
+        throw createException("min/max not supported for this array type", ctx);
+    }
+
+    private Object arrayAverage(Object array, int length, org.antlr.v4.runtime.ParserRuleContext ctx) {
+        if (length == 0) {throw createException("No value present", ctx);}
+        if (array instanceof int[] a) {return java.util.Arrays.stream(a).average().orElseThrow();}
+        if (array instanceof long[] a) {return java.util.Arrays.stream(a).average().orElseThrow();}
+        if (array instanceof double[] a) {return java.util.Arrays.stream(a).average().orElseThrow();}
+        throw createException("average not supported for this array type", ctx);
+    }
+
+    private Object arrayReduce(Object array, int length, Object[] args) {
+        Object            identity    = args[0];
+        InterpretedLambda accumulator = (InterpretedLambda) args[1];
+        Object            result      = identity;
+        for (int i = 0; i < length; i++) {
+            Object elem = java.lang.reflect.Array.get(array, i);
+            result = accumulator.invoke(this, result, elem);
+        }
+        return result;
+    }
+
+    private boolean arrayAnyMatch(Object array, int length, InterpretedLambda predicate) {
+        for (int i = 0; i < length; i++) {
+            if (isTruthy(predicate.invoke(this, java.lang.reflect.Array.get(array, i)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean arrayAllMatch(Object array, int length, InterpretedLambda predicate) {
+        for (int i = 0; i < length; i++) {
+            if (!isTruthy(predicate.invoke(this, java.lang.reflect.Array.get(array, i)))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean arrayNoneMatch(Object array, int length, InterpretedLambda predicate) {
+        for (int i = 0; i < length; i++) {
+            if (isTruthy(predicate.invoke(this, java.lang.reflect.Array.get(array, i)))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void arrayForEach(Object array, int length, InterpretedLambda action) {
+        for (int i = 0; i < length; i++) {
+            Object elem = java.lang.reflect.Array.get(array, i);
+            action.invoke(this, elem);
+        }
+    }
+
+    private static boolean isTruthy(Object value) {
+        if (value == null) {return false;}
+        if (value instanceof Boolean b) {return b;}
+        if (value instanceof Number n) {return n.intValue() != 0;}
+        return true;
     }
 
 
