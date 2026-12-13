@@ -21,7 +21,7 @@ active: mvel/mvel#654
 - [x] mvel/mvel#634 — move-runtime-helpers
 - [x] mvel/mvel#635 — builder-convenience
 - [x] mvel/mvel#637 — hide-internals-error-messages
-- [ ] mvel/mvel#638 — comprehensive-apitest ← done on issue-638-comprehensive-apitest
+- [x] mvel/mvel#638 — comprehensive-apitest
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence ← active
 - [ ] mvel/mvel#642 — interpreter-signature-key-interning
 - [ ] mvel/mvel#645 — object-array-collection-methods
