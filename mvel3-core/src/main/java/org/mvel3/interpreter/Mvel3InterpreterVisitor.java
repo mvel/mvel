@@ -19,6 +19,87 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     private final String expression;
     private EvalContext evalContext;
 
+    record ConventionCacheKey(Class<?> leftType, String methodName, Class<?> rightType) {}
+
+    record UnaryConventionKey(Class<?> operandType, String methodName) {}
+
+    private static final java.util.concurrent.ConcurrentHashMap<ConventionCacheKey, java.lang.invoke.MethodHandle> operatorMethodCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<UnaryConventionKey, java.lang.invoke.MethodHandle> unaryMethodCache    =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final java.lang.invoke.MethodHandle SENTINEL;
+
+    static {
+        try {
+            SENTINEL = java.lang.invoke.MethodHandles.lookup().findStatic(Mvel3InterpreterVisitor.class, "sentinel",
+                                                                          java.lang.invoke.MethodType.methodType(Object.class));
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static Object sentinel() {return null;}
+
+    private static java.lang.invoke.MethodHandle resolveHandle(Class<?> leftType, String methodName, Class<?> rightType) {
+        for (java.lang.reflect.Method m : leftType.getDeclaredMethods()) {
+            if (m.getName().equals(methodName) && java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                && m.getParameterCount() == 2
+                && m.getParameterTypes()[0].isAssignableFrom(leftType)
+                && m.getParameterTypes()[1].isAssignableFrom(rightType)) {
+                try {
+                    return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
+                } catch (IllegalAccessException ignored) {}
+            }
+        }
+        for (java.lang.reflect.Method m : leftType.getMethods()) {
+            if (m.getName().equals(methodName) && !java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                && m.getParameterCount() == 1
+                && m.getParameterTypes()[0].isAssignableFrom(rightType)) {
+                try {
+                    return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
+                } catch (IllegalAccessException ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private static java.lang.invoke.MethodHandle resolveStaticHandle(Class<?> type, String methodName) {
+        for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
+            if (m.getName().equals(methodName) && java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                && m.getParameterCount() == 1) {
+                try {
+                    return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
+                } catch (IllegalAccessException ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private static java.lang.invoke.MethodHandle lookupBinaryConvention(Class<?> leftType, String methodName, Class<?> rightType) {
+        ConventionCacheKey            key    = new ConventionCacheKey(leftType, methodName, rightType);
+        java.lang.invoke.MethodHandle cached = operatorMethodCache.get(key);
+        if (cached != null) {
+            return cached == SENTINEL ? null : cached;
+        }
+        java.lang.invoke.MethodHandle resolved = resolveHandle(leftType, methodName, rightType);
+        operatorMethodCache.put(key, resolved != null ? resolved : SENTINEL);
+        return resolved;
+    }
+
+    private static java.lang.invoke.MethodHandle lookupUnaryConvention(Class<?> type, String methodName) {
+        UnaryConventionKey            key    = new UnaryConventionKey(type, methodName);
+        java.lang.invoke.MethodHandle cached = unaryMethodCache.get(key);
+        if (cached != null) {
+            return cached == SENTINEL ? null : cached;
+        }
+        java.lang.invoke.MethodHandle resolved = resolveStaticHandle(type, methodName);
+        unaryMethodCache.put(key, resolved != null ? resolved : SENTINEL);
+        return resolved;
+    }
+
+
     public Mvel3InterpreterVisitor(String expression) {
         this.expression = expression;
     }
@@ -256,32 +337,71 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
             Object left = visit(ctx.expression(0));
             if ("&&".equals(op)) {
-                if (left instanceof org.mvel3.imperfect.FuzzyValue fl) {
-                    Object right = visit(ctx.expression(1));
-                    if (!(right instanceof org.mvel3.imperfect.FuzzyValue)) {
-                        throw createException("Cannot AND FuzzyValue with " + (right == null ? "null" : right.getClass().getSimpleName()), ctx);
+                if (left != null && !(left instanceof Number) && !(left instanceof Boolean) && !(left instanceof String)) {
+                    Object rightVal = visit(ctx.expression(1));
+                    try {
+                        java.lang.invoke.MethodHandle andMethod = lookupBinaryConvention(left.getClass(), "and", rightVal.getClass());
+                        if (andMethod != null) {
+                            return andMethod.invoke(left, rightVal);
+                        }
+                    } catch (Throwable t) {
+                        if (t instanceof RuntimeException re) throw re;
+                        throw wrapException(new RuntimeException(t), ctx);
                     }
-                    return org.mvel3.imperfect.FuzzyValue.and(fl, (org.mvel3.imperfect.FuzzyValue) right);
                 }
                 return toBoolean(left) && toBoolean(visit(ctx.expression(1)));
             }
             if ("||".equals(op)) {
-                if (left instanceof org.mvel3.imperfect.FuzzyValue fl) {
-                    Object right = visit(ctx.expression(1));
-                    if (!(right instanceof org.mvel3.imperfect.FuzzyValue)) {
-                        throw createException("Cannot OR FuzzyValue with " + (right == null ? "null" : right.getClass().getSimpleName()), ctx);
+                if (left != null && !(left instanceof Number) && !(left instanceof Boolean) && !(left instanceof String)) {
+                    Object rightVal = visit(ctx.expression(1));
+                    try {
+                        java.lang.invoke.MethodHandle orMethod = lookupBinaryConvention(left.getClass(), "or", rightVal.getClass());
+                        if (orMethod != null) {
+                            return orMethod.invoke(left, rightVal);
+                        }
+                    } catch (Throwable t) {
+                        if (t instanceof RuntimeException re) throw re;
+                        throw wrapException(new RuntimeException(t), ctx);
                     }
-                    return org.mvel3.imperfect.FuzzyValue.or(fl, (org.mvel3.imperfect.FuzzyValue) right);
                 }
                 return toBoolean(left) || toBoolean(visit(ctx.expression(1)));
             }
 
             Object right = visit(ctx.expression(1));
             return switch (op) {
-                case "+" -> ArithmeticOps.add(left, right);
-                case "-" -> ArithmeticOps.subtract(left, right);
-                case "*" -> ArithmeticOps.multiply(left, right);
-                case "/" -> ArithmeticOps.divide(left, right);
+                case "+" -> {
+                    if (left != null && !(left instanceof Number) && !(left instanceof String)) {
+                        java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "add", right.getClass());
+                        if (h == null) h = lookupBinaryConvention(left.getClass(), "shift", right.getClass());
+                        if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
+                    }
+                    yield ArithmeticOps.add(left, right);
+                }
+                case "-" -> {
+                    if (left != null && !(left instanceof Number)) {
+                        java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "subtract", right.getClass());
+                        if (h == null) h = lookupBinaryConvention(left.getClass(), "unshift", right.getClass());
+                        if (h == null) h = lookupBinaryConvention(left.getClass(), "distance", right.getClass());
+                        if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
+                    }
+                    yield ArithmeticOps.subtract(left, right);
+                }
+                case "*" -> {
+                    if (left != null && !(left instanceof Number)) {
+                        java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "multiply", right.getClass());
+                        if (h == null) h = lookupBinaryConvention(left.getClass(), "multiplyBy", right.getClass());
+                        if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
+                    }
+                    yield ArithmeticOps.multiply(left, right);
+                }
+                case "/" -> {
+                    if (left != null && !(left instanceof Number)) {
+                        java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "divideBy", right.getClass());
+                        if (h == null) h = lookupBinaryConvention(left.getClass(), "divide", right.getClass());
+                        if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
+                    }
+                    yield ArithmeticOps.divide(left, right);
+                }
                 case "%" -> ArithmeticOps.modulo(left, right);
                 case "==" -> ArithmeticOps.intEquals(left, right);
                 case "!=" -> !ArithmeticOps.intEquals(left, right);
@@ -509,9 +629,20 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return switch (op) {
                 case "-" -> ArithmeticOps.negate(value);
                 case "+" -> value;
-                case "!" -> value instanceof org.mvel3.imperfect.FuzzyValue fv
-                            ? org.mvel3.imperfect.FuzzyValue.not(fv)
-                            : !toBoolean(value);
+                case "!" -> {
+                    if (value != null && !(value instanceof Boolean) && !(value instanceof Number) && !(value instanceof String)) {
+                        try {
+                            java.lang.invoke.MethodHandle notMethod = lookupUnaryConvention(value.getClass(), "not");
+                            if (notMethod != null) {
+                                yield notMethod.invoke(value);
+                            }
+                        } catch (Throwable t) {
+                            if (t instanceof RuntimeException re) throw re;
+                            throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx);
+                        }
+                    }
+                    yield !toBoolean(value);
+                }
                 case "~" -> {
                     if (value instanceof Integer i) {yield ~i;}
                     if (value instanceof Long l) {yield ~l;}

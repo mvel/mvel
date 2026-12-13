@@ -17,6 +17,15 @@ active: mvel/mvel#654
 - [x] mvel/mvel#639 — compile-mode-unification
 - [x] mvel/mvel#636 — fix-raw-types
 - [ ] mvel/mvel#611 — imperfect reasoning operators ← active
+  - [x] Batch 1: Value Types + Type Migrations
+    - [x] Task 1: Probability value type
+    - [x] Task 2: CertaintyFactor + InfixOperator
+    - [x] Task 3: Type migrations
+  - [x] Batch 2: Convention Resolver
+    - [x] Task 4: Convention-based OverloadRewriter + UnaryExpr
+  - [x] Batch 3: Interpreted Mode + E2E
+    - [x] Task 5: Interpreter convention dispatch
+    - [x] Task 6: Imperfect reasoning TCK test
 - [ ] mvel/mvel#653 — fuzzy-value-serialization-llm
 - [ ] mvel/mvel#634 — move-runtime-helpers
 - [ ] mvel/mvel#635 — builder-convenience

@@ -2,7 +2,9 @@ package org.mvel3.imperfect;
 
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 class FuzzyValueTest {
 
@@ -74,6 +76,12 @@ class FuzzyValueTest {
         var a = new FuzzyValue(0.7, "hot");
         var b = new FuzzyValue(0.7, "warm");
         assertThat(a).isNotEqualTo(b);
+    }
+
+
+    @Test
+    void toCrispReturnsDegree() {
+        assertThat(new FuzzyValue(0.7, "hot").toCrisp()).isEqualTo(0.7);
     }
 
     @Test

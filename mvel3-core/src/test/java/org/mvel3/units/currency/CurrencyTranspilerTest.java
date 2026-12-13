@@ -73,12 +73,10 @@ class CurrencyTranspilerTest implements TranspilerTest {
     }
 
     @Test
-    void crossCurrencyAdditionWithoutConversionFails() {
-        assertThatThrownBy(() ->
-                                   test(ctx -> ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*"),
-                                        "var x = 100usd + 50eur;",
-                                        "")
-                          ).hasMessageContaining("currencies");
+    void crossCurrencyAdditionTranspiles() {
+        test(ctx -> ctx.addStaticImport(CurrencyUnits.class.getCanonicalName() + ".*"),
+             "var x = 100usd + 50eur;",
+             "var x = usd(\"100\").add(eur(\"50\"));");
     }
 
     @Test

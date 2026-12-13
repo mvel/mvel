@@ -630,12 +630,20 @@ public class MVELToJavaRewriter {
                     rewriteNode(unaryExpr.getExpression());
                     try {
                         ResolvedType operandType = unaryExpr.getExpression().calculateResolvedType();
-                        if (operandType.describe().equals("org.mvel3.imperfect.FuzzyValue")) {
-                            context.getUnit().addImport("org.mvel3.imperfect.FuzzyValue");
-                            MethodCallExpr notCall = new MethodCallExpr("not", unaryExpr.getExpression().clone());
-                            notCall.setScope(new NameExpr("FuzzyValue"));
-                            unaryExpr.replace(notCall);
-                            break;
+                        if (operandType.isReferenceType()) {
+                            String typeName = operandType.describe();
+                            int genIdx = typeName.indexOf('<');
+                            String rawName = genIdx > 0 ? typeName.substring(0, genIdx) : typeName;
+                            String simpleName = rawName.substring(rawName.lastIndexOf('.') + 1);
+                            for (com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration m : operandType.asReferenceType().getAllMethods()) {
+                                if (m.getName().equals("not") && m.isStatic() && m.getNumberOfParams() == 1) {
+                                    context.getUnit().addImport(rawName);
+                                    MethodCallExpr notCall = new MethodCallExpr("not", unaryExpr.getExpression().clone());
+                                    notCall.setScope(new NameExpr(simpleName));
+                                    unaryExpr.replace(notCall);
+                                    break;
+                                }
+                            }
                         }
                     } catch (Exception e) {
                         // Type resolution failed — leave !expr for Java boolean handling

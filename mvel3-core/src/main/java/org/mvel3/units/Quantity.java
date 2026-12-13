@@ -63,6 +63,23 @@ public record Quantity<D extends Dimension>(BigDecimal siValue, UnitType<D> unit
         return new Quantity<>(resultSi, resultUnit, resultDims);
     }
 
+    public UncertainQuantity<D> add(UncertainQuantity<D> other) {
+        return UncertainQuantity.exact(this).add(other);
+    }
+
+    public UncertainQuantity<D> subtract(UncertainQuantity<D> other) {
+        return UncertainQuantity.exact(this).subtract(other);
+    }
+
+    public UncertainQuantity<?> multiplyBy(UncertainQuantity<?> other) {
+        return UncertainQuantity.exact(this).multiplyBy(other);
+    }
+
+    public UncertainQuantity<?> divideBy(UncertainQuantity<?> other) {
+        return UncertainQuantity.exact(this).divideBy(other);
+    }
+
+
     private static UnitType<?> resolveUnitForResult(DimensionVector resultDims, UnitType<?> leftUnit, UnitType<?> rightUnit) {
         if (leftUnit != null && resultDims.equals(leftUnit.dimensionVector())) {
             return leftUnit;

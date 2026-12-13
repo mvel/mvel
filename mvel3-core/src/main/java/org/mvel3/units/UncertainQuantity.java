@@ -6,7 +6,8 @@ import java.util.Objects;
 
 public record UncertainQuantity<D extends Dimension>(
         BigDecimal siValue, double siUncertainty,
-        UnitType<D> unit, DimensionVector dims) {
+        UnitType<D> unit, DimensionVector dims)
+        implements Comparable<UncertainQuantity<D>> {
 
     public UncertainQuantity {
         Objects.requireNonNull(dims, "dims must not be null");
@@ -99,6 +100,12 @@ public record UncertainQuantity<D extends Dimension>(
         double resultUncertainty = Math.abs(resultSi.doubleValue())
                 * (siUncertainty / Math.abs(siValue.doubleValue()));
         return new UncertainQuantity<>(resultSi, resultUncertainty, null, resultDims);
+    }
+
+
+    @Override
+    public int compareTo(UncertainQuantity<D> other) {
+        return siValue.compareTo(other.siValue);
     }
 
     @Override

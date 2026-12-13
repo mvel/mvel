@@ -50,10 +50,6 @@ public class OverloadRewriter {
         mathContext    = handleParserResult(context.getParser().parseExpression("MathContext.DECIMAL128"));
 
         bigDecimalOverload();
-        quantityOverload();
-        pointOverload();
-        uncertainQuantityOverload();
-        fuzzyValueOverload();
     }
 
 
@@ -82,66 +78,6 @@ public class OverloadRewriter {
 
 
     private static final String QUANTITY_NAME = org.mvel3.units.Quantity.class.getCanonicalName();
-
-    private void quantityOverload() {
-        Function<Holder, Expression> overloadQuantity = e -> {
-            String  method;
-            boolean rightIsQuantity = isQuantityType(e.getRightType());
-            boolean rightIsUQ = isUncertainQuantityType(e.getRightType());
-
-            if (rightIsUQ) {
-                MethodCallExpr exact = new MethodCallExpr("exact", e.getLeft().clone());
-                exact.setScope(new NameExpr("UncertainQuantity"));
-                switch (e.getOperator()) {
-                    case PLUS: method = "add"; break;
-                    case MINUS: method = "subtract"; break;
-                    case MULTIPLY: method = "multiplyBy"; break;
-                    case DIVIDE: method = "divideBy"; break;
-                    default: throw new RuntimeException("Overloading not supported for the operator: " + e.getOperator());
-                }
-                List<Expression> args = getArgumentsWithUnwrap(e.getRight().clone());
-                MethodCallExpr call = new MethodCallExpr(method, args.toArray(new Expression[0]));
-                call.setScope(exact);
-                return call;
-            }
-
-            if ((e.getOperator() == BinaryExpr.Operator.PLUS || e.getOperator() == BinaryExpr.Operator.MINUS)
-                    && isCurrencyQuantityType(e.getLeftType()) && isCurrencyQuantityType(e.getRightType())) {
-                String leftCurrency = extractCurrencyAlias(e.getLeft());
-                String rightCurrency = extractCurrencyAlias(e.getRight());
-                if (leftCurrency != null && rightCurrency != null && !leftCurrency.equals(rightCurrency)) {
-                    String op = e.getOperator() == BinaryExpr.Operator.PLUS ? "add" : "subtract";
-                    throw new RuntimeException("Cannot " + op + " different currencies ("
-                        + leftCurrency + " and " + rightCurrency
-                        + "). Use # for explicit conversion, e.g. " + rightCurrency + "#" + leftCurrency);
-                }
-            }
-
-            switch (e.getOperator()) {
-                case PLUS:
-                    method = "add";
-                    break;
-                case MINUS:
-                    method = "subtract";
-                    break;
-                case MULTIPLY:
-                    method = rightIsQuantity ? "multiplyBy" : "multiply";
-                    break;
-                case DIVIDE:
-                    method = rightIsQuantity ? "divideBy" : "divide";
-                    break;
-                default:
-                    throw new RuntimeException("Overloading not supported for the operator: " + e.getOperator());
-            }
-
-            List<Expression> children       = getArgumentsWithUnwrap(e.getRight().clone());
-            MethodCallExpr   methodCallExpr = new MethodCallExpr(method, children.toArray(new Expression[0]));
-            methodCallExpr.setScope(e.getLeft().clone());
-            return methodCallExpr;
-        };
-
-        overloads.put(QUANTITY_NAME, overloadQuantity);
-    }
 
     private boolean isQuantityType(ResolvedType type) {
         if (type == null) {return false;}
@@ -172,152 +108,7 @@ public class OverloadRewriter {
     }
 
 
-    private static final String POINT_NAME = org.mvel3.units.Point.class.getCanonicalName();
-
-    private void pointOverload() {
-        Function<Holder, Expression> overloadPoint = e -> {
-            boolean rightIsPoint    = isPointType(e.getRightType());
-            boolean rightIsQuantity = isQuantityType(e.getRightType());
-
-            if (rightIsPoint) {
-                switch (e.getOperator()) {
-                    case MINUS:
-                        return rewritePointMethodCall(e.getLeft(), "distance", e.getRight());
-                    case EQUALS:
-                    case NOT_EQUALS:
-                    case GREATER:
-                    case GREATER_EQUALS:
-                    case LESS:
-                    case LESS_EQUALS:
-                        return rewriteCompareTo(e.getLeft(), e.getRight(), e.getOperator());
-                    default:
-                        throw new RuntimeException("Cannot " + e.getOperator()
-                                                   + " two Points — did you mean to use #delta?");
-                }
-            } else if (rightIsQuantity) {
-                switch (e.getOperator()) {
-                    case PLUS:
-                        return rewritePointMethodCall(e.getLeft(), "shift", e.getRight());
-                    case MINUS:
-                        return rewritePointMethodCall(e.getLeft(), "unshift", e.getRight());
-                    default:
-                        throw new RuntimeException("Cannot " + e.getOperator()
-                                                   + " Point and Quantity");
-                }
-            }
-            throw new RuntimeException("Cannot use " + e.getOperator()
-                                       + " on Point with " + (e.getRightType() != null ? e.getRightType().describe() : "unknown"));
-        };
-
-        overloads.put(POINT_NAME, overloadPoint);
-    }
-
-    private boolean isPointType(ResolvedType type) {
-        if (type == null) {return false;}
-        String desc = type.describe();
-        return desc.equals(POINT_NAME) || desc.startsWith(POINT_NAME + "<");
-    }
-
-    private static final String UNCERTAIN_QUANTITY_NAME = org.mvel3.units.UncertainQuantity.class.getCanonicalName();
-
-    private void uncertainQuantityOverload() {
-        Function<Holder, Expression> overload = e -> {
-            boolean rightIsUQ = isUncertainQuantityType(e.getRightType());
-            boolean rightIsQuantity = isQuantityType(e.getRightType());
-
-            switch (e.getOperator()) {
-                case PLUS:
-                case MINUS: {
-                    String method = e.getOperator() == BinaryExpr.Operator.PLUS ? "add" : "subtract";
-                    List<Expression> args = getArgumentsWithUnwrap(e.getRight().clone());
-                    MethodCallExpr call = new MethodCallExpr(method, args.toArray(new Expression[0]));
-                    call.setScope(e.getLeft().clone());
-                    return call;
-                }
-                case MULTIPLY:
-                case DIVIDE: {
-                    String method;
-                    if (rightIsUQ || rightIsQuantity) {
-                        method = e.getOperator() == BinaryExpr.Operator.MULTIPLY ? "multiplyBy" : "divideBy";
-                    } else {
-                        method = e.getOperator() == BinaryExpr.Operator.MULTIPLY ? "multiply" : "divide";
-                    }
-                    List<Expression> args = getArgumentsWithUnwrap(e.getRight().clone());
-                    MethodCallExpr call = new MethodCallExpr(method, args.toArray(new Expression[0]));
-                    call.setScope(e.getLeft().clone());
-                    return call;
-                }
-                case EQUALS:
-                case NOT_EQUALS:
-                case GREATER:
-                case GREATER_EQUALS:
-                case LESS:
-                case LESS_EQUALS:
-                    return rewriteCompareTo(e.getLeft(), e.getRight(), e.getOperator());
-                default:
-                    throw new RuntimeException("Overloading not supported for the operator: " + e.getOperator());
-            }
-        };
-
-        overloads.put(UNCERTAIN_QUANTITY_NAME, overload);
-    }
-
-    private boolean isUncertainQuantityType(ResolvedType type) {
-        if (type == null) { return false; }
-        String desc = type.describe();
-        return desc.equals(UNCERTAIN_QUANTITY_NAME) || desc.startsWith(UNCERTAIN_QUANTITY_NAME + "<");
-    }
-
-    private static final String FUZZY_VALUE_NAME = "org.mvel3.imperfect.FuzzyValue";
-
-    private void fuzzyValueOverload() {
-        overloads.put(FUZZY_VALUE_NAME, h -> {
-            context.getUnit().addImport("org.mvel3.imperfect.FuzzyValue");
-            return switch (h.getOperator()) {
-                case AND -> {
-                    MethodCallExpr call = new MethodCallExpr("and", h.getLeft().clone(), h.getRight().clone());
-                    call.setScope(new NameExpr("FuzzyValue"));
-                    yield call;
-                }
-                case OR -> {
-                    MethodCallExpr call = new MethodCallExpr("or", h.getLeft().clone(), h.getRight().clone());
-                    call.setScope(new NameExpr("FuzzyValue"));
-                    yield call;
-                }
-                case LESS, LESS_EQUALS, GREATER, GREATER_EQUALS, EQUALS, NOT_EQUALS -> {
-                    if (h.getRightType() != null && h.getRightType().describe().equals(FUZZY_VALUE_NAME)) {
-                        MethodCallExpr compareTo = new MethodCallExpr("compareTo", h.getRight().clone());
-                        compareTo.setScope(h.getLeft().clone());
-                        yield new BinaryExpr(compareTo, new IntegerLiteralExpr("0"), h.getOperator());
-                    }
-                    MethodCallExpr degreeCall = new MethodCallExpr("degree");
-                    degreeCall.setScope(h.getLeft().clone());
-                    yield new BinaryExpr(degreeCall, h.getRight().clone(), h.getOperator());
-                }
-                default -> null;
-            };
-        });
-    }
-
-    private Expression rewritePointMethodCall(Expression scope, String method, Expression arg) {
-        List<Expression> children       = getArgumentsWithUnwrap(arg.clone());
-        MethodCallExpr   methodCallExpr = new MethodCallExpr(method, children.toArray(new Expression[0]));
-        methodCallExpr.setScope(scope.clone());
-        return methodCallExpr;
-    }
-
-    private Expression rewriteCompareTo(Expression left, Expression right, BinaryExpr.Operator op) {
-        MethodCallExpr leftSiValue = new MethodCallExpr("siValue");
-        leftSiValue.setScope(left.clone());
-        MethodCallExpr rightSiValue = new MethodCallExpr("siValue");
-        rightSiValue.setScope(right.clone());
-        MethodCallExpr compareTo = new MethodCallExpr("compareTo", rightSiValue);
-        compareTo.setScope(leftSiValue);
-        return new BinaryExpr(compareTo, new IntegerLiteralExpr("0"), op);
-    }
-
-
-//
+    //
 //    public void bigDecimalCoercion() {
 //        Function<Expression, Expression> toBigDecimal = e -> {
 //            List<Expression> args = getArgumentsWithUnwrap(e.clone());
@@ -423,8 +214,149 @@ public class OverloadRewriter {
             return overload.apply(new Holder(left, right, op, needsCast, subject, rightType));
         }
 
+        return conventionResolve(subject, left, right, op, rightType);
+    }
+
+    private static final Map<BinaryExpr.Operator, java.util.List<String>> CONVENTION_TABLE = Map.ofEntries(
+            Map.entry(BinaryExpr.Operator.PLUS, java.util.List.of("add", "shift")),
+            Map.entry(BinaryExpr.Operator.MINUS, java.util.List.of("subtract", "unshift", "distance")),
+            Map.entry(BinaryExpr.Operator.MULTIPLY, java.util.List.of("multiply", "multiplyBy")),
+            Map.entry(BinaryExpr.Operator.DIVIDE, java.util.List.of("divideBy", "divide")),
+            Map.entry(BinaryExpr.Operator.AND, java.util.List.of("and")),
+            Map.entry(BinaryExpr.Operator.OR, java.util.List.of("or")),
+            Map.entry(BinaryExpr.Operator.EQUALS, java.util.List.of("compareTo")),
+            Map.entry(BinaryExpr.Operator.NOT_EQUALS, java.util.List.of("compareTo")),
+            Map.entry(BinaryExpr.Operator.LESS, java.util.List.of("compareTo")),
+            Map.entry(BinaryExpr.Operator.LESS_EQUALS, java.util.List.of("compareTo")),
+            Map.entry(BinaryExpr.Operator.GREATER, java.util.List.of("compareTo")),
+            Map.entry(BinaryExpr.Operator.GREATER_EQUALS, java.util.List.of("compareTo"))
+                                                                                                          );
+    private static final java.util.Set<BinaryExpr.Operator>               COMPARISON_OPS   = java.util.Set.of(
+            BinaryExpr.Operator.EQUALS, BinaryExpr.Operator.NOT_EQUALS,
+            BinaryExpr.Operator.LESS, BinaryExpr.Operator.LESS_EQUALS,
+            BinaryExpr.Operator.GREATER, BinaryExpr.Operator.GREATER_EQUALS
+                                                                                                             );
+
+    private Expression conventionResolve(ResolvedType subject, Expression left, Expression right,
+                                         BinaryExpr.Operator op, ResolvedType rightType) {
+        if (!subject.isReferenceType()) {
+            return null;
+        }
+
+        String subjectDesc = subject.describe();
+        if (subjectDesc.equals("java.lang.String") || subjectDesc.startsWith("java.lang.")) {
+            return null;
+        }
+
+        java.util.List<String> candidates = CONVENTION_TABLE.get(op);
+        if (candidates == null) {
+            return null;
+        }
+
+        java.util.List<com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration> allMethods     = subject.asReferenceType().getAllMethods();
+        String                                                                                  leftTypeName   = subject.describe();
+        int                                                                                     genIdx         = leftTypeName.indexOf('<');
+        String                                                                                  leftRawName    = genIdx > 0 ? leftTypeName.substring(0, genIdx) : leftTypeName;
+        String                                                                                  leftSimpleName = leftRawName.substring(leftRawName.lastIndexOf('.') + 1);
+
+        String rightDesc    = rightType != null ? rightType.describe() : null;
+        int    rightGenIdx  = rightDesc != null ? rightDesc.indexOf('<') : -1;
+        String rightRawDesc = rightGenIdx > 0 ? rightDesc.substring(0, rightGenIdx) : rightDesc;
+
+        for (String candidateName : candidates) {
+            for (com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration m : allMethods) {
+                if (!m.getName().equals(candidateName) || !m.isStatic() || m.getNumberOfParams() != 2) {
+                    continue;
+                }
+                String param0 = m.getParam(0).describeType();
+                String param1 = m.getParam(1).describeType();
+                if (matchesType(param0, leftTypeName, leftRawName)
+                    && (rightDesc == null || matchesType(param1, rightDesc, rightRawDesc))) {
+                    context.getUnit().addImport(leftRawName);
+                    MethodCallExpr call = new MethodCallExpr(candidateName, left.clone(), right.clone());
+                    call.setScope(new NameExpr(leftSimpleName));
+                    return wrapComparison(call, op);
+                }
+            }
+
+            for (com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration m : allMethods) {
+                if (!m.getName().equals(candidateName) || m.isStatic() || m.getNumberOfParams() != 1) {
+                    continue;
+                }
+                String param0 = m.getParam(0).describeType();
+                if (rightDesc == null || matchesType(param0, rightDesc, rightRawDesc)) {
+                    java.util.List<Expression> args = getArgumentsWithUnwrap(right.clone());
+                    MethodCallExpr             call = new MethodCallExpr(candidateName, args.toArray(new Expression[0]));
+                    call.setScope(left.clone());
+                    return wrapComparison(call, op);
+                }
+            }
+        }
+
+        if (COMPARISON_OPS.contains(op) && rightType != null && isNumericType(rightType)) {
+            for (com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration m : allMethods) {
+                if (m.getName().equals("toCrisp") && !m.isStatic() && m.getNumberOfParams() == 0) {
+                    MethodCallExpr crispCall = new MethodCallExpr("toCrisp");
+                    crispCall.setScope(left.clone());
+                    return new BinaryExpr(crispCall, right.clone(), op);
+                }
+            }
+        }
+
+        if (!COMPARISON_OPS.contains(op)) {
+            java.util.List<String> supported = new java.util.ArrayList<>();
+            for (var entry : CONVENTION_TABLE.entrySet()) {
+                if (COMPARISON_OPS.contains(entry.getKey())) {continue;}
+                for (String name : entry.getValue()) {
+                    for (com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration m : allMethods) {
+                        if (m.getName().equals(name) && !m.declaringType().getQualifiedName().equals("java.lang.Object")) {
+                            supported.add(entry.getKey().asString() + " (" + name + ")");
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!supported.isEmpty()) {
+                throw new RuntimeException("Type " + leftSimpleName + " does not support operator "
+                                           + op.asString() + " — supported operators: " + String.join(", ", supported));
+            }
+        }
+
         return null;
     }
+
+    private static boolean matchesType(String paramType, String fullType, String rawType) {
+        if (paramType.equals(fullType) || paramType.equals(rawType)) {
+            return true;
+        }
+        if (fullType.startsWith(paramType + "<")) {
+            return true;
+        }
+        int    paramGenIdx = paramType.indexOf('<');
+        String paramRaw    = paramGenIdx > 0 ? paramType.substring(0, paramGenIdx) : paramType;
+        return paramRaw.equals(rawType) || paramRaw.equals(fullType);
+    }
+
+    private static boolean isNumericType(ResolvedType type) {
+        if (type.isPrimitive()) {
+            String name = type.describe();
+            return name.equals("double") || name.equals("float") || name.equals("int")
+                   || name.equals("long") || name.equals("short") || name.equals("byte");
+        }
+        if (!type.isReferenceType()) {return false;}
+        String desc = type.describe();
+        return desc.equals("java.lang.Double") || desc.equals("java.lang.Float")
+               || desc.equals("java.lang.Integer") || desc.equals("java.lang.Long")
+               || desc.equals("java.math.BigDecimal") || desc.equals("java.math.BigInteger");
+    }
+
+    private Expression wrapComparison(MethodCallExpr call, BinaryExpr.Operator op) {
+        if (!COMPARISON_OPS.contains(op)) {
+            return call;
+        }
+        return new BinaryExpr(call, new IntegerLiteralExpr("0"), op);
+    }
+
 
     static class Holder {
         Expression          left;

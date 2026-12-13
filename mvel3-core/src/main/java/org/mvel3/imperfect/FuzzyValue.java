@@ -22,6 +22,11 @@ public record FuzzyValue(double degree, String setName)
         return new FuzzyValue(1.0 - v.degree, null);
     }
 
+
+    public double toCrisp() {
+        return degree;
+    }
+
     @Override
     public int compareTo(FuzzyValue other) {
         return Double.compare(this.degree, other.degree);

@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.Objects;
 
-public record Point<D extends Dimension>(BigDecimal siValue, UnitType<D> unit, DimensionVector dims) {
+public record Point<D extends Dimension>(BigDecimal siValue, UnitType<D> unit, DimensionVector dims)
+        implements Comparable<Point<D>> {
 
     public Point {
         Objects.requireNonNull(dims, "dims must not be null");
@@ -40,6 +41,12 @@ public record Point<D extends Dimension>(BigDecimal siValue, UnitType<D> unit, D
             throw new DimensionMismatchException(dims, displacement.dims());
         }
         return new Point<>(siValue.subtract(displacement.siValue()), unit, dims);
+    }
+
+
+    @Override
+    public int compareTo(Point<D> other) {
+        return siValue.compareTo(other.siValue);
     }
 
     public BigDecimal in(UnitType<D> targetUnit) {

@@ -107,9 +107,30 @@ public class ArithmeticOps {
             return Double.compare(nl.doubleValue(), nr.doubleValue());
         }
         if (left instanceof Comparable l && right instanceof Comparable r) {
-            @SuppressWarnings("unchecked")
-            int result = l.compareTo(r);
-            return result;
+            try {
+                @SuppressWarnings("unchecked")
+                int result = l.compareTo(r);
+                return result;
+            } catch (ClassCastException ignored) {
+            }
+        }
+        if (right instanceof Number nr) {
+            try {
+                java.lang.reflect.Method toCrisp    = left.getClass().getMethod("toCrisp");
+                Object                   crispValue = toCrisp.invoke(left);
+                if (crispValue instanceof Number cn) {
+                    return Double.compare(cn.doubleValue(), nr.doubleValue());
+                }
+            } catch (ReflectiveOperationException ignored) {}
+        }
+        if (left instanceof Number nl) {
+            try {
+                java.lang.reflect.Method toCrisp    = right.getClass().getMethod("toCrisp");
+                Object                   crispValue = toCrisp.invoke(right);
+                if (crispValue instanceof Number cn) {
+                    return Double.compare(nl.doubleValue(), cn.doubleValue());
+                }
+            } catch (ReflectiveOperationException ignored) {}
         }
         throw new IllegalArgumentException(
                 "Cannot compare " + typeName(left) + " and " + typeName(right));
