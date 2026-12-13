@@ -1655,7 +1655,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     public Object visitLocalVariableDeclaration(Mvel3Parser.LocalVariableDeclarationContext ctx) {
         if (ctx.VAR() != null) {
             java.util.List<Mvel3Parser.IdentifierContext> identifiers = ctx.identifier();
-            Object value = unwrapClassRef(visit(ctx.expression()));
+            Object                                        value       = unwrapClassRef(visit(ctx.expression()));
 
             if (ctx.LPAREN() != null && identifiers.size() > 1) {
                 org.mvel3.units.Tuple tuple = (org.mvel3.units.Tuple) value;
@@ -1668,17 +1668,27 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return value;
             }
 
+            if (ctx.LBRACK() != null) {
+                value = listToArray(value);
+            }
+
             String name = identifiers.get(0).getText();
             evalContext.declareVariable(name, value);
             return value;
         }
         if (ctx.variableDeclarators() != null) {
+            Mvel3Parser.TypeTypeContext typeCtx            = ctx.typeType();
+            Class<?>                    arrayComponentType = resolveArrayComponentType(typeCtx);
+
             Object lastValue = null;
             for (Mvel3Parser.VariableDeclaratorContext decl : ctx.variableDeclarators().variableDeclarator()) {
                 String name  = decl.variableDeclaratorId().identifier().getText();
                 Object value = null;
                 if (decl.variableInitializer() != null && decl.variableInitializer().expression() != null) {
                     value = unwrapClassRef(visit(decl.variableInitializer().expression()));
+                    if (arrayComponentType != null && value instanceof java.util.List<?>) {
+                        value = listToTypedArray((java.util.List<?>) value, arrayComponentType);
+                    }
                 }
                 evalContext.declareVariable(name, value);
                 lastValue = value;
@@ -1686,6 +1696,93 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return lastValue;
         }
         return null;
+    }
+
+    private Object listToArray(Object value) {
+        if (!(value instanceof java.util.List<?> list)) {
+            return value;
+        }
+        if (list.isEmpty()) {
+            return new Object[0];
+        }
+        Class<?> componentType = inferCommonType(list);
+        return listToTypedArray(list, componentType);
+    }
+
+    private static Class<?> inferCommonType(java.util.List<?> list) {
+        Class<?> common = null;
+        for (Object elem : list) {
+            if (elem == null) {continue;}
+            Class<?> elemType = elem.getClass();
+            if (common == null) {
+                common = elemType;
+            } else if (common != elemType) {
+                if (Number.class.isAssignableFrom(common) && Number.class.isAssignableFrom(elemType)) {
+                    common = widenNumericType(common, elemType);
+                } else {
+                    return Object.class;
+                }
+            }
+        }
+        return common != null ? common : Object.class;
+    }
+
+    private static Class<?> widenNumericType(Class<?> a, Class<?> b) {
+        if (a == Double.class || b == Double.class) {return Double.class;}
+        if (a == Float.class || b == Float.class) {return Float.class;}
+        if (a == Long.class || b == Long.class) {return Long.class;}
+        return Integer.class;
+    }
+
+    private static Object listToTypedArray(java.util.List<?> list, Class<?> componentType) {
+        Class<?> primitiveType = toPrimitive(componentType);
+        Object   array         = java.lang.reflect.Array.newInstance(primitiveType, list.size());
+        for (int i = 0; i < list.size(); i++) {
+            java.lang.reflect.Array.set(array, i, coerceArrayElement(primitiveType, list.get(i)));
+        }
+        return array;
+    }
+
+    private static Class<?> toPrimitive(Class<?> type) {
+        if (type == Integer.class) {return int.class;}
+        if (type == Long.class) {return long.class;}
+        if (type == Double.class) {return double.class;}
+        if (type == Float.class) {return float.class;}
+        if (type == Byte.class) {return byte.class;}
+        if (type == Short.class) {return short.class;}
+        if (type == Character.class) {return char.class;}
+        if (type == Boolean.class) {return boolean.class;}
+        return type;
+    }
+
+    private Class<?> resolveArrayComponentType(Mvel3Parser.TypeTypeContext typeCtx) {
+        if (typeCtx == null) {return null;}
+        if (typeCtx.mvelArrayType() != null) {
+            return resolveTypeFromTypeType(typeCtx.mvelArrayType().typeType());
+        }
+        if (!typeCtx.LBRACK().isEmpty()) {
+            if (typeCtx.classOrInterfaceType() != null) {
+                return evalContext.resolveClass(typeCtx.classOrInterfaceType().getText());
+            }
+            if (typeCtx.primitiveType() != null) {
+                return evalContext.resolveClass(typeCtx.primitiveType().getText());
+            }
+        }
+        return null;
+    }
+
+    private Class<?> resolveTypeFromTypeType(Mvel3Parser.TypeTypeContext typeCtx) {
+        if (typeCtx.classOrInterfaceType() != null) {
+            return evalContext.resolveClass(typeCtx.classOrInterfaceType().getText());
+        }
+        if (typeCtx.primitiveType() != null) {
+            return evalContext.resolveClass(typeCtx.primitiveType().getText());
+        }
+        if (typeCtx.mvelArrayType() != null) {
+            Class<?> elementType = resolveTypeFromTypeType(typeCtx.mvelArrayType().typeType());
+            return java.lang.reflect.Array.newInstance(elementType, 0).getClass();
+        }
+        return Object.class;
     }
 
 

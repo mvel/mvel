@@ -1483,28 +1483,24 @@ void shouldFailTypeMismatchInArray() {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mvelArrayTypePrimitiveE2E(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
         assertEval(mode, "[int] x = [1, 2, 3]; return x;", new int[]{1, 2, 3});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mvelArrayTypeStringE2E(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
         assertEval(mode, "[String] x = [\"a\", \"b\"]; return x;", new String[]{"a", "b"});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void javaArrayTypeLiteralE2E(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
         assertEval(mode, "String[] x = [\"hello\", \"world\"]; return x;", new String[]{"hello", "world"});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void varArrayInferIntE2E(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
         assertEval(mode, "var[] x = [1, 2, 3]; return x;", new int[]{1, 2, 3});
     }
 
