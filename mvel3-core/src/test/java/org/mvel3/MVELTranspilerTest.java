@@ -40,7 +40,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testAssignmentIncrement() {
         test(ctx -> ctx.addDeclaration("i", Integer.class),
              "i += 10;",
-             MVELBuilder.CONTEXT_NAME + " .put(\"i\", i += 10);");
+             "i += 10;");
     }
 
     @Test
@@ -647,7 +647,7 @@ class MVELTranspilerTest implements TranspilerTest {
                      ctx.addDeclaration("b", BigDecimal.class);
                  },
                  "b " + op + "= 10;",
-                 MVELBuilder.CONTEXT_NAME + ".put(\"b\", b = b." + method + "(BigDecimal.valueOf(10), MathContext.DECIMAL128));"
+                 "b = b." + method + "(BigDecimal.valueOf(10), MathContext.DECIMAL128);"
                 );
 
         }
@@ -860,7 +860,7 @@ class MVELTranspilerTest implements TranspilerTest {
                  ctx.addDeclaration("map", Map.class, "<String, Integer>");
              },
              "s = map[s];",
-             MVELBuilder.CONTEXT_NAME + ".put(\"s\", s = java.util.Objects.toString(map.get(s), null));");
+             "s = java.util.Objects.toString(map.get(s), null);");
     }
 
     @Test

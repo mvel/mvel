@@ -202,6 +202,7 @@ public class MVELTranspiler {
         if (ENABLE_REWRITE) {
             rewriter = new MVELToJavaRewriter(context);
             rewriter.rewriteChildren(method.getBody().get());
+            context.setModifiedContextVars(rewriter.getModifiedContextVars());
         }
 
         // Emit metadata method overrides AFTER the eval method so downstream
@@ -221,7 +222,6 @@ public class MVELTranspiler {
 
         return new TranspiledBlockResult(unit, classDeclaration, method, context);
     }
-
 
     private static void emitGetReadPropertiesOverride(
             com.github.javaparser.ast.body.ClassOrInterfaceDeclaration classDeclaration,

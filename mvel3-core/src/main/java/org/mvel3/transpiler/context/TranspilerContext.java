@@ -69,6 +69,7 @@ public class TranspilerContext<T, K, R> {
     private boolean                             exchangeRateProviderScanned;
     private String                              fuzzySetProviderVar;
     private boolean                             fuzzySetProviderScanned;
+    private Set<String>                         modifiedContextVars = java.util.Collections.emptySet();
 
 
     public TranspilerContext(MvelParser parser, TypeSolver typeSolver, CompilerParameters<T, K, R> evaluatorInfo) {
@@ -125,6 +126,14 @@ public class TranspilerContext<T, K, R> {
 
     public Set<String> getInputs() {
         return inputs;
+    }
+
+    public Set<String> getModifiedContextVars() {
+        return modifiedContextVars;
+    }
+
+    public void setModifiedContextVars(Set<String> modifiedContextVars) {
+        this.modifiedContextVars = modifiedContextVars;
     }
 
     public CompilationUnit getUnit() {

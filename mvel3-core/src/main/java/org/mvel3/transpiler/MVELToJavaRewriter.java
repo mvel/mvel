@@ -129,9 +129,14 @@ public class MVELToJavaRewriter {
     private int withTempCounter;
 
     private Map<String, Type> declaredVars;
+    private final Set<String> modifiedContextVars = new java.util.LinkedHashSet<>();
 
     public Set<String> getDeclaredVars() {
         return declaredVars.keySet();
+    }
+
+    public Set<String> getModifiedContextVars() {
+        return modifiedContextVars;
     }
 
     private TranspilerContext context;
@@ -1662,8 +1667,11 @@ public class MVELToJavaRewriter {
                 Declaration<?> ctxDeclr = context.getEvaluatorInfo().contextDeclaration();
                 Class ctxClass = ctxDeclr.type().getClazz();
                 if (ctxDeclr.type().getClazz().isAssignableFrom(Map.class)) {
+                    boolean blockMode = context.getEvaluatorInfo().contentType() == org.mvel3.ContentType.BLOCK;
 
-                    if (assignExpr.getParentNode().get() instanceof ExpressionStmt) {
+                    if (blockMode && assignExpr.getParentNode().get() instanceof ExpressionStmt) {
+                        modifiedContextVars.add(nameExpr.getNameAsString());
+                    } else if (assignExpr.getParentNode().get() instanceof ExpressionStmt) {
                         // This is its own statement, so no need to wrap the assignment and return the new value
                         // a  = 5 becomes context.put("a", a = 5);
                         MethodCallExpr putMethod = new MethodCallExpr(new NameExpr(new SimpleName(ctxDeclr.name())), "put");

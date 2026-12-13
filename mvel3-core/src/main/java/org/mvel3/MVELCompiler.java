@@ -241,6 +241,12 @@ public class MVELCompiler {
 
         fixVoidReturns(input.getBlock());
 
+        java.util.Set<String> modifiedVars = input.getTranspilerContext().getModifiedContextVars();
+        if (!modifiedVars.isEmpty()) {
+            wrapBodyInTryFinally(input.getBlock(), input.getTranspilerContext().getInputs().size(),
+                    info.contextDeclaration().name(), modifiedVars);
+        }
+
         CompilationUnit unit = new CompilationUnitGenerator(input.getTranspilerContext().getParser()).createCompilationUnit(input, info);
 
         ClassFilterValidator.validate(unit, info.classFilter(), info.classLoader());
@@ -492,5 +498,26 @@ public class MVELCompiler {
         }
 
         return newJavaFQN;
+    }
+
+    private static void wrapBodyInTryFinally(com.github.javaparser.ast.stmt.BlockStmt body, int extractionCount, String ctxName, java.util.Set<String> modifiedVars) {
+        java.util.List<Statement> allStmts = new java.util.ArrayList<>(body.getStatements());
+        java.util.List<Statement> extraction = new java.util.ArrayList<>(allStmts.subList(0, extractionCount));
+        java.util.List<Statement> bodyStmts = new java.util.ArrayList<>(allStmts.subList(extractionCount, allStmts.size()));
+
+        com.github.javaparser.ast.stmt.BlockStmt finallyBlock = new com.github.javaparser.ast.stmt.BlockStmt();
+        for (String varName : modifiedVars) {
+            com.github.javaparser.ast.expr.MethodCallExpr putCall = new com.github.javaparser.ast.expr.MethodCallExpr(new NameExpr(ctxName), "put");
+            putCall.addArgument(new com.github.javaparser.ast.expr.StringLiteralExpr(varName));
+            putCall.addArgument(new NameExpr(varName));
+            finallyBlock.addStatement(new ExpressionStmt(putCall));
+        }
+
+        com.github.javaparser.ast.stmt.BlockStmt tryBody = new com.github.javaparser.ast.stmt.BlockStmt(new NodeList<>(bodyStmts));
+        com.github.javaparser.ast.stmt.TryStmt tryStmt = new com.github.javaparser.ast.stmt.TryStmt(tryBody, new NodeList<>(), finallyBlock);
+
+        body.getStatements().clear();
+        extraction.forEach(body::addStatement);
+        body.addStatement(tryStmt);
     }
 }
