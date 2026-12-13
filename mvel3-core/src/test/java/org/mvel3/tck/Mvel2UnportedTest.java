@@ -178,6 +178,11 @@ public class Mvel2UnportedTest implements DualModeTest {
     void jIRA140() {
     }
 
+    // <<< has no meaningful semantics distinct from <<. Left shift is identical for signed and
+    // unsigned values (unlike right shift, where sign extension vs zero fill matters). Neither
+    // Kotlin (shl/shr/ushr) nor Ceylon (leftLogicalShift/rightLogicalShift/rightArithmeticShift)
+    // defines an unsigned left shift. The only alternative reading — rotate left — is too niche
+    // for an operator; use Integer.rotateLeft() directly if needed.
     @Disabled("MVEL2 feature — <<< unsigned left shift not in Java grammar")
     @Test
     void unsignedShiftLeft() {
