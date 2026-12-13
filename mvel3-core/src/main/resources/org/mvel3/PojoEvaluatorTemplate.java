@@ -16,7 +16,7 @@
 
 package org.mvel3;
 
-public class PojoEvaluatorTemplate implements PojoEvaluator<Object> {
+public class PojoEvaluatorTemplate implements Evaluator<Object, Void, Object> {
 
     @Override
     public Object eval(Object pojo) {

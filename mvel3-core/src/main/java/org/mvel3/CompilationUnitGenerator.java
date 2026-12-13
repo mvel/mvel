@@ -150,7 +150,7 @@ public class CompilationUnitGenerator {
         }
 
         returnType = new ClassOrInterfaceType(info.outType().getCanonicalGenericsName());
-        evaluatorClass.getImplementedTypes(0).setTypeArguments(contextType, returnType);
+        evaluatorClass.getImplementedTypes(0).setTypeArguments(contextType, new ClassOrInterfaceType("Void"), returnType);
         methodDeclaration.getParameter(0).setType(contextType);
         methodDeclaration.setType(info.outType().getCanonicalGenericsName());
 
@@ -181,7 +181,7 @@ public class CompilationUnitGenerator {
         Type rootType = rootTypeResult.getResult().get();
         Type outType = outTypeResult.getResult().get();
 
-        evaluatorClass.getImplementedTypes(0).setTypeArguments(rootType, outType);
+        evaluatorClass.getImplementedTypes(0).setTypeArguments(rootType, new ClassOrInterfaceType("Void"), outType);
 
         methodDeclaration.getParameter(0).setType(rootType);
         methodDeclaration.setType(outType);
