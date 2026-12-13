@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .layer-label { font-size: 13px; font-weight: 600; fill: #1a1a2e; }
+    .layer-desc { font-size: 11px; fill: #4a4a6a; }
+    .detail { font-size: 10px; fill: #6a6a8a; }
+    .arrow-label { font-size: 10px; fill: #666; font-style: italic; }
+  </style>
+
+  <!-- Layer 3: Drools -->
+  <rect x="40" y="20" width="640" height="100" rx="8" fill="#f0f4ff" stroke="#b0c4de" stroke-width="1.5"/>
+  <text x="60" y="48" class="layer-label">Layer 3 — Drools (formalism-agnostic engine)</text>
+  <text x="60" y="68" class="layer-desc">Pattern matching, joins, agenda. Decision points are MVEL expression slots.</text>
+  <text x="60" y="88" class="detail">Evaluates expressions, acts on results. Doesn't understand fuzzy vs probability vs certainty.</text>
+  <text x="60" y="104" class="detail">Swap formalisms by changing expressions, not the engine.</text>
+
+  <!-- Arrow 3→2 -->
+  <line x1="360" y1="120" x2="360" y2="145" stroke="#999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="370" y="138" class="arrow-label">evaluates</text>
+
+  <!-- Layer 2: Shadow (future) -->
+  <rect x="40" y="150" width="640" height="100" rx="8" fill="#fff8f0" stroke="#e0c8a0" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="60" y="178" class="layer-label">Layer 2 — Shadow Companion (future epic)</text>
+  <text x="60" y="198" class="layer-desc">@Imperfect annotation, generated shadow per property, null disambiguation.</text>
+  <text x="60" y="218" class="detail">diagnosis.name = "flu" (POJO) | diagnosis.name#cf = 0.7 (shadow)</text>
+  <text x="60" y="234" class="detail">Junction tree marginals populate shadows. POJO syncs to MAP. ± prefix for comparisons.</text>
+
+  <!-- Arrow 2→1 -->
+  <line x1="360" y1="250" x2="360" y2="275" stroke="#999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="370" y="268" class="arrow-label">stores &amp; computes with</text>
+
+  <!-- Layer 1: MVEL3 (#611) -->
+  <rect x="40" y="280" width="640" height="120" rx="8" fill="#f0fff4" stroke="#90c8a0" stroke-width="2"/>
+  <text x="60" y="308" class="layer-label">Layer 1 — MVEL3 Value Types + Operator Overloading (#611)</text>
+  <text x="60" y="328" class="layer-desc">Convention-based OverloadRewriter: type has add() then + works, has and() then &amp;&amp; works.</text>
+  <text x="60" y="348" class="detail">Probability(0.8) | CertaintyFactor(0.7) | FuzzyValue(0.7, "hot") | # syntax | combine via SPI</text>
+  <text x="60" y="368" class="detail">Java-style naming: add/subtract/multiply/and/or/not. No marker interface. Method signature is the gate.</text>
+  <text x="60" y="388" class="detail">Marginalization contract: every imperfect type defines toCrisp().</text>
+
+  <!-- Arrowhead marker -->
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999"/>
+    </marker>
+  </defs>
+</svg>

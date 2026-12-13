@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .title { font-size: 13px; font-weight: 600; fill: #1a1a2e; }
+    .box-label { font-size: 11px; fill: #333; }
+    .detail { font-size: 10px; fill: #666; }
+    .code { font-size: 10px; fill: #2a6; font-family: 'SF Mono', 'Fira Code', monospace; }
+  </style>
+
+  <!-- Before: 5 hard-coded handlers -->
+  <text x="20" y="24" class="title">Before: 5 hard-coded handlers</text>
+
+  <rect x="20" y="35" width="120" height="35" rx="4" fill="#ffe0e0" stroke="#c88"/>
+  <text x="80" y="57" text-anchor="middle" class="box-label">BigDecimal</text>
+
+  <rect x="150" y="35" width="120" height="35" rx="4" fill="#ffe0e0" stroke="#c88"/>
+  <text x="210" y="57" text-anchor="middle" class="box-label">Quantity</text>
+
+  <rect x="280" y="35" width="120" height="35" rx="4" fill="#ffe0e0" stroke="#c88"/>
+  <text x="340" y="57" text-anchor="middle" class="box-label">Point</text>
+
+  <rect x="410" y="35" width="140" height="35" rx="4" fill="#ffe0e0" stroke="#c88"/>
+  <text x="480" y="57" text-anchor="middle" class="box-label">UncertainQuantity</text>
+
+  <rect x="560" y="35" width="120" height="35" rx="4" fill="#ffe0e0" stroke="#c88"/>
+  <text x="620" y="57" text-anchor="middle" class="box-label">FuzzyValue</text>
+
+  <text x="20" y="92" class="detail">~240 lines of per-type switch/case logic. Each new type adds another handler.</text>
+
+  <!-- Arrow -->
+  <line x1="350" y1="110" x2="350" y2="140" stroke="#666" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- After: 1 special case + convention resolver -->
+  <text x="20" y="164" class="title">After: 1 special case + convention resolver</text>
+
+  <rect x="20" y="175" width="120" height="35" rx="4" fill="#fff4e0" stroke="#c8a848"/>
+  <text x="80" y="197" text-anchor="middle" class="box-label">BigDecimal</text>
+  <text x="80" y="225" text-anchor="middle" class="detail">(MathContext, null-safety)</text>
+
+  <rect x="180" y="175" width="500" height="35" rx="4" fill="#e0f4e0" stroke="#6a6"/>
+  <text x="430" y="197" text-anchor="middle" class="box-label">Convention Resolver — discovers operator methods from type signatures</text>
+
+  <!-- Types handled by convention -->
+  <rect x="200" y="240" width="90" height="28" rx="4" fill="#f0fff4" stroke="#aca"/>
+  <text x="245" y="259" text-anchor="middle" class="code">Quantity</text>
+
+  <rect x="300" y="240" width="90" height="28" rx="4" fill="#f0fff4" stroke="#aca"/>
+  <text x="345" y="259" text-anchor="middle" class="code">Point</text>
+
+  <rect x="400" y="240" width="110" height="28" rx="4" fill="#f0fff4" stroke="#aca"/>
+  <text x="455" y="259" text-anchor="middle" class="code">UncertainQty</text>
+
+  <rect x="520" y="240" width="90" height="28" rx="4" fill="#f0fff4" stroke="#aca"/>
+  <text x="565" y="259" text-anchor="middle" class="code">FuzzyValue</text>
+
+  <rect x="200" y="278" width="90" height="28" rx="4" fill="#e8f0ff" stroke="#88b"/>
+  <text x="245" y="297" text-anchor="middle" class="code">Probability</text>
+
+  <rect x="300" y="278" width="110" height="28" rx="4" fill="#e8f0ff" stroke="#88b"/>
+  <text x="355" y="297" text-anchor="middle" class="code">CertaintyFactor</text>
+
+  <rect x="420" y="278" width="100" height="28" rx="4" fill="#f8f0ff" stroke="#a8a" stroke-dasharray="4,2"/>
+  <text x="470" y="297" text-anchor="middle" class="code">User types...</text>
+
+  <text x="200" y="325" class="detail">~80 lines. New types need zero core changes — just have the right methods.</text>
+
+  <defs>
+    <marker id="arrow2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+</svg>
