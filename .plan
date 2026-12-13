@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#637
-branch: issue-637-hide-internals-error-msgs
+covers: mvel/mvel#638
+branch: issue-638-comprehensive-apitest
 active: mvel/mvel#654
 
 ## Queue
@@ -20,8 +20,8 @@ active: mvel/mvel#654
 - [ ] mvel/mvel#653 — fuzzy-value-serialization-llm ← done on issue-653-fuzzy-value-serial
 - [ ] mvel/mvel#634 — move-runtime-helpers ← done on issue-634-move-runtime-helpers
 - [ ] mvel/mvel#635 — builder-convenience ← done on issue-635-builder-convenience
-- [ ] mvel/mvel#637 — hide-internals-error-messages ← active
-- [ ] mvel/mvel#638 — comprehensive-apitest
+- [ ] mvel/mvel#637 — hide-internals-error-messages ← done on issue-637-hide-internals-error-msgs
+- [ ] mvel/mvel#638 — comprehensive-apitest ← active
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
 - [ ] mvel/mvel#642 — interpreter-signature-key-interning
 - [ ] mvel/mvel#645 — object-array-collection-methods
