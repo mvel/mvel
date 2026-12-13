@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .title { font-size: 13px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 9px; fill: #666; }
+    .before { fill: #ffebee; stroke: #c62828; stroke-width: 1.5; rx: 6; }
+    .after-public { fill: #e8f5e9; stroke: #2e7d32; stroke-width: 1.5; rx: 6; }
+    .after-internal { fill: #fff3e0; stroke: #e65100; stroke-width: 1.5; rx: 6; }
+    .dead { fill: #f5f5f5; stroke: #bbb; stroke-width: 1; rx: 6; stroke-dasharray: 3 2; }
+    .arrow { stroke: #999; stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  </style>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999"/>
+    </marker>
+  </defs>
+
+  <!-- Before column -->
+  <text x="160" y="22" text-anchor="middle" class="title">Before</text>
+  <rect x="30" y="35" width="260" height="240" class="before"/>
+  <text x="160" y="55" text-anchor="middle" class="label" font-weight="600">MVEL.java (40+ methods)</text>
+  <text x="50" y="80" class="sublabel">Public API:</text>
+  <text x="55" y="95" class="sublabel">map() / list() / pojo() / eval()</text>
+  <text x="55" y="110" class="sublabel">compile*() / executeExpression()</text>
+  <text x="55" y="125" class="sublabel">getTypeMap()</text>
+  <text x="50" y="150" class="sublabel">Transpiler runtime helpers:</text>
+  <text x="55" y="165" class="sublabel">putMap(), postIncrementMap() x4</text>
+  <text x="55" y="180" class="sublabel">postDecrementMap() x4</text>
+  <text x="55" y="195" class="sublabel">postIncrementList() x4, setList()</text>
+  <text x="55" y="210" class="sublabel">containsBlockSemicolon()</text>
+  <text x="50" y="235" class="sublabel">Dead code:</text>
+  <text x="55" y="250" class="sublabel">content(), generatedClassName()</text>
+  <text x="55" y="265" class="sublabel">MapEvaluator, ArrayEvaluator, PojoEvaluator</text>
+
+  <!-- Arrow -->
+  <line x1="300" y1="155" x2="380" y2="155" class="arrow"/>
+  <text x="340" y="145" text-anchor="middle" class="sublabel">move</text>
+
+  <!-- After column -->
+  <text x="540" y="22" text-anchor="middle" class="title">After</text>
+  <rect x="390" y="35" width="280" height="100" class="after-public"/>
+  <text x="530" y="55" text-anchor="middle" class="label" font-weight="600">MVEL.java (public API only)</text>
+  <text x="410" y="75" class="sublabel">map() / list() / pojo() / eval()</text>
+  <text x="410" y="90" class="sublabel">compile*() / executeExpression()</text>
+  <text x="410" y="105" class="sublabel">getTypeMap() → delegates to MvelRuntime</text>
+  <text x="410" y="120" class="sublabel">+ .var() convenience, default imports</text>
+
+  <rect x="390" y="150" width="280" height="70" class="after-internal"/>
+  <text x="530" y="170" text-anchor="middle" class="label" font-weight="600">MvelRuntime (transpiler internal)</text>
+  <text x="410" y="190" class="sublabel">putMap, postIncrement/Decrement (16 overloads)</text>
+  <text x="410" y="205" class="sublabel">setList, containsBlockSemicolon, getTypeMap</text>
+
+  <rect x="390" y="235" width="280" height="35" class="dead"/>
+  <text x="530" y="257" text-anchor="middle" class="sublabel">Deleted: content(), MapEvaluator, ArrayEvaluator, PojoEvaluator</text>
+</svg>

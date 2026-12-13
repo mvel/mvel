@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 9px; fill: #666; }
+    .shipped { fill: #e8f5e9; stroke: #2e7d32; stroke-width: 1.5; rx: 6; }
+    .planned { fill: #fff3e0; stroke: #e65100; stroke-width: 1.5; rx: 6; stroke-dasharray: 4 2; }
+    .user { fill: #e3f2fd; stroke: #1565c0; stroke-width: 1.5; rx: 6; stroke-dasharray: 6 3; }
+    .convention { fill: #fce4ec; stroke: #c62828; stroke-width: 2; rx: 8; }
+    .arrow { stroke: #999; stroke-width: 1; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="25" text-anchor="middle" class="title">Imperfect Reasoning: Open Algebra Type System</text>
+
+  <!-- Convention dispatch box (center) -->
+  <rect x="240" y="175" width="240" height="55" class="convention"/>
+  <text x="360" y="197" text-anchor="middle" class="label" font-weight="600">Convention-Based Dispatch</text>
+  <text x="360" y="213" text-anchor="middle" class="sublabel">and(A,A) or(A,A) not(A) → &&  ||  !</text>
+
+  <!-- Shipped types (top row) -->
+  <rect x="30" y="55" width="140" height="50" class="shipped"/>
+  <text x="100" y="75" text-anchor="middle" class="label">Probability</text>
+  <text x="100" y="90" text-anchor="middle" class="sublabel">and = a * b</text>
+
+  <rect x="200" y="55" width="140" height="50" class="shipped"/>
+  <text x="270" y="75" text-anchor="middle" class="label">FuzzyValue</text>
+  <text x="270" y="90" text-anchor="middle" class="sublabel">and = min(a, b)</text>
+
+  <rect x="370" y="55" width="160" height="50" class="shipped"/>
+  <text x="450" y="75" text-anchor="middle" class="label">CertaintyFactor</text>
+  <text x="450" y="90" text-anchor="middle" class="sublabel">and = min, combine = MYCIN</text>
+
+  <!-- Planned types (left column) -->
+  <rect x="30" y="270" width="140" height="50" class="planned"/>
+  <text x="100" y="290" text-anchor="middle" class="label">LogOdds</text>
+  <text x="100" y="305" text-anchor="middle" class="sublabel">and = a + b (additive)</text>
+
+  <rect x="200" y="270" width="140" height="50" class="planned"/>
+  <text x="270" y="290" text-anchor="middle" class="label">Belief (D-S)</text>
+  <text x="270" y="305" text-anchor="middle" class="sublabel">(bel, dis, unc) sums to 1</text>
+
+  <rect x="370" y="270" width="160" height="50" class="planned"/>
+  <text x="450" y="290" text-anchor="middle" class="label">SubjectiveOpinion</text>
+  <text x="450" y="305" text-anchor="middle" class="sublabel">(b, d, u, base_rate)</text>
+
+  <!-- User-defined types (right) -->
+  <rect x="560" y="130" width="140" height="50" class="user"/>
+  <text x="630" y="150" text-anchor="middle" class="label">TrustBelief</text>
+  <text x="630" y="165" text-anchor="middle" class="sublabel">your algebra here</text>
+
+  <rect x="560" y="210" width="140" height="50" class="user"/>
+  <text x="630" y="230" text-anchor="middle" class="label">RoutingScore</text>
+  <text x="630" y="245" text-anchor="middle" class="sublabel">your algebra here</text>
+
+  <!-- Arrows from types to convention box -->
+  <line x1="100" y1="105" x2="300" y2="175" class="arrow"/>
+  <line x1="270" y1="105" x2="340" y2="175" class="arrow"/>
+  <line x1="450" y1="105" x2="400" y2="175" class="arrow"/>
+  <line x1="100" y1="270" x2="300" y2="230" class="arrow"/>
+  <line x1="270" y1="270" x2="340" y2="230" class="arrow"/>
+  <line x1="450" y1="270" x2="400" y2="230" class="arrow"/>
+  <line x1="560" y1="155" x2="480" y2="195" class="arrow"/>
+  <line x1="560" y1="235" x2="480" y2="210" class="arrow"/>
+
+  <!-- Legend -->
+  <rect x="30" y="355" width="16" height="16" class="shipped"/>
+  <text x="52" y="367" class="sublabel">Shipped</text>
+  <rect x="120" y="355" width="16" height="16" class="planned"/>
+  <text x="142" y="367" class="sublabel">Planned (#660)</text>
+  <rect x="240" y="355" width="16" height="16" class="user"/>
+  <text x="262" y="367" class="sublabel">User-defined</text>
+  <rect x="380" y="355" width="16" height="16" class="convention"/>
+  <text x="402" y="367" class="sublabel">Convention dispatch</text>
+
+  <text x="360" y="400" text-anchor="middle" class="sublabel">All types — shipped, planned, and user-defined — get operator dispatch</text>
+  <text x="360" y="414" text-anchor="middle" class="sublabel">through the same convention: define and/or/not methods, get &&/||/! for free</text>
+</svg>
