@@ -1,51 +1,49 @@
 # HANDOFF — mvel
 
-## Last Session
+## Last Session (2026-12-13 — Interpreter Array Parity)
 
-Completed #633, #645, #646. Landed all three to main. Queue audit and restructure.
+Completed #632, #661, #662, #631. All on stacked branches, not yet landed.
 
 ### What Was Built
 
-**#633 — JavaParser printer ConditionalExpr precedence**
-- Fixed in javaparser-mvel (branch: fix/633-condexpr-parens-printer on spike/511-extension-mode)
-- Removed EnclosedExpr workaround from MVELToJavaRewriter.wrapNullSafeInternal
+**#632 — Interpreter: visitMvelArrayType and var[] support**
+- `resolveArrayComponentType` extracts element type from `mvelArrayType` and Java-style `T[]`
+- `listToTypedArray` converts List to typed array with `coerceArrayElement`
+- `listToArray` infers common denominator type for `var[]` (Integer→int[], mixed numeric→double[], empty→Object[])
+- Removed `assumeTrue(COMPILED)` guards from 4 TCK tests
 
-**#645 — Object array collection methods**
-- New ObjectArrayMethodRewriter for reference arrays → Arrays.stream() → Stream<T>
-- Chaining support, typed toArray(T[]::new), min/max with Comparator.naturalOrder()
+**#661 — Interpreter: array collection methods**
+- `tryDispatchArrayMethod` intercepts recognized methods before `MethodInvoker`
+- Primitive arrays: filter, map, sorted, distinct, sum, count, reduce, min, max, average, anyMatch, allMatch, noneMatch, forEach
+- Object arrays: filter, sorted, distinct, count, reduce, min, max, anyMatch, allMatch, noneMatch, forEach
+- Chaining works because transform methods return typed arrays
+- 14 new TCK tests in both modes
 
-**#646 — Infer tuple signature key from expression types**
-- rewriteTupleExpr infers key from literal types (StringLiteralExpr → String, etc.)
-- Post-pass overrides inferred key with declared type key
+**#662 — Interpreter: primitive static dispatch (already worked)**
+- Interpreter auto-boxes primitives, so `Integer.toString()` etc. dispatch via reflection
+- Added 5 TCK tests proving parity. Closed as working.
 
-### Queue Restructure
+**#631 — Multi-dimensional [T] syntax**
+- Grammar already supported recursive `[[int]]` via `mvelArrayType : '[' typeType ']'`
+- Transpiler's `convertMvelArrayType` already handled recursion
+- Fixed interpreter: `listToTypedArray` now recursively converts nested Lists
+- Fixed `resolveArrayComponentType` to account for multi-dim brackets (int[][] → component type int[])
+- 3 new TCK tests: `[[int]]`, `[[String]]`, Java-style `int[][]`
 
-Audited all 41 open GitHub issues not in the queue:
-- 10 issues already landed but not closed (#514, #516, #522, #532, #541-544, #550, #578) — close these
-- 2 MVEL2 issues (#391, #396) — close as N/A
-- 30 MVEL2 legacy issues (#292-#390) — batch triage needed
+### Branches (stacked from main)
 
-Added 15 issues to queue, reordered for warm-cache work:
-- Interpreter parity first (#632, #661, #662)
-- Type system (#631, #643)
-- Grammar quick wins (#587, #506, #590)
-- Transpiler (#562, #614)
-- Fuzzy L1 (#649-652, #660)
-- Fuzzy L2 (#659, #655-658)
-- TCK tutorials (#647) last
-
-Filed 2 new parity issues:
-- #661 — interpreter array collection methods
-- #662 — interpreter primitive static dispatch
-
-### CLAUDE.md Updates
-
-Added testing quality standard: assert on state, themed examples, TCK by default, interpreted/compiled parity required.
-
-Added issue listing format to work skill (soredium, synced).
+1. `issue-632-interpreter-array-type` — #632
+2. `issue-661-interpreter-array-methods` — #661 (stacked on #632)
+3. `issue-662-primitive-static-dispatch` — #662 (stacked on #661)
+4. `issue-631-multidim-array-type` — #631 (stacked on #662), includes diary entry
 
 ### What's Next
 
-Next session: `work continue` picks up #632 (interpreter: visitMvelArrayType/var[]).
+- #643 `ReifiedType — structured type representation from signature keys` — active in queue, not started
+- Topic change from interpreter parity — fresh session recommended
 
-Also pending: close the 12 landed/stale GitHub issues identified in the audit.
+### Notes
+
+- Pre-existing compilation error in `VariableNameNormalizerVisitorTest.java` (missing `MvelModifierVisitor` class) — not from this session
+- Diary entry at `docs/blog/2026-12-13-mdp05-interpreter-array-parity.md` on the #631 branch
+- Also pending from prior session: close 12 landed/stale GitHub issues from the queue audit
