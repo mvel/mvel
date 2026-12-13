@@ -7,6 +7,7 @@ import org.mvel3.units.temperature.Celsius;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,8 +28,8 @@ class InterpreterFuzzyHashTagTest {
         }
 
         @Override
-        public java.util.Set<String> setNames() {
-            return java.util.Set.of("hot", "cold");
+        public Set<String> setNames() {
+            return Set.of("hot", "cold");
         }
     };
 

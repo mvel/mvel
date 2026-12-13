@@ -1,7 +1,9 @@
 package org.mvel3.imperfect;
 
+import java.util.Set;
+
 public interface FuzzySetProvider {
     MembershipFunction resolve(String setName);
 
-    java.util.Set<String> setNames();
+    Set<String> setNames();
 }

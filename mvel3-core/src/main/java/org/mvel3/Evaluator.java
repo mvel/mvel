@@ -12,7 +12,7 @@ package org.mvel3;
  * <p>
  * <b>Important:</b> Each generated evaluator class implements only ONE of the eval methods below,
  * depending on how it was compiled. The other methods retain the default implementation that throws
- * {@code RuntimeException}. Use the fluent builder API ({@link MVEL#map}, {@link MVEL#list},
+ * {@code UnsupportedOperationException}. Use the fluent builder API ({@link MVEL#map}, {@link MVEL#list},
  * {@link MVEL#pojo}) to compile expressions - the returned evaluator will have the appropriate
  * method implemented.
  * <p>
@@ -43,7 +43,7 @@ public interface Evaluator<C, W, O> {
      *
      * @param c the context object containing input variables
      * @return the result of evaluating the expression
-     * @throws RuntimeException if this method is not implemented for this evaluator
+     * @throws UnsupportedOperationException if this method is not implemented for this evaluator
      */
     default O eval(C c) {throw new UnsupportedOperationException("This evaluator does not support eval(context). Use the eval method matching your compilation context type — eval(context) for map/list/pojo, eval(context, with) when a 'with' root object is configured.");}
 
@@ -56,7 +56,7 @@ public interface Evaluator<C, W, O> {
      * @param c the context object containing input variables
      * @param w the "with" root object
      * @return the result of evaluating the expression
-     * @throws RuntimeException if this method is not implemented for this evaluator
+     * @throws UnsupportedOperationException if this method is not implemented for this evaluator
      */
     default O eval(C c, W w) {throw new UnsupportedOperationException("This evaluator does not support eval(context, with). If you compiled without a 'with' root object, use eval(context) instead.");}
 
@@ -68,7 +68,7 @@ public interface Evaluator<C, W, O> {
      *
      * @param w the "with" root object
      * @return the result of evaluating the expression
-     * @throws RuntimeException if this method is not implemented for this evaluator
+     * @throws UnsupportedOperationException if this method is not implemented for this evaluator
      */
     default O evalWith(W w) {throw new UnsupportedOperationException("This evaluator does not support evalWith(with). Compile with MVEL.with() to use a root object without a context.");}
 

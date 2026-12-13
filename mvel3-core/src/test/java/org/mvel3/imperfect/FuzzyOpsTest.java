@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.units.Quantity;
 import org.mvel3.units.temperature.Celsius;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
@@ -20,8 +22,8 @@ class FuzzyOpsTest {
         }
 
         @Override
-        public java.util.Set<String> setNames() {
-            return java.util.Set.of("hot");
+        public Set<String> setNames() {
+            return Set.of("hot");
         }
     };
 

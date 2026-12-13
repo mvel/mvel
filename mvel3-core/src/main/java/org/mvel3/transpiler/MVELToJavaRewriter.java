@@ -53,7 +53,6 @@ import com.github.javaparser.resolution.types.ResolvedPrimitiveType;
 import com.github.javaparser.resolution.types.ResolvedType;
 import com.github.javaparser.resolution.types.ResolvedTypeVariable;
 import com.github.javaparser.utils.Pair;
-import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
 import org.mvel3.MvelRuntime;
 import org.mvel3.operator.OperatorDescriptor;
