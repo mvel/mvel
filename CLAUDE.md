@@ -78,6 +78,28 @@ Each generates a different evaluator template (see `src/main/resources/org/mvel3
 - `MVELCompilerTest` — Full compile-and-execute tests across all context types
 - `ArithmeticTest` — Numeric type coercion and arithmetic operators
 
+### Test quality standard
+
+Tests are documentation. Every test should demonstrate **what** a feature is, **how** it works, and **what behaviour** to expect — not just that something ran without crashing.
+
+**Assert on state, not on survival.** A test that evaluates an expression and doesn't assert the result is not a test. Every test must assert the returned value, the type, the side effects, or the error message.
+
+**Use themed, real-world examples.** Tests use scenarios that end users can relate to — employee records, temperature conversions, inventory management, medical triage — not abstract `a + b` or `foo.bar()`. Themed examples make the test suite a teaching resource: a developer reading the tests should understand what MVEL3 can do and how to use it.
+
+**TCK by default.** Unless specifically justified otherwise, every test belongs in the TCK (`MVELCompilerTest` or the themed test classes). The TCK serves three purposes simultaneously:
+1. **Compatibility test kit** — verifies both compiled and interpreted modes produce identical results
+2. **Tutorial** — teaches features through progressive, themed examples
+3. **Reference** — humans and LLMs can read the TCK to understand MVEL3 semantics
+
+A test that only checks transpiler output (`MVELTranspilerTest`) is a unit test for the transpiler, not a TCK test. Both are needed: transpiler tests verify the generated code looks right, TCK tests verify the feature works end-to-end.
+
+### Interpreted/compiled parity
+
+Every feature must work in both compiled (transpiler) and interpreted modes. When implementing a feature:
+1. Write TCK tests that run in both modes
+2. If a feature only works in one mode, file an issue for the other mode immediately
+3. Never mark a feature as complete when only one mode is supported
+
 ## Key Dependencies
 
 - **javaparser-core** (`3.25.5-mvel3-1`) — Custom fork (`org.mvel.javaparser` groupId) with MVEL-specific AST nodes
