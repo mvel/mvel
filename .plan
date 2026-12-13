@@ -21,7 +21,7 @@ covers: mvel/mvel#614
 - [x] mvel/mvel#587 — unsigned-left-shift (XS/Low)
 - [x] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
 - [x] mvel/mvel#590 — chained-or-chor (S/Med)
-- [ ] mvel/mvel#562 — block-level-context-writeback (S/Med) ← done on issue-562-block-context-writeback
+- [x] mvel/mvel#562 — block-level-context-writeback (S/Med)
 - [ ] mvel/mvel#614 — slice-assignment (S/Med) ← active
 - [ ] mvel/mvel#649 — defuzzification-methods
 - [ ] mvel/mvel#650 — fuzzy-rule-aggregation
