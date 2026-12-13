@@ -564,7 +564,10 @@ public class MVELToJavaRewriter {
                 NameExpr nameExpr;
                 ResolvedType preResolvedType = null;
                 if (!(target instanceof NameExpr)) {
-                    preResolvedType = target.calculateResolvedType();
+                    try {
+                        preResolvedType = target.calculateResolvedType();
+                    } catch (Exception | StackOverflowError ignored) {
+                    }
                 }
 
                 BlockStmt blockStmt = new BlockStmt();
@@ -576,8 +579,14 @@ public class MVELToJavaRewriter {
                 } else {
                     String tempName = "__with" + (++withTempCounter);
                     nameExpr = new NameExpr(tempName);
-                    VariableDeclarationExpr varDecl = new VariableDeclarationExpr(
-                            new VarType(), tempName);
+                    VariableDeclarationExpr varDecl;
+                    if (preResolvedType != null) {
+                        varDecl = new VariableDeclarationExpr(
+                                new com.github.javaparser.ast.type.ClassOrInterfaceType(null, preResolvedType.describe()), tempName);
+                    } else {
+                        varDecl = new VariableDeclarationExpr(
+                                new VarType(), tempName);
+                    }
                     varDecl.getVariable(0).setInitializer(target.clone());
                     blockStmt.addStatement(new ExpressionStmt(varDecl));
                 }
@@ -1533,7 +1542,15 @@ public class MVELToJavaRewriter {
                                     List<? extends Statement> statements,
                                     BlockStmt outputBlock, boolean addUpdateCall) {
         withContextName = contextName;
-        withContextType = preResolvedType != null ? preResolvedType : contextName.calculateResolvedType();
+        if (preResolvedType != null) {
+            withContextType = preResolvedType;
+        } else {
+            try {
+                withContextType = contextName.calculateResolvedType();
+            } catch (Exception | StackOverflowError ignored) {
+                withContextType = null;
+            }
+        }
         statements.forEach(s -> outputBlock.addStatement(s));
         outputBlock.getStatements().forEach(this::rewriteNode);
         if (addUpdateCall && context.getEvaluatorInfo().generatedSuperName() != null) {

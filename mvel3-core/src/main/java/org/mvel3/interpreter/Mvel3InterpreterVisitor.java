@@ -18,6 +18,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private final String expression;
     private EvalContext evalContext;
+    private Object withTarget;
 
     record ConventionCacheKey(Class<?> leftType, String methodName, Class<?> rightType) {}
 
@@ -164,6 +165,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             String name = ctx.identifier().getText();
             if (evalContext.hasVariable(name)) {
                 return evalContext.getVariable(name);
+            }
+            if (withTarget != null) {
+                try {
+                    return getProperty(withTarget, name, ctx);
+                } catch (Exception ignored) {
+                }
             }
             try {
                 return evalContext.resolveClass(name);
@@ -475,6 +482,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
         }
         Object value = unwrapClassRef(visit(ctx.expression(1)));
+        if (withTarget != null && !evalContext.hasVariable(varName)) {
+            setProperty(withTarget, varName, value, ctx);
+            return value;
+        }
         evalContext.setVariable(varName, value);
         return value;
     }
@@ -522,21 +533,49 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (propName == null) {
             throw createException("Invalid property assignment target: " + mrec.getText(), ctx);
         }
+        setProperty(target, propName, value, ctx);
+        return value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setProperty(Object target, String propName, Object value, ParserRuleContext ctx) {
         if (target instanceof java.util.Map map) {
             map.put(propName, value);
-            return value;
+            return;
         }
         String setterName = "set" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
         try {
             MethodInvoker.invoke(target, setterName, new Object[]{value});
-            return value;
         } catch (Exception e) {
             try {
                 java.lang.reflect.Field f = target.getClass().getField(propName);
                 f.set(target, value);
-                return value;
             } catch (Exception e2) {
                 throw createException("Cannot assign property '" + propName + "' on " + target.getClass().getName(), ctx);
+            }
+        }
+    }
+
+    private Object getProperty(Object target, String propName, ParserRuleContext ctx) {
+        if (target instanceof java.util.Map<?,?> map) {
+            if (map.containsKey(propName)) {
+                return map.get(propName);
+            }
+        }
+        String getterName = "get" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
+        try {
+            return MethodInvoker.invoke(target, getterName, new Object[0]);
+        } catch (Exception e) {
+            String isName = "is" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
+            try {
+                return MethodInvoker.invoke(target, isName, new Object[0]);
+            } catch (Exception e2) {
+                try {
+                    java.lang.reflect.Field f = target.getClass().getField(propName);
+                    return f.get(target);
+                } catch (Exception e3) {
+                    throw createException("Cannot read property '" + propName + "' on " + target.getClass().getName(), ctx);
+                }
             }
         }
     }
@@ -547,7 +586,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (varName == null) {
             throw createException("Invalid compound assignment target: " + ctx.expression(0).getText(), ctx);
         }
-        Object current = evalContext.getVariable(varName);
+        boolean useWithTarget = withTarget != null && !evalContext.hasVariable(varName);
+        Object current = useWithTarget ? getProperty(withTarget, varName, ctx) : evalContext.getVariable(varName);
         Object right   = visit(ctx.expression(1));
         Object result = switch (op) {
             case "+=" -> ArithmeticOps.add(current, right);
@@ -557,7 +597,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             case "%=" -> ArithmeticOps.modulo(current, right);
             default -> throw createException("Unsupported compound operator: " + op, ctx);
         };
-        evalContext.setVariable(varName, result);
+        if (useWithTarget) {
+            setProperty(withTarget, varName, result, ctx);
+        } else {
+            evalContext.setVariable(varName, result);
+        }
         return result;
     }
 
@@ -1395,8 +1439,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitWithStatement(Mvel3Parser.WithStatementContext ctx) {
-        for (Mvel3Parser.StatementContext stmt : ctx.statement()) {
-            visitStatement(stmt);
+        Object target = visit(ctx.expression());
+        if (target == null) {
+            throw createException("Cannot apply with on null", ctx);
+        }
+        Object previousWithTarget = this.withTarget;
+        this.withTarget = target;
+        try {
+            for (Mvel3Parser.StatementContext stmt : ctx.statement()) {
+                visitStatement(stmt);
+            }
+        } finally {
+            this.withTarget = previousWithTarget;
         }
         return null;
     }
@@ -1405,6 +1459,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitMethodCallExpression(Mvel3Parser.MethodCallExpressionContext ctx) {
         String methodName = ctx.methodCall().identifier().getText();
+        if (withTarget != null) {
+            Object[] args = evaluateArguments(ctx.methodCall().arguments());
+            try {
+                return MethodInvoker.invoke(withTarget, methodName, args);
+            } catch (Exception e) {
+                throw wrapException(e, ctx);
+            }
+        }
         throw createException("Standalone method calls not yet supported: " + methodName, ctx);
     }
 

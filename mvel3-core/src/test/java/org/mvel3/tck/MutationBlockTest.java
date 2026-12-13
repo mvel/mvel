@@ -68,6 +68,79 @@ public class MutationBlockTest implements DualModeTest {
         assertThat(foo.getCountTest()).isEqualTo(77);
     }
 
+    // --- with: bare-name property assignment (dual-mode) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withBareNameFieldAssignment(ExecutionMode mode) {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo) { aValue = \"hello\"; bValue = \"world\"; } }", vars);
+        assertThat(foo.aValue).isEqualTo("hello");
+        assertThat(foo.bValue).isEqualTo("world");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withBareNameSetterCall(ExecutionMode mode) {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo) { setName(\"alice\"); } }", vars);
+        assertThat(foo.getName()).isEqualTo("alice");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withBareNamePropertyViaSetter(ExecutionMode mode) {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo) { name = \"bob\"; countTest = 42; } }", vars);
+        assertThat(foo.getName()).isEqualTo("bob");
+        assertThat(foo.getCountTest()).isEqualTo(42);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withCompoundAssignment(ExecutionMode mode) {
+        Foo foo = new Foo();
+        foo.setCountTest(10);
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo) { countTest += 5; } }", vars);
+        assertThat(foo.getCountTest()).isEqualTo(15);
+    }
+
+    // --- with: dotted expression target (dual-mode) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withDottedExpressionTarget(ExecutionMode mode) {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo.bar) { name = \"nested\"; } }", vars);
+        assertThat(foo.getBar().getName()).isEqualTo("nested");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withDottedExpressionTargetMethodCall(ExecutionMode mode) {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo.bar) { setName(\"via-method\"); } }", vars);
+        assertThat(foo.getBar().getName()).isEqualTo("via-method");
+    }
+
+    // --- with: nested (dual-mode) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void withNestedBlocks(ExecutionMode mode) {
+        Foo foo = new Foo();
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
+        eval(mode, "{ with (foo) { name = \"outer\"; } with (foo.bar) { name = \"inner\"; } }", vars);
+        assertThat(foo.getName()).isEqualTo("outer");
+        assertThat(foo.getBar().getName()).isEqualTo("inner");
+    }
+
     // --- from ArithmeticAdaptedTest ---
 
     static Map<String, Object> createTestMap() {
