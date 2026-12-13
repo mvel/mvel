@@ -24,6 +24,24 @@ Labeled all 10 open queue issues on GitHub with scale and complexity.
 No brainstorm needed — the fix is well-scoped: javaparser-mvel's `DefaultPrettyPrinterVisitor`
 must parenthesize `ConditionalExpr` when it appears as a child of `BinaryExpr`.
 
+## Session 2026-12-13 (3)
+
+**Fix implemented in both repos:**
+
+### javaparser-mvel (branch: fix/633-condexpr-parens-printer)
+- `DefaultPrettyPrinterVisitor.visit(ConditionalExpr)` — checks parent node; adds parens when parent is `BinaryExpr`, `UnaryExpr`, `CastExpr`, or `InstanceOfExpr`
+- `PrettyPrintVisitor.visit(ConditionalExpr)` — same fix
+- 3 new tests in `DefaultPrettyPrinterTest`: left operand, right operand, and standalone (no parens)
+- Branch based on `spike/511-extension-mode` (required for MVEL3 compatibility)
+
+### MVEL3 (branch: issue-633-condexpr-parens-printer)
+- Removed `EnclosedExpr` wrapping workaround from `wrapNullSafeInternal` in `MVELToJavaRewriter`
+- Updated 2 test expectations in `Antlr4AdditionalMVELTranspilerTest` (nested ternaries no longer wrapped in parens — unambiguous in Java)
+- Full test suite: 3372 tests, 0 failures
+
+### Verification
+- `testElvisWithNullSafe` confirms the printer now correctly parenthesizes `ConditionalExpr` when inside `BinaryExpr`: `($p != null ? $p.getName() : null) != null ? ...`
+- Chained null-safe (`$p?.getAddresses()?.get(0)`) correctly produces unparenthesized nested ternaries
+
 ## What's next
-Implement the fix in javaparser-mvel. The MVEL3 workaround (`EnclosedExpr` wrapping in elvis
-lowering) can be removed once the printer handles it correctly.
+Mark done.
