@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#646
-branch: issue-646-infer-tuple-sig-key
+covers: mvel/mvel#647
+branch: 
 active: mvel/mvel#654
 
 ## Queue
@@ -25,8 +25,8 @@ active: mvel/mvel#654
 - [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence ← done on issue-633-condexpr-parens-printer
 - [ ] mvel/mvel#642 — interpreter-signature-key-interning ← done on issue-642-interp-sig-key-interning
 - [ ] mvel/mvel#645 — object-array-collection-methods ← done on issue-645-obj-array-collection-methods
-- [ ] mvel/mvel#646 — infer-tuple-signature-key ← active
-- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
+- [ ] mvel/mvel#646 — infer-tuple-signature-key ← done on issue-646-infer-tuple-sig-key
+- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials ← active
 - [ ] mvel/mvel#649 — defuzzification-methods
 - [ ] mvel/mvel#650 — fuzzy-rule-aggregation
 - [ ] mvel/mvel#651 — weighted-fuzzy-operators
