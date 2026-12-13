@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#334155" stroke-width="1.5"/>
+    </marker>
+    <marker id="arr-g" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#16a34a" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">Method Call on Array — Dispatch Flow</text>
+
+  <!-- scope.calculateResolvedType() -->
+  <rect x="200" y="44" width="260" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="330" y="67" text-anchor="middle" fill="#334155" font-size="12">scope.calculateResolvedType()</text>
+
+  <!-- Decision: isArray? -->
+  <polygon points="330,110 430,140 330,170 230,140" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="330" y="144" text-anchor="middle" fill="#92400e" font-size="12">isArray?</text>
+  <line x1="330" y1="80" x2="330" y2="110" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- No branch -->
+  <text x="445" y="136" fill="#94a3b8" font-size="11">no</text>
+  <line x1="430" y1="140" x2="530" y2="140" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+  <text x="560" y="144" fill="#94a3b8" font-size="11">leave as-is</text>
+
+  <!-- Yes branch -->
+  <text x="315" y="186" fill="#334155" font-size="11">yes</text>
+  <line x1="330" y1="170" x2="330" y2="200" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Decision: isPrimitive? -->
+  <polygon points="330,200 430,230 330,260 230,230" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="330" y="234" text-anchor="middle" fill="#92400e" font-size="12">componentType.isPrimitive()?</text>
+
+  <!-- Primitive branch (left) -->
+  <text x="145" y="226" fill="#334155" font-size="11">yes</text>
+  <line x1="230" y1="230" x2="140" y2="230" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="20" y="254" width="240" height="56" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="140" y="274" text-anchor="middle" fill="#1e40af" font-weight="bold" font-size="12">PrimitiveArrayMethodRewriter</text>
+  <text x="140" y="298" text-anchor="middle" fill="#1e40af" font-size="11">IntStream / LongStream / DoubleStream</text>
+  <line x1="140" y1="230" x2="140" y2="254" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Object branch (right) -->
+  <text x="445" y="226" fill="#16a34a" font-size="11" font-weight="bold">no</text>
+  <line x1="430" y1="230" x2="520" y2="230" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-g)"/>
+  <rect x="420" y="254" width="240" height="56" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="540" y="274" text-anchor="middle" fill="#166534" font-weight="bold" font-size="12">ObjectArrayMethodRewriter</text>
+  <text x="540" y="298" text-anchor="middle" fill="#166534" font-size="11">Arrays.stream() → Stream&lt;T&gt;</text>
+  <line x1="540" y1="230" x2="540" y2="254" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-g)"/>
+
+  <!-- Output boxes -->
+  <rect x="20" y="334" width="240" height="40" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="140" y="358" text-anchor="middle" fill="#1e40af" font-size="11">.filter(...).toArray()</text>
+  <line x1="140" y1="310" x2="140" y2="334" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="420" y="334" width="240" height="40" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1"/>
+  <text x="540" y="358" text-anchor="middle" fill="#166534" font-size="11">.filter(...).toArray(String[]::new)</text>
+  <line x1="540" y1="310" x2="540" y2="334" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-g)"/>
+
+  <!-- Legend -->
+  <rect x="20" y="390" width="12" height="12" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="38" y="401" fill="#64748b" font-size="11">Existing (primitive)</text>
+  <rect x="180" y="390" width="12" height="12" rx="2" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="198" y="401" fill="#64748b" font-size="11">New (object arrays — #645)</text>
+</svg>

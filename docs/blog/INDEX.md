@@ -43,3 +43,4 @@
 | [2026-12-13-mdp01-wrong-problem-right-answer.md](2026-12-13-mdp01-wrong-problem-right-answer.md) | 2026-12-13 | Design session for #611: started with imperfect reasoning framework, discovered the real problem was generalizing operator overloading, surfaced shadow companion architecture |
 | [2026-12-13-mdp02-convention-kills-the-handler.md](2026-12-13-mdp02-convention-kills-the-handler.md) | 2026-12-13 | Convention-based OverloadRewriter replaces four hard-coded handlers; Probability and CertaintyFactor ship as imperfect value types |
 | [2026-12-13-mdp03-algebra-not-labels.md](2026-12-13-mdp03-algebra-not-labels.md) | 2026-12-13 | Five API cleanup issues plus CaseHub integration discussion — algebra types are open-ended, convention dispatch is the answer |
+| [2026-12-13-mdp04-three-gaps-one-pass.md](2026-12-13-mdp04-three-gaps-one-pass.md) | 2026-12-13 | Printer precedence fix, object array collection methods, tuple signature key inference |
