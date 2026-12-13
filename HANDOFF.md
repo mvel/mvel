@@ -2,53 +2,47 @@
 
 ## Last Session
 
-Completed #644 (tuple type disambiguation) and #610 (fuzzy membership values). 3256 tests green, 0 regressions.
+Completed #611 (imperfect reasoning operators). 3322 tests green, 0 regressions.
 
 ### What Was Built
 
-**#644 — ANTLR4 tuple type disambiguation**
-- Reordered `mvelStart` alternatives so `blockStatement+ EOF` precedes `mvelExpression SEMI? EOF`
-- Set `PredictionMode.LL` in `parseExpressionAsAntlrAST`
-- Both changes needed: reordering alone fails under SLL, LL alone fails due to InfixOperatorExpression ambiguity
+**#611 — Convention-based operator overloading + Probability and CertaintyFactor**
 
-**#610 — Fuzzy membership values as first-class type**
-- `FuzzyValue` record in `org.mvel3.imperfect` with min/max/complement algebra
-- `MembershipFunction` interface + `AbstractMembershipFunction` + 4 shapes
-- `FuzzySetProvider` + `FuzzyOps.evaluate()` for membership evaluation
-- Operator dispatch: `OverloadRewriter` for `&&`/`||`/comparisons, `MVELToJavaRewriter` for `!`
-- `TranspilerContext.getFuzzySetProviderVar()` + `MVELTranspiler` pre-registers providers for MAP binding
-- `visitHashTagExpression` in interpreter with full dispatch (static imports → fuzzy → error)
-- `&&`/`||`/`!` in interpreter with FuzzyValue dispatch preserving boolean short-circuit
-- `EvalContext` auto-discovers FuzzySetProvider from variables map
-- TCK tests: 14 scenarios × 2 modes, climate control theme
+- Refactored `OverloadRewriter` from 5 hard-coded per-type handlers to 1 (BigDecimal retained) + convention-based resolver
+- `conventionResolve()` discovers operator methods from type signatures at transpile time via JavaParser's `ResolvedReferenceType.getAllMethods()`
+- Convention table maps operators to candidate method names: `+` → `[add, shift]`, `-` → `[subtract, unshift, distance]`, `*` → `[multiply, multiplyBy]`, `&&` → `[and]`, etc.
+- `java.lang.*` guard prevents convention resolver from matching String.compareTo, Integer.compareTo etc.
+- `matchesType()` handles generic type parameters by stripping to raw name comparison
+- Cross-currency compile-time check intentionally dropped — runtime check in `Quantity.add()` covers all cases
+- `Probability` record: `and`/`or`/`not`/`multiply`/`toCrisp`/`compareTo`, factory methods for `#` syntax
+- `CertaintyFactor` record: `and`/`or`/`not`/`combine` (MYCIN three-branch formula), `toCrisp`/`compareTo`
+- `CertaintyFactorCombine` InfixOperator for `cf1 combine cf2` syntax
+- `FuzzyValue` gained `toCrisp()` (marginalization contract)
+- `Point` and `UncertainQuantity` implement `Comparable` (siValue comparison)
+- `Quantity` gained cross-type `UncertainQuantity` methods (add, subtract, multiplyBy, divideBy)
+- Interpreter: convention-based MethodHandle caching replaces hard-coded `instanceof FuzzyValue` checks
+- Three-way cache key `(leftClass, methodName, rightClass)` for binary operators, sentinel for negative cache
+- `ArithmeticOps.intCompare()` gained `toCrisp()` fallback for imperfect-type vs numeric comparisons
+- Convention-based `!` in both transpiler (`MVELToJavaRewriter`) and interpreter
 
-### Design Decisions Surfaced
+### Issues Filed (5 — layer 2 gate)
 
-- **D9:** `#` modifier is coercion ("view through a lens") — `85#fahrenheit`, `50eur#usd`, `temperature#hot` are all the same concept
-- **D10:** Dual syntax — `temperature#climate.hot` and `climate.hot(temperature)` coexist
-- **D11:** Fuzzy sets should be qualified (`climate.hot`), not bare (`hot`)
-- **D12:** `#` should support parameters: `temperature#climate.hot(0.7)`
-- **Chained #:** `temperature#hot#degree()` already parses via InlineCastExpression grammar
+- #655 — Dempster-Shafer BeliefMass value type
+- #656 — Conditional Bayesian updating — bayes() operator
+- #657 — Multi-valued epistemic types — EpistemicState
+- #658 — Shadow companion architecture — @Imperfect annotation
+- #659 — ± prefix operators for shadowed property comparisons
 
-### Issues Filed (10)
+### Key Files Changed
 
-- #645 — object array collection methods
-- #646 — infer tuple signature key from expression types
-- #647 — upgrade TCK to themed tutorials
-- #648 — epic: fuzzy and imperfect reasoning (parent for all below)
-- #649 — defuzzification methods
-- #650 — fuzzy rule aggregation
-- #651 — weighted fuzzy operators
-- #652 — runtime fuzzy set learning
-- #653 — fuzzy value serialization for human + LLM
-- #654 — grammar: qualified and parameterized # modifier
-
-### Queue Reordered
-
-Tier 1 (unblocks others): #654 → #639 → #636
-Tier 2 (builds on tier 1): #611 → #653 → #634 → #635 → #637 → #638
-Tier 3 (independent): #633 → #642 → #645 → #646 → #647 → #649-652
+- `mvel3-core/src/main/java/org/mvel3/transpiler/OverloadRewriter.java` — convention resolver (+160, -222)
+- `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` — convention `!`
+- `mvel3-core/src/main/java/org/mvel3/interpreter/Mvel3InterpreterVisitor.java` — MethodHandle caching
+- `mvel3-core/src/main/java/org/mvel3/interpreter/ArithmeticOps.java` — toCrisp fallback
+- `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java` — new
+- `mvel3-core/src/main/java/org/mvel3/imperfect/CertaintyFactor.java` — new
+- `mvel3-core/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java` — new
 
 ### What's Next
 
-**#654 — qualified and parameterized # modifier** (active, S/Med). Grammar change to support `expression HASH qualifiedName ('(' expressionList? ')')`. Must land before #611 since all imperfect formalisms use qualified hash syntax.
+Next queue item: #653 (fuzzy value serialization for human + LLM).
