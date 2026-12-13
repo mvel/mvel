@@ -109,7 +109,6 @@ Every feature must work in both compiled (transpiler) and interpreted modes. Whe
 
 ## Known Limitations
 
-- Unsigned left shift operator (`<<<`) is not supported (parse error)
 - Lambda extractor doesn't support generics and arrays
 - `HalfBinaryExpr` rewriting (`value > 1 && < 5`) not implemented — may not be feasible without grammar ambiguity
 
