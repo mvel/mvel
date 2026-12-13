@@ -2320,4 +2320,125 @@ class MVELTranspilerTest implements TranspilerTest {
         assertThat(result).isEqualTo("42");
     }
 
+
+// === #645: Collection methods on object arrays ===
+
+    @Test
+    void testStringArrayFilter() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String[] b = a.filter(x -> x.startsWith(\"A\"));",
+             "String[] b = java.util.Arrays.stream(a).filter(x -> x.startsWith(\"A\")).toArray(String[]::new);");
+    }
+
+    @Test
+    void testStringArraySorted() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String[] b = a.sorted();",
+             "String[] b = java.util.Arrays.stream(a).sorted().toArray(String[]::new);");
+    }
+
+    @Test
+    void testStringArrayDistinct() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String[] b = a.distinct();",
+             "String[] b = java.util.Arrays.stream(a).distinct().toArray(String[]::new);");
+    }
+
+    @Test
+    void testStringArrayCount() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "long b = a.count();",
+             "long b = java.util.Arrays.stream(a).count();");
+    }
+
+    @Test
+    void testStringArrayForEach() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "a.forEach(x -> System.out.println(x));",
+             "java.util.Arrays.stream(a).forEach(x -> System.out.println(x));");
+    }
+
+    @Test
+    void testStringArrayMin() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String b = a.min();",
+             "String b = java.util.Arrays.stream(a).min(java.util.Comparator.naturalOrder()).orElseThrow();");
+    }
+
+    @Test
+    void testStringArrayMax() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String b = a.max();",
+             "String b = java.util.Arrays.stream(a).max(java.util.Comparator.naturalOrder()).orElseThrow();");
+    }
+
+    @Test
+    void testStringArrayReduce() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String b = a.reduce(\"\", (x, y) -> x + y);",
+             "String b = java.util.Arrays.stream(a).reduce(\"\", (x, y) -> x + y);");
+    }
+
+    @Test
+    void testStringArrayAnyMatch() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "boolean b = a.anyMatch(x -> x.isEmpty());",
+             "boolean b = java.util.Arrays.stream(a).anyMatch(x -> x.isEmpty());");
+    }
+
+    @Test
+    void testStringArrayFilterSortedChain() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "String[] b = a.filter(x -> x.length() > 2).sorted();",
+             "String[] b = java.util.Arrays.stream(a).filter(x -> x.length() > 2).sorted().toArray(String[]::new);");
+    }
+
+    @Test
+    void testStringArrayFilterCountChain() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "long b = a.filter(x -> x.startsWith(\"A\")).count();",
+             "long b = java.util.Arrays.stream(a).filter(x -> x.startsWith(\"A\")).count();");
+    }
+
+    @Test
+    void testUnrecognizedMethodOnObjectArrayFallsThrough() {
+        test(ctx -> ctx.addDeclaration("a", String[].class),
+             "a.clone();",
+             "a.clone();");
+    }
+
+// === #645: E2E compile-and-execute for object arrays ===
+
+    @Test
+    void testStringArrayFilterCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "String[] a = new String[] {\"Alice\", \"Bob\", \"Charlie\"}; return a.filter(x -> x.startsWith(\"A\"));",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isInstanceOf(String[].class);
+        assertThat((String[]) result).containsExactly("Alice");
+    }
+
+    @Test
+    void testStringArraySortedCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "String[] a = new String[] {\"Charlie\", \"Alice\", \"Bob\"}; return a.sorted();",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isInstanceOf(String[].class);
+        assertThat((String[]) result).containsExactly("Alice", "Bob", "Charlie");
+    }
+
+    @Test
+    void testStringArrayFilterSortedChainCompileAndExecute() {
+        Evaluator<Map<String, Object>, Void, Object> evaluator =
+                new MVEL().compileMapBlock(
+                        "String[] a = new String[] {\"Charlie\", \"Alice\", \"Bob\", \"Anna\"}; return a.filter(x -> x.startsWith(\"A\")).sorted();",
+                        Object.class, java.util.Set.of(), Map.of());
+        Object result = evaluator.eval(new java.util.HashMap<>());
+        assertThat(result).isInstanceOf(String[].class);
+        assertThat((String[]) result).containsExactly("Alice", "Anna");
+    }
 }

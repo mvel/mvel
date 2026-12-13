@@ -805,6 +805,17 @@ public class MVELToJavaRewriter {
                         scope = methodCall.getScope().get();
                     }
 
+                    if (ObjectArrayMethodRewriter.isObjectArrayStream(scope)
+                            && ObjectArrayMethodRewriter.isRecognizedMethod(methodCall.getNameAsString())) {
+                        ResolvedType chainScopeType = ObjectArrayMethodRewriter.resolveStreamRootArrayType(scope, context);
+                        if (chainScopeType != null) {
+                            Expression rewritten = ObjectArrayMethodRewriter.chainOnStream(
+                                    methodCall, scope, chainScopeType.asArrayType().getComponentType());
+                            methodCall.replace(rewritten);
+                            break;
+                        }
+                    }
+
                     if (PrimitiveArrayMethodRewriter.isStreamExpression(scope)
                             && PrimitiveArrayMethodRewriter.isRecognizedMethod(methodCall.getNameAsString())) {
                         Expression rewritten = PrimitiveArrayMethodRewriter.chainOnStream(
@@ -818,6 +829,13 @@ public class MVELToJavaRewriter {
 
                         if (scopeType.isArray() && scopeType.asArrayType().getComponentType().isPrimitive()) {
                             Optional<Expression> rewritten = PrimitiveArrayMethodRewriter.tryRewrite(
+                                    methodCall, scope, scopeType, context);
+                            if (rewritten.isPresent()) {
+                                methodCall.replace(rewritten.get());
+                                break;
+                            }
+                        } else if (scopeType.isArray() && !scopeType.asArrayType().getComponentType().isPrimitive()) {
+                            Optional<Expression> rewritten = ObjectArrayMethodRewriter.tryRewrite(
                                     methodCall, scope, scopeType, context);
                             if (rewritten.isPresent()) {
                                 methodCall.replace(rewritten.get());

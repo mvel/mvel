@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-covers: mvel/mvel#633
-branch: issue-633-condexpr-parens-printer
+covers: mvel/mvel#645
+branch: issue-645-obj-array-collection-methods
 active: mvel/mvel#654
 
 ## Queue
@@ -22,9 +22,9 @@ active: mvel/mvel#654
 - [x] mvel/mvel#635 — builder-convenience
 - [x] mvel/mvel#637 — hide-internals-error-messages
 - [x] mvel/mvel#638 — comprehensive-apitest
-- [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence ← active
-- [ ] mvel/mvel#642 — interpreter-signature-key-interning
-- [ ] mvel/mvel#645 — object-array-collection-methods
+- [ ] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence ← done on issue-633-condexpr-parens-printer
+- [ ] mvel/mvel#642 — interpreter-signature-key-interning ← done on issue-642-interp-sig-key-interning
+- [ ] mvel/mvel#645 — object-array-collection-methods ← active
 - [ ] mvel/mvel#646 — infer-tuple-signature-key
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [ ] mvel/mvel#649 — defuzzification-methods
