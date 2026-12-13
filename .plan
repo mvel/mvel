@@ -107,6 +107,7 @@ active: mvel/mvel#654
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
 - [x] mvel/mvel#610 — fuzzy membership values
+- [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
