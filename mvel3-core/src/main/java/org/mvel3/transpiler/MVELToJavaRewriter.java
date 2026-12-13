@@ -14,6 +14,7 @@ import com.github.javaparser.ast.expr.AssignExpr.Operator;
 import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.BooleanLiteralExpr;
 import com.github.javaparser.ast.expr.CastExpr;
+import com.github.javaparser.ast.expr.CharLiteralExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.DoubleLiteralExpr;
 import com.github.javaparser.ast.expr.EnclosedExpr;
@@ -907,7 +908,12 @@ public class MVELToJavaRewriter {
                                 key.append(typeArgs.get(i).asString());
                             }
                             key.append(")");
-                            mce.addArgument(new StringLiteralExpr(key.toString()));
+                            int arity = Integer.parseInt(typeName.substring(5));
+                            if (mce.getArguments().size() > arity) {
+                                mce.getArguments().set(arity, new StringLiteralExpr(key.toString()));
+                            } else {
+                                mce.addArgument(new StringLiteralExpr(key.toString()));
+                            }
                         }
                     }
 
@@ -2633,7 +2639,7 @@ public class MVELToJavaRewriter {
     private void rewriteTupleExpr(org.mvel3.parser.ast.expr.TupleExpr tupleExpr) {
         tupleExpr.getElements().forEach(this::rewriteNode);
 
-        int    arity     = tupleExpr.getElements().size();
+        int arity = tupleExpr.getElements().size();
         if (arity < 2 || arity > 8) {
             throw new IllegalArgumentException("Tuple arity must be between 2 and 8, got: " + arity);
         }
@@ -2644,12 +2650,63 @@ public class MVELToJavaRewriter {
         }
 
         NodeList<Expression> args = new NodeList<>(tupleExpr.getElements());
+
+        String inferredKey = inferTupleSignatureKey(tupleExpr.getElements());
+        if (inferredKey != null) {
+            args.add(new StringLiteralExpr(inferredKey));
+        }
+
         MethodCallExpr methodCall = new MethodCallExpr(
                 tupleExpr.getTokenRange().orElse(null),
                 new NameExpr(className), null,
                 new SimpleName("of"), args);
         tupleExpr.replace(methodCall);
     }
+
+    private String inferTupleSignatureKey(NodeList<Expression> elements) {
+        StringBuilder key = new StringBuilder("(");
+        for (int i = 0; i < elements.size(); i++) {
+            String typeName = inferComponentType(elements.get(i));
+            if (typeName == null) {return null;}
+            if (i > 0) {key.append(", ");}
+            key.append(typeName);
+        }
+        key.append(")");
+        return key.toString();
+    }
+
+    private String inferComponentType(Expression expr) {
+        if (expr instanceof StringLiteralExpr) {return "String";}
+        if (expr instanceof IntegerLiteralExpr) {return "Integer";}
+        if (expr instanceof LongLiteralExpr) {return "Long";}
+        if (expr instanceof DoubleLiteralExpr) {return "Double";}
+        if (expr instanceof BooleanLiteralExpr) {return "Boolean";}
+        if (expr instanceof NullLiteralExpr) {return "Object";}
+        if (expr instanceof CharLiteralExpr) {return "Character";}
+        try {
+            ResolvedType resolved = expr.calculateResolvedType();
+            String       desc     = resolved.describe();
+            return switch (desc) {
+                case "int" -> "Integer";
+                case "long" -> "Long";
+                case "double" -> "Double";
+                case "float" -> "Float";
+                case "boolean" -> "Boolean";
+                case "char" -> "Character";
+                case "byte" -> "Byte";
+                case "short" -> "Short";
+                default -> {
+                    if (desc.startsWith("java.lang.")) {
+                        yield desc.substring("java.lang.".length());
+                    }
+                    yield desc;
+                }
+            };
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
 
     private void rewriteTupleType(org.mvel3.parser.ast.type.TupleType tupleType) {
         tupleType.getElementTypes().forEach(this::rewriteNode);

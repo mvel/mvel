@@ -164,9 +164,16 @@ class TupleIntegrationTest {
     }
 
     @Test
-    void implicitTupleTypeHasEmptySignatureKey() {
+    void implicitTupleTypeInfersSignatureKey() {
         Tuple2<String, Integer> result = eval("(\"Alice\", 42)");
-        assertThat(result.signatureKey()).isEmpty();
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
+    }
+
+    @Test
+    void implicitTupleWithVarInfersSignatureKey() {
+        Tuple2<String, Integer> result = evalBlock(
+                "var pair = (\"Alice\", 42); return pair;");
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
     }
 
 
