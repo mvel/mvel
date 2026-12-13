@@ -9,8 +9,6 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#654
-branch: issue-614-slice-assignment
-covers: mvel/mvel#614
 
 ## Queue
 - [x] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low)
@@ -22,8 +20,8 @@ covers: mvel/mvel#614
 - [x] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
 - [x] mvel/mvel#590 — chained-or-chor (S/Med)
 - [x] mvel/mvel#562 — block-level-context-writeback (S/Med)
-- [ ] mvel/mvel#614 — slice-assignment (S/Med) ← active
-- [ ] mvel/mvel#649 — defuzzification-methods
+- [x] mvel/mvel#614 — slice-assignment (S/Med)
+- [ ] mvel/mvel#649 — defuzzification-methods ← active
 - [ ] mvel/mvel#650 — fuzzy-rule-aggregation
 - [ ] mvel/mvel#651 — weighted-fuzzy-operators
 - [ ] mvel/mvel#652 — runtime-fuzzy-set-learning
