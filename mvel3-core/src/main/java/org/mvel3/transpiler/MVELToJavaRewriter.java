@@ -808,8 +808,8 @@ public class MVELToJavaRewriter {
 
                     if (ObjectArrayMethodRewriter.isObjectArrayStream(scope)
                             && ObjectArrayMethodRewriter.isRecognizedMethod(methodCall.getNameAsString())) {
-                        ResolvedType chainScopeType = ObjectArrayMethodRewriter.resolveStreamRootArrayType(scope, context);
-                        if (chainScopeType != null) {
+                        ResolvedType chainScopeType = ObjectArrayMethodRewriter.resolveStreamRootArrayType(scope);
+                        if (chainScopeType != null && chainScopeType.isArray()) {
                             Expression rewritten = ObjectArrayMethodRewriter.chainOnStream(
                                     methodCall, scope, chainScopeType.asArrayType().getComponentType());
                             methodCall.replace(rewritten);

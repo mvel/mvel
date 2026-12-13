@@ -105,7 +105,7 @@ public class ObjectArrayMethodRewriter {
         return isGeneratedStreamRoot(mce);
     }
 
-    public static ResolvedType resolveStreamRootArrayType(Expression expr, TranspilerContext context) {
+    public static ResolvedType resolveStreamRootArrayType(Expression expr) {
         Expression root = findStreamRoot(expr);
         if (root instanceof MethodCallExpr mce && mce.getNameAsString().equals("stream")
             && !mce.getArguments().isEmpty()) {
