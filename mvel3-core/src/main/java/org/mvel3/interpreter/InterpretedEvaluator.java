@@ -47,6 +47,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         if (fuzzySetProvider != null) {
             evalCtx.withFuzzySetProvider(fuzzySetProvider);
         }
+        if (shadowRegistry != null) {
+            evalCtx.withShadowRegistry(shadowRegistry);
+        }
         return (O) new Mvel3InterpreterVisitor(expression).evaluate(tree, evalCtx);
     }
 }

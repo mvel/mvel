@@ -116,4 +116,84 @@ public class ShadowCompanionTest {
 
         assertThat(result).isNull();
     }
+
+    @Test
+    void shadowRead_shadowedInterface_interpretedMode() {
+        Diagnosis    d      = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                       new CertaintyFactor(0.7));
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(Diagnosis.class));
+
+        CertaintyFactor result = (CertaintyFactor) MVEL.map(
+                                                               org.mvel3.transpiler.context.Declaration.from(types))
+                                                       .out(CertaintyFactor.class)
+                                                       .expression("diagnosis.name#cf")
+                                                       .imports(CF_IMPORTS)
+                                                       .compile(org.mvel3.Mode.INTERPRETED)
+                                                       .eval(vars);
+
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowRead_registryPath_interpretedMode() {
+        ShadowSchema schema = ShadowSchema.builder(ExternalDiagnosis.class)
+                                          .property("name")
+                                          .dimension("cf", CertaintyFactor.class)
+                                          .build();
+        ShadowRegistry registry = new ShadowRegistry();
+        registry.register(schema);
+
+        ExternalDiagnosis d      = new ExternalDiagnosis("flu");
+        Shadow            shadow = new Shadow(schema);
+        shadow.set(0, 0, new CertaintyFactor(0.8));
+        registry.attach(d, shadow);
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(ExternalDiagnosis.class));
+
+        CertaintyFactor result = (CertaintyFactor) MVEL.map(
+                                                               org.mvel3.transpiler.context.Declaration.from(types))
+                                                       .out(CertaintyFactor.class)
+                                                       .expression("diagnosis.name#cf")
+                                                       .shadowRegistry(registry)
+                                                       .imports(CF_IMPORTS)
+                                                       .compile(org.mvel3.Mode.INTERPRETED)
+                                                       .eval(vars);
+
+        assertThat(result.cf()).isEqualTo(0.8);
+    }
+
+    @Test
+    void shadowUnsetProperty_returnsNull_interpretedMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(Diagnosis.class));
+
+        Object result = MVEL.map(
+                                    org.mvel3.transpiler.context.Declaration.from(types))
+                            .out(CertaintyFactor.class)
+                            .expression("diagnosis.name#cf")
+                            .imports(CF_IMPORTS)
+                            .compile(org.mvel3.Mode.INTERPRETED)
+                            .eval(vars);
+
+        assertThat(result).isNull();
+    }
 }

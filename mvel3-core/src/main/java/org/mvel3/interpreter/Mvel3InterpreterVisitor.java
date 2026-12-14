@@ -968,9 +968,19 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitHashTagExpression(Mvel3Parser.HashTagExpressionContext ctx) {
-        var    qualifiedHashTag = ctx.qualifiedHashTag();
-        var    identifiers      = qualifiedHashTag.identifier();
-        Object result           = visit(ctx.expression());
+        var qualifiedHashTag = ctx.qualifiedHashTag();
+        var identifiers      = qualifiedHashTag.identifier();
+
+        // Priority 0: Shadow access — check BEFORE visit(ctx.expression())
+        if (identifiers.size() == 1) {
+            String tag          = identifiers.get(0).getText();
+            Object shadowResult = tryShadowAccessInterpreted(ctx.expression(), tag);
+            if (shadowResult != SHADOW_NOT_MATCHED) {
+                return shadowResult;
+            }
+        }
+
+        Object result = visit(ctx.expression());
 
         if (identifiers.size() > 1) {
             // Qualified hash tag: expression#provider.setName
@@ -984,7 +994,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 }
                 if (qualifiedHashTag.expressionList() != null) {
                     Object[] args = qualifiedHashTag.expressionList().expression().stream()
-                        .map(this::visit).toArray();
+                                                    .map(this::visit).toArray();
                     return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName, args);
                 }
                 return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName);
@@ -1030,6 +1040,50 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         throw createException("Cannot apply '#' modifier with tag '" + tag
                               + "' on " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
     }
+
+    private static final Object SHADOW_NOT_MATCHED = new Object();
+
+    private Object tryShadowAccessInterpreted(Mvel3Parser.ExpressionContext exprCtx, String tag) {
+        Object receiver     = null;
+        String propertyName = null;
+
+        if (exprCtx instanceof Mvel3Parser.MemberReferenceExpressionContext memberRef) {
+            receiver     = visit(memberRef.expression());
+            propertyName = memberRef.identifier().getText();
+        }
+
+        if (receiver == null || propertyName == null) {return SHADOW_NOT_MATCHED;}
+
+        Class<?> receiverClass = receiver.getClass();
+
+        org.mvel3.shadow.ShadowSchema schema   = null;
+        var                           registry = evalContext.getShadowRegistry();
+        if (registry != null) {
+            schema = registry.schemaFor(receiverClass);
+        }
+        if (schema == null && receiverClass.isAnnotationPresent(org.mvel3.shadow.Imperfect.class)) {
+            schema = org.mvel3.shadow.ShadowSchema.fromClass(receiverClass);
+        }
+
+        if (schema == null || !schema.hasDimension(tag) || !schema.hasProperty(propertyName)) {
+            return SHADOW_NOT_MATCHED;
+        }
+
+        int dimIdx  = schema.dimensionIndex(tag);
+        int propIdx = schema.propertyIndex(propertyName);
+
+        org.mvel3.shadow.Shadow shadow;
+        if (receiver instanceof org.mvel3.shadow.Shadowed shadowed) {
+            shadow = shadowed.shadow();
+        } else if (registry != null) {
+            shadow = registry.get(receiver);
+        } else {
+            return SHADOW_NOT_MATCHED;
+        }
+
+        return shadow.get(dimIdx, propIdx);
+    }
+
 
     @Override
     public Object visitInlineCastExpression(Mvel3Parser.InlineCastExpressionContext ctx) {

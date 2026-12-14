@@ -1,10 +1,10 @@
 package org.mvel3.interpreter;
 
+import org.mvel3.imperfect.FuzzySetProvider;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import org.mvel3.imperfect.FuzzySetProvider;
 
 public class EvalContext {
 
@@ -107,6 +107,19 @@ public class EvalContext {
         if (fuzzySetProvider != null) return fuzzySetProvider;
         return parent != null ? parent.getFuzzySetProvider() : null;
     }
+
+    private org.mvel3.shadow.ShadowRegistry shadowRegistry;
+
+    public EvalContext withShadowRegistry(org.mvel3.shadow.ShadowRegistry registry) {
+        this.shadowRegistry = registry;
+        return this;
+    }
+
+    public org.mvel3.shadow.ShadowRegistry getShadowRegistry() {
+        if (shadowRegistry != null) {return shadowRegistry;}
+        return parent != null ? parent.getShadowRegistry() : null;
+    }
+
 
     public Class<?> resolveClass(String simpleName) {
         int genericIdx = simpleName.indexOf('<');
