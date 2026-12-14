@@ -335,13 +335,22 @@ ShadowSchema schema = ShadowSchema.builder(Diagnosis.class)
 registry.register(schema);
 ```
 
-**Builder ordering:** Properties may be declared in any order. At `build()` time
-the builder determines the canonical order itself — alphabetical for non-records,
-`Class.getRecordComponents()` order for records. The builder validates that each
-declared property name actually exists on the POJO (via reflection, using
-MVEL's property resolution rules: getter or public field); throws
-`IllegalArgumentException` for unresolvable names. The caller never needs to
-know or enforce canonical ordering.
+**Builder ordering and validation:** Properties and dimensions may be declared
+in any order. At `build()` time:
+
+- **Properties:** The builder determines canonical order itself — alphabetical
+  for non-records, `Class.getRecordComponents()` order for records. Validates
+  that each declared property name actually exists on the POJO (via reflection,
+  using MVEL's property resolution rules: getter, non-prefixed accessor, or
+  public field); throws `IllegalArgumentException` for unresolvable names.
+
+- **Dimensions:** The builder sorts dimensions alphabetically by tag at
+  `build()` time, matching `fromClass()` ordering. Duplicate tags throw
+  `IllegalArgumentException` (e.g., `.dimension("cf", CertaintyFactor.class)
+  .dimension("cf", Probability.class)` fails at `build()`).
+
+The caller never needs to know or enforce canonical ordering for either
+properties or dimensions.
 
 ### Reflective Registration
 
@@ -354,6 +363,11 @@ registry.register(schema);
 
 Reads `@Imperfect` annotation, enumerates bean properties in canonical order,
 builds the schema. One-off reflection cost, cached thereafter.
+
+**Precondition:** `fromClass()` requires the class to carry `@Imperfect`.
+If the annotation is absent, it throws `IllegalArgumentException`:
+`"Class X does not carry @Imperfect — use ShadowSchema.builder() for unannotated types."`
+This applies to both direct API calls and auto-discovery paths.
 
 ## Transpiler Wiring
 
@@ -522,9 +536,11 @@ Object result = MVEL.pojo(Diagnosis.class)
 
 ## Interpreter Wiring
 
-`InterpretedEvaluator` gains a `private ShadowRegistry shadowRegistry` field,
-wired via a `withShadowRegistry(ShadowRegistry)` method (similar to the
-existing `withFuzzySetProvider` pattern):
+The shadow registry follows the same wiring chain as the existing
+`FuzzySetProvider` pattern:
+
+**Step 1 — `InterpretedEvaluator`** gains a `private ShadowRegistry shadowRegistry`
+field, wired via a `withShadowRegistry(ShadowRegistry)` method:
 
 ```java
 public InterpretedEvaluator<C, W, O> withShadowRegistry(ShadowRegistry registry) {
@@ -533,8 +549,61 @@ public InterpretedEvaluator<C, W, O> withShadowRegistry(ShadowRegistry registry)
 }
 ```
 
-`MVELBuilder.compile()` and `compile(Mode.INTERPRETED)` wire the registry from
-`CompilerParameters.shadowRegistry()` onto the returned `InterpretedEvaluator`.
+**Step 2 — `MVELBuilder.compile()` and `compile(Mode.INTERPRETED)`** wire the
+registry from the **builder's own field**, not from `CompilerParameters`.
+Both interpreted paths create a bare `InterpretedEvaluator(content)` and
+return it immediately — `build()` is never called, `CompilerParameters` is
+never constructed:
+
+```java
+public Evaluator<C, W, O> compile(Mode mode) {
+    if (mode == Mode.INTERPRETED) {
+        InterpretedEvaluator<C,W,O> eval = new InterpretedEvaluator<>(content, imports);
+        if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
+        if (fuzzySetProvider != null) eval.withFuzzySetProvider(fuzzySetProvider);
+        return eval;
+    }
+    return compile(build());
+}
+```
+
+**Step 3 — `InterpretedEvaluator.eval()`** wires the registry from its own
+field to `EvalContext`, mirroring the `fuzzySetProvider` wiring at
+`InterpretedEvaluator.java:39-41`:
+
+```java
+@Override
+public O eval(C context) {
+    EvalContext evalCtx = new EvalContext((Map<String, Object>) context,
+                                          List.of(...), imports);
+    if (fuzzySetProvider != null) evalCtx.withFuzzySetProvider(fuzzySetProvider);
+    if (shadowRegistry != null) evalCtx.withShadowRegistry(shadowRegistry);
+    return (O) new Mvel3InterpreterVisitor(expression).evaluate(tree, evalCtx);
+}
+```
+
+**Step 4 — `EvalContext`** gains a `ShadowRegistry` field:
+
+```java
+private ShadowRegistry shadowRegistry;
+
+public EvalContext withShadowRegistry(ShadowRegistry registry) {
+    this.shadowRegistry = registry;
+    return this;
+}
+
+public ShadowRegistry getShadowRegistry() {
+    if (shadowRegistry != null) return shadowRegistry;
+    return parent != null ? parent.getShadowRegistry() : null;
+}
+```
+
+The parent-chain lookup mirrors `getFuzzySetProvider()` (`EvalContext.java:107-108`),
+ensuring the registry is visible in nested evaluation contexts.
+
+**Step 5 — `Mvel3InterpreterVisitor.visitHashTagExpression()`** accesses the
+registry via `evalContext.getShadowRegistry()`, not a field on the visitor
+(the visitor has only `expression`, `evalContext`, and `withTarget` fields).
 
 The interpreter handles shadow access in `visitHashTagExpression()`. The
 existing code fully evaluates the inner expression before inspecting the tag
@@ -559,7 +628,8 @@ inspecting the ANTLR parse tree structurally:
      and proceed with the existing pipeline.
 
 2. Resolve the receiver object's class. Check for a `ShadowSchema`:
-   a. If `this.shadowRegistry != null`, check `shadowRegistry.schemaFor(clazz)`
+   a. If `evalContext.getShadowRegistry() != null`, check
+      `evalContext.getShadowRegistry().schemaFor(clazz)`
    b. If no schema from the registry, check if the class carries `@Imperfect`
       and call `ShadowSchema.fromClass(clazz)` (cached per-class after first
       access)
@@ -569,7 +639,7 @@ inspecting the ANTLR parse tree structurally:
 
 4. If all match:
    - `Shadowed` path: `((Shadowed) receiver).shadow().get(dimIdx, propIdx)`
-   - Registry path: `this.shadowRegistry.get(receiver).get(dimIdx, propIdx)`
+   - Registry path: `evalContext.getShadowRegistry().get(receiver).get(dimIdx, propIdx)`
 
 5. If any step fails → fall through to the existing pipeline that calls
    `visit(ctx.expression())` and processes the tag via the standard hash tag
@@ -579,8 +649,9 @@ inspecting the ANTLR parse tree structurally:
 shadow detection before `visit(expression)`, existing pipeline after. The
 existing code remains as the fallback.
 
-**Interpreter registry access:** Uses `this.shadowRegistry` (the injected field),
-not a static call. For the `Shadowed` path, the registry is not needed —
+**Interpreter registry access:** Via `evalContext.getShadowRegistry()` (the
+`EvalContext` field, wired from `InterpretedEvaluator` → `EvalContext` →
+visitor). For the `Shadowed` path, the registry is not needed —
 `pojo.shadow()` is called directly. The `@Imperfect` auto-discovery path
 (step 2b) also does not require a registry — it uses reflection directly.
 
