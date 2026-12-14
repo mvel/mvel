@@ -148,7 +148,8 @@ combined#belief(FLU|COLD)
 ```
 
 Hash-tag modifier pattern for queries. `#belief` and `#plausibility` are imported
-static methods, no grammar changes.
+static methods, no grammar changes. The `|` inside hash-tag arguments
+(`#belief(FLU|COLD)`) uses the same enum-to-EnumSet lowering as map literal keys.
 
 ### In Drools
 
