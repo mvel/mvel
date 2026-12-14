@@ -348,11 +348,18 @@ public class MVELToJavaRewriter {
                         }
                     }
                     if (!isFuzzy) {
+                        NodeList<Expression> callArgs = new NodeList<>();
+                        callArgs.add(argExpr);
+                        if (hashTag.getArguments() != null) {
+                            for (Expression htArg : hashTag.getArguments()) {
+                                callArgs.add(htArg.clone());
+                            }
+                        }
                         MethodCallExpr unitCall = new MethodCallExpr(
                                 hashTag.getTokenRange().orElse(null),
                                 null, null,
                                 new SimpleName(tag),
-                                NodeList.nodeList(argExpr));
+                                callArgs);
                         node.replace(unitCall);
                     }
                 }

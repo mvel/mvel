@@ -1005,6 +1005,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         // Unqualified hash tag: expression#tag (existing behavior)
         String tag = identifiers.get(0).getText();
 
+        // Evaluate hash-tag arguments (e.g. #belief(FLU) → args = [FLU])
+        Object[] hashTagArgs = null;
+        if (qualifiedHashTag.expressionList() != null) {
+            hashTagArgs = qualifiedHashTag.expressionList().expression().stream()
+                                           .map(this::visit).toArray();
+        }
+        int expectedParams = 1 + (hashTagArgs != null ? hashTagArgs.length : 0);
+
         // Priority 1: static method via imports (e.g. temperature#celsius → celsius(temperature))
         for (String imp : evalContext.getImports()) {
             try {
@@ -1017,8 +1025,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     for (java.lang.reflect.Method m : cls.getMethods()) {
                         if (m.getName().equals(tag)
                             && java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                            && m.getParameterCount() == 1) {
-                            return m.invoke(null, result);
+                            && m.getParameterCount() == expectedParams) {
+                            Object[] invokeArgs = new Object[expectedParams];
+                            invokeArgs[0] = result;
+                            if (hashTagArgs != null) {
+                                System.arraycopy(hashTagArgs, 0, invokeArgs, 1, hashTagArgs.length);
+                            }
+                            return m.invoke(null, invokeArgs);
                         }
                     }
                 }
