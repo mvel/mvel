@@ -167,4 +167,47 @@ class ShadowSchemaTest {
         assertThat(schema.hasProperty("shadow")).isFalse();
         assertThat(schema.hasProperty("name")).isTrue();
     }
+
+    @ShadowDimension("bm")
+    public static class BeliefMass {
+        private final double belief;
+
+        public BeliefMass(double belief) {this.belief = belief;}
+
+        public double belief()           {return belief;}
+    }
+
+    @Imperfect(dimensions = {BeliefMass.class})
+    public record EvidenceItem(String source, double weight) {}
+
+    @Test
+    void fromClass_customDimension_resolvesShadowDimensionTag() {
+        ShadowSchema schema = ShadowSchema.fromClass(EvidenceItem.class);
+        assertThat(schema.hasDimension("bm")).isTrue();
+        assertThat(schema.dimensionIndex("bm")).isEqualTo(0);
+        assertThat(schema.dimensionType(0)).isEqualTo(BeliefMass.class);
+    }
+
+    @Test
+    void fromClass_customDimension_missingAnnotation_throws() {
+        @Imperfect(dimensions = {String.class})
+        class BadDimension {}
+
+        assertThatThrownBy(() -> ShadowSchema.fromClass(BadDimension.class))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("@ShadowDimension");
+    }
+
+    @Test
+    void fromClass_customAndBuiltinDimensions() {
+        @Imperfect(certainty = true, dimensions = {BeliefMass.class})
+        class MultiDim {
+            public String getName() {return "test";}
+        }
+
+        ShadowSchema schema = ShadowSchema.fromClass(MultiDim.class);
+        assertThat(schema.dimensionCount()).isEqualTo(2);
+        assertThat(schema.hasDimension("bm")).isTrue();
+        assertThat(schema.hasDimension("cf")).isTrue();
+    }
 }

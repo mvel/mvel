@@ -1033,6 +1033,13 @@ public class MVELToJavaRewriter {
 
         boolean isShadowed = org.mvel3.shadow.Shadowed.class.isAssignableFrom(receiverClass);
 
+        if (!isShadowed && context.getShadowRegistry() == null) {
+            throw new IllegalStateException(
+                    "Shadow access on " + receiverClass.getSimpleName() + "." + propertyName + "#" + tag +
+                    " requires either 'implements Shadowed' on " + receiverClass.getSimpleName() +
+                    " or a ShadowRegistry via .shadowRegistry()");
+        }
+
         Expression shadowGet;
         if (isShadowed) {
             MethodCallExpr shadowCall = new MethodCallExpr(receiverExpr.clone(), "shadow");
