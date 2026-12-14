@@ -15,7 +15,7 @@ The fuzzy foundation (#610) gave MVEL3 the ability to fuzzify — `temperature#h
 
 Three issues landed: defuzzification methods (#649), rule aggregation strategies (#650), and weighted fuzzy operators (#651). Together they close the full inference loop — crisp in, fuzzy reasoning, crisp out.
 
-![Fuzzy inference pipeline](images/fuzzy-inference-pipeline.svg)
+<img src="images/fuzzy-inference-pipeline.svg" alt="Fuzzy inference pipeline — from crisp input to crisp output" />
 
 ## The reconnection problem
 
