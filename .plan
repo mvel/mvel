@@ -28,7 +28,7 @@ covers: mvel/mvel#655
 - [x] mvel/mvel#651 — weighted-fuzzy-operators
 - [x] mvel/mvel#652 — runtime-fuzzy-set-learning
 - [x] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
-- [ ] mvel/mvel#659 — prefix-operators-shadowed-properties (S/Med) ← done on issue-659-prefix-ops-shadowed-props
+- [x] mvel/mvel#659 — prefix-operators-shadowed-properties (S/Med)
 - [x] mvel/mvel#654 — qualified-parameterized-hash-modifier
 - [x] mvel/mvel#639 — compile-mode-unification
 - [x] mvel/mvel#636 — fix-raw-types
