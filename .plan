@@ -23,8 +23,8 @@ covers: mvel/mvel#652
 - [x] mvel/mvel#590 — chained-or-chor (S/Med)
 - [x] mvel/mvel#562 — block-level-context-writeback (S/Med)
 - [x] mvel/mvel#614 — slice-assignment (S/Med)
-- [ ] mvel/mvel#649 — defuzzification-methods ← done on issue-649-defuzzification-methods
-- [ ] mvel/mvel#650 — fuzzy-rule-aggregation ← done on issue-650-fuzzy-rule-aggregation
+- [x] mvel/mvel#649 — defuzzification-methods
+- [x] mvel/mvel#650 — fuzzy-rule-aggregation
 - [ ] mvel/mvel#651 — weighted-fuzzy-operators ← done on issue-651-weighted-fuzzy-operators
 - [ ] mvel/mvel#652 — runtime-fuzzy-set-learning ← active
 - [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
