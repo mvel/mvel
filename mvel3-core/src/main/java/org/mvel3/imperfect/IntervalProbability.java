@@ -40,6 +40,11 @@ public record IntervalProbability(double lower, double upper) implements Compara
         return upper - lower;
     }
 
+    public static IntervalProbability beliefInterval(Belief b) {
+        return new IntervalProbability(b.belief(), b.belief() + b.uncertainty());
+    }
+
+
     public String toProseString() {
         if (width() < 0.05) return "precise probability ≈" + String.format("%.0f%%", toCrisp() * 100);
         return "probability in [" + String.format("%.0f%%", lower * 100) + ", " + String.format("%.0f%%", upper * 100) + "] (±" + String.format("%.0f%%", width() * 50) + ")";
