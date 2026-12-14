@@ -95,6 +95,10 @@ Returning μ makes `ifz > 0.6` compare membership degree against the threshold, 
 
 **Belief operators:** Belief itself exposes only `combine` (Dempster's rule). No `and`/`or`/`not`.
 
+**Marginalization (toCrisp):**
+- `Belief.toCrisp()` = `belief` (b component), in [0, 1]. Returns the primary component — how much evidence directly supports the proposition. Consistent with FuzzyValue (degree), PossibilityMeasure (Π), IntuitionisticFuzzy (μ): each type's `toCrisp()` returns its primary component, not a derived measure. The alternative `b + 0.5 * u` (pignistic probability with vacuous prior) injects an arbitrary base rate assumption — the entire design point of separating Belief from SubjectiveOpinion is that Belief does NOT carry a base rate.
+- `SubjectiveOpinion.toCrisp()` = `belief + baseRate * uncertainty` (expected probability), in [0, 1]. Uses the opinion's OWN base rate — no arbitrary assumption needed. Matches `opinion.toProbability()` from D7, maintaining the convention that `toCrisp()` = "the most natural probability-like summary." The base rate is part of the type, so this projection is lossless in the probability dimension.
+
 **Rationale:** Base rate is an annotation on a belief state, not a fundamentally different structure. Wrapping makes conversion natural (`belief.withBaseRate(0.5)`, `opinion.belief()`), reduces code duplication, and makes the conceptual relationship explicit. CBF (Dempster's rule) is for sequential evidence; ABF is for parallel aggregation — both are needed for trust systems.
 
 **Layer 1 boundary:** Belief is a data carrier at Layer 1. External libraries produce belief values via inference; this type holds and combines them in MVEL expressions.
