@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#111827">Shadow Resolution — Two Paths, One Contract</text>
+
+  <!-- MVEL expression -->
+  <rect x="240" y="48" width="240" height="36" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+  <text x="360" y="71" text-anchor="middle" font-weight="600" fill="#4338CA" font-family="monospace" font-size="14">diagnosis.name#cf</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="84" x2="360" y2="110" stroke="#374151" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- HashTag Dispatch -->
+  <rect x="220" y="112" width="280" height="36" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="360" y="135" text-anchor="middle" font-weight="600" fill="#92400E">HashTag Dispatch (Priority 0)</text>
+
+  <!-- Decision diamond -->
+  <polygon points="360,170 440,210 360,250 280,210" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.2"/>
+  <text x="360" y="206" text-anchor="middle" font-size="12" fill="#374151">Shadowed?</text>
+  <text x="360" y="220" text-anchor="middle" font-size="12" fill="#374151">interface</text>
+
+  <!-- Left path: Shadowed -->
+  <line x1="280" y1="210" x2="140" y2="210" stroke="#374151" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="210" y="200" text-anchor="middle" font-size="11" fill="#059669" font-weight="600">yes</text>
+
+  <!-- Right path: Registry -->
+  <line x1="440" y1="210" x2="580" y2="210" stroke="#374151" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="510" y="200" text-anchor="middle" font-size="11" fill="#DC2626" font-weight="600">no</text>
+
+  <!-- Shadowed box -->
+  <rect x="30" y="190" width="110" height="40" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="85" y="209" text-anchor="middle" font-size="11" fill="#065F46" font-weight="600">pojo.shadow()</text>
+  <text x="85" y="223" text-anchor="middle" font-size="10" fill="#065F46">direct call</text>
+
+  <!-- Registry box -->
+  <rect x="580" y="190" width="120" height="40" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="640" y="209" text-anchor="middle" font-size="11" fill="#991B1B" font-weight="600">registry.get(pojo)</text>
+  <text x="640" y="223" text-anchor="middle" font-size="10" fill="#991B1B">IdentityHashMap</text>
+
+  <!-- Both converge to Shadow -->
+  <line x1="85" y1="230" x2="85" y2="280" stroke="#374151" stroke-width="1.2"/>
+  <line x1="640" y1="230" x2="640" y2="280" stroke="#374151" stroke-width="1.2"/>
+  <line x1="85" y1="280" x2="640" y2="280" stroke="#374151" stroke-width="1.2"/>
+  <line x1="360" y1="280" x2="360" y2="300" stroke="#374151" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Shadow object -->
+  <rect x="230" y="302" width="260" height="80" rx="6" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="360" y="323" text-anchor="middle" font-weight="600" fill="#111827">Shadow</text>
+  <text x="360" y="342" text-anchor="middle" font-family="monospace" font-size="12" fill="#4B5563">Object[][] values</text>
+  <text x="360" y="358" text-anchor="middle" font-family="monospace" font-size="12" fill="#4B5563">[dimension][property]</text>
+  <text x="360" y="374" text-anchor="middle" font-family="monospace" font-size="12" fill="#6366F1">.get(0/*cf*/, 0/*name*/)</text>
+
+  <!-- Result -->
+  <line x1="360" y1="382" x2="360" y2="410" stroke="#374151" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="250" y="412" width="220" height="36" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+  <text x="360" y="435" text-anchor="middle" font-weight="600" fill="#4338CA" font-family="monospace" font-size="13">CertaintyFactor(0.7)</text>
+</svg>

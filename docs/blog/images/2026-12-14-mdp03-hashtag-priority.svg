@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#111827"># Dispatch Pipeline — Five Priority Levels</text>
+
+  <!-- Priority 0: Shadow (NEW) -->
+  <rect x="40" y="48" width="600" height="40" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+  <text x="60" y="72" font-weight="700" fill="#4338CA" font-size="12">P0</text>
+  <text x="90" y="72" font-weight="600" fill="#4338CA">Shadow access</text>
+  <text x="380" y="72" fill="#6366F1" font-size="12">receiver has ShadowSchema + tag matches dimension → shadow.get(dim, prop)</text>
+  <text x="618" y="72" fill="#4338CA" font-weight="700" font-size="11">NEW</text>
+
+  <!-- Arrow -->
+  <text x="340" y="102" text-anchor="middle" fill="#9CA3AF" font-size="11">miss ↓</text>
+
+  <!-- Priority 1: Currency exchange -->
+  <rect x="40" y="110" width="600" height="40" rx="6" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="60" y="134" font-weight="700" fill="#6B7280" font-size="12">P1</text>
+  <text x="90" y="134" fill="#374151">Currency exchange</text>
+  <text x="380" y="134" fill="#6B7280" font-size="12">inner type is Quantity&lt;Currency&gt; + tag resolves to currency → CurrencyOps.convert()</text>
+
+  <!-- Arrow -->
+  <text x="340" y="164" text-anchor="middle" fill="#9CA3AF" font-size="11">miss ↓</text>
+
+  <!-- Priority 2: Static methods -->
+  <rect x="40" y="172" width="600" height="40" rx="6" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="60" y="196" font-weight="700" fill="#6B7280" font-size="12">P2</text>
+  <text x="90" y="196" fill="#374151">Resolved static method</text>
+  <text x="380" y="196" fill="#6B7280" font-size="12">tag in resolvedStaticMethods → tag(argExpr)</text>
+
+  <!-- Arrow -->
+  <text x="340" y="226" text-anchor="middle" fill="#9CA3AF" font-size="11">miss ↓</text>
+
+  <!-- Priority 3: Fuzzy evaluation -->
+  <rect x="40" y="234" width="600" height="40" rx="6" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="60" y="258" font-weight="700" fill="#6B7280" font-size="12">P3</text>
+  <text x="90" y="258" fill="#374151">Fuzzy evaluation</text>
+  <text x="380" y="258" fill="#6B7280" font-size="12">inner is Quantity + FuzzySetProvider in scope → FuzzyOps.evaluate()</text>
+
+  <!-- Arrow -->
+  <text x="340" y="288" text-anchor="middle" fill="#9CA3AF" font-size="11">miss ↓</text>
+
+  <!-- Priority 4: Fallback -->
+  <rect x="40" y="276" width="600" height="40" rx="6" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="60" y="300" font-weight="700" fill="#6B7280" font-size="12">P4</text>
+  <text x="90" y="300" fill="#374151">Fallback static method</text>
+  <text x="380" y="300" fill="#6B7280" font-size="12">tag(argExpr) — treats tag as a static method name</text>
+</svg>
