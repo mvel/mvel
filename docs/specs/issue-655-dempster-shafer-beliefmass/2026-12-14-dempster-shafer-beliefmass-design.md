@@ -47,7 +47,8 @@ public static <T extends Enum<T>> MassFunction<T> evidence(Map<EnumSet<T>, Doubl
 public static <T extends Enum<T>> MassFunction<T> vacuous(Class<T> frameType)
 ```
 
-`evidence()` infers the frame type from the enum constants in the keys.
+`evidence()` infers the frame type from the enum constants in the keys. Empty map
+input is an error — use `vacuous(Class<T>)` for total ignorance.
 `vacuous()` returns total ignorance — all mass on Ω — the identity element for combination.
 
 ### Query Methods
@@ -109,9 +110,9 @@ var sensor2 = evidence([FLU: 0.4, COLD: 0.4]);
 ```
 
 The map literal `[key: value, ...]` syntax already exists in the MVEL grammar.
-The rewriter handles two lowerings:
-1. Bare enum constant as key → `EnumSet.of(constant)`
-2. `A|B` between enum values → `EnumSet.of(A, B)`
+No grammar changes are needed, but new rewriter infrastructure is required for two lowerings:
+1. Bare enum constant as map key → `EnumSet.of(constant)` (requires type inference at key position)
+2. `A|B` between enum values → `EnumSet.of(A, B)` (context-sensitive: only in evidence map keys and hash-tag arguments, not general bitwise OR)
 
 Uncommitted mass (sum < 1.0) is auto-assigned to the frame.
 
@@ -128,8 +129,11 @@ MassFunction<Disease> sensor1 = MassFunction.evidence(Map.of(
 var combined = sensor1 + sensor2;
 ```
 
-`+` on `MassFunction` dispatches to `MassFunction.combine()` via OverloadRewriter,
-same pattern as `Quantity + Quantity → add()`.
+`+` on `MassFunction` dispatches via the OverloadRewriter convention table, which maps
+`PLUS` → `add`. `MassFunction` provides a static `add(a, b)` method that delegates to
+`combine()`. This is the same mechanism as `Quantity + Quantity → add()` — no
+`@InfixOperator` annotation involved (symbol operators route through `BinaryExpr`, not
+`InfixOperatorExpression`).
 
 ### Discounting
 
@@ -148,8 +152,15 @@ combined#belief(FLU|COLD)
 ```
 
 Hash-tag modifier pattern for queries. `#belief` and `#plausibility` are imported
-static methods, no grammar changes. The `|` inside hash-tag arguments
-(`#belief(FLU|COLD)`) uses the same enum-to-EnumSet lowering as map literal keys.
+static methods — no grammar changes needed. However, the existing hash-tag dispatch
+(transpiler and interpreter) only supports 1-argument methods (`receiver#tag` →
+`tag(receiver)`). `#belief(FLU)` requires 2-argument dispatch (`receiver#tag(arg)` →
+`tag(receiver, arg)`), which is new transpiler/interpreter infrastructure. Both
+`MVELToJavaRewriter` and `Mvel3InterpreterVisitor` need new code paths to propagate
+hash-tag arguments.
+
+The `|` inside hash-tag arguments (`#belief(FLU|COLD)`) uses the same enum-to-EnumSet
+lowering as map literal keys.
 
 ### In Drools
 
@@ -166,25 +177,41 @@ end
 
 ## Operator Wiring
 
-Two operator classes following the existing pattern:
+### `+` for combination (OverloadRewriter convention table)
+
+`+` routes through `BinaryExpr.Operator.PLUS` → OverloadRewriter convention table →
+`add()`. No `@InfixOperator` annotation — symbol operators never go through the
+InfixOperator registry. `MassFunction` provides:
 
 ```java
-@InfixOperator(value = "+", imperfect = true)
-public class MassFunctionCombine {
-    public static <T extends Enum<T>> MassFunction<T> evaluate(
-        @Left MassFunction<T> a, @Right MassFunction<T> b) {
-        return MassFunction.combine(a, b);
-    }
+public static <T extends Enum<T>> MassFunction<T> add(MassFunction<T> a, MassFunction<T> b) {
+    return combine(a, b);
 }
+```
 
+### `discount` infix operator (merged handler)
+
+The existing `BeliefDiscount` registers `@InfixOperator(value = "discount", imperfect = true)`.
+Since OperatorRegistry stores one descriptor per operator name (no type dispatch), a second
+`discount` registration for MassFunction would throw. Instead, merge into a single handler
+that inspects the left operand type:
+
+```java
 @InfixOperator(value = "discount", imperfect = true)
-public class MassFunctionDiscount {
-    public static <T extends Enum<T>> MassFunction<T> evaluate(
-        @Left MassFunction<T> m, @Right double reliability) {
-        return MassFunction.discount(m, reliability);
+public class ImperfectDiscount {
+    public static Object evaluate(@Left Object value, @Right double reliability) {
+        if (value instanceof Belief b) {
+            return Belief.discount(b, reliability);
+        }
+        if (value instanceof MassFunction<?> m) {
+            return MassFunction.discount(m, reliability);
+        }
+        throw new IllegalArgumentException("discount not supported for " + value.getClass());
     }
 }
 ```
+
+This replaces both `BeliefDiscount` and `SubjectiveOpinionDiscount` (if applicable).
 
 ## Shadow Integration
 
@@ -217,20 +244,28 @@ Lookup uses the Shadow interface/annotation, not standalone conversion methods.
 
 ## Implementation Breakdown
 
-1. `MassFunction` class — type, validation, queries, combination, discount, conversion bridges
-2. `MassFunctionCombine` operator class
-3. `MassFunctionDiscount` operator class
-4. OverloadRewriter: register `+` and `discount` for `MassFunction` operands
-5. OverloadRewriter: lower `EnumConstant | EnumConstant` → `EnumSet.of(a, b)`
-6. OverloadRewriter: lower bare enum key in map literal → `EnumSet.of(key)` wrapping
-7. Unit tests for `MassFunction` (construction, validation, queries, combination, discount, bridges)
-8. TCK tests for end-to-end MVEL expressions (evidence construction, combination, queries)
+1. `MassFunction` class — type, validation, queries, `combine()`, `add()`, `discount()`, conversion bridges
+2. `ImperfectDiscount` merged operator class (replaces `BeliefDiscount` + `SubjectiveOpinionDiscount`)
+3. OverloadRewriter: add `MassFunction` to convention table dispatch for `PLUS` → `add()`
+4. New rewriter infrastructure: enum-to-EnumSet lowering in map literal keys (type-inference at key position, context-sensitive `|` disambiguation)
+5. New transpiler/interpreter infrastructure: 2-argument hash-tag dispatch for `#belief(H)` / `#plausibility(H)`
+6. Unit tests for `MassFunction` (construction, validation, queries, combination, discount, bridges)
+7. TCK tests for end-to-end MVEL expressions (evidence construction, combination, queries, discounting)
 
 ## Limitations
 
-- Hypotheses must be declared as Java enums — no dynamic hypothesis creation at runtime
+- Hypotheses must be declared as Java enums — no dynamic hypothesis creation at runtime.
+  This is a deliberate departure from #655's original `String[] hypotheses` sketch, chosen
+  for type safety. Runtime-defined hypothesis spaces (IoT sensors, event streams) would
+  need a future untyped variant.
 - Generic type parameter `T` may interact with lambda extractor limitations (known: #611)
 - `+` operator overload means users must understand DS combination is not arithmetic addition
+- Generic erasure means `MassFunction<Disease>` and `MassFunction<Location>` both erase to
+  `MassFunction.class` with the same `@ShadowDimension("ds")` tag. A single `@Imperfect`
+  record cannot have two MassFunction dimensions over different frames. Workaround: create
+  concrete subclasses with distinct `@ShadowDimension` tags.
+- Total conflict (k=1) throws, consistent with `Belief.combine()`. Alternative rules
+  (Yager, proportional redistribution) could be added as future `combineYager()` methods.
 
 ## References
 
