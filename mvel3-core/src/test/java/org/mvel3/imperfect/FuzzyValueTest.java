@@ -90,4 +90,50 @@ class FuzzyValueTest {
         var b = FuzzyValue.and(new FuzzyValue(0.3, "warm"), new FuzzyValue(0.9, "dry"));
         assertThat(a).isEqualTo(b);
     }
+
+    @Test
+    void evaluatedValueCarriesSource() {
+        var fn = new TriangularMembership("warm", 18, 22, 26);
+        var provider = new FuzzySetProvider() {
+            @Override
+            public MembershipFunction resolve(String name) {
+                return "warm".equals(name) ? fn : null;
+            }
+
+            @Override
+            public java.util.Set<String> setNames() {
+                return java.util.Set.of("warm");
+            }
+        };
+        FuzzyValue result = FuzzyOps.evaluate(
+                org.mvel3.units.Quantity.of("22", new org.mvel3.units.temperature.Celsius()), provider, "warm");
+        assertThat(result.source()).isSameAs(fn);
+    }
+
+    @Test
+    void twoArgConstructorHasNullSource() {
+        var fv = new FuzzyValue(0.5, "hot");
+        assertThat(fv.source()).isNull();
+    }
+
+    @Test
+    void andProducesNullSource() {
+        var a = new FuzzyValue(0.7, "hot");
+        var b = new FuzzyValue(0.3, "cold");
+        assertThat(FuzzyValue.and(a, b).source()).isNull();
+    }
+
+    @Test
+    void orProducesNullSource() {
+        var a = new FuzzyValue(0.7, "hot");
+        var b = new FuzzyValue(0.3, "cold");
+        assertThat(FuzzyValue.or(a, b).source()).isNull();
+    }
+
+    @Test
+    void notProducesNullSource() {
+        var fv = new FuzzyValue(0.7, "hot");
+        assertThat(FuzzyValue.not(fv).source()).isNull();
+    }
+
 }

@@ -1,6 +1,6 @@
 package org.mvel3.imperfect;
 
-public record FuzzyValue(double degree, String setName)
+public record FuzzyValue(double degree, String setName, MembershipFunction source)
         implements Comparable<FuzzyValue> {
 
     public FuzzyValue {
@@ -10,16 +10,20 @@ public record FuzzyValue(double degree, String setName)
         }
     }
 
+    public FuzzyValue(double degree, String setName) {
+        this(degree, setName, null);
+    }
+
     public static FuzzyValue and(FuzzyValue a, FuzzyValue b) {
-        return new FuzzyValue(Math.min(a.degree, b.degree), null);
+        return new FuzzyValue(Math.min(a.degree, b.degree), null, null);
     }
 
     public static FuzzyValue or(FuzzyValue a, FuzzyValue b) {
-        return new FuzzyValue(Math.max(a.degree, b.degree), null);
+        return new FuzzyValue(Math.max(a.degree, b.degree), null, null);
     }
 
     public static FuzzyValue not(FuzzyValue v) {
-        return new FuzzyValue(1.0 - v.degree, null);
+        return new FuzzyValue(1.0 - v.degree, null, null);
     }
 
 

@@ -28,7 +28,7 @@ public class FuzzyOps {
             crispValue = input.siValue();
         }
         double degree = fn.evaluate(crispValue);
-        return new FuzzyValue(degree, setName);
+        return new FuzzyValue(degree, setName, fn);
     }
 
     public static FuzzyValue evaluate(Quantity<?> input, FuzzySetProvider provider,

@@ -6,14 +6,18 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public record FuzzyProfile(List<FuzzyValue> values) {
+public record FuzzyProfile(List<FuzzyValue> values, FuzzySetProvider provider) {
+
+    public FuzzyProfile(List<FuzzyValue> values) {
+        this(values, null);
+    }
 
     public static FuzzyProfile of(Quantity<?> input, FuzzySetProvider provider) {
         List<FuzzyValue> evaluated = provider.setNames().stream()
                 .map(name -> FuzzyOps.evaluate(input, provider, name))
                 .sorted(Comparator.comparingDouble(FuzzyValue::degree).reversed())
                 .toList();
-        return new FuzzyProfile(evaluated);
+        return new FuzzyProfile(evaluated, provider);
     }
 
     public String toProse() {
