@@ -9,3 +9,39 @@
 **Sources:** #610 FuzzyValue spec, possibility theory (Zadeh 1978, Dubois & Prade 1988)
 **Exploration:** deep-analysis
 **Status:** captured
+
+## D2: LogOdds uses combine, not and/or
+
+**Choice:** LogOdds gets `combine` as named infix operator and `not` as convention method. No `and`/`or` methods.
+**Alternatives:**
+- Map `and` = sum, `or` = sum-of-complements — matches issue description
+- No LogOdds type — just use Probability
+**Rationale:** Empirically verified — summing log-odds is Bayesian evidence combination, not conjunction. For P(A)=0.8, P(B)=0.7: sum gives σ(2.24)=0.90 but P(A∧B)=0.56. No clean conjunction/disjunction exists in log-odds space. Convention resolver already generates diagnostic errors for unsupported operators ("Type LogOdds does not support || — supported: combine, !").
+**Trade-offs:** Users can't write `loA && loB` — must use `loA combine loB`. This is correct: the operation IS combination, not conjunction.
+**Sources:** Bayesian updating math, medical test / spam filter worked examples
+**Exploration:** deep-analysis
+**Status:** captured
+
+## D3: Add IntuitionisticFuzzy to type list
+
+**Choice:** Add IntuitionisticFuzzy(membership, nonMembership) where μ+ν≤1, hesitancy=1-μ-ν
+**Alternatives:**
+- Skip — reduce scope
+- Neutrosophic (T,I,F) — too similar to Belief's triple
+- Rough sets — set-level, not value-level
+**Rationale:** Genuinely different algebra: and=(min(μ),max(ν)), or=(max(μ),min(ν)), not=(ν,μ). Different from PossibilityMeasure (μ+ν≤1 vs necessity≤possibility). Real practical use in multi-criteria decision analysis (TOPSIS, VIKOR).
+**Trade-offs:** One more type in the API surface
+**Sources:** Survey of imperfect reasoning formalisms, practical adoption assessment
+**Exploration:** deep-analysis
+**Status:** captured
+
+## D4: Bayesian junction trees are out of scope
+
+**Choice:** Exclude graph-level inference structures from the algebra type system
+**Alternatives:**
+- Include a simplified junction tree value type
+**Rationale:** Junction trees are graph-level structures orchestrating message-passing over conditional probability tables. They don't decompose into scalar/tuple records with static algebra methods. Fundamentally different abstraction level from value types.
+**Trade-offs:** Users needing junction trees must use external libraries
+**Sources:** First-principles analysis of junction tree structure
+**Exploration:** deep-analysis
+**Status:** captured
