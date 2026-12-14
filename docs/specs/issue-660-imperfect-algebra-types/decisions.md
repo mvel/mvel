@@ -29,7 +29,7 @@
 - Map `and` = sum, `or` = sum-of-complements — matches issue description
 - No LogOdds type — just use Probability
 
-**Rationale:** Empirically verified — summing log-odds is Bayesian evidence combination, not conjunction. For P(A)=0.8, P(B)=0.7: sum gives σ(2.24)=0.90 but P(A∧B)=0.56. No clean conjunction/disjunction exists in log-odds space. Convention resolver already generates diagnostic errors for unsupported operators ("Type LogOdds does not support || — supported: combine, !").
+**Rationale:** Empirically verified — summing log-odds is Bayesian evidence combination, not conjunction. For P(A)=0.8, P(B)=0.7: sum gives σ(2.24)=0.90 but P(A∧B)=0.56. No clean conjunction/disjunction exists in log-odds space. `&&`/`||` on LogOdds must produce a compile-time diagnostic. The current `OverloadRewriter.conventionResolve()` error path only fires when a type has at least one binary convention method in CONVENTION_TABLE; LogOdds has none, so `&&` silently falls through to Java reference-type boolean AND. Fix required: when a type declares `toCrisp()` but has no matching binary convention method, the convention resolver must throw a diagnostic rather than returning null. This sentinel check covers LogOdds, Belief, and SubjectiveOpinion.
 
 **Record shape:** `record LogOdds(double logOdds)` where logOdds = ln(p/(1-p)). The field is named `logOdds` to make the domain explicit.
 
@@ -91,13 +91,13 @@ Returning μ makes `ifz > 0.6` compare membership degree against the threshold, 
 - `combine` infix operator — Cumulative Belief Fusion (CBF): equivalent to Dempster's rule in the binary frame; delegates to Belief's combination rule on the (b,d,u) component, then carries base rate through. For sequential evidence accumulation.
 - `SubjectiveOpinion.average(o1, o2)` — Averaging Belief Fusion (ABF): for parallel independent sources where neither is authoritative. CBF is order-dependent; ABF is commutative.
 - `discount(double reliability)` — weight evidence by source reliability
-- `deduction(SubjectiveOpinion conditional)` — subjective logic deduction operator
+- `deduction` — deferred to Layer 2 (D10): requires two conditional opinions (ω_{Y|X} and ω_{Y|¬X}); single-conditional simplification gives uY=0 for vacuous X
 
 **Belief operators:** Belief itself exposes only `combine` (Dempster's rule). No `and`/`or`/`not`.
 
 **Marginalization (toCrisp):**
 - `Belief.toCrisp()` = `belief` (b component), in [0, 1]. Returns the primary component — how much evidence directly supports the proposition. Consistent with FuzzyValue (degree), PossibilityMeasure (Π), IntuitionisticFuzzy (μ): each type's `toCrisp()` returns its primary component, not a derived measure. The alternative `b + 0.5 * u` (pignistic probability with vacuous prior) injects an arbitrary base rate assumption — the entire design point of separating Belief from SubjectiveOpinion is that Belief does NOT carry a base rate.
-- `SubjectiveOpinion.toCrisp()` = `belief + baseRate * uncertainty` (expected probability), in [0, 1]. Uses the opinion's OWN base rate — no arbitrary assumption needed. Matches `opinion.toProbability()` from D7, maintaining the convention that `toCrisp()` = "the most natural probability-like summary." The base rate is part of the type, so this projection is lossless in the probability dimension.
+- `SubjectiveOpinion.toCrisp()` = `belief + baseRate * uncertainty` (expected probability), in [0, 1]. Uses the opinion's OWN base rate — no arbitrary assumption needed. Matches `Probability.fromOpinion(so)` from D7 (projective conversion), maintaining the convention that `toCrisp()` = "the most natural probability-like summary." The base rate is part of the type, so the projection is deterministic (no arbitrary assumption needed).
 
 **Rationale:** Base rate is an annotation on a belief state, not a fundamentally different structure. Wrapping makes conversion natural (`belief.withBaseRate(0.5)`, `opinion.belief()`), reduces code duplication, and makes the conceptual relationship explicit. CBF (Dempster's rule) is for sequential evidence; ABF is for parallel aggregation — both are needed for trust systems.
 
@@ -141,9 +141,10 @@ Returning μ makes `ifz > 0.6` compare membership degree against the threshold, 
 | Probability | Belief | interpretive | `Belief.dogmatic(p)` → `Belief(p, 1-p, 0)` — full certainty, no uncertainty |
 | Belief | Probability | interpretive | `Probability.pignistic(belief)` → `Probability(b + 0.5*u)` — vacuous base rate |
 | Belief | SubjectiveOpinion | lossless | `belief.withBaseRate(a)` → `SubjectiveOpinion(belief, a)` |
-| SubjectiveOpinion | Probability | lossless | `opinion.toProbability()` → `Probability(b + a*u)` where a is base rate |
+| SubjectiveOpinion | Probability | projective | `Probability.fromOpinion(so)` → `Probability(b + a*u)` where a is base rate |
 | FuzzyValue | PossibilityMeasure | interpretive | `PossibilityMeasure.fromFuzzy(fv)` → `PossibilityMeasure(μ, 0)` — vacuous necessity: fuzzy degree gives possibility but no information about necessity; gap (μ-0=μ) is maximum uncertainty |
 | IntuitionisticFuzzy | FuzzyValue | projective | `FuzzyValue.fromIntuitionistic(ifz)` → `FuzzyValue(μ)` — drops ν and hesitancy |
+| FuzzyValue | IntuitionisticFuzzy | interpretive | `IntuitionisticFuzzy.fromFuzzy(fv)` → `IntuitionisticFuzzy(μ, 0)` — vacuous non-membership |
 | Belief | IntervalProbability | interpretive | `IntervalProbability.beliefInterval(belief)` → `IntervalProbability(b, b+u)` — plausibility interval |
 | IntervalProbability | Probability | projective | `Probability.midpoint(ip)` → `Probability((lower+upper)/2)` |
 
@@ -168,7 +169,7 @@ Returning μ makes `ifz > 0.6` compare membership degree against the threshold, 
 
 **Operators (assume independent events):**
 - `and(ip1, ip2)` = `IntervalProbability(lower_a*lower_b, upper_a*upper_b)` — P(A∧B)=P(A)·P(B) independence assumption, applied to bounds
-- `or(ip1, ip2)` = `IntervalProbability(lower_a+lower_b-upper_a*upper_b, upper_a+upper_b-lower_a*lower_b)` — P(A∨B)=P(A)+P(B)-P(A)·P(B) independence assumption, with min/max selection on bounds
+- `or(ip1, ip2)` = `IntervalProbability(lower_a+lower_b-lower_a*lower_b, upper_a+upper_b-upper_a*upper_b)` — P(A∨B)=P(A)+P(B)-P(A)·P(B) independence assumption; f(A,B)=A+B-AB is monotone non-decreasing (∂f/∂A=1-B≥0), so min at lower corners, max at upper corners (D11)
 - `not(ip)` = `IntervalProbability(1-upper, 1-lower)` — complement interval
 - `toCrisp()` = `(lower + upper) / 2` — midpoint, in [0, 1]; width = upper-lower is the imprecision measure
 
@@ -195,6 +196,45 @@ The `and` and `or` operators assume stochastic independence, matching `Probabili
 **Exploration:** quick
 **Status:** captured
 
+## D10: SubjectiveOpinion.deduction deferred to Layer 2
+
+**Choice:** Remove `deduction(SubjectiveOpinion x, SubjectiveOpinion yGivenX)` from Layer 1 scope.
+**Alternatives:**
+- Implement the single-conditional simplification (base-rate deduction per Jøsang 2016 §9.4)
+- Implement the full two-conditional form in Layer 1
+
+**Rationale:** The single-conditional formula in the original spec had a dead variable (`uY` computed but unused) and produced semantically wrong results. With the residual `1.0 - bY - dY` as uncertainty:
+
+- `uY = bX · uY|X` — zero for vacuous X (bX=0)
+- Complete ignorance about X yields a dogmatic opinion about Y at the base rate
+
+The root cause is structural: Jøsang's deduction requires two conditional opinions (ω_{Y|X} and ω_{Y|¬X}). The simplification to one conditional collapses uncertainty propagation. The full two-conditional form correctly computes `uY = uX · (aX·uY|X + (1-aX)·uY|¬X)`, which is never zero when uX > 0.
+
+**GitHub issue:** File for Layer 2 scope with the full two-conditional signature: `deduction(SubjectiveOpinion x, SubjectiveOpinion yGivenX, SubjectiveOpinion yGivenNotX)`.
+**Sources:** Jøsang (2016) ch. 9–10; R1-03, R1-13 review findings
+**Status:** captured
+
+## D11: IntervalProbability.or uses independence corners (same-corner products)
+
+**Choice:** `or(a, b)` = `IntervalProbability(al+bl-al·bl, au+bu-au·bu)` — min at lower corners, max at upper corners.
+**Alternatives:**
+- Cross-corner formula: `IntervalProbability(al+bl-au·bu, au+bu-al·bl)` — Fréchet bounds, no independence assumption
+
+**Rationale:** `f(A,B) = A+B-AB` is monotone non-decreasing in both A and B (∂f/∂A = 1-B ≥ 0, ∂f/∂B = 1-A ≥ 0). Under independence, the minimum over `[al,au] × [bl,bu]` is at the lower corners and the maximum at the upper corners. The old cross-corner formula produced a strictly wider interval — Fréchet bounds rather than independence bounds — contradicting the stated assumption and inconsistent with `and` (which correctly used same-corner products) and `Probability.or()`. De Morgan's law verification confirms: the corrected formula satisfies `not(and(a,b)) == or(not(a),not(b))`; the old formula violated it.
+**Sources:** R1-04 review finding; monotonicity analysis
+**Status:** captured
+
+## D12: Type-polymorphic registry + SubjectiveOpinion.combine weighted base rate
+
+**Choice:** (1) Registry redesigned from `Map<String, OperatorDescriptor>` to `Map<String, List<OperatorDescriptor>>` with left-type dispatch. (2) SubjectiveOpinion.combine uses Jøsang CBF weighted base rate: `a_combined = (a.baseRate·u_B + b.baseRate·u_A) / (u_A + u_B)`.
+**Alternatives:**
+- (1) Separate operator names per type (e.g., `bayesCombine`, `dempsterCombine`) — encodes framework in name
+- (2) Always use `a.baseRate` — non-commutative for toCrisp when base rates differ
+
+**Rationale:** (1) The original registry threw `IllegalArgumentException` on duplicate operator names. With `combine` shared by CertaintyFactor, LogOdds, and Belief, all three registrations would throw at startup. The redesigned registry allows multiple descriptors per name as long as `@Left` parameter types are distinct, and `getImperfect(name, leftType)` selects by assignability. (2) The weighted base rate from Jøsang (2016) §12 makes `toCrisp()` commutative: `(so1 combine so2).toCrisp() == (so2 combine so1).toCrisp()`. When both opinions are dogmatic (u_A + u_B ≈ 0), toCrisp = b_combined + baseRate·0 = b_combined regardless of base rate, so the `a.baseRate` fallback is harmless.
+**Sources:** R1-02, R1-08 review findings; Jøsang (2016) §12; OperatorRegistry.java lines 72–77
+**Status:** captured
+
 ## SETTLED: `combine` is the cross-framework name for evidence aggregation
 
-The name `combine` is intentionally shared by CertaintyFactor (MYCIN), LogOdds (Bayesian), and Belief (Dempster). Same verb, different algebra — analogous to `+` for String and int. The InfixOperator SPI dispatches by type at transpile time. Framework-specific names (bayes, mycin, dempster) would encode the FRAMEWORK in the operator name rather than the OPERATION.
+The name `combine` is intentionally shared by CertaintyFactor (MYCIN), LogOdds (Bayesian), and Belief (Dempster). Same verb, different algebra — analogous to `+` for String and int. The InfixOperator SPI dispatches by left operand type at transpile time (D12 registry redesign). Framework-specific names (bayes, mycin, dempster) would encode the FRAMEWORK in the operator name rather than the OPERATION.
