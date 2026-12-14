@@ -1,0 +1,13 @@
+package org.mvel3.imperfect;
+
+import java.util.List;
+
+public interface Defuzzifier {
+
+    double defuzzify(List<FuzzyValue> activations);
+
+    static Defuzzifier centroid()        { return CentroidDefuzzifier.INSTANCE; }
+    static Defuzzifier bisector()        { return BisectorDefuzzifier.INSTANCE; }
+    static Defuzzifier meanOfMaximum()   { return MeanOfMaximumDefuzzifier.INSTANCE; }
+    static Defuzzifier weightedAverage() { return WeightedAverageDefuzzifier.INSTANCE; }
+}

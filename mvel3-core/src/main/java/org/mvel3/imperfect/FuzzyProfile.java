@@ -20,6 +20,14 @@ public record FuzzyProfile(List<FuzzyValue> values, FuzzySetProvider provider) {
         return new FuzzyProfile(evaluated, provider);
     }
 
+    public double defuzzify(Defuzzifier method) {
+        List<FuzzyValue> nonZero = values.stream()
+                                         .filter(v -> v.degree() > 0.0)
+                                         .toList();
+        return method.defuzzify(nonZero);
+    }
+
+
     public String toProse() {
         return values.stream()
                 .filter(v -> v.degree() > 0.0)

@@ -4,6 +4,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Type;
 import org.mvel3.imperfect.FuzzySetProvider;
+import org.mvel3.imperfect.Defuzzifier;
 import org.mvel3.imperfect.FuzzyValue;
 import org.mvel3.imperfect.MembershipFunction;
 import org.mvel3.imperfect.TrapezoidalMembership;
@@ -256,6 +257,31 @@ public class FuzzyTest implements DualModeTest {
         FuzzyValue result = (FuzzyValue) evalClimate(mode, "temperature#climateProvider.hot(0.7)", 35, 50);
         assertThat(result.degree()).isEqualTo(1.0);
         assertThat(result.setName()).isEqualTo("hot");
+    }
+// ================================================================
+// Theme 6: Defuzzification — converting fuzzy output back to crisp
+// ================================================================
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void defuzzify_evaluatedValueCarriesSource(ExecutionMode mode) {
+        // FuzzyValues from MVEL evaluation carry their source MembershipFunction
+        FuzzyValue result = (FuzzyValue) evalClimate(mode, "temperature#hot", 35, 50);
+        assertThat(result.source()).isNotNull();
+        assertThat(result.source().name()).isEqualTo("hot");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void defuzzify_centroid_climateControlFanSpeed(ExecutionMode mode) {
+        // 27.5°C is 50% hot — use that activation to drive a fan speed output set
+        FuzzyValue hotActivation = (FuzzyValue) evalClimate(mode, "temperature#hot", 27.5, 50);
+
+        var    fanHigh          = new TriangularMembership("high", 50, 75, 100);
+        var    outputActivation = new FuzzyValue(hotActivation.degree(), "high", fanHigh);
+        double fanSpeed         = Defuzzifier.centroid().defuzzify(java.util.List.of(outputActivation));
+
+        assertThat(fanSpeed).isCloseTo(75.0, within(1.0));
     }
 
 
