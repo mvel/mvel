@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="340" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="400" y="30" text-anchor="middle" font-size="14" font-weight="600" fill="#1e293b">Fuzzy Inference Pipeline — from Crisp Input to Crisp Output</text>
+
+  <!-- Phase labels -->
+  <text x="130" y="60" text-anchor="middle" font-size="11" fill="#64748b" font-weight="500">FUZZIFICATION</text>
+  <text x="400" y="60" text-anchor="middle" font-size="11" fill="#64748b" font-weight="500">REASONING</text>
+  <text x="670" y="60" text-anchor="middle" font-size="11" fill="#64748b" font-weight="500">DEFUZZIFICATION</text>
+
+  <!-- Phase dividers -->
+  <line x1="265" y1="50" x2="265" y2="310" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="535" y1="50" x2="535" y2="310" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4,4"/>
+
+  <!-- Fuzzification phase -->
+  <rect x="30" y="80" width="200" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="130" y="101" text-anchor="middle" font-size="12" font-weight="500" fill="#1e40af">Crisp Input</text>
+  <text x="130" y="118" text-anchor="middle" font-size="10" fill="#3b82f6">temperature = 27.5°C</text>
+
+  <line x1="130" y1="130" x2="130" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="30" y="155" width="200" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="130" y="176" text-anchor="middle" font-size="12" font-weight="500" fill="#1e40af">MembershipFunction</text>
+  <text x="130" y="193" text-anchor="middle" font-size="10" fill="#3b82f6">temperature#hot → 0.5</text>
+
+  <line x1="130" y1="205" x2="130" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="30" y="230" width="200" height="60" rx="6" fill="#bfdbfe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="130" y="254" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">FuzzyValue</text>
+  <text x="130" y="271" text-anchor="middle" font-size="10" fill="#3b82f6">degree=0.5, source=hot ✦</text>
+  <text x="130" y="284" text-anchor="middle" font-size="9" fill="#6366f1">✦ reconnected to shape</text>
+
+  <!-- Reasoning phase -->
+  <line x1="230" y1="260" x2="280" y2="175" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="285" y="80" width="230" height="50" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="400" y="101" text-anchor="middle" font-size="12" font-weight="500" fill="#92400e">Operators</text>
+  <text x="400" y="118" text-anchor="middle" font-size="10" fill="#b45309">&&  ||  !  blend(α)  cand</text>
+
+  <line x1="400" y1="130" x2="400" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="285" y="155" width="230" height="50" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="400" y="176" text-anchor="middle" font-size="12" font-weight="500" fill="#92400e">AggregationStrategy</text>
+  <text x="400" y="193" text-anchor="middle" font-size="10" fill="#b45309">max | probOr | boundedSum | norm</text>
+
+  <line x1="400" y1="205" x2="400" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="285" y="230" width="230" height="60" rx="6" fill="#fde68a" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="400" y="254" text-anchor="middle" font-size="12" font-weight="600" fill="#92400e">Activated Output Sets</text>
+  <text x="400" y="271" text-anchor="middle" font-size="10" fill="#b45309">high=0.7, medium=0.3</text>
+
+  <!-- Defuzzification phase -->
+  <line x1="515" y1="260" x2="555" y2="175" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="560" y="80" width="210" height="50" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="665" y="101" text-anchor="middle" font-size="12" font-weight="500" fill="#166534">Defuzzifier</text>
+  <text x="665" y="118" text-anchor="middle" font-size="10" fill="#16a34a">centroid | bisector | MOM | WA</text>
+
+  <line x1="665" y1="130" x2="665" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="560" y="155" width="210" height="50" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="665" y="176" text-anchor="middle" font-size="12" font-weight="500" fill="#166534">Simpson's Rule</text>
+  <text x="665" y="193" text-anchor="middle" font-size="10" fill="#16a34a">∫x·μ(x)dx / ∫μ(x)dx</text>
+
+  <line x1="665" y1="205" x2="665" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="560" y="230" width="210" height="60" rx="6" fill="#bbf7d0" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="665" y="254" text-anchor="middle" font-size="12" font-weight="600" fill="#166534">Crisp Output</text>
+  <text x="665" y="271" text-anchor="middle" font-size="10" fill="#16a34a">fan_speed = 62.4%</text>
+</svg>
