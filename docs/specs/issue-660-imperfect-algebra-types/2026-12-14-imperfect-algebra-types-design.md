@@ -98,10 +98,6 @@ public record LogOdds(double logOdds) implements Comparable<LogOdds> {
         return new Probability(toCrisp());
     }
 
-    public static LogOdds fromProbability(Probability p) {
-        return new LogOdds(Math.log(p.value() / (1.0 - p.value())));
-    }
-
     @Override
     public int compareTo(LogOdds other) {
         return Double.compare(this.logOdds, other.logOdds);
@@ -356,6 +352,26 @@ public record SubjectiveOpinion(Belief belief, double baseRate)
             (a.baseRate + b.baseRate) / 2.0);
     }
 
+    public static SubjectiveOpinion discount(SubjectiveOpinion so, double reliability) {
+        Belief discounted = Belief.discount(so.belief, reliability);
+        return new SubjectiveOpinion(discounted, so.baseRate);
+    }
+
+    public static SubjectiveOpinion deduction(SubjectiveOpinion x,
+                                                SubjectiveOpinion yGivenX) {
+        double bY = x.belief.belief() * yGivenX.belief.belief()
+                   + x.belief.disbelief() * yGivenX.baseRate
+                   + x.belief.uncertainty() * yGivenX.baseRate;
+        double dY = x.belief.belief() * yGivenX.belief.disbelief()
+                   + x.belief.disbelief() * (1.0 - yGivenX.baseRate)
+                   + x.belief.uncertainty() * (1.0 - yGivenX.baseRate);
+        double uY = x.belief.belief() * yGivenX.belief.uncertainty()
+                   + x.belief.uncertainty() * (yGivenX.baseRate - yGivenX.baseRate);
+        return SubjectiveOpinion.of(
+            Math.max(0.0, bY), Math.max(0.0, dY), Math.max(0.0, 1.0 - bY - dY),
+            yGivenX.baseRate);
+    }
+
     public double toCrisp() {
         return belief.belief() + baseRate * belief.uncertainty();
     }
@@ -414,8 +430,8 @@ public record IntervalProbability(double lower, double upper)
 
     public static IntervalProbability or(IntervalProbability a, IntervalProbability b) {
         return new IntervalProbability(
-            a.lower + b.lower - a.upper * b.upper,
-            a.upper + b.upper - a.lower * b.lower);
+            Math.max(0.0, Math.min(1.0, a.lower + b.lower - a.upper * b.upper)),
+            Math.max(0.0, Math.min(1.0, a.upper + b.upper - a.lower * b.lower)));
     }
 
     public static IntervalProbability not(IntervalProbability v) {
@@ -508,6 +524,40 @@ public record IntuitionisticFuzzy(double membership, double nonMembership)
 ```
 
 `not` swaps components. Hesitancy = 1 - μ - ν measures indeterminacy.
+
+## Modifications to Existing Types
+
+### Probability (from #611)
+
+Add conversion methods for the graph:
+
+```java
+public LogOdds toLogOdds() {
+    return new LogOdds(Math.log(value / (1.0 - value)));
+}
+
+public static Probability pignistic(Belief b) {
+    return new Probability(b.belief() + 0.5 * b.uncertainty());
+}
+
+public static Probability midpoint(IntervalProbability ip) {
+    return new Probability((ip.lower() + ip.upper()) / 2.0);
+}
+```
+
+### FuzzyValue (from #610)
+
+Add conversion and marginalization methods:
+
+```java
+public double toCrisp() {
+    return degree;
+}
+
+public static FuzzyValue fromIntuitionistic(IntuitionisticFuzzy ifz) {
+    return new FuzzyValue(ifz.membership(), null);
+}
+```
 
 ## Conversion Graph (D7)
 

@@ -9,7 +9,7 @@
 
 **Type relationship:** PossibilityDistribution<T> and PossibilityMeasure are at different abstraction levels by design:
 - `PossibilityMeasure(double possibility, double necessity)` is the value type — a point pair for a specific event, analogous to FuzzyValue. It participates in the convention resolver with `and`/`or`/`not`.
-- `PossibilityDistribution<T>` is a provider type — a function from discourse element to PossibilityMeasure, analogous to MembershipFunction producing FuzzyValue. It is NOT a value type and does NOT participate in the convention resolver directly. Interface: `PossibilityMeasure measureFor(T element)`.
+- `PossibilityDistribution<T>` is a provider type — a function from discourse element to PossibilityMeasure, analogous to MembershipFunction producing FuzzyValue. It is NOT a value type and does NOT participate in the convention resolver directly. Interface: `PossibilityMeasure measure(T proposition)`.
 
 **PossibilityMeasure operator formulas:**
 - `and(pm1, pm2)` = `PossibilityMeasure(min(Π1,Π2), min(N1,N2))` — conjunction takes the most restrictive possibility; min(N) is a conservative lower bound on necessity
