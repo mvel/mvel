@@ -283,7 +283,7 @@ it for schema lookups at transpile time.
 Object result = MVEL.pojo(Diagnosis.class)
     .shadowRegistry(registry)
     .imports("org.mvel3.imperfect.CertaintyFactor")
-    .compile("diagnosis.name#cf")
+    .compile("name#cf")
     .eval(diagnosis);
 ```
 
@@ -292,7 +292,9 @@ Object result = MVEL.pojo(Diagnosis.class)
 The interpreter handles `HashTagExpr` nodes with shadow access using the
 same detection logic as the transpiler, but resolved at runtime:
 
-1. Evaluate the inner expression to get the value and its receiver object
+1. Extract the receiver object and property name from the inner expression AST
+   (do NOT fully evaluate the inner expression — `diagnosis.name` would yield
+   a `String`, losing the receiver). Evaluate only the receiver (`diagnosis`)
 2. Check if the receiver's class has a `ShadowSchema` (cached per-class lookup)
 3. If yes, resolve dimension index from tag name, property index from property name
 4. Access the shadow: `Shadowed` interface path or registry path
