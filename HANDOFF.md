@@ -1,49 +1,61 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-13 — Interpreter Array Parity)
+## Last Session (2026-12-14 — Shadow Companion Architecture)
 
-Completed #632, #661, #662, #631. All on stacked branches, not yet landed.
+Completed #658 (shadow companion architecture). Branch: `issue-658-shadow-companion-arch`.
 
 ### What Was Built
 
-**#632 — Interpreter: visitMvelArrayType and var[] support**
-- `resolveArrayComponentType` extracts element type from `mvelArrayType` and Java-style `T[]`
-- `listToTypedArray` converts List to typed array with `coerceArrayElement`
-- `listToArray` infers common denominator type for `var[]` (Integer→int[], mixed numeric→double[], empty→Object[])
-- Removed `assumeTrue(COMPILED)` guards from 4 TCK tests
+**#658 — Shadow companion architecture — @Imperfect annotation**
 
-**#661 — Interpreter: array collection methods**
-- `tryDispatchArrayMethod` intercepts recognized methods before `MethodInvoker`
-- Primitive arrays: filter, map, sorted, distinct, sum, count, reduce, min, max, average, anyMatch, allMatch, noneMatch, forEach
-- Object arrays: filter, sorted, distinct, count, reduce, min, max, anyMatch, allMatch, noneMatch, forEach
-- Chaining works because transform methods return typed arrays
-- 14 new TCK tests in both modes
+Runtime layer (`org.mvel3.shadow` package, 7 classes):
+- `Shadow` — dimension-first `Object[][]` storage, indexed by int constants
+- `ShadowSchema` — deterministic index assignment (records: declaration order, non-records: alphabetical). Builder API + reflective `fromClass()`. Validates property names, deduplicates dimension tags, sorts canonically
+- `ShadowRegistry` — schema cache (`Class→Schema`) + identity map (`IdentityHashMap<Object, Shadow>`) for POJO→Shadow fallback lookup
+- `Shadowed` interface — fast path for POJOs that expose their shadow directly
+- `@Imperfect(certainty, probability, dimensions)` — annotation triggering shadow generation
+- `@ShadowDimension("tag")` — custom dimension type tag declaration
+- `ShadowNotAttachedException` — thrown when registry path has no attached shadow
 
-**#662 — Interpreter: primitive static dispatch (already worked)**
-- Interpreter auto-boxes primitives, so `Integer.toString()` etc. dispatch via reflection
-- Added 5 TCK tests proving parity. Closed as working.
+Compiled mode wiring:
+- `CompilerParameters` — 18th record component `shadowRegistry`
+- `MVELBuilder` — `shadowRegistry` field + setter, wired in `compile(Mode)` and `build()`
+- `TranspilerContext` — `getShadowRegistry()` accessor
+- `MVELTranspiler` — generates `__shadowRegistry` field + constructor on evaluator class (unified with `OperatorRegistry` in one constructor block)
+- `MVELCompiler` — reflective constructor lookup (replaces two-overload pattern, scales to future registries)
+- `MVELToJavaRewriter` — `tryShadowAccess()` as Priority 0 in HashTag dispatch. Checks receiver type (not inner expression type). Auto-discovers `@Imperfect` without registry. Throws `IllegalStateException` for non-Shadowed without registry.
 
-**#631 — Multi-dimensional [T] syntax**
-- Grammar already supported recursive `[[int]]` via `mvelArrayType : '[' typeType ']'`
-- Transpiler's `convertMvelArrayType` already handled recursion
-- Fixed interpreter: `listToTypedArray` now recursively converts nested Lists
-- Fixed `resolveArrayComponentType` to account for multi-dim brackets (int[][] → component type int[])
-- 3 new TCK tests: `[[int]]`, `[[String]]`, Java-style `int[][]`
+Interpreted mode wiring:
+- `InterpretedEvaluator` — `shadowRegistry` field + `withShadowRegistry()`
+- `EvalContext` — `shadowRegistry` with parent-chain lookup (mirrors `FuzzySetProvider`)
+- `Mvel3InterpreterVisitor` — `tryShadowAccessInterpreted()` inspects ANTLR parse tree before `visit(expression)`, extracts receiver from `MemberReferenceExpressionContext`. Uses `SHADOW_NOT_MATCHED` sentinel to distinguish "not matched" from "matched with null value"
 
-### Branches (stacked from main)
+29 tests total: 19 unit (ShadowSchema + ShadowRegistry) + 7 TCK (4 compiled + 3 interpreted) + 3 custom dimension unit tests.
 
-1. `issue-632-interpreter-array-type` — #632
-2. `issue-661-interpreter-array-methods` — #661 (stacked on #632)
-3. `issue-662-primitive-static-dispatch` — #662 (stacked on #661)
-4. `issue-631-multidim-array-type` — #631 (stacked on #662), includes diary entry
+### Issues Filed This Session
 
-### What's Next
+- **#663** — Shadow companion follow-ups (APT, .mvel, write path, thread safety, junction trees, null disambiguation, `double[]` optimization)
+- **#664** — Shadow schema caching for auto-discovery path (XS/Low)
+- **#665** — Shadow class resolution should use configured ClassLoader (XS/Low)
 
-- #643 `ReifiedType — structured type representation from signature keys` — active in queue, not started
-- Topic change from interpreter parity — fresh session recommended
+### Queue State
 
-### Notes
+- #659 (prefix operators) was incorrectly marked done early in the session when it was actually blocked. It's still OPEN on GitHub. Now that #658 is done, #659 is unblocked. The queue may need manual correction.
+- #655 (dempster-shafer-beliefmass) is the current active item — not started.
 
-- Pre-existing compilation error in `VariableNameNormalizerVisitorTest.java` (missing `MvelModifierVisitor` class) — not from this session
-- Diary entry at `docs/blog/2026-12-13-mdp05-interpreter-array-parity.md` on the #631 branch
-- Also pending from prior session: close 12 landed/stale GitHub issues from the queue audit
+### Key Decisions
+
+Design spec at `docs/specs/issue-658-shadow-companion-arch/2026-12-14-shadow-companion-architecture-design.md`. Six design decisions captured in workspace `specs/issue-658-shadow-companion-arch/decisions.md`:
+- D1: Dimension-first `Object[][]` with PropertyLiteral indices
+- D2: Dual-path `Shadowed` interface + `ShadowRegistry`
+- D3: Builder API + reflective `fromClass()` with canonical ordering
+- D4: Priority 0 in HashTag dispatch (receiver type check)
+- D5: `@Imperfect` named booleans + `@ShadowDimension` for custom types
+- D6: Read-only from MVEL for alpha
+
+### Known Limitations
+
+- No schema caching — `fromClass()` does full reflection on every call (#664)
+- `resolveClassByName` uses system ClassLoader, not `CompilerParameters.classLoader()` (#665)
+- Bare `name#cf` in interpreted mode doesn't work (interpreted uses MAP context, requires `diagnosis.name#cf`)
+- Alpha limitations: single-threaded registry, strong references, no Drools working memory integration
