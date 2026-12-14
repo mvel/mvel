@@ -37,6 +37,19 @@ public record Probability(double value) implements Comparable<Probability> {
         return value;
     }
 
+
+    public LogOdds toLogOdds() {
+        return new LogOdds(Math.log(value / (1.0 - value)));
+    }
+
+    public static Probability pignistic(Belief b) {
+        return new Probability(b.belief() + 0.5 * b.uncertainty());
+    }
+
+    public static Probability midpoint(IntervalProbability ip) {
+        return new Probability((ip.lower() + ip.upper()) / 2.0);
+    }
+
     @Override
     public int compareTo(Probability other) {
         return Double.compare(this.value, other.value);

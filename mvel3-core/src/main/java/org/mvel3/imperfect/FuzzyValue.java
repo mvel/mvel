@@ -75,6 +75,10 @@ public record FuzzyValue(double degree, String setName, MembershipFunction sourc
     }
 
 
+    public static FuzzyValue fromIntuitionistic(IntuitionisticFuzzy ifz) {
+        return new FuzzyValue(ifz.membership(), null);
+    }
+
     @Override
     public int compareTo(FuzzyValue other) {
         return Double.compare(this.degree, other.degree);
