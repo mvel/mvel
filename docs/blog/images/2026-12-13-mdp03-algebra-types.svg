@@ -22,7 +22,7 @@
   <!-- Convention dispatch box (center) -->
   <rect x="240" y="175" width="240" height="55" class="convention"/>
   <text x="360" y="197" text-anchor="middle" class="label" font-weight="600">Convention-Based Dispatch</text>
-  <text x="360" y="213" text-anchor="middle" class="sublabel">and(A,A) or(A,A) not(A) → &&  ||  !</text>
+  <text x="360" y="213" text-anchor="middle" class="sublabel">and(A,A) or(A,A) not(A) → &amp;&amp;  ||  !</text>
 
   <!-- Shipped types (top row) -->
   <rect x="30" y="55" width="140" height="50" class="shipped"/>
@@ -80,5 +80,5 @@
   <text x="402" y="367" class="sublabel">Convention dispatch</text>
 
   <text x="360" y="400" text-anchor="middle" class="sublabel">All types — shipped, planned, and user-defined — get operator dispatch</text>
-  <text x="360" y="414" text-anchor="middle" class="sublabel">through the same convention: define and/or/not methods, get &&/||/! for free</text>
+  <text x="360" y="414" text-anchor="middle" class="sublabel">through the same convention: define and/or/not methods, get &amp;&amp;/||/! for free</text>
 </svg>
