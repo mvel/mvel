@@ -20,6 +20,7 @@ Access syntax: `diagnosis.name#cf` → returns the `CertaintyFactor` for the
 **In scope:**
 - Runtime shadow layer: `Shadow`, `ShadowSchema`, `ShadowRegistry`, `Shadowed` interface
 - `@Imperfect` annotation with reflective schema discovery
+- `@ShadowDimension` annotation for custom dimension types
 - Builder API for schema registration (third-party POJOs)
 - Transpiler wiring: `#` dispatch generates shadow access code in compiled mode
 - Interpreter wiring: shadow access in interpreted mode
@@ -59,6 +60,13 @@ Access syntax: `diagnosis.name#cf` → returns the `CertaintyFactor` for the
               Shadowed.shadow()    ShadowRegistry.get()
               (direct — fast)      (identity map — fallback)
 ```
+
+**Index stability constraint:** Property indices are compiled into bytecode as
+integer constants at transpile time. If the POJO's property set changes (a
+property is added, removed, or renamed), all previously compiled MVEL expressions
+that use shadow access must be recompiled. Treat compiled MVEL expressions as
+build artifacts that are invalidated whenever the POJO class changes. Never
+persist compiled expressions independently of the POJO version.
 
 ### Shadow
 
@@ -104,11 +112,31 @@ public class ShadowSchema {
     private final Map<String, Integer> dimensionIndex; // tag → index
     private final Class<?>[] dimensionTypes; // index → type (CertaintyFactor.class)
 
+    public Class<?> pojoClass() { return pojoClass; }
     public int propertyCount() { return propertyNames.length; }
     public int dimensionCount() { return dimensionTags.length; }
-    public int propertyIndex(String name) { return propertyIndex.get(name); }
-    public int dimensionIndex(String tag) { return dimensionIndex.get(tag); }
+    public int propertyIndex(String name) {
+        Integer idx = propertyIndex.get(name);
+        if (idx == null) {
+            throw new IllegalArgumentException(
+                "Unknown property '" + name + "' on " + pojoClass.getName() +
+                ". Valid properties: " + String.join(", ", propertyNames));
+        }
+        return idx;
+    }
+
+    public int dimensionIndex(String tag) {
+        Integer idx = dimensionIndex.get(tag);
+        if (idx == null) {
+            throw new IllegalArgumentException(
+                "Unknown dimension tag '" + tag + "' on " + pojoClass.getName() +
+                ". Valid tags: " + String.join(", ", dimensionTags));
+        }
+        return idx;
+    }
+
     public boolean hasDimension(String tag) { return dimensionIndex.containsKey(tag); }
+    public boolean hasProperty(String name) { return propertyIndex.containsKey(name); }
 
     public static ShadowSchema fromClass(Class<?> clazz) { ... }
     public static Builder builder(Class<?> clazz) { return new Builder(clazz); }
@@ -116,10 +144,38 @@ public class ShadowSchema {
 ```
 
 **Index assignment algorithm:**
-- **Records:** `Class.getRecordComponents()` declaration order (JVM-specified)
-- **Non-record POJOs:** alphabetical by property name (deterministic, cross-JVM stable)
-- **Builder:** must assign indices in the same order as the reflective path. Validates
-  against canonical ordering at build time; throws if divergent.
+
+- **Records:** `Class.getRecordComponents()` declaration order (JVM-specified).
+  Record types are final in Java — cannot be extended, so hierarchy traversal
+  is not relevant.
+
+- **Non-record POJOs:** Enumerate all MVEL-accessible property names by scanning
+  the full class hierarchy (via `Class.getMethods()` and `Class.getFields()`).
+  Property names are derived as follows:
+  1. For each public method reachable via `getMethods()`: if name starts with
+     `get` (at least one char follows), strip prefix and lowercase first letter
+     → property name. If name starts with `is` (boolean/Boolean return type),
+     strip prefix and lowercase first letter → property name.
+  2. For each public no-arg, non-void, non-static method reachable via
+     `getMethods()` whose name does NOT start with `get` or `is`, and is NOT
+     a standard `Object` method (`toString`, `hashCode`, `getClass`, `notify`,
+     `notifyAll`, `wait`): method name → property name. This covers non-record
+     classes that use accessor-style methods without the `get`/`is` prefix
+     (e.g., `public String name()` instead of `public String getName()`).
+  3. For each public instance field reachable via `getFields()`: field name →
+     property name.
+  4. Static fields and static methods are excluded.
+  5. When multiple resolution paths produce the same property name, the first
+     match wins in this priority order: `get`/`is`-prefixed getter →
+     non-prefixed method → field (consistent with `ReflectivePropertyResolver`
+     resolution order).
+  6. The resulting property name set is sorted alphabetically. This ordering is
+     the canonical index assignment.
+
+  This definition precisely matches MVEL's existing runtime property resolution
+  (`ReflectivePropertyResolver`), which tries `get` + capitalised, `is` +
+  capitalised, exact method name, then public field — ensuring that compile-time
+  indices remain valid at evaluation time.
 
 ### ShadowRegistry
 
@@ -144,9 +200,32 @@ public class ShadowRegistry {
         shadows.put(pojo, shadow);
     }
 
+    /**
+     * Returns the shadow attached to this POJO instance.
+     * @throws ShadowNotAttachedException if no shadow has been attached via attach()
+     */
     public Shadow get(Object pojo) {
-        return shadows.get(pojo);
+        Shadow shadow = shadows.get(pojo);
+        if (shadow == null) {
+            throw new ShadowNotAttachedException(
+                "No shadow attached to instance of " + pojo.getClass().getName() +
+                " — call registry.attach(pojo, shadow) before evaluation");
+        }
+        return shadow;
     }
+}
+```
+
+**Contract:** `ShadowRegistry.get(pojo)` never returns `null`. If no shadow has
+been attached, it throws `ShadowNotAttachedException` — a typed exception that
+gives the caller an actionable error. Silent null return would mask configuration
+errors (forgot to call `attach()`).
+
+```java
+package org.mvel3.shadow;
+
+public class ShadowNotAttachedException extends RuntimeException {
+    public ShadowNotAttachedException(String message) { super(message); }
 }
 ```
 
@@ -168,7 +247,8 @@ public interface Shadowed {
 
 The transpiler checks at transpile time whether the POJO type implements
 `Shadowed`. If yes, generates `pojo.shadow().get(dim, prop)`. If no,
-generates `ShadowRegistry.get(pojo).get(dim, prop)`.
+generates `__shadowRegistry.get(pojo).get(dim, prop)` (using the injected
+registry field on the generated evaluator class).
 
 The interpreter performs the same check at runtime, cached per class after
 first access.
@@ -181,9 +261,9 @@ package org.mvel3.shadow;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface Imperfect {
-    boolean certainty() default false;   // tag: "cf", type: CertaintyFactor
-    boolean probability() default false; // tag: "prob", type: Probability
-    Class<?>[] dimensions() default {};  // custom types — must have SHADOW_TAG
+    boolean certainty() default false;   // sugar for CertaintyFactor.class in dimensions
+    boolean probability() default false; // sugar for Probability.class in dimensions
+    Class<?>[] dimensions() default {};  // custom types — must carry @ShadowDimension
 }
 ```
 
@@ -194,9 +274,53 @@ public @interface Imperfect {
 | `certainty` | `cf` | `CertaintyFactor` |
 | `probability` | `prob` | `Probability` |
 
-**Custom dimension convention:** Types passed via `dimensions()` must declare
-`public static final String SHADOW_TAG = "myTag"`. The schema builder reads
-this field; throws if missing.
+**Dimension resolution — two paths, one output:**
+
+`ShadowSchema.fromClass()` resolves dimensions to `(tag, type)` pairs via two
+distinct mechanisms. The output is the same — an ordered list of (tag, type)
+pairs — but the resolution path differs between built-in and custom types:
+
+1. **Built-in flags** (`certainty`, `probability`): hard-coded mappings inside
+   `ShadowSchema.fromClass()`. `certainty = true` directly produces
+   `(tag="cf", type=CertaintyFactor.class)`. `probability = true` directly
+   produces `(tag="prob", type=Probability.class)`. No annotation is read from
+   these types — the mapping is defined by the shadow schema builder, not by
+   the imperfect value types themselves. This avoids a dependency from
+   `org.mvel3.imperfect` (layer 1) to `org.mvel3.shadow` (layer 2).
+
+2. **Custom dimension types** (via `Class<?>[] dimensions()`): must carry
+   `@ShadowDimension` on the type declaration. `ShadowSchema.fromClass()` reads
+   this annotation via reflection to discover the tag; throws
+   `IllegalArgumentException` if absent.
+
+Both paths produce `(tag, type)` pairs. These pairs are merged, checked for
+duplicate tags (throws `IllegalArgumentException`), sorted by tag
+alphabetically, and assigned dimension indices.
+
+`CertaintyFactor` and `Probability` do NOT carry `@ShadowDimension` —
+intentionally. These are layer 1 imperfect value types that predate the
+shadow system. Their tag mappings are shadow-system concerns, defined in
+the shadow schema builder as built-in knowledge.
+
+**`@ShadowDimension` annotation:**
+
+```java
+package org.mvel3.shadow;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface ShadowDimension {
+    String value(); // the dimension tag, e.g. "bm" for belief mass
+}
+
+// Usage:
+@ShadowDimension("bm")
+public class BeliefMass { ... }
+```
+
+Validated at schema registration time, not at annotation compilation — but
+earlier and more actionable than a field-name convention, and IDEs can
+navigate to the annotation definition.
 
 ### Builder API
 
@@ -211,8 +335,13 @@ ShadowSchema schema = ShadowSchema.builder(Diagnosis.class)
 registry.register(schema);
 ```
 
-Properties must be declared in canonical order (alphabetical for non-records,
-declaration order for records). The builder validates this at `build()` time.
+**Builder ordering:** Properties may be declared in any order. At `build()` time
+the builder determines the canonical order itself — alphabetical for non-records,
+`Class.getRecordComponents()` order for records. The builder validates that each
+declared property name actually exists on the POJO (via reflection, using
+MVEL's property resolution rules: getter or public field); throws
+`IllegalArgumentException` for unresolvable names. The caller never needs to
+know or enforce canonical ordering.
 
 ### Reflective Registration
 
@@ -231,17 +360,46 @@ builds the schema. One-off reflection cost, cached thereafter.
 ### HashTag Dispatch — Priority 0: Shadow Access
 
 Added as the first check in the `HashTagExpr` case of
-`MVELToJavaRewriter.rewriteNode()`, before the existing currency/static
-method/fuzzy/fallback pipeline.
+`MVELToJavaRewriter.rewriteNode()`, **before** the call to
+`rewriteNode(hashTag.getExpression())`. This is critical: shadow detection
+uses the original pre-rewrite AST to identify the receiver type and property
+name. After `rewriteNode(inner)` runs, the inner expression may have been
+rewritten into a different form.
+
+The existing pipeline calls `rewriteNode(hashTag.getExpression())` as its
+first action. Shadow detection intercepts before that point, then falls through
+to the existing pipeline if shadow access does not apply.
 
 **Detection logic:**
-1. Check if inner expression is a `FieldAccessExpr` (or getter `MethodCallExpr`)
-2. Extract the receiver expression (e.g., `diagnosis` from `diagnosis.name`)
-3. Resolve the receiver's type (e.g., `Diagnosis`)
-4. Look up `ShadowSchema` for that type in `TranspilerContext.getShadowRegistry()`
-5. Check if the tag matches a declared dimension name
+1. Extract the inner expression (the part before `#`) from `hashTag.getExpression()`
+   using the **original, pre-rewrite AST**
+2. Determine the inner expression kind:
+   - `FieldAccessExpr` (e.g., `diagnosis.name`): receiver = `diagnosis`, property = `name`
+   - `MethodCallExpr` with no args (e.g., `diagnosis.getName()`): receiver = `diagnosis`,
+     property derived from getter name
+   - `NameExpr` (e.g., bare `name` in a POJO context evaluator): receiver = the implicit
+     context POJO, property = the name
+   - Otherwise: not a shadow candidate → fall through to existing pipeline
+3. Resolve the receiver's type (e.g., `Diagnosis`) from `TranspilerContext`
+4. Look up `ShadowSchema` for that type — two sources, tried in order:
+   a. `TranspilerContext.getShadowRegistry()` (if a `ShadowRegistry` was provided)
+   b. **Auto-discovery:** if no registry or no schema in registry for this type,
+      check if the receiver type carries `@Imperfect`. If yes, call
+      `ShadowSchema.fromClass(receiverType)` at transpile time. The POJO class
+      is available on the compilation classpath (the transpiler resolved its
+      type in step 3). Cache the auto-discovered schema in `TranspilerContext`
+      for reuse within the same compilation unit.
+5. Check if the tag matches a declared dimension name in the schema
 6. If all match → generate shadow access code
-7. If any fail → fall through to existing pipeline
+7. If any fail → fall through to existing pipeline (which calls `rewriteNode(inner)`)
+
+**Auto-discovery and runtime paths:** When auto-discovery succeeds and the POJO
+implements `Shadowed`, the generated code uses `pojo.shadow().get(dim, prop)` —
+no registry is needed at runtime. When auto-discovery succeeds but the POJO does
+NOT implement `Shadowed`, the generated code uses `__shadowRegistry.get(pojo)`
+and a `ShadowRegistry` must be provided at runtime for the identity map. The
+transpiler emits a compile-time error if no registry is provided and the POJO
+doesn't implement `Shadowed` (the identity map has no alternative source).
 
 **Generated code (Shadowed path):**
 ```java
@@ -252,30 +410,105 @@ method/fuzzy/fallback pipeline.
 **Generated code (registry path):**
 ```java
 // diagnosis.name#cf →
-((CertaintyFactor) ShadowRegistry.get(diagnosis).get(0, 0))
+((CertaintyFactor) __shadowRegistry.get(diagnosis).get(0, 0))
 ```
 
 The dimension index and property index are resolved to `int` constants at
 transpile time. The cast to the dimension type provides compile-time safety.
+`__shadowRegistry` is a `private final ShadowRegistry` field on the generated
+evaluator class (see §Generated Evaluator Class below).
 
-### CompilerParameters Integration
+### Generated Evaluator Class
 
-`CompilerParameters` gains a `shadowRegistry()` field:
+When context-scoped registries are present in `CompilerParameters`, the
+generated evaluator class gains constructor parameters and fields. Each
+registry is added independently and conditionally, following the existing
+`OperatorRegistry` pattern:
 
 ```java
-public class CompilerParameters {
-    ...
-    private ShadowRegistry shadowRegistry;
+// Generated class (sketch — both OperatorRegistry and ShadowRegistry present):
+public class Diagnosis_Eval_xyz implements Evaluator<Diagnosis, Void, CertaintyFactor> {
+    private final OperatorRegistry __operators;
+    private final ShadowRegistry __shadowRegistry;
 
-    public CompilerParameters shadowRegistry(ShadowRegistry registry) {
-        this.shadowRegistry = registry;
-        return this;
+    public Diagnosis_Eval_xyz(OperatorRegistry __operators, ShadowRegistry __shadowRegistry) {
+        this.__operators = __operators;
+        this.__shadowRegistry = __shadowRegistry;
+    }
+
+    public CertaintyFactor eval(Diagnosis diagnosis) {
+        return ((CertaintyFactor) __shadowRegistry.get(diagnosis).get(0, 0));
     }
 }
 ```
 
-Threaded to `TranspilerContext` during compilation setup. The transpiler uses
-it for schema lookups at transpile time.
+**Constructor parameter order:** `MVELTranspiler` adds parameters in a fixed,
+deterministic order: `OperatorRegistry` first (if `hasManagedOperators()`),
+`ShadowRegistry` second (if `shadowRegistry() != null`). The generated class
+has exactly one constructor whose signature reflects which registries are
+present. This produces four possible constructor shapes:
+
+| Operators | Shadows | Constructor |
+|---|---|---|
+| No | No | `()` |
+| Yes | No | `(OperatorRegistry)` |
+| No | Yes | `(ShadowRegistry)` |
+| Yes | Yes | `(OperatorRegistry, ShadowRegistry)` |
+
+**Instantiation:** `MVELCompiler.compileEvaluator()` builds the constructor
+arguments dynamically and uses reflective constructor lookup:
+
+```java
+List<Class<?>> ctorTypes = new ArrayList<>();
+List<Object> ctorArgs = new ArrayList<>();
+if (info.operatorRegistry() != null && info.operatorRegistry().hasManagedOperators()) {
+    ctorTypes.add(OperatorRegistry.class);
+    ctorArgs.add(info.operatorRegistry());
+}
+if (info.shadowRegistry() != null) {
+    ctorTypes.add(ShadowRegistry.class);
+    ctorArgs.add(info.shadowRegistry());
+}
+Constructor<Evaluator<C,W,O>> ctor = evaluatorDefinition.getConstructor(
+    ctorTypes.toArray(Class[]::new));
+evaluator = ctor.newInstance(ctorArgs.toArray());
+```
+
+This replaces the existing two-overload pattern and scales to any future
+registries without combinatorial explosion.
+
+### CompilerParameters Integration
+
+`CompilerParameters` is a Java record. `shadowRegistry` is added as the 18th
+record component:
+
+```java
+public record CompilerParameters<T, K, R>(
+    ContextType contextType,
+    ClassLoader classLoader,
+    ClassManager classManager,
+    Set<String> imports,
+    Set<String> staticImports,
+    Type<R> outType,
+    Declaration<T> contextDeclaration,
+    List<Declaration> variableDeclarations,
+    Declaration<K> withDeclaration,
+    ContentType contentType,
+    String expression,
+    String generatedClassName,
+    String generatedMethodName,
+    String generatedSuperName,
+    ClassFilter classFilter,
+    Set<Class<?>> operatorClasses,
+    org.mvel3.operator.OperatorRegistry operatorRegistry,
+    org.mvel3.shadow.ShadowRegistry shadowRegistry    // 18th component
+) { ... }
+```
+
+`MVELBuilder` gains a `shadowRegistry` field and setter (like `operatorRegistry`).
+`build()` passes it as the 18th positional argument; `null` when not configured.
+`TranspilerContext` reads `evaluatorInfo.shadowRegistry()` via the auto-generated
+record accessor.
 
 ### MVELBuilder Integration
 
@@ -289,16 +522,67 @@ Object result = MVEL.pojo(Diagnosis.class)
 
 ## Interpreter Wiring
 
-The interpreter handles `HashTagExpr` nodes with shadow access using the
-same detection logic as the transpiler, but resolved at runtime:
+`InterpretedEvaluator` gains a `private ShadowRegistry shadowRegistry` field,
+wired via a `withShadowRegistry(ShadowRegistry)` method (similar to the
+existing `withFuzzySetProvider` pattern):
 
-1. Extract the receiver object and property name from the inner expression AST
-   (do NOT fully evaluate the inner expression — `diagnosis.name` would yield
-   a `String`, losing the receiver). Evaluate only the receiver (`diagnosis`)
-2. Check if the receiver's class has a `ShadowSchema` (cached per-class lookup)
-3. If yes, resolve dimension index from tag name, property index from property name
-4. Access the shadow: `Shadowed` interface path or registry path
-5. Return the value
+```java
+public InterpretedEvaluator<C, W, O> withShadowRegistry(ShadowRegistry registry) {
+    this.shadowRegistry = registry;
+    return this;
+}
+```
+
+`MVELBuilder.compile()` and `compile(Mode.INTERPRETED)` wire the registry from
+`CompilerParameters.shadowRegistry()` onto the returned `InterpretedEvaluator`.
+
+The interpreter handles shadow access in `visitHashTagExpression()`. The
+existing code fully evaluates the inner expression before inspecting the tag
+(`Object result = visit(ctx.expression())`). For shadow access this is
+destructive: `diagnosis.name` evaluates to `"flu"` (a String), and the
+receiver (`diagnosis`) is irretrievably lost.
+
+Shadow detection must run **before** `visit(ctx.expression())`, by
+inspecting the ANTLR parse tree structurally:
+
+1. **Before calling `visit(ctx.expression())`**, inspect `ctx.expression()`
+   to determine if the inner expression is a property access:
+
+   - `MemberReferenceExpressionContext` (e.g., `diagnosis.name`): extract the
+     receiver sub-expression (`ctx.expression()` of the member ref) and the
+     property name (the identifier). Evaluate only the receiver via
+     `visit(receiverCtx)`.
+   - `PrimaryExpressionContext` with just an identifier (e.g., bare `name` in
+     a POJO context evaluator): property name = the identifier text, receiver
+     = the implicit context POJO from `EvalContext`.
+   - Otherwise: not a shadow candidate → fall through to `visit(ctx.expression())`
+     and proceed with the existing pipeline.
+
+2. Resolve the receiver object's class. Check for a `ShadowSchema`:
+   a. If `this.shadowRegistry != null`, check `shadowRegistry.schemaFor(clazz)`
+   b. If no schema from the registry, check if the class carries `@Imperfect`
+      and call `ShadowSchema.fromClass(clazz)` (cached per-class after first
+      access)
+   c. If no schema found → not a shadow candidate → fall through
+
+3. Check if the tag matches a declared dimension in the schema
+
+4. If all match:
+   - `Shadowed` path: `((Shadowed) receiver).shadow().get(dimIdx, propIdx)`
+   - Registry path: `this.shadowRegistry.get(receiver).get(dimIdx, propIdx)`
+
+5. If any step fails → fall through to the existing pipeline that calls
+   `visit(ctx.expression())` and processes the tag via the standard hash tag
+   resolution (static methods, fuzzy, etc.)
+
+**Key structural point:** this is a split in `visitHashTagExpression()` —
+shadow detection before `visit(expression)`, existing pipeline after. The
+existing code remains as the fallback.
+
+**Interpreter registry access:** Uses `this.shadowRegistry` (the injected field),
+not a static call. For the `Shadowed` path, the registry is not needed —
+`pojo.shadow()` is called directly. The `@Imperfect` auto-discovery path
+(step 2b) also does not require a registry — it uses reflection directly.
 
 **Index caching:** The string→index lookups (`"cf"` → 0, `"name"` → 0) are
 resolved once per class and cached. Subsequent evaluations use the cached
@@ -334,13 +618,18 @@ diagnosis.shadow().set(
     new CertaintyFactor(0.7)
 );
 
-// Query from MVEL
+// Query from MVEL — no registry needed for Shadowed POJOs with @Imperfect
 CertaintyFactor cf = (CertaintyFactor) MVEL.pojo(Diagnosis.class)
     .imports("org.mvel3.imperfect.CertaintyFactor")
     .compile("name#cf")
     .eval(diagnosis);
 // cf.cf() == 0.7
 ```
+
+The transpiler auto-discovers the `@Imperfect` annotation on `Diagnosis` at
+transpile time and calls `ShadowSchema.fromClass(Diagnosis.class)` to resolve
+indices. At runtime, since `Diagnosis implements Shadowed`, the generated code
+calls `diagnosis.shadow().get(0, 0)` — no `ShadowRegistry` is needed.
 
 ### Third-Party POJO (registry path)
 
@@ -378,6 +667,8 @@ CertaintyFactor cf = (CertaintyFactor) MVEL.pojo(ExternalDiagnosis.class)
 
 Theme: medical diagnosis system with uncertain findings.
 
+**Happy path:**
+
 1. **Shadow read — Shadowed interface path:**
    `diagnosis.name#cf` returns `CertaintyFactor(0.7)` — both modes
 2. **Shadow read — registry path:**
@@ -391,12 +682,51 @@ Theme: medical diagnosis system with uncertain findings.
 6. **Unknown dimension tag falls through:**
    `diagnosis.name#fahrenheit` falls through to existing `#` pipeline
 
+**Negative / edge-case:**
+
+7. **Registry path — no shadow attached:**
+   `diagnosis.name#cf` on a POJO where `registry.attach()` was never called →
+   `ShadowNotAttachedException` with message naming the class — both modes
+8. **Shadow attached, property never set:**
+   Schema registered, shadow attached, but `shadow.set()` never called for the
+   property → expression returns `null` with no error (this is correct: "not yet
+   assessed" is a valid state; `null` distinguishes from any imperfect value)
+9. **Multiple POJO types in one expression:**
+   `diagnosis.name#cf > finding.name#cf` where both POJOs have shadows —
+   two distinct registry lookups, each resolving correctly
+10. **Unknown property in shadow access:**
+    `diagnosis.unknownProp#cf` where `unknownProp` is not in the schema →
+    fails at transpile time (transpiler knows the schema; throws
+    `MVELCompilationException` naming the unknown property)
+11. **Bare NameExpr — POJO context:**
+    `name#cf` (bare property name in a POJO context evaluator) → resolves
+    correctly via the implicit context POJO, same result as `diagnosis.name#cf`
+12. **Registry path — subclass instance:**
+    Schema registered for `Diagnosis.class`; registry path evaluated with an
+    instance whose runtime class is `ExtendedDiagnosis extends Diagnosis` →
+    `ShadowNotAttachedException` (registry uses identity map, not class
+    inheritance; schema lookup succeeds for `Diagnosis`, but no shadow
+    attached for the `ExtendedDiagnosis` instance)
+13. **Auto-discovery — no registry, Shadowed POJO:**
+    `@Imperfect(certainty = true)` on a `Shadowed` POJO, no `.shadowRegistry()`
+    call → transpiler auto-discovers schema via `ShadowSchema.fromClass()`,
+    generated code uses `pojo.shadow()` — works without any registry — both modes
+
 ### Unit Tests
 
-1. **ShadowSchema.fromClass()** — record vs non-record ordering
-2. **ShadowSchema.builder()** — validates canonical ordering
+1. **ShadowSchema.fromClass()** — record vs non-record ordering; inherited
+   properties; getters vs fields; static field exclusion; non-prefixed
+   accessor methods (e.g., `name()` without `get` prefix)
+2. **ShadowSchema.builder()** — any-order property declaration, auto-sorts;
+   misspelled property name throws at build time
 3. **Shadow get/set** — dimension × property indexing
-4. **ShadowRegistry** — schema cache + identity map attach/get
+4. **ShadowRegistry** — schema cache + identity map attach/get;
+   `ShadowNotAttachedException` on unattached POJO
+5. **@ShadowDimension** — missing annotation throws at registration;
+   duplicate tag across `certainty`/`dimensions` throws
+6. **ShadowSchema.propertyIndex()** — unknown name throws `IllegalArgumentException`
+   with valid properties listed; **dimensionIndex()** — unknown tag throws with
+   valid tags listed
 
 ## Package Structure
 
@@ -405,8 +735,10 @@ org.mvel3.shadow/
 ├── Shadow.java
 ├── ShadowSchema.java
 ├── ShadowRegistry.java
+├── ShadowNotAttachedException.java
 ├── Shadowed.java
-└── Imperfect.java          (@Imperfect annotation)
+├── Imperfect.java           (@Imperfect annotation)
+└── ShadowDimension.java     (@ShadowDimension annotation — replaces SHADOW_TAG convention)
 ```
 
 ## Future Work
@@ -430,10 +762,13 @@ org.mvel3.shadow/
 ## References
 
 - D11, D12, D13 from `specs/issue-611-imperfect-reasoning/decisions.md`
-- `MVELToJavaRewriter.java` lines 243-350 (HashTagExpr dispatch pipeline)
-- `CompilerParameters.java` (compilation parameter wiring)
+- `MVELToJavaRewriter.java` lines 238-360 (HashTagExpr dispatch pipeline)
+- `CompilerParameters.java` (compilation parameter wiring — Java record, 17 components)
 - `TranspilerContext.java` (type resolution during transpilation)
+- `MVELTranspiler.java` lines 157-172 (OperatorRegistry constructor injection pattern)
+- `MVELCompiler.java` lines 388-396 (OperatorRegistry evaluator instantiation pattern)
+- `InterpretedEvaluator.java` lines 29-32 (withFuzzySetProvider pattern for interpreter wiring)
+- `ReflectivePropertyResolver.java` (MVEL property resolution — defines canonical property set)
 - `Probability.java`, `CertaintyFactor.java` (existing imperfect value types)
-- `PojoEvaluatorTemplate.java` (POJO evaluator template)
 - `ImperfectReasoningTest.java` (existing TCK tests)
 - Decision review: `/Users/mdproctor/reviews/mvel/issue-658-decision-20261214-141131/`
