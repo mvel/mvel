@@ -43,7 +43,7 @@
 
   <rect x="285" y="80" width="230" height="50" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
   <text x="400" y="101" text-anchor="middle" font-size="12" font-weight="500" fill="#92400e">Operators</text>
-  <text x="400" y="118" text-anchor="middle" font-size="10" fill="#b45309">&&  ||  !  blend(α)  cand</text>
+  <text x="400" y="118" text-anchor="middle" font-size="10" fill="#b45309">&amp;&amp;  ||  !  blend(α)  cand</text>
 
   <line x1="400" y1="130" x2="400" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
 
