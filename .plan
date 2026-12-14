@@ -27,17 +27,7 @@ covers: mvel/mvel#659
 - [x] mvel/mvel#650 — fuzzy-rule-aggregation
 - [x] mvel/mvel#651 — weighted-fuzzy-operators
 - [x] mvel/mvel#652 — runtime-fuzzy-set-learning
-- [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage ← done on issue-660-imperfect-algebra-types
-  - [x] Batch 1: Scalar-types
-    - [x] Task 1: LogOdds-record
-    - [x] Task 2: IntervalProbability
-    - [x] Task 3: IntuitionisticFuzzy
-  - [x] Batch 2: Multi-component
-    - [x] Task 4: PossibilityMeasure-Distribution
-    - [x] Task 5: Belief-operators
-    - [x] Task 6: SubjectiveOpinion-operators
-  - [x] Batch 3: Integration
-    - [x] Task 7: Conversions-registration
+- [x] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
 - [ ] mvel/mvel#659 — prefix-operators-shadowed-properties (S/Med) ← active
 - [ ] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High)
