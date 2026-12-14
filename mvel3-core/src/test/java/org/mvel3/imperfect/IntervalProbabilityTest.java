@@ -1,7 +1,10 @@
 package org.mvel3.imperfect;
 
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.within;
 
 class IntervalProbabilityTest {
 
@@ -91,6 +94,18 @@ class IntervalProbabilityTest {
         assertThat(result.lower()).isCloseTo(0.3, within(1e-10));
         assertThat(result.upper()).isCloseTo(0.7, within(1e-10));
     }
+
+    @Test
+    void deMorgansLaw() {
+        var a = IntervalProbability.of(0.3, 0.7);
+        var b = IntervalProbability.of(0.4, 0.6);
+        var notAndNot = IntervalProbability.not(
+                IntervalProbability.and(IntervalProbability.not(a), IntervalProbability.not(b)));
+        var orAB = IntervalProbability.or(a, b);
+        assertThat(notAndNot.lower()).isCloseTo(orAB.lower(), within(1e-10));
+        assertThat(notAndNot.upper()).isCloseTo(orAB.upper(), within(1e-10));
+    }
+
 
     @Test
     void serialization() {

@@ -1,7 +1,10 @@
 package org.mvel3.imperfect;
 
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.within;
 
 class SubjectiveOpinionTest {
 
@@ -48,6 +51,24 @@ class SubjectiveOpinionTest {
         assertThat(b.belief() + b.disbelief() + b.uncertainty())
             .isCloseTo(1.0, within(1e-10));
     }
+
+    @Test
+    void combineWithDifferingBaseRatesWeightsByUncertainty() {
+        var so1      = SubjectiveOpinion.of(0.7, 0.2, 0.1, 0.3);
+        var so2      = SubjectiveOpinion.of(0.3, 0.2, 0.5, 0.7);
+        var combined = SubjectiveOpinion.combine(so1, so2);
+        // Weighted: (0.3*0.5 + 0.7*0.1) / (0.5+0.1) = 0.22/0.6 ≈ 0.367
+        assertThat(combined.baseRate()).isCloseTo(0.367, within(0.01));
+    }
+
+    @Test
+    void combineWithDogmaticOpinionsFallsBackToFirst() {
+        var so1      = SubjectiveOpinion.of(1.0, 0.0, 0.0, 0.3);
+        var so2      = SubjectiveOpinion.of(1.0, 0.0, 0.0, 0.7);
+        var combined = SubjectiveOpinion.combine(so1, so2);
+        assertThat(combined.baseRate()).isEqualTo(0.3);
+    }
+
 
     @Test
     void averageFusionIsCommutative() {

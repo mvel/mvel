@@ -24,8 +24,8 @@ public record IntervalProbability(double lower, double upper) implements Compara
 
     public static IntervalProbability or(IntervalProbability a, IntervalProbability b) {
         return new IntervalProbability(
-            Math.max(0.0, Math.min(1.0, a.lower + b.lower - a.upper * b.upper)),
-            Math.max(0.0, Math.min(1.0, a.upper + b.upper - a.lower * b.lower)));
+            Math.max(0.0, Math.min(1.0, a.lower + b.lower - a.lower * b.lower)),
+            Math.max(0.0, Math.min(1.0, a.upper + b.upper - a.upper * b.upper)));
     }
 
     public static IntervalProbability not(IntervalProbability v) {

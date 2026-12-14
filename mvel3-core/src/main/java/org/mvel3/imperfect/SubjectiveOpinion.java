@@ -15,8 +15,12 @@ public record SubjectiveOpinion(Belief belief, double baseRate)
 
     public static SubjectiveOpinion combine(SubjectiveOpinion a, SubjectiveOpinion b) {
         Belief combined = Belief.combine(a.belief, b.belief);
-        double weightedBaseRate = (a.baseRate + b.baseRate) / 2.0;
-        return new SubjectiveOpinion(combined, weightedBaseRate);
+        double aU = a.belief.uncertainty();
+        double bU = b.belief.uncertainty();
+        double combinedBaseRate = (aU + bU < 1e-10)
+            ? a.baseRate
+            : (a.baseRate * bU + b.baseRate * aU) / (aU + bU);
+        return new SubjectiveOpinion(combined, combinedBaseRate);
     }
 
     public static SubjectiveOpinion average(SubjectiveOpinion a, SubjectiveOpinion b) {

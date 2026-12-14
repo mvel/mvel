@@ -1,8 +1,12 @@
 package org.mvel3.imperfect;
 
-import java.util.Map;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.*;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.within;
 
 class PossibilityTest {
 
@@ -78,6 +82,18 @@ class PossibilityTest {
         assertThat(pm.possibility()).isCloseTo(0.7, within(1e-10));
         assertThat(pm.necessity()).isCloseTo(0.0, within(1e-10));
     }
+
+    @Test
+    void deMorgansLaw() {
+        var a = PossibilityMeasure.of(0.9, 0.3);
+        var b = PossibilityMeasure.of(0.7, 0.5);
+        var notAndNot = PossibilityMeasure.not(
+                PossibilityMeasure.and(PossibilityMeasure.not(a), PossibilityMeasure.not(b)));
+        var orAB = PossibilityMeasure.or(a, b);
+        assertThat(notAndNot.possibility()).isCloseTo(orAB.possibility(), within(1e-10));
+        assertThat(notAndNot.necessity()).isCloseTo(orAB.necessity(), within(1e-10));
+    }
+
 
     @Test
     void compareTo() {
