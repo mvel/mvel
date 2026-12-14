@@ -25,7 +25,7 @@ covers: mvel/mvel#652
 - [x] mvel/mvel#614 — slice-assignment (S/Med)
 - [x] mvel/mvel#649 — defuzzification-methods
 - [x] mvel/mvel#650 — fuzzy-rule-aggregation
-- [ ] mvel/mvel#651 — weighted-fuzzy-operators ← done on issue-651-weighted-fuzzy-operators
+- [x] mvel/mvel#651 — weighted-fuzzy-operators
 - [ ] mvel/mvel#652 — runtime-fuzzy-set-learning ← active
 - [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
 - [ ] mvel/mvel#659 — prefix-operators-shadowed-properties (S/Med)
