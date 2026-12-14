@@ -56,3 +56,16 @@
 **Sources:** Jøsang's subjective logic framework
 **Exploration:** quick
 **Status:** captured
+
+## D6: Conversion differentiation by method placement
+
+**Choice:** Lossless conversions are instance methods on the source (`self.toX()`). Lossy conversions are named static factories on the target (`X.dogmatic(probability)`, `X.fromIntuitionistic(ifz)`).
+**Alternatives:**
+- Naming prefix convention (`reduce*()` for lossy) — adds noise, less discoverable
+- Wrapper return type (`Lossy<T>`) — heavy, annoying for common operations
+- No differentiation — just Javadoc
+**Rationale:** Method placement makes it structurally impossible to confuse lossy with lossless — the API shape is different. Named factories encode the specific interpretation/loss in the name. Fits a type system whose purpose is making information semantics explicit. Three categories: bijective (`to*()`), interpretive (named factory: `Belief.dogmatic(p)`), projective (factory: `FuzzyValue.fromIntuitionistic(ifz)`).
+**Trade-offs:** Less uniform API — not everything is `to*()`. But the non-uniformity IS the signal.
+**Sources:** First-principles analysis of information-preserving conversions
+**Exploration:** quick
+**Status:** captured
