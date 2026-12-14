@@ -120,14 +120,14 @@ covers: mvel/mvel#655
 - [x] mvel/mvel#610 — fuzzy membership values
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [ ] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med) ← active
-  - [ ] Batch 1: Core
-    - [ ] Task 1: MassFunction type and unit tests
-  - [ ] Batch 2: Operators
-    - [ ] Task 2: Merged ImperfectDiscount operator
-  - [ ] Batch 3: HashTag
-    - [ ] Task 3: 2-argument hash-tag dispatch
-  - [ ] Batch 4: TCK
-    - [ ] Task 4: End-to-end integration tests
+  - [x] Batch 1: Core
+    - [x] Task 1: MassFunction type and unit tests
+  - [x] Batch 2: Operators
+    - [x] Task 2: Merged ImperfectDiscount operator
+  - [x] Batch 3: HashTag
+    - [x] Task 3: 2-argument hash-tag dispatch
+  - [x] Batch 4: TCK
+    - [x] Task 4: End-to-end integration tests
 - [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High)
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
