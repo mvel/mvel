@@ -26,7 +26,7 @@ covers: mvel/mvel#659
 - [x] mvel/mvel#649 — defuzzification-methods
 - [x] mvel/mvel#650 — fuzzy-rule-aggregation
 - [x] mvel/mvel#651 — weighted-fuzzy-operators
-- [ ] mvel/mvel#652 — runtime-fuzzy-set-learning ← done on issue-652-runtime-fuzzy-set-learning
+- [x] mvel/mvel#652 — runtime-fuzzy-set-learning
 - [ ] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage ← done on issue-660-imperfect-algebra-types
   - [x] Batch 1: Scalar-types
     - [x] Task 1: LogOdds-record
