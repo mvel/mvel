@@ -26,6 +26,28 @@ public record FuzzyValue(double degree, String setName, MembershipFunction sourc
         return new FuzzyValue(1.0 - v.degree, null, null);
     }
 
+    public static FuzzyValue blend(FuzzyValue a, FuzzyValue b, double andness) {
+        return BlendOperator.eval(a, b, andness, null, null);
+    }
+
+    public static FuzzyValue blend(FuzzyValue a, FuzzyValue b, double andness,
+                                   double weightA, double weightB) {
+        return BlendOperator.eval(a, b, andness, weightA, weightB);
+    }
+
+    public static FuzzyValue cand(FuzzyValue a, FuzzyValue b) {
+        return CompensatoryAndOperator.eval(a, b, null, null, null);
+    }
+
+    public static FuzzyValue cand(FuzzyValue a, FuzzyValue b, double gamma) {
+        return CompensatoryAndOperator.eval(a, b, gamma, null, null);
+    }
+
+    public static FuzzyValue cand(FuzzyValue a, FuzzyValue b, double gamma,
+                                  double weightA, double weightB) {
+        return CompensatoryAndOperator.eval(a, b, gamma, weightA, weightB);
+    }
+
 
     public double toCrisp() {
         return degree;

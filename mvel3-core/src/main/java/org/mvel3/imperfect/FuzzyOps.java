@@ -36,4 +36,34 @@ public class FuzzyOps {
         return evaluate(input, provider, setName);
     }
 
+
+    public static FuzzyValue owa(java.util.List<FuzzyValue> values, double[] weights) {
+        if (values == null || values.isEmpty()) {
+            throw new IllegalArgumentException("OWA requires at least one value");
+        }
+        if (weights.length != values.size()) {
+            throw new IllegalArgumentException(
+                    "Weight count (" + weights.length + ") must equal value count (" + values.size() + ")");
+        }
+        double weightSum = 0.0;
+        for (double w : weights) {weightSum += w;}
+        if (Math.abs(weightSum - 1.0) > 1e-6) {
+            throw new IllegalArgumentException(
+                    "OWA weights must sum to 1.0, got: " + weightSum);
+        }
+        double[] sorted = values.stream()
+                                .mapToDouble(FuzzyValue::degree)
+                                .sorted()
+                                .toArray();
+        for (int i = 0; i < sorted.length / 2; i++) {
+            double tmp = sorted[i];
+            sorted[i]                     = sorted[sorted.length - 1 - i];
+            sorted[sorted.length - 1 - i] = tmp;
+        }
+        double result = 0.0;
+        for (int i = 0; i < sorted.length; i++) {
+            result += weights[i] * sorted[i];
+        }
+        return new FuzzyValue(result, null);
+    }
 }
