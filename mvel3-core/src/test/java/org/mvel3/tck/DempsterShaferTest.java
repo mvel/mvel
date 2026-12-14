@@ -1,0 +1,141 @@
+package org.mvel3.tck;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
+import org.mvel3.imperfect.ImperfectDiscount;
+import org.mvel3.imperfect.MassFunction;
+import org.mvel3.transpiler.context.Declaration;
+
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.*;
+
+public class DempsterShaferTest {
+
+    public enum Disease { FLU, COLD, ALLERGY }
+
+    private static final Set<String> IMPORTS = Set.of(
+        "org.mvel3.imperfect.MassFunction",
+        "org.mvel3.tck.DempsterShaferTest.Disease",
+        "java.util.EnumSet");
+    private static final Set<String> STATIC_IMPORTS = Set.of(
+        "org.mvel3.imperfect.MassFunction.belief",
+        "org.mvel3.imperfect.MassFunction.plausibility",
+        "org.mvel3.tck.DempsterShaferTest.Disease.*");
+
+    // --- Sensor fusion: blood test + symptom analysis ---
+
+    @Test
+    void sensorFusion_combineTwoSources_beliefIncreasesForAgreedHypothesis() {
+        Map<String, Type<?>> types = Map.of(
+            "sensor1", Type.type(MassFunction.class),
+            "sensor2", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<MassFunction>out(MassFunction.class)
+            .expression("sensor1 + sensor2")
+            .imports(IMPORTS)
+            .staticImports(STATIC_IMPORTS)
+            .compile();
+
+        var s1 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD, Disease.ALLERGY), 0.3));
+        var s2 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.4,
+            EnumSet.of(Disease.COLD), 0.4));
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> combined = (MassFunction<Disease>) evaluator.eval(
+            Map.of("sensor1", s1, "sensor2", s2));
+
+        assertThat(combined.belief(Disease.FLU)).isGreaterThan(0.6);
+        assertThat(combined.toHypothesis()).isEqualTo(Disease.FLU);
+    }
+
+    // --- Discounting unreliable sources ---
+
+    @Test
+    void sensorFusion_discountUnreliableSource() {
+        Map<String, Type<?>> types = Map.of(
+            "sensor", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<Object>out(Object.class)
+            .expression("sensor ~discount 0.5")
+            .imports(IMPORTS)
+            .staticImports(STATIC_IMPORTS)
+            .addOperator(ImperfectDiscount.class)
+            .compile();
+
+        var sensor = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.8));
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> discounted = (MassFunction<Disease>) (Object) evaluator.eval(
+            Map.of("sensor", sensor));
+
+        assertThat(discounted.belief(Disease.FLU)).isCloseTo(0.4, within(1e-6));
+    }
+
+    // --- Hash-tag queries ---
+
+    @Test
+    void hashTagBelief_querySpecificHypothesis() {
+        Map<String, Type<?>> types = Map.of(
+            "evidence", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<Double>out(Double.class)
+            .expression("evidence#belief(Disease.FLU)")
+            .imports(IMPORTS)
+            .staticImports(STATIC_IMPORTS)
+            .compile();
+
+        var mf = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD), 0.3));
+        double result = evaluator.eval(Map.of("evidence", mf));
+        assertThat(result).isCloseTo(0.6, within(1e-10));
+    }
+
+    @Test
+    void hashTagPlausibility_querySpecificHypothesis() {
+        Map<String, Type<?>> types = Map.of(
+            "evidence", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<Double>out(Double.class)
+            .expression("evidence#plausibility(Disease.COLD)")
+            .imports(IMPORTS)
+            .staticImports(STATIC_IMPORTS)
+            .compile();
+
+        var mf = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD, Disease.ALLERGY), 0.3));
+        double result = evaluator.eval(Map.of("evidence", mf));
+        assertThat(result).isCloseTo(0.4, within(1e-10));
+    }
+
+    // --- Combined pipeline: combine then query ---
+
+    @Test
+    void combineThenQuery_endToEnd() {
+        Map<String, Type<?>> types = Map.of(
+            "s1", Type.type(MassFunction.class),
+            "s2", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<Double>out(Double.class)
+            .expression("(s1 + s2)#belief(Disease.FLU)")
+            .imports(IMPORTS)
+            .staticImports(STATIC_IMPORTS)
+            .compile();
+
+        var s1 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD, Disease.ALLERGY), 0.3));
+        var s2 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.4,
+            EnumSet.of(Disease.COLD), 0.4));
+        double result = evaluator.eval(Map.of("s1", s1, "s2", s2));
+        assertThat(result).isGreaterThan(0.6);
+    }
+}
