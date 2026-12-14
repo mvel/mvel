@@ -45,3 +45,14 @@
 **Sources:** First-principles analysis of junction tree structure
 **Exploration:** deep-analysis
 **Status:** captured
+
+## D5: SubjectiveOpinion wraps Belief
+
+**Choice:** SubjectiveOpinion contains a Belief field plus baseRate, delegating combination to Belief's Dempster's rule
+**Alternatives:**
+- Fully independent types — duplicate Dempster's rule, no structural relationship
+**Rationale:** Base rate is an annotation on a belief state, not a fundamentally different structure. Wrapping makes conversion natural (`belief.withBaseRate(0.5)`, `opinion.belief()`), reduces code duplication, and makes the conceptual relationship explicit.
+**Trade-offs:** Coupling between types — Belief changes affect SubjectiveOpinion
+**Sources:** Jøsang's subjective logic framework
+**Exploration:** quick
+**Status:** captured
