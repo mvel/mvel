@@ -16,4 +16,15 @@ public class TriangularMembership extends AbstractMembershipFunction {
         if (value <= center) return (value - left) / (center - left);
         return (right - value) / (right - center);
     }
+
+    @Override
+    public double[] domain() {
+        return new double[]{left, right};
+    }
+
+
+    @Override
+    public double peak() {
+        return center;
+    }
 }

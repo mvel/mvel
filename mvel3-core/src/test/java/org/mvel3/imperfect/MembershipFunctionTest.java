@@ -86,4 +86,56 @@ class MembershipFunctionTest {
         var fn = new TriangularMembership("warm", 20, 25, 30);
         assertThat(fn.unit()).isNull();
     }
+
+    // --- domain() ---
+
+    @Test
+    void triangularDomain() {
+        var fn = new TriangularMembership("warm", 18, 22, 26);
+        assertThat(fn.domain()).containsExactly(18.0, 26.0);
+    }
+
+    @Test
+    void trapezoidalDomain() {
+        var fn = new TrapezoidalMembership("hot", 25, 30, 50, 55);
+        assertThat(fn.domain()).containsExactly(25.0, 55.0);
+    }
+
+    @Test
+    void gaussianDomain() {
+        var fn = new GaussianMembership("medium", 50, 10);
+        assertThat(fn.domain()).containsExactly(10.0, 90.0);
+    }
+
+    @Test
+    void sigmoidDomain() {
+        var fn = new SigmoidMembership("rising", 50, 1.0);
+        assertThat(fn.domain()).containsExactly(46.0, 54.0);
+    }
+
+    // --- peak() ---
+
+    @Test
+    void triangularPeak() {
+        var fn = new TriangularMembership("warm", 18, 22, 26);
+        assertThat(fn.peak()).isEqualTo(22.0);
+    }
+
+    @Test
+    void trapezoidalPeak() {
+        var fn = new TrapezoidalMembership("hot", 25, 30, 50, 55);
+        assertThat(fn.peak()).isEqualTo(40.0);
+    }
+
+    @Test
+    void gaussianPeak() {
+        var fn = new GaussianMembership("medium", 50, 10);
+        assertThat(fn.peak()).isEqualTo(50.0);
+    }
+
+    @Test
+    void sigmoidPeak() {
+        var fn = new SigmoidMembership("rising", 50, 1.0);
+        assertThat(fn.peak()).isEqualTo(50.0);
+    }
 }

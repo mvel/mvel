@@ -19,4 +19,15 @@ public class TrapezoidalMembership extends AbstractMembershipFunction {
         if (value < leftPlateau) return (value - left) / (leftPlateau - left);
         return (right - value) / (right - rightPlateau);
     }
+
+    @Override
+    public double[] domain() {
+        return new double[]{left, right};
+    }
+
+
+    @Override
+    public double peak() {
+        return (leftPlateau + rightPlateau) / 2.0;
+    }
 }

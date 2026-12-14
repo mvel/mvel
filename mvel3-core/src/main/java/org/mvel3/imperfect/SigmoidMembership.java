@@ -13,4 +13,16 @@ public class SigmoidMembership extends AbstractMembershipFunction {
     protected double computeDegree(double value) {
         return 1.0 / (1.0 + Math.exp(-slope * (value - center)));
     }
+
+    @Override
+    public double[] domain() {
+        double range = 4.0 / Math.abs(slope);
+        return new double[]{center - range, center + range};
+    }
+
+
+    @Override
+    public double peak() {
+        return center;
+    }
 }

@@ -14,4 +14,15 @@ public class GaussianMembership extends AbstractMembershipFunction {
         double exponent = -0.5 * Math.pow((value - center) / sigma, 2);
         return Math.exp(exponent);
     }
+
+    @Override
+    public double[] domain() {
+        return new double[]{center - 4 * sigma, center + 4 * sigma};
+    }
+
+
+    @Override
+    public double peak() {
+        return center;
+    }
 }
