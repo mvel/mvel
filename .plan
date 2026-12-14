@@ -118,7 +118,7 @@ covers: mvel/mvel#655
 - [x] mvel/mvel#641 — interpreter-tuple-creation-parity
 - [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
 - [x] mvel/mvel#610 — fuzzy membership values
-- [ ] mvel/mvel#658 — shadow-companion-architecture (L/High) ← done on issue-658-shadow-companion-arch
+- [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [ ] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med) ← active
 - [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High)
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
