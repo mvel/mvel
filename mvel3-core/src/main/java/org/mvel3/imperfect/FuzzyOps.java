@@ -46,7 +46,12 @@ public class FuzzyOps {
                     "Weight count (" + weights.length + ") must equal value count (" + values.size() + ")");
         }
         double weightSum = 0.0;
-        for (double w : weights) {weightSum += w;}
+        for (double w : weights) {
+            if (w < 0.0 || w > 1.0) {
+                throw new IllegalArgumentException("OWA weight must be in [0.0, 1.0], got: " + w);
+            }
+            weightSum += w;
+        }
         if (Math.abs(weightSum - 1.0) > 1e-6) {
             throw new IllegalArgumentException(
                     "OWA weights must sum to 1.0, got: " + weightSum);
