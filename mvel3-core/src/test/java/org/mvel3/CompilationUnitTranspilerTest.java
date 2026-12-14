@@ -150,6 +150,7 @@ class CompilationUnitTranspilerTest {
                 null,
                 null,
                 Set.of(),
+                null,
                 null
         );
 

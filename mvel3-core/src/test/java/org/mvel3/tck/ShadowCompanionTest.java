@@ -1,0 +1,119 @@
+package org.mvel3.tck;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.MVEL;
+import org.mvel3.imperfect.CertaintyFactor;
+import org.mvel3.shadow.Imperfect;
+import org.mvel3.shadow.Shadow;
+import org.mvel3.shadow.ShadowRegistry;
+import org.mvel3.shadow.ShadowSchema;
+import org.mvel3.shadow.Shadowed;
+
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class ShadowCompanionTest {
+
+    private static final Set<String> CF_IMPORTS = Set.of(
+            "org.mvel3.imperfect.CertaintyFactor");
+    private static final Set<String> CF_STATIC_IMPORTS = Set.of(
+            "org.mvel3.imperfect.CertaintyFactor.certainty");
+
+    @Imperfect(certainty = true)
+    public static class Diagnosis implements Shadowed {
+        private final String name;
+        private final int severity;
+        private final Shadow shadow;
+
+        public Diagnosis(String name, int severity) {
+            this.name = name;
+            this.severity = severity;
+            this.shadow = new Shadow(ShadowSchema.fromClass(Diagnosis.class));
+        }
+
+        public String getName() { return name; }
+        public int getSeverity() { return severity; }
+        @Override public Shadow shadow() { return shadow; }
+    }
+
+    public static class ExternalDiagnosis {
+        private final String name;
+        public ExternalDiagnosis(String name) { this.name = name; }
+        public String getName() { return name; }
+    }
+
+    @Test
+    void shadowRead_shadowedInterface_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                new CertaintyFactor(0.7));
+
+        CertaintyFactor result = (CertaintyFactor) MVEL.pojo(Diagnosis.class)
+                .out(CertaintyFactor.class)
+                .expression("name#cf")
+                .imports(CF_IMPORTS)
+                .compile()
+                .eval(d);
+
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowRead_registryPath_compiledMode() {
+        ShadowSchema schema = ShadowSchema.builder(ExternalDiagnosis.class)
+                .property("name")
+                .dimension("cf", CertaintyFactor.class)
+                .build();
+        ShadowRegistry registry = new ShadowRegistry();
+        registry.register(schema);
+
+        ExternalDiagnosis d = new ExternalDiagnosis("flu");
+        Shadow shadow = new Shadow(schema);
+        shadow.set(0, 0, new CertaintyFactor(0.8));
+        registry.attach(d, shadow);
+
+        CertaintyFactor result = (CertaintyFactor) MVEL.pojo(ExternalDiagnosis.class)
+                .out(CertaintyFactor.class)
+                .expression("name#cf")
+                .shadowRegistry(registry)
+                .imports(CF_IMPORTS)
+                .compile()
+                .eval(d);
+
+        assertThat(result.cf()).isEqualTo(0.8);
+    }
+
+    @Test
+    void shadowInBooleanExpression_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                new CertaintyFactor(0.7));
+
+        Boolean result = (Boolean) MVEL.pojo(Diagnosis.class)
+                .out(Boolean.class)
+                .expression("name#cf > 0.5#certainty")
+                .imports(CF_IMPORTS)
+                .staticImports(CF_STATIC_IMPORTS)
+                .compile()
+                .eval(d);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    void shadowUnsetProperty_returnsNull_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        Object result = MVEL.pojo(Diagnosis.class)
+                .out(CertaintyFactor.class)
+                .expression("name#cf")
+                .imports(CF_IMPORTS)
+                .compile()
+                .eval(d);
+
+        assertThat(result).isNull();
+    }
+}

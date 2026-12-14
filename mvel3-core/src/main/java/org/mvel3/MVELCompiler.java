@@ -387,10 +387,26 @@ public class MVELCompiler {
         Class<Evaluator<C, W, O>> evaluatorDefinition = clsManager.getClass(javaFQN);
 
         Evaluator<C, W, O> evaluator;
+        java.util.List<Class<?>> ctorTypes = new java.util.ArrayList<>();
+        java.util.List<Object> ctorArgs = new java.util.ArrayList<>();
         if (info.operatorRegistry() != null && info.operatorRegistry().hasManagedOperators()) {
-            evaluator = createEvaluatorInstance(evaluatorDefinition, info.operatorRegistry());
-        } else {
+            ctorTypes.add(org.mvel3.operator.OperatorRegistry.class);
+            ctorArgs.add(info.operatorRegistry());
+        }
+        if (info.shadowRegistry() != null) {
+            ctorTypes.add(org.mvel3.shadow.ShadowRegistry.class);
+            ctorArgs.add(info.shadowRegistry());
+        }
+        if (ctorTypes.isEmpty()) {
             evaluator = createEvaluatorInstance(evaluatorDefinition);
+        } else {
+            try {
+                java.lang.reflect.Constructor<Evaluator<C, W, O>> ctor =
+                    (java.lang.reflect.Constructor<Evaluator<C, W, O>>) evaluatorDefinition.getConstructor(ctorTypes.toArray(Class[]::new));
+                evaluator = ctor.newInstance(ctorArgs.toArray());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
         }
 
         return evaluator;

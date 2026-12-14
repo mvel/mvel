@@ -237,8 +237,14 @@ public class MVELToJavaRewriter {
             }
             case "HashTagExpr" : {
                 HashTagExpr hashTag = (HashTagExpr) node;
-                rewriteNode(hashTag.getExpression());
                 String tag = hashTag.getTag().asString();
+
+                // Priority 0: Shadow access — check BEFORE rewriteNode(inner)
+                if (tryShadowAccess(hashTag, tag, node)) {
+                    break;
+                }
+
+                rewriteNode(hashTag.getExpression());
                 Expression argExpr = extractHashTagArg(hashTag.getExpression());
 
                 // Qualified hash tag: expression#provider.setName(args) → FuzzyOps.evaluate(expr, provider, "setName", args...)
@@ -978,6 +984,95 @@ public class MVELToJavaRewriter {
         }
 
     }
+
+    private boolean tryShadowAccess(HashTagExpr hashTag, String tag, Node node) {
+        Expression inner         = hashTag.getExpression();
+        Expression receiverExpr  = null;
+        String     propertyName  = null;
+        Class<?>   receiverClass = null;
+
+        if (inner instanceof FieldAccessExpr) {
+            FieldAccessExpr fa = (FieldAccessExpr) inner;
+            receiverExpr = fa.getScope();
+            propertyName = fa.getNameAsString();
+            try {
+                ResolvedType receiverType = receiverExpr.calculateResolvedType();
+                if (receiverType.isReferenceType()) {
+                    String qname = receiverType.asReferenceType().getQualifiedName();
+                    receiverClass = resolveClassByName(qname);
+                }
+            } catch (Exception e) {
+                return false;
+            }
+        } else if (inner instanceof NameExpr) {
+            propertyName = ((NameExpr) inner).getNameAsString();
+            if (contextObjectType != null) {
+                receiverExpr  = new NameExpr(context.getEvaluatorInfo().contextDeclaration().name());
+                receiverClass = context.getEvaluatorInfo().contextDeclaration().type().getClazz();
+            }
+        }
+
+        if (receiverExpr == null || propertyName == null || receiverClass == null) {return false;}
+
+        org.mvel3.shadow.ShadowSchema schema = null;
+        if (context.getShadowRegistry() != null) {
+            schema = context.getShadowRegistry().schemaFor(receiverClass);
+        }
+        if (schema == null && receiverClass.isAnnotationPresent(org.mvel3.shadow.Imperfect.class)) {
+            schema = org.mvel3.shadow.ShadowSchema.fromClass(receiverClass);
+        }
+
+        if (schema == null || !schema.hasDimension(tag)) {return false;}
+        if (!schema.hasProperty(propertyName)) {return false;}
+
+        int      dimIdx  = schema.dimensionIndex(tag);
+        int      propIdx = schema.propertyIndex(propertyName);
+        Class<?> dimType = schema.dimensionType(dimIdx);
+
+        context.getUnit().addImport(dimType.getCanonicalName());
+
+        boolean isShadowed = org.mvel3.shadow.Shadowed.class.isAssignableFrom(receiverClass);
+
+        Expression shadowGet;
+        if (isShadowed) {
+            MethodCallExpr shadowCall = new MethodCallExpr(receiverExpr.clone(), "shadow");
+            shadowGet = new MethodCallExpr(shadowCall, "get",
+                                           NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)),
+                                                             new IntegerLiteralExpr(String.valueOf(propIdx))));
+        } else {
+            context.getUnit().addImport(org.mvel3.shadow.ShadowRegistry.class.getCanonicalName());
+            MethodCallExpr registryGet = new MethodCallExpr(new NameExpr("__shadowRegistry"), "get",
+                                                            NodeList.nodeList(receiverExpr.clone()));
+            shadowGet = new MethodCallExpr(registryGet, "get",
+                                           NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)),
+                                                             new IntegerLiteralExpr(String.valueOf(propIdx))));
+        }
+
+        CastExpr cast = new CastExpr(
+                new ClassOrInterfaceType(null, dimType.getSimpleName()), shadowGet);
+        EnclosedExpr enclosed = new EnclosedExpr(cast);
+        node.replace(enclosed);
+        return true;
+    }
+
+    private static Class<?> resolveClassByName(String qualifiedName) {
+        try {
+            return Class.forName(qualifiedName);
+        } catch (ClassNotFoundException e) {
+            // Inner classes: resolver uses dots but Class.forName needs $
+            int lastDot = qualifiedName.lastIndexOf('.');
+            while (lastDot > 0) {
+                String attempt = qualifiedName.substring(0, lastDot) + "$" + qualifiedName.substring(lastDot + 1);
+                try {
+                    return Class.forName(attempt);
+                } catch (ClassNotFoundException ignored) {
+                    lastDot = qualifiedName.lastIndexOf('.', lastDot - 1);
+                }
+            }
+            return null;
+        }
+    }
+
 
     private void rewriteArrayInitializer(ResolvedType elementType, ArrayInitializerExpr initExpr) {
         for (int i = 0; i < initExpr.getValues().size(); i++) {

@@ -213,6 +213,8 @@ public class MVELBuilder<C, W, O> {
     private ClassFilter classFilter;
     private Set<Class<?>> operatorClasses;
     private org.mvel3.operator.OperatorRegistry operatorRegistry;
+    private org.mvel3.shadow.ShadowRegistry     shadowRegistry;
+
     private boolean     interpreted = false;
 
 
@@ -375,6 +377,12 @@ public class MVELBuilder<C, W, O> {
         return this;
     }
 
+    public MVELBuilder<C, W, O> shadowRegistry(org.mvel3.shadow.ShadowRegistry shadowRegistry) {
+        this.shadowRegistry = shadowRegistry;
+        return this;
+    }
+
+
     @Deprecated(forRemoval = true)
     public MVELBuilder<C, W, O> interpreted() {
         this.interpreted = true;
@@ -383,7 +391,9 @@ public class MVELBuilder<C, W, O> {
 
     public Evaluator<C, W, O> compile(Mode mode) {
         if (mode == Mode.INTERPRETED) {
-            return new org.mvel3.interpreter.InterpretedEvaluator<>(content);
+            org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, imports != null ? imports : Set.of());
+            if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
+            return eval;
         }
         return compile(build());
     }
@@ -391,7 +401,9 @@ public class MVELBuilder<C, W, O> {
 
     public Evaluator<C, W, O> compile() {
         if (interpreted) {
-            return new org.mvel3.interpreter.InterpretedEvaluator<>(content);
+            org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, imports != null ? imports : Set.of());
+            if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
+            return eval;
         }
         return compile(build());
     }
@@ -434,7 +446,8 @@ public class MVELBuilder<C, W, O> {
                                                                     contextDeclaration, variableDeclarations, withDeclaration, contentType, content,
                                                                     generatedClassName, generatedMethodName, generatedSuperName, classFilter,
                                                                     operatorClasses != null ? operatorClasses : Set.of(),
-                                                                    operatorRegistry);
+                                                                    operatorRegistry,
+                                                                    shadowRegistry);
 
         return info;
     }

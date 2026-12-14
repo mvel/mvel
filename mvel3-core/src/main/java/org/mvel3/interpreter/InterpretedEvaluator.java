@@ -2,13 +2,12 @@ package org.mvel3.interpreter;
 
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.Evaluator;
+import org.mvel3.imperfect.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import org.mvel3.imperfect.FuzzySetProvider;
 
 public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
 
@@ -31,6 +30,14 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         this.fuzzySetProvider = provider;
         return this;
     }
+
+    private org.mvel3.shadow.ShadowRegistry shadowRegistry;
+
+    public InterpretedEvaluator<C, W, O> withShadowRegistry(org.mvel3.shadow.ShadowRegistry registry) {
+        this.shadowRegistry = registry;
+        return this;
+    }
+
 
     @Override
     @SuppressWarnings("unchecked")

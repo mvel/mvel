@@ -199,6 +199,11 @@ public class TranspilerContext<T, K, R> {
         return operatorRegistry;
     }
 
+    public org.mvel3.shadow.ShadowRegistry getShadowRegistry() {
+        return evaluatorInfo.shadowRegistry();
+    }
+
+
     public java.util.Optional<String> getExchangeRateProviderVar() {
         if (!exchangeRateProviderScanned) {
             discoverExchangeRateProvider();

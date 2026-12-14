@@ -154,18 +154,37 @@ public class MVELTranspiler {
 
         context.setClassDeclaration(classDeclaration);
 
-        if (context.getOperatorRegistry().hasManagedOperators()) {
-            unit.addImport(org.mvel3.operator.OperatorRegistry.class.getCanonicalName());
-            classDeclaration.addField("OperatorRegistry", "__operators",
-                    com.github.javaparser.ast.Modifier.Keyword.PRIVATE,
-                    com.github.javaparser.ast.Modifier.Keyword.FINAL);
+        boolean hasOperators = context.getOperatorRegistry().hasManagedOperators();
+        boolean hasShadows = evalInfo.shadowRegistry() != null;
+
+        if (hasOperators || hasShadows) {
             com.github.javaparser.ast.body.ConstructorDeclaration ctor = classDeclaration.addConstructor(com.github.javaparser.ast.Modifier.Keyword.PUBLIC);
-            ctor.addParameter("OperatorRegistry", "__operators");
-            ctor.getBody().addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(
-                    new com.github.javaparser.ast.expr.AssignExpr(
-                            new com.github.javaparser.ast.expr.FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__operators"),
-                            new com.github.javaparser.ast.expr.NameExpr("__operators"),
-                            com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN)));
+
+            if (hasOperators) {
+                unit.addImport(org.mvel3.operator.OperatorRegistry.class.getCanonicalName());
+                classDeclaration.addField("OperatorRegistry", "__operators",
+                        com.github.javaparser.ast.Modifier.Keyword.PRIVATE,
+                        com.github.javaparser.ast.Modifier.Keyword.FINAL);
+                ctor.addParameter("OperatorRegistry", "__operators");
+                ctor.getBody().addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(
+                        new com.github.javaparser.ast.expr.AssignExpr(
+                                new com.github.javaparser.ast.expr.FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__operators"),
+                                new com.github.javaparser.ast.expr.NameExpr("__operators"),
+                                com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN)));
+            }
+
+            if (hasShadows) {
+                unit.addImport(org.mvel3.shadow.ShadowRegistry.class.getCanonicalName());
+                classDeclaration.addField("ShadowRegistry", "__shadowRegistry",
+                        com.github.javaparser.ast.Modifier.Keyword.PRIVATE,
+                        com.github.javaparser.ast.Modifier.Keyword.FINAL);
+                ctor.addParameter("ShadowRegistry", "__shadowRegistry");
+                ctor.getBody().addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(
+                        new com.github.javaparser.ast.expr.AssignExpr(
+                                new com.github.javaparser.ast.expr.FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__shadowRegistry"),
+                                new com.github.javaparser.ast.expr.NameExpr("__shadowRegistry"),
+                                com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN)));
+            }
         }
 
         String implementedType = org.mvel3.Evaluator.class.getCanonicalName() + "<" +

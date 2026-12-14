@@ -16,7 +16,7 @@ public record CompilerParameters<T, K, R>(ContextType contextType,
                                           Set<String> staticImports,
                                           Type<R> outType,
                                           Declaration<T> contextDeclaration,
-                                          List<Declaration>variableDeclarations,
+                                          List<Declaration> variableDeclarations,
                                           Declaration<K> withDeclaration,
                                           ContentType contentType,
                                           String expression,
@@ -25,7 +25,8 @@ public record CompilerParameters<T, K, R>(ContextType contextType,
                                           String generatedSuperName,
                                           ClassFilter classFilter,
                                           Set<Class<?>> operatorClasses,
-                                          org.mvel3.operator.OperatorRegistry operatorRegistry) {
+                                          org.mvel3.operator.OperatorRegistry operatorRegistry,
+                                          org.mvel3.shadow.ShadowRegistry shadowRegistry) {
 
     public Map<String, Declaration> allVars() {
         if (variableDeclarations.isEmpty()) {

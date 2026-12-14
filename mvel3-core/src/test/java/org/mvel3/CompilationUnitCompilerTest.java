@@ -188,6 +188,7 @@ class CompilationUnitCompilerTest {
                 null,
                 null,
                 Set.of(),
+                null,
                 null
         );
 
