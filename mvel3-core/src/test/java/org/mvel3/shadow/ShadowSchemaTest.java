@@ -1,0 +1,170 @@
+package org.mvel3.shadow;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.imperfect.CertaintyFactor;
+import org.mvel3.imperfect.Probability;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class ShadowSchemaTest {
+
+    @Imperfect(certainty = true)
+    public record MedicalDiagnosis(String name, int severity) {}
+
+    @Imperfect(certainty = true, probability = true)
+    public static class PatientRecord {
+        private String name;
+        private int age;
+        public String getName() { return name; }
+        public int getAge() { return age; }
+        public PatientRecord(String name, int age) { this.name = name; this.age = age; }
+    }
+
+    @Test
+    void fromClass_record_usesDeclarationOrder() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        assertThat(schema.pojoClass()).isEqualTo(MedicalDiagnosis.class);
+        assertThat(schema.propertyCount()).isEqualTo(2);
+        assertThat(schema.propertyIndex("name")).isEqualTo(0);
+        assertThat(schema.propertyIndex("severity")).isEqualTo(1);
+        assertThat(schema.dimensionCount()).isEqualTo(1);
+        assertThat(schema.dimensionIndex("cf")).isEqualTo(0);
+        assertThat(schema.dimensionType(0)).isEqualTo(CertaintyFactor.class);
+    }
+
+    @Test
+    void fromClass_pojo_usesAlphabeticalOrder() {
+        ShadowSchema schema = ShadowSchema.fromClass(PatientRecord.class);
+        assertThat(schema.propertyIndex("age")).isEqualTo(0);
+        assertThat(schema.propertyIndex("name")).isEqualTo(1);
+        assertThat(schema.dimensionCount()).isEqualTo(2);
+        assertThat(schema.hasDimension("cf")).isTrue();
+        assertThat(schema.hasDimension("prob")).isTrue();
+        assertThat(schema.dimensionIndex("cf")).isEqualTo(0);
+        assertThat(schema.dimensionIndex("prob")).isEqualTo(1);
+    }
+
+    @Test
+    void fromClass_noAnnotation_throws() {
+        assertThatThrownBy(() -> ShadowSchema.fromClass(String.class))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("does not carry @Imperfect");
+    }
+
+    @Test
+    void propertyIndex_unknownName_throwsWithValidList() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        assertThatThrownBy(() -> schema.propertyIndex("unknown"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("name")
+                .hasMessageContaining("severity");
+    }
+
+    @Test
+    void dimensionIndex_unknownTag_throwsWithValidList() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        assertThatThrownBy(() -> schema.dimensionIndex("prob"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("cf");
+    }
+
+    @Test
+    void hasProperty_andHasDimension() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        assertThat(schema.hasProperty("name")).isTrue();
+        assertThat(schema.hasProperty("nonexistent")).isFalse();
+        assertThat(schema.hasDimension("cf")).isTrue();
+        assertThat(schema.hasDimension("unknown")).isFalse();
+    }
+
+    @Test
+    void builder_producesCanonicalOrder() {
+        ShadowSchema schema = ShadowSchema.builder(PatientRecord.class)
+                .property("name").property("age")
+                .dimension("cf", CertaintyFactor.class)
+                .build();
+        assertThat(schema.propertyIndex("age")).isEqualTo(0);
+        assertThat(schema.propertyIndex("name")).isEqualTo(1);
+    }
+
+    @Test
+    void builder_invalidProperty_throws() {
+        assertThatThrownBy(() ->
+                ShadowSchema.builder(PatientRecord.class)
+                        .property("nonexistent")
+                        .dimension("cf", CertaintyFactor.class)
+                        .build()
+        ).isInstanceOf(IllegalArgumentException.class)
+         .hasMessageContaining("nonexistent");
+    }
+
+    @Test
+    void builder_duplicateDimensionTag_throws() {
+        assertThatThrownBy(() ->
+                ShadowSchema.builder(PatientRecord.class)
+                        .property("name")
+                        .dimension("cf", CertaintyFactor.class)
+                        .dimension("cf", Probability.class)
+                        .build()
+        ).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void builder_noExplicitProperties_discoversAll() {
+        ShadowSchema schema = ShadowSchema.builder(PatientRecord.class)
+                .dimension("cf", CertaintyFactor.class)
+                .build();
+        assertThat(schema.propertyCount()).isEqualTo(2);
+        assertThat(schema.hasProperty("age")).isTrue();
+        assertThat(schema.hasProperty("name")).isTrue();
+    }
+
+    @Test
+    void shadow_getSet_roundTrips() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        Shadow shadow = new Shadow(schema);
+        CertaintyFactor cf = new CertaintyFactor(0.7);
+        shadow.set(0, 0, cf);
+        assertThat(shadow.get(0, 0)).isEqualTo(cf);
+    }
+
+    @Test
+    void shadow_unsetProperty_returnsNull() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        Shadow shadow = new Shadow(schema);
+        assertThat(shadow.get(0, 0)).isNull();
+    }
+
+    @Test
+    void shadow_multipleDimensions() {
+        ShadowSchema schema = ShadowSchema.fromClass(PatientRecord.class);
+        Shadow shadow = new Shadow(schema);
+        CertaintyFactor cf = new CertaintyFactor(0.7);
+        Probability prob = new Probability(0.9);
+        int nameIdx = schema.propertyIndex("name");
+        shadow.set(schema.dimensionIndex("cf"), nameIdx, cf);
+        shadow.set(schema.dimensionIndex("prob"), nameIdx, prob);
+        assertThat(shadow.get(schema.dimensionIndex("cf"), nameIdx)).isEqualTo(cf);
+        assertThat(shadow.get(schema.dimensionIndex("prob"), nameIdx)).isEqualTo(prob);
+    }
+
+    @Imperfect(certainty = true)
+    public static class ShadowedDiagnosis implements Shadowed {
+        private String name;
+        private final Shadow shadow;
+        public ShadowedDiagnosis(String name) {
+            this.name = name;
+            this.shadow = new Shadow(ShadowSchema.fromClass(ShadowedDiagnosis.class));
+        }
+        public String getName() { return name; }
+        @Override public Shadow shadow() { return shadow; }
+    }
+
+    @Test
+    void fromClass_shadowedPojo_excludesShadowProperty() {
+        ShadowSchema schema = ShadowSchema.fromClass(ShadowedDiagnosis.class);
+        assertThat(schema.hasProperty("shadow")).isFalse();
+        assertThat(schema.hasProperty("name")).isTrue();
+    }
+}

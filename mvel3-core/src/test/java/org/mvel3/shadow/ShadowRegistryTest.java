@@ -1,0 +1,61 @@
+package org.mvel3.shadow;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.imperfect.CertaintyFactor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class ShadowRegistryTest {
+
+    @Imperfect(certainty = true)
+    public record Diagnosis(String name) {}
+
+    @Test
+    void registerAndLookupSchema() {
+        ShadowRegistry registry = new ShadowRegistry();
+        ShadowSchema schema = ShadowSchema.fromClass(Diagnosis.class);
+        registry.register(schema);
+        assertThat(registry.schemaFor(Diagnosis.class)).isSameAs(schema);
+    }
+
+    @Test
+    void schemaFor_unregistered_returnsNull() {
+        ShadowRegistry registry = new ShadowRegistry();
+        assertThat(registry.schemaFor(String.class)).isNull();
+    }
+
+    @Test
+    void attachAndGet_roundTrips() {
+        ShadowRegistry registry = new ShadowRegistry();
+        ShadowSchema schema = ShadowSchema.fromClass(Diagnosis.class);
+        registry.register(schema);
+        Diagnosis d = new Diagnosis("flu");
+        Shadow shadow = new Shadow(schema);
+        shadow.set(0, 0, new CertaintyFactor(0.7));
+        registry.attach(d, shadow);
+        assertThat(registry.get(d).get(0, 0)).isEqualTo(new CertaintyFactor(0.7));
+    }
+
+    @Test
+    void get_unattached_throwsShadowNotAttached() {
+        ShadowRegistry registry = new ShadowRegistry();
+        Diagnosis d = new Diagnosis("flu");
+        assertThatThrownBy(() -> registry.get(d))
+                .isInstanceOf(ShadowNotAttachedException.class)
+                .hasMessageContaining("Diagnosis");
+    }
+
+    @Test
+    void identitySemantics_equalObjectsDifferentInstances() {
+        ShadowRegistry registry = new ShadowRegistry();
+        ShadowSchema schema = ShadowSchema.fromClass(Diagnosis.class);
+        Diagnosis d1 = new Diagnosis("flu");
+        Diagnosis d2 = new Diagnosis("flu");
+        Shadow s1 = new Shadow(schema);
+        s1.set(0, 0, new CertaintyFactor(0.7));
+        registry.attach(d1, s1);
+        assertThatThrownBy(() -> registry.get(d2))
+                .isInstanceOf(ShadowNotAttachedException.class);
+    }
+}
