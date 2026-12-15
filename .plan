@@ -13,8 +13,8 @@ branch:
 covers: mvel/mvel#663
 
 ## Queue
-- [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High) ← done on issue-656-conditional-bayesian
-- [ ] mvel/mvel#665 — shadow-classloader-bug (XS/Low) ← done on issue-665-shadow-classloader-bug
+- [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
+- [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
 - [ ] mvel/mvel#664 — shadow-schema-caching (XS/Low) ← done on issue-664-shadow-schema-caching
 - [ ] mvel/mvel#663 — shadow-companion-followups (M/High) ← active
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
