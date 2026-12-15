@@ -462,7 +462,7 @@ Theme: medical diagnosis system with uncertain findings.
 1. **Shadow.isSet()** — unset returns false, set returns true, re-set still true
 2. **ShadowRegistry thread safety** — concurrent attach/get/register
 3. **IdentityKey** — hashCode stable after GC, equals contract (live keys, stale keys)
-4. **lookupBinaryConvention in compound assignment** — CF and/or via `&&=`/`||=` (not valid Java — test via convention-resolved types that have `add()`)
+4. **lookupBinaryConvention in compound assignment** — test with `MassFunction` (`+=` resolves to `add()` = `combine()`), `Probability` (`*=` resolves to `multiply()` = `and()`), and confirm `CertaintyFactor` (`+=`) fails gracefully (no `add()` method)
 
 ### Item 4 Tests (double[] — separate session)
 
