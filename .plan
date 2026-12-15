@@ -14,8 +14,14 @@ covers: mvel/mvel#656
 
 ## Queue
 - [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High) ← active
+- [ ] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
+- [ ] mvel/mvel#664 — shadow-schema-caching (XS/Low)
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
+- [ ] mvel/mvel#663 — shadow-companion-followups (M/High)
 - [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
+- [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
+- [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High)
+- [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [x] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low)
