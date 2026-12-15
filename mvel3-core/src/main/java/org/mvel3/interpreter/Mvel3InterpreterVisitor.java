@@ -739,6 +739,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         if (leftExpr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
             Object target = visit(sbec.expression(0));
+            if (target == null) {
+                throw createException("Cannot compound-assign into null", ctx);
+            }
             Object index  = visit(sbec.expression(1));
             Object current;
             if (target instanceof java.util.List<?> list) {
@@ -792,9 +795,15 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (schema == null && receiverClass.isAnnotationPresent(org.mvel3.shadow.Imperfect.class)) {
                 schema = org.mvel3.shadow.ShadowSchema.fromClass(receiverClass);
             }
-            if (schema == null || !schema.hasDimension(tag) || !schema.hasProperty(propertyName)) {
-                throw createException("Cannot resolve shadow access for " + propertyName + "#" + tag +
-                                      " on " + receiverClass.getSimpleName(), ctx);
+            if (schema == null) {
+                throw createException("No shadow schema for " + receiverClass.getSimpleName() +
+                        " — annotate with @Imperfect or register via .shadowRegistry()", ctx);
+            }
+            if (!schema.hasDimension(tag)) {
+                throw createException("Unknown dimension tag '" + tag + "' on " + receiverClass.getSimpleName(), ctx);
+            }
+            if (!schema.hasProperty(propertyName)) {
+                throw createException("Unknown property '" + propertyName + "' on " + receiverClass.getSimpleName(), ctx);
             }
 
             int dimIdx  = schema.dimensionIndex(tag);
