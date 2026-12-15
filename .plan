@@ -15,7 +15,7 @@ covers: mvel/mvel#663
 ## Queue
 - [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
 - [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
-- [ ] mvel/mvel#664 — shadow-schema-caching (XS/Low) ← done on issue-664-shadow-schema-caching
+- [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
 - [ ] mvel/mvel#663 — shadow-companion-followups (M/High) ← active
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
