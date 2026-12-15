@@ -722,27 +722,155 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
 
     private Object handleCompoundAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx, String op) {
-        String varName = extractAssignmentTarget(ctx.expression(0));
+        Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
+        Object                        right    = visit(ctx.expression(1));
+
+        if (leftExpr instanceof Mvel3Parser.MemberReferenceExpressionContext mrec) {
+            Object target = visit(mrec.expression());
+            if (target == null) {
+                throw createException("Cannot compound-assign property on null", ctx);
+            }
+            String propName = mrec.identifier().getText();
+            Object current  = getProperty(target, propName, ctx);
+            Object result   = applyCompoundOp(current, right, op, ctx);
+            setProperty(target, propName, result, ctx);
+            return result;
+        }
+
+        if (leftExpr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
+            Object target = visit(sbec.expression(0));
+            Object index  = visit(sbec.expression(1));
+            Object current;
+            if (target instanceof java.util.List<?> list) {
+                current = list.get(((Number) index).intValue());
+            } else if (target instanceof java.util.Map<?, ?> map) {
+                current = map.get(index);
+            } else if (target.getClass().isArray()) {
+                current = java.lang.reflect.Array.get(target, ((Number) index).intValue());
+            } else {
+                throw createException("Cannot index into " + target.getClass().getSimpleName(), ctx);
+            }
+            Object result = applyCompoundOp(current, right, op, ctx);
+            if (target instanceof java.util.List list) {
+                list.set(((Number) index).intValue(), result);
+            } else if (target instanceof java.util.Map map) {
+                map.put(index, result);
+            } else if (target.getClass().isArray()) {
+                java.lang.reflect.Array.set(target, ((Number) index).intValue(), result);
+            }
+            return result;
+        }
+
+        if (leftExpr instanceof Mvel3Parser.HashTagExpressionContext hashTagCtx) {
+            var identifiers = hashTagCtx.qualifiedHashTag().identifier();
+            if (identifiers.size() != 1) {
+                throw createException("Shadow compound assignment requires a single dimension tag", ctx);
+            }
+            String                        tag       = identifiers.get(0).getText();
+            Mvel3Parser.ExpressionContext innerExpr = hashTagCtx.expression();
+
+            Object receiver     = null;
+            String propertyName = null;
+
+            if (innerExpr instanceof Mvel3Parser.MemberReferenceExpressionContext memberRef) {
+                receiver     = visit(memberRef.expression());
+                propertyName = memberRef.identifier().getText();
+            } else {
+                throw createException("Shadow compound target must be 'receiver.property#tag'", ctx);
+            }
+
+            if (receiver == null) {
+                throw createException("Shadow compound receiver evaluated to null", ctx);
+            }
+
+            Class<?>                      receiverClass = receiver.getClass();
+            org.mvel3.shadow.ShadowSchema schema        = null;
+            var                           registry      = evalContext.getShadowRegistry();
+            if (registry != null) {
+                schema = registry.schemaFor(receiverClass);
+            }
+            if (schema == null && receiverClass.isAnnotationPresent(org.mvel3.shadow.Imperfect.class)) {
+                schema = org.mvel3.shadow.ShadowSchema.fromClass(receiverClass);
+            }
+            if (schema == null || !schema.hasDimension(tag) || !schema.hasProperty(propertyName)) {
+                throw createException("Cannot resolve shadow access for " + propertyName + "#" + tag +
+                                      " on " + receiverClass.getSimpleName(), ctx);
+            }
+
+            int dimIdx  = schema.dimensionIndex(tag);
+            int propIdx = schema.propertyIndex(propertyName);
+
+            org.mvel3.shadow.Shadow shadow;
+            if (receiver instanceof org.mvel3.shadow.Shadowed shadowed) {
+                shadow = shadowed.shadow();
+            } else if (registry != null) {
+                shadow = registry.get(receiver);
+            } else {
+                throw createException("Shadow compound on " + receiverClass.getSimpleName() +
+                                      " requires 'implements Shadowed' or a ShadowRegistry", ctx);
+            }
+
+            Object current = shadow.get(dimIdx, propIdx);
+            Object result  = applyCompoundOp(current, right, op, ctx);
+            shadow.set(dimIdx, propIdx, result);
+            return result;
+        }
+
+        String varName = extractAssignmentTarget(leftExpr);
         if (varName == null) {
-            throw createException("Invalid compound assignment target: " + ctx.expression(0).getText(), ctx);
+            throw createException("Invalid compound assignment target: " + leftExpr.getText(), ctx);
         }
         boolean useWithTarget = withTarget != null && !evalContext.hasVariable(varName);
-        Object current = useWithTarget ? getProperty(withTarget, varName, ctx) : evalContext.getVariable(varName);
-        Object right   = visit(ctx.expression(1));
-        Object result = switch (op) {
-            case "+=" -> ArithmeticOps.add(current, right);
-            case "-=" -> ArithmeticOps.subtract(current, right);
-            case "*=" -> ArithmeticOps.multiply(current, right);
-            case "/=" -> ArithmeticOps.divide(current, right);
-            case "%=" -> ArithmeticOps.modulo(current, right);
-            default -> throw createException("Unsupported compound operator: " + op, ctx);
-        };
+        Object  current       = useWithTarget ? getProperty(withTarget, varName, ctx) : evalContext.getVariable(varName);
+        Object  result        = applyCompoundOp(current, right, op, ctx);
         if (useWithTarget) {
             setProperty(withTarget, varName, result, ctx);
         } else {
             evalContext.setVariable(varName, result);
         }
         return result;
+    }
+
+    private Object applyCompoundOp(Object left, Object right, String op, ParserRuleContext ctx) {
+        if (left != null && !(left instanceof Number) && !(left instanceof String)) {
+            java.lang.invoke.MethodHandle h = switch (op) {
+                case "+=" -> {
+                    var r = lookupBinaryConvention(left.getClass(), "add", right.getClass());
+                    if (r == null) {r = lookupBinaryConvention(left.getClass(), "shift", right.getClass());}
+                    yield r;
+                }
+                case "-=" -> {
+                    var r = lookupBinaryConvention(left.getClass(), "subtract", right.getClass());
+                    if (r == null) {r = lookupBinaryConvention(left.getClass(), "unshift", right.getClass());}
+                    if (r == null) {r = lookupBinaryConvention(left.getClass(), "distance", right.getClass());}
+                    yield r;
+                }
+                case "*=" -> {
+                    var r = lookupBinaryConvention(left.getClass(), "multiply", right.getClass());
+                    if (r == null) {r = lookupBinaryConvention(left.getClass(), "multiplyBy", right.getClass());}
+                    yield r;
+                }
+                case "/=" -> {
+                    var r = lookupBinaryConvention(left.getClass(), "divideBy", right.getClass());
+                    if (r == null) {r = lookupBinaryConvention(left.getClass(), "divide", right.getClass());}
+                    yield r;
+                }
+                default -> null;
+            };
+            if (h != null) {
+                try {return h.invoke(left, right);} catch (Throwable t) {
+                    throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx);
+                }
+            }
+        }
+        return switch (op) {
+            case "+=" -> ArithmeticOps.add(left, right);
+            case "-=" -> ArithmeticOps.subtract(left, right);
+            case "*=" -> ArithmeticOps.multiply(left, right);
+            case "/=" -> ArithmeticOps.divide(left, right);
+            case "%=" -> ArithmeticOps.modulo(left, right);
+            default -> throw createException("Unsupported compound operator: " + op, ctx);
+        };
     }
 
 

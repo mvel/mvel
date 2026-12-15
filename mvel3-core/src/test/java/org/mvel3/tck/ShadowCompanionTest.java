@@ -388,5 +388,75 @@ public class ShadowCompanionTest {
         assertThat(result.cf()).isEqualTo(0.7);
     }
 
+// --- Compound Assignment Tests ---
+
+    public static class MutablePatient {
+        private String name;
+        private int    age;
+
+        public MutablePatient(String name, int age) {
+                                                        this.name = name;
+                                                        this.age  = age;
+                                                    }
+
+        public String getName()                     {return name;}
+
+        public int getAge()                         {return age;}
+
+        public void setAge(int age)                 {this.age = age;}
+    }
+
+    @Test
+    void compoundAssignment_property_interpretedMode() {
+        MutablePatient                p    = new MutablePatient("Alice", 25);
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("patient", p);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "patient", org.mvel3.Type.type(MutablePatient.class));
+
+        MVEL.map(org.mvel3.transpiler.context.Declaration.from(types))
+            .out(Object.class)
+            .expression("patient.age += 5")
+            .compile(org.mvel3.Mode.INTERPRETED)
+            .eval(vars);
+
+        assertThat(p.getAge()).isEqualTo(30);
+    }
+
+    @Test
+    void compoundAssignment_indexed_interpretedMode() {
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("scores", new java.util.ArrayList<>(java.util.List.of(10, 20, 30)));
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "scores", org.mvel3.Type.type(java.util.List.class));
+
+        Object result = MVEL.map(org.mvel3.transpiler.context.Declaration.from(types))
+                            .out(Object.class)
+                            .expression("scores[1] += 5")
+                            .compile(org.mvel3.Mode.INTERPRETED)
+                            .eval(vars);
+
+        assertThat(result).isEqualTo(25);
+        assertThat(((java.util.List<?>) vars.get("scores")).get(1)).isEqualTo(25);
+    }
+
+    @Test
+    void compoundAssignment_simpleVar_preserved_interpretedMode() {
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("x", 10);
+
+        Object result = MVEL.map()
+                            .out(Object.class)
+                            .expression("x += 5")
+                            .compile(org.mvel3.Mode.INTERPRETED)
+                            .eval(vars);
+
+        assertThat(result).isEqualTo(15);
+    }
+
 
 }
