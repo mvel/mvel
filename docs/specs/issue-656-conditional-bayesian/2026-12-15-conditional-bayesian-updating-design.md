@@ -129,7 +129,7 @@ import org.mvel3.operator.InfixOperator;
 import org.mvel3.operator.Left;
 import org.mvel3.operator.Right;
 
-@InfixOperator(value = "bayes", imperfect = true)
+@InfixOperator("bayes")
 public class ProbabilityBayes {
     public static Probability evaluate(@Left Probability prior,
                                         @Right double likelihoodRatio) {
