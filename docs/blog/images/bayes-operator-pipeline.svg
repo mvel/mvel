@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+  <defs>
+    <style>
+      .bg { fill: #1a1a2e; }
+      .box { rx: 8; ry: 8; stroke-width: 1.5; }
+      .prob { fill: #1e3a5f; stroke: #4a9eff; }
+      .logodds { fill: #2d1b4e; stroke: #9b59b6; }
+      .ops { fill: #1b3d2f; stroke: #2ecc71; }
+      .label { fill: #e0e0e0; font-family: 'Inter', sans-serif; font-size: 13px; }
+      .title { fill: #ffffff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; }
+      .small { fill: #a0a0a0; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+      .arrow { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+      .equiv { stroke: #888; stroke-width: 1; stroke-dasharray: 6,4; fill: none; }
+      .formula { fill: #ffd700; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="720" height="400"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" class="title" font-size="16">Bayesian Updating — Two Spaces, Same Math</text>
+
+  <!-- Probability space column -->
+  <text x="200" y="60" text-anchor="middle" class="title" fill="#4a9eff">Probability Space</text>
+
+  <rect x="60" y="75" width="280" height="45" class="box prob"/>
+  <text x="200" y="93" text-anchor="middle" class="label">prior = 0.01#probability</text>
+  <text x="200" y="110" text-anchor="middle" class="small">P(H) = 0.01</text>
+
+  <path d="M200 120 L200 145" class="arrow"/>
+
+  <rect x="60" y="150" width="280" height="55" class="box ops"/>
+  <text x="200" y="170" text-anchor="middle" class="label">prior bayes 10.0</text>
+  <text x="200" y="190" text-anchor="middle" class="formula">odds × LR → normalise</text>
+
+  <path d="M200 205 L200 230" class="arrow"/>
+
+  <rect x="60" y="235" width="280" height="55" class="box ops"/>
+  <text x="200" y="255" text-anchor="middle" class="label">posterior bayes 5.0</text>
+  <text x="200" y="275" text-anchor="middle" class="formula">odds × LR → normalise</text>
+
+  <path d="M200 290 L200 315" class="arrow"/>
+
+  <rect x="60" y="320" width="280" height="45" class="box prob"/>
+  <text x="200" y="338" text-anchor="middle" class="label">result = 0.336#probability</text>
+  <text x="200" y="355" text-anchor="middle" class="small">P(H|E₁,E₂) = 0.336</text>
+
+  <!-- Log-odds space column -->
+  <text x="540" y="60" text-anchor="middle" class="title" fill="#9b59b6">Log-Odds Space</text>
+
+  <rect x="400" y="75" width="280" height="45" class="box logodds"/>
+  <text x="540" y="93" text-anchor="middle" class="label">prior.toLogOdds()</text>
+  <text x="540" y="110" text-anchor="middle" class="small">lo = -4.595</text>
+
+  <path d="M540 120 L540 145" class="arrow"/>
+
+  <rect x="400" y="150" width="280" height="55" class="box ops"/>
+  <text x="540" y="170" text-anchor="middle" class="label">lo combine LogOdds(ln 10)</text>
+  <text x="540" y="190" text-anchor="middle" class="formula">lo₁ + lo₂ = addition</text>
+
+  <path d="M540 205 L540 230" class="arrow"/>
+
+  <rect x="400" y="235" width="280" height="55" class="box ops"/>
+  <text x="540" y="255" text-anchor="middle" class="label">lo combine LogOdds(ln 5)</text>
+  <text x="540" y="275" text-anchor="middle" class="formula">lo₁ + lo₂ = addition</text>
+
+  <path d="M540 290 L540 315" class="arrow"/>
+
+  <rect x="400" y="320" width="280" height="45" class="box logodds"/>
+  <text x="540" y="338" text-anchor="middle" class="label">result.toProbability()</text>
+  <text x="540" y="355" text-anchor="middle" class="small">σ(-0.681) = 0.336</text>
+
+  <!-- Equivalence arrows -->
+  <path d="M340 97 L400 97" class="equiv"/>
+  <text x="370" y="92" text-anchor="middle" class="small" fill="#888">≡</text>
+
+  <path d="M340 342 L400 342" class="equiv"/>
+  <text x="370" y="337" text-anchor="middle" class="small" fill="#888">≡</text>
+
+  <!-- Footer -->
+  <text x="360" y="390" text-anchor="middle" class="small">bayes() stays in probability space · LogOdds.combine() stays in log-odds space · identical results</text>
+</svg>
