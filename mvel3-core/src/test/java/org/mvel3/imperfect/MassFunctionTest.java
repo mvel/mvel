@@ -200,6 +200,13 @@ class MassFunctionTest {
         assertThat(discounted.belief(Disease.FLU)).isCloseTo(mf.belief(Disease.FLU), within(1e-10));
     }
 
+    @Test
+    void discount_invalidReliability_throws() {
+        var mf = MassFunction.evidence(Map.of(EnumSet.of(Disease.FLU), 0.8));
+        assertThatIllegalArgumentException()
+            .isThrownBy(() -> MassFunction.discount(mf, 1.5));
+    }
+
     // --- Conversion bridges ---
 
     @Test

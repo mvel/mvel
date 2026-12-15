@@ -138,4 +138,58 @@ public class DempsterShaferTest {
         double result = evaluator.eval(Map.of("s1", s1, "s2", s2));
         assertThat(result).isGreaterThan(0.6);
     }
+
+    // --- Interpreted mode parity ---
+
+    private static final Set<String> INTERPRETED_IMPORTS = Set.of(
+        "org.mvel3.imperfect.MassFunction",
+        "org.mvel3.tck.DempsterShaferTest.Disease",
+        "org.mvel3.imperfect.MassFunction.add",
+        "org.mvel3.imperfect.MassFunction.belief",
+        "org.mvel3.imperfect.MassFunction.plausibility",
+        "java.util.EnumSet");
+
+    @Test
+    void sensorFusion_combineTwoSources_interpreted() {
+        Map<String, Type<?>> types = Map.of(
+            "sensor1", Type.type(MassFunction.class),
+            "sensor2", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<MassFunction>out(MassFunction.class)
+            .expression("sensor1 + sensor2")
+            .imports(INTERPRETED_IMPORTS)
+            .interpreted()
+            .compile();
+
+        var s1 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD, Disease.ALLERGY), 0.3));
+        var s2 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.4,
+            EnumSet.of(Disease.COLD), 0.4));
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> combined = (MassFunction<Disease>) evaluator.eval(
+            Map.of("sensor1", s1, "sensor2", s2));
+
+        assertThat(combined.belief(Disease.FLU)).isGreaterThan(0.6);
+        assertThat(combined.toHypothesis()).isEqualTo(Disease.FLU);
+    }
+
+    @Test
+    void hashTagBelief_interpreted() {
+        Map<String, Type<?>> types = Map.of(
+            "evidence", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+            .<Double>out(Double.class)
+            .expression("evidence#belief(Disease.FLU)")
+            .imports(INTERPRETED_IMPORTS)
+            .interpreted()
+            .compile();
+
+        var mf = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD), 0.3));
+        double result = evaluator.eval(Map.of("evidence", mf));
+        assertThat(result).isCloseTo(0.6, within(1e-10));
+    }
 }

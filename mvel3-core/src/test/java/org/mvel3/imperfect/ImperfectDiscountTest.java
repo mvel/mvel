@@ -33,7 +33,7 @@ class ImperfectDiscountTest {
         assertThat(result).isInstanceOf(MassFunction.class);
         @SuppressWarnings("unchecked")
         MassFunction<Hyp> discounted = (MassFunction<Hyp>) result;
-        assertThat(discounted.belief(Hyp.A)).isLessThan(0.8);
+        assertThat(discounted.belief(Hyp.A)).isCloseTo(0.4, within(1e-10));
     }
 
     @Test

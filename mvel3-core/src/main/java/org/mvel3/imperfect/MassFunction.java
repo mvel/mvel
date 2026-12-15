@@ -177,7 +177,6 @@ public class MassFunction<T extends Enum<T>> implements Comparable<MassFunction<
 
     // --- Discount ---
 
-    @SuppressWarnings("unchecked")
     public static <T extends Enum<T>> MassFunction<T> discount(MassFunction<T> m, double reliability) {
         if (!(reliability >= 0.0 && reliability <= 1.0)) {
             throw new IllegalArgumentException("Reliability must be in [0.0, 1.0], got: " + reliability);
