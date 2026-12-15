@@ -60,6 +60,57 @@ class SimilarityOpsTest {
             .isThrownBy(() -> SimilarityOps.jaccardNgram("abc", "def", 0));
     }
 
+    @Test
+    void jaccardWords_symmetric() {
+        var ab = SimilarityOps.jaccardWords("hello world", "world hello goodbye");
+        var ba = SimilarityOps.jaccardWords("world hello goodbye", "hello world");
+        assertThat(ab.degree()).isCloseTo(ba.degree(), within(1e-10));
+    }
+
+    @Test
+    void jaccardWords_identicalStrings_returnsOne() {
+        assertThat(SimilarityOps.jaccardWords("hello world", "hello world").degree())
+            .isCloseTo(1.0, within(1e-10));
+    }
+
+    @Test
+    void jaccardWords_completelyDisjoint_returnsZero() {
+        assertThat(SimilarityOps.jaccardWords("hello world", "foo bar").degree())
+            .isCloseTo(0.0, within(1e-10));
+    }
+
+    @Test
+    void jaccardNgram_charBigramIdentical_returnsOne() {
+        assertThat(SimilarityOps.jaccardNgram("hello", "hello", 2).degree())
+            .isCloseTo(1.0, within(1e-10));
+    }
+
+    // --- Cosine: edge cases from CaseHub VectorsTest ---
+
+    @Test
+    void cosine_float_oppositeVectors_clampedToZero() {
+        var result = SimilarityOps.cosine(new float[]{1, 0}, new float[]{-1, 0});
+        assertThat(result.degree()).isCloseTo(0.0, within(1e-6));
+    }
+
+    @Test
+    void cosine_float_emptyArrays_returnsZero() {
+        var result = SimilarityOps.cosine(new float[0], new float[0]);
+        assertThat(result.degree()).isCloseTo(0.0, within(1e-6));
+    }
+
+    @Test
+    void cosine_float_singleElement_returnsOne() {
+        var result = SimilarityOps.cosine(new float[]{3.0f}, new float[]{5.0f});
+        assertThat(result.degree()).isCloseTo(1.0, within(1e-6));
+    }
+
+    @Test
+    void cosine_float_bothZero_returnsZero() {
+        var result = SimilarityOps.cosine(new float[]{0, 0}, new float[]{0, 0});
+        assertThat(result.degree()).isCloseTo(0.0, within(1e-6));
+    }
+
     // --- Cosine similarity (float[]) ---
 
     @Test
