@@ -1867,7 +1867,126 @@ public class MVELToJavaRewriter {
             Expression value = assignExpr.getValue();
             rewriteAssign(null, () -> null,value, -1, null, assignExpr, target,
                           (v) -> new Expression[] {v});
+        } else if (target instanceof HashTagExpr hashTag) {
+            processShadowAssign(assignExpr, hashTag);
         }
+    }
+
+    private void processShadowAssign(AssignExpr assignExpr, HashTagExpr hashTag) {
+        String tag = hashTag.getTag().getIdentifier();
+        Expression inner = hashTag.getExpression();
+        Expression receiverExpr = null;
+        String propertyName = null;
+        Class<?> receiverClass = null;
+
+        if (inner instanceof FieldAccessExpr fa) {
+            receiverExpr = fa.getScope();
+            propertyName = fa.getNameAsString();
+            try {
+                ResolvedType receiverType = receiverExpr.calculateResolvedType();
+                if (receiverType.isReferenceType()) {
+                    String qname = receiverType.asReferenceType().getQualifiedName();
+                    receiverClass = resolveClassByName(qname);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException("Cannot resolve receiver type for shadow write: " + inner, e);
+            }
+        } else if (inner instanceof NameExpr nameExpr) {
+            propertyName = nameExpr.getNameAsString();
+            if (contextObjectType != null) {
+                receiverExpr = new NameExpr(context.getEvaluatorInfo().contextDeclaration().name());
+                receiverClass = context.getEvaluatorInfo().contextDeclaration().type().getClazz();
+            } else {
+                throw new RuntimeException(
+                        "Shadow write '" + propertyName + "#" + tag +
+                        "' requires a POJO evaluation context — use 'receiver." + propertyName + "#" + tag + "' syntax instead.");
+            }
+        } else {
+            throw new RuntimeException("Invalid shadow assignment target: " + inner);
+        }
+
+        if (receiverClass == null) {
+            throw new RuntimeException("Cannot resolve receiver type for shadow write: " + inner);
+        }
+
+        org.mvel3.shadow.ShadowSchema schema = null;
+        if (context.getShadowRegistry() != null) {
+            schema = context.getShadowRegistry().schemaFor(receiverClass);
+        }
+        if (schema == null && receiverClass.isAnnotationPresent(org.mvel3.shadow.Imperfect.class)) {
+            schema = org.mvel3.shadow.ShadowSchema.fromClass(receiverClass);
+        }
+
+        if (schema == null) {
+            throw new RuntimeException("No shadow schema for " + receiverClass.getSimpleName() +
+                    " — annotate with @Imperfect or register a ShadowSchema via .shadowRegistry()");
+        }
+        if (!schema.hasDimension(tag)) {
+            throw new RuntimeException("Unknown dimension tag '" + tag + "' on " + receiverClass.getSimpleName());
+        }
+        if (!schema.hasProperty(propertyName)) {
+            throw new RuntimeException("Unknown property '" + propertyName + "' on " + receiverClass.getSimpleName());
+        }
+
+        int dimIdx = schema.dimensionIndex(tag);
+        int propIdx = schema.propertyIndex(propertyName);
+        Class<?> dimType = schema.dimensionType(dimIdx);
+
+        rewriteNode(receiverExpr);
+
+        boolean isShadowed = org.mvel3.shadow.Shadowed.class.isAssignableFrom(receiverClass);
+        if (!isShadowed && context.getShadowRegistry() == null) {
+            throw new IllegalStateException(
+                    "Shadow write on " + receiverClass.getSimpleName() + "." + propertyName + "#" + tag +
+                    " requires either 'implements Shadowed' on " + receiverClass.getSimpleName() +
+                    " or a ShadowRegistry via .shadowRegistry()");
+        }
+
+        Expression shadowExpr;
+        if (isShadowed) {
+            shadowExpr = new MethodCallExpr(receiverExpr.clone(), "shadow");
+        } else {
+            context.getUnit().addImport(org.mvel3.shadow.ShadowRegistry.class.getCanonicalName());
+            shadowExpr = new MethodCallExpr(new NameExpr("__shadowRegistry"), "get",
+                    NodeList.nodeList(receiverExpr.clone()));
+        }
+
+        Expression rhsValue = assignExpr.getValue();
+
+        if (assignExpr.getOperator() != Operator.ASSIGN) {
+            // Compound assignment: build (DimType) shadow.get(dimIdx, propIdx) as left operand
+            context.getUnit().addImport(dimType.getCanonicalName());
+            MethodCallExpr getCall = new MethodCallExpr(shadowExpr.clone(), "get",
+                    NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)),
+                                     new IntegerLiteralExpr(String.valueOf(propIdx))));
+            CastExpr castGet = new CastExpr(
+                    new ClassOrInterfaceType(null, dimType.getSimpleName()), getCall);
+            EnclosedExpr leftExpr = new EnclosedExpr(castGet);
+
+            ResolvedType leftType;
+            try {
+                leftType = new com.github.javaparser.resolution.model.typesystem.ReferenceTypeImpl(
+                        context.getTypeSolver().solveType(dimType.getCanonicalName()));
+            } catch (Exception e) {
+                throw new RuntimeException("Cannot resolve dimension type " + dimType.getSimpleName(), e);
+            }
+            ResolvedType rightType = rhsValue.calculateResolvedType();
+
+            Expression overloaded = overloader.overload(leftType, leftExpr, rhsValue,
+                    getOperator(assignExpr), rightType);
+            if (overloaded != null) {
+                rhsValue = overloaded;
+            } else {
+                throw new RuntimeException(dimType.getSimpleName() + " does not support operator " +
+                        getOperator(assignExpr) + " — no convention method found for compound assignment");
+            }
+        }
+
+        MethodCallExpr setCall = new MethodCallExpr(shadowExpr, "set",
+                NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)),
+                                 new IntegerLiteralExpr(String.valueOf(propIdx)),
+                                 rhsValue));
+        assignExpr.replace(setCall);
     }
 
     private static boolean isIncrementOrDecrement(UnaryExpr.Operator op) {

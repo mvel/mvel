@@ -196,4 +196,110 @@ public class ShadowCompanionTest {
 
         assertThat(result).isNull();
     }
+
+    @Test
+    void shadowWrite_shadowedInterface_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        MVEL.pojo(Diagnosis.class)
+            .out(Object.class)
+            .expression("name#cf = 0.7#certainty")
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile()
+            .eval(d);
+
+        ShadowSchema schema = d.shadow().schema();
+        CertaintyFactor result = (CertaintyFactor) d.shadow()
+                                                    .get(schema.dimensionIndex("cf"), schema.propertyIndex("name"));
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowWrite_registryPath_compiledMode() {
+        ShadowSchema schema = ShadowSchema.builder(ExternalDiagnosis.class)
+                                          .property("name")
+                                          .dimension("cf", CertaintyFactor.class)
+                                          .build();
+        ShadowRegistry registry = new ShadowRegistry();
+        registry.register(schema);
+
+        ExternalDiagnosis d      = new ExternalDiagnosis("flu");
+        Shadow            shadow = new Shadow(schema);
+        registry.attach(d, shadow);
+
+        MVEL.pojo(ExternalDiagnosis.class)
+            .out(Object.class)
+            .expression("name#cf = 0.7#certainty")
+            .shadowRegistry(registry)
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile()
+            .eval(d);
+
+        CertaintyFactor result = (CertaintyFactor) shadow.get(0, 0);
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowWrite_overwrite_compiledMode() {
+        Diagnosis    d      = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                       new CertaintyFactor(0.3));
+
+        MVEL.pojo(Diagnosis.class)
+            .out(Object.class)
+            .expression("name#cf = 0.7#certainty")
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile()
+            .eval(d);
+
+        CertaintyFactor result = (CertaintyFactor) d.shadow()
+                                                    .get(schema.dimensionIndex("cf"), schema.propertyIndex("name"));
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowWrite_thenRead_sameExpression_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        CertaintyFactor result = (CertaintyFactor) MVEL.pojo(Diagnosis.class)
+                                                       .out(CertaintyFactor.class)
+                                                       .block("name#cf = 0.7#certainty; name#cf;")
+                                                       .imports(CF_IMPORTS)
+                                                       .staticImports(CF_STATIC_IMPORTS)
+                                                       .compile()
+                                                       .eval(d);
+
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowWrite_fieldAccess_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(Diagnosis.class));
+
+        MVEL.map(org.mvel3.transpiler.context.Declaration.from(types))
+            .out(Object.class)
+            .expression("diagnosis.name#cf = 0.7#certainty")
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile()
+            .eval(vars);
+
+        ShadowSchema schema = d.shadow().schema();
+        CertaintyFactor result = (CertaintyFactor) d.shadow()
+                                                    .get(schema.dimensionIndex("cf"), schema.propertyIndex("name"));
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+
 }
