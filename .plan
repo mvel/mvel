@@ -140,6 +140,7 @@ covers: mvel/mvel#657
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [ ] mvel/mvel#669 — runtime-schema-version-validation
+- [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
