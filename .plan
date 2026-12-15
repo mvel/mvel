@@ -17,14 +17,14 @@ covers: mvel/mvel#663
 - [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
 - [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
 - [ ] mvel/mvel#663 — shadow-companion-followups (M/High) ← active
-  - [ ] Batch 1: Shadow write transpiler
-    - [ ] Task 1: Transpiler shadow write with TCK tests
-  - [ ] Batch 2: Shadow write interpreter
-    - [ ] Task 2: Interpreter shadow write + bare NameExpr fix
-  - [ ] Batch 3: Compound assignment
-    - [ ] Task 3: Compound assignment target + operator dispatch
-  - [ ] Batch 4: Thread-safe registry
-    - [ ] Task 4: Concurrent ShadowRegistry with weak identity keys
+  - [x] Batch 1: Shadow write transpiler
+    - [x] Task 1: Transpiler shadow write with TCK tests
+  - [x] Batch 2: Shadow write interpreter
+    - [x] Task 2: Interpreter shadow write + bare NameExpr fix
+  - [x] Batch 3: Compound assignment
+    - [x] Task 3: Compound assignment target + operator dispatch
+  - [x] Batch 4: Thread-safe registry
+    - [x] Task 4: Concurrent ShadowRegistry with weak identity keys
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
 - [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
