@@ -286,59 +286,103 @@ git add mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java \
 git commit -m "feat: add bayes() methods to Probability for conditional updating Refs #656"
 ```
 
-### Task 2: ProbabilityBayes infix operator + registration + TCK tests
+### Task 2: ProbabilityBayes infix operator + TCK tests
 
 **Files:**
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/ProbabilityBayes.java`
-- Modify: operator registration site (see note below)
-- Modify: `mvel3-core/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java`
+- Create: `mvel3-core/src/test/java/org/mvel3/tck/BayesOperatorTest.java`
 
-**Registration site note:** Find where `CertaintyFactorCombine.class`, `LogOddsCombine.class`, `BlendOperator.class` are registered. Search for `addOperator` or `register` calls in `MVELCompiler.java` or `MVELBuilder.java`. Add `ProbabilityBayes.class` to the same list.
+**Registration note:** No global built-in operator list exists. Operators are registered per-expression via `MVELBuilder.addOperator()`. The TCK tests register `ProbabilityBayes.class` on the builder, following the `WeightedFuzzyOperatorTest` pattern.
 
 **Interfaces:**
 - Consumes: `Probability.bayes(double)` from Task 1
-- Produces: `bayes` infix operator usable in MVEL expressions
+- Produces: `bayes` infix operator usable in MVEL expressions via `.addOperator(ProbabilityBayes.class)`
 
 - [ ] **Step 1: Write failing TCK tests**
 
-Add to `mvel3-core/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java`:
+Create `mvel3-core/src/test/java/org/mvel3/tck/BayesOperatorTest.java`:
 
 ```java
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void bayesUpdate_likelihoodRatio(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("prior", new Probability(0.01));
-        Probability result = (Probability) eval(mode,
-            "prior bayes 10.0", PROB_TYPES_BAYES, vars);
+package org.mvel3.tck;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.Evaluator;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
+import org.mvel3.imperfect.Probability;
+import org.mvel3.imperfect.ProbabilityBayes;
+import org.mvel3.transpiler.context.Declaration;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+public class BayesOperatorTest {
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final Map<String, Type<?>> TYPES = Map.of(
+            "prior", Type.type(Probability.class));
+
+    private Set<String> imports() {
+        Set<String> imports = new HashSet<>();
+        imports.add("org.mvel3.imperfect.Probability");
+        imports.add("org.mvel3.imperfect.ProbabilityBayes");
+        return imports;
+    }
+
+    @Test
+    void bayesUpdate_singleLikelihoodRatio() {
+        Evaluator<Map<String, Object>, Void, Probability> evaluator =
+                MVEL.<Object>map(Declaration.from(TYPES))
+                    .<Probability>out(Probability.class)
+                    .expression("prior bayes 10.0")
+                    .imports(imports())
+                    .addOperator(ProbabilityBayes.class)
+                    .compile();
+
+        Probability result = evaluator.eval(Map.of("prior", new Probability(0.01)));
         assertThat(result.value()).isCloseTo(0.0917, within(0.001));
     }
 
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void bayesUpdate_chained(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("prior", new Probability(0.01));
-        Probability result = (Probability) eval(mode,
-            "prior bayes 10.0 bayes 5.0", PROB_TYPES_BAYES, vars);
-        // Combined LR = 50.0 → posterior = 0.01*50 / (0.01*50 + 0.99) ≈ 0.336
+    @Test
+    void bayesUpdate_chainedEvidence() {
+        Evaluator<Map<String, Object>, Void, Probability> evaluator =
+                MVEL.<Object>map(Declaration.from(TYPES))
+                    .<Probability>out(Probability.class)
+                    .expression("prior bayes 10.0 bayes 5.0")
+                    .imports(imports())
+                    .addOperator(ProbabilityBayes.class)
+                    .compile();
+
+        Probability result = evaluator.eval(Map.of("prior", new Probability(0.01)));
+        // Combined LR = 50.0 → posterior ≈ 0.336
         assertThat(result.value()).isCloseTo(0.336, within(0.01));
     }
-```
 
-Also add the type map near the existing `PROB_TYPES`:
+    @Test
+    void bayesUpdate_disconfirmatoryEvidence() {
+        Evaluator<Map<String, Object>, Void, Probability> evaluator =
+                MVEL.<Object>map(Declaration.from(TYPES))
+                    .<Probability>out(Probability.class)
+                    .expression("prior bayes 0.1")
+                    .imports(imports())
+                    .addOperator(ProbabilityBayes.class)
+                    .compile();
 
-```java
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static final Map<String, Type<?>> PROB_TYPES_BAYES = Map.of(
-        "prior", Type.type(Probability.class)
-    );
+        var prior = new Probability(0.5);
+        Probability result = evaluator.eval(Map.of("prior", prior));
+        assertThat(result.value()).isLessThan(prior.value());
+    }
+}
 ```
 
 - [ ] **Step 2: Run TCK tests to verify they fail**
 
-Run: `mvn test -Dtest=ImperfectReasoningTest#bayesUpdate_likelihoodRatio -pl mvel3-core`
-Expected: failure — `bayes` operator not recognised
+Run: `mvn test -Dtest=BayesOperatorTest -pl mvel3-core`
+Expected: compilation failure — `ProbabilityBayes` class does not exist
 
 - [ ] **Step 3: Create ProbabilityBayes infix operator class**
 
@@ -360,29 +404,23 @@ public class ProbabilityBayes {
 }
 ```
 
-- [ ] **Step 4: Register ProbabilityBayes as a built-in operator**
+- [ ] **Step 4: Run TCK tests to verify they pass**
 
-Find the registration site (search for `CertaintyFactorCombine` in `MVELCompiler.java` or `MVELBuilder.java`). Add `ProbabilityBayes.class` to the same list of built-in operator classes.
+Run: `mvn test -Dtest=BayesOperatorTest -pl mvel3-core`
+Expected: all tests PASS
 
-- [ ] **Step 5: Run TCK tests to verify they pass**
-
-Run: `mvn test -Dtest=ImperfectReasoningTest -pl mvel3-core`
-Expected: all tests PASS (new + existing)
-
-- [ ] **Step 6: Run full test suite for regression**
+- [ ] **Step 5: Run full test suite for regression**
 
 Run: `mvn test -pl mvel3-core`
 Expected: all tests PASS
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add mvel3-core/src/main/java/org/mvel3/imperfect/ProbabilityBayes.java \
-       mvel3-core/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java
+       mvel3-core/src/test/java/org/mvel3/tck/BayesOperatorTest.java
 git commit -m "feat: add bayes infix operator for chainable Bayesian updating Refs #656"
 ```
-
-Also `git add` the modified registration file (MVELCompiler.java or MVELBuilder.java).
 
 ## References
 
