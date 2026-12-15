@@ -391,9 +391,7 @@ public class MVELBuilder<C, W, O> {
 
     public Evaluator<C, W, O> compile(Mode mode) {
         if (mode == Mode.INTERPRETED) {
-            org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, imports != null ? imports : Set.of());
-            if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
-            return eval;
+            return buildInterpretedEvaluator();
         }
         return compile(build());
     }
@@ -401,11 +399,18 @@ public class MVELBuilder<C, W, O> {
 
     public Evaluator<C, W, O> compile() {
         if (interpreted) {
-            org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, imports != null ? imports : Set.of());
-            if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
-            return eval;
+            return buildInterpretedEvaluator();
         }
         return compile(build());
+    }
+
+    private Evaluator<C, W, O> buildInterpretedEvaluator() {
+        Set<String> allImports = new java.util.HashSet<>();
+        if (imports != null) allImports.addAll(imports);
+        if (staticImports != null) allImports.addAll(staticImports);
+        org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, allImports);
+        if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
+        return eval;
     }
 
     public Evaluator<C, W, O>  compile(CompilerParameters<C, W, O> parameters) {

@@ -301,5 +301,92 @@ public class ShadowCompanionTest {
         assertThat(result.cf()).isEqualTo(0.7);
     }
 
+// --- Shadow Write Tests (interpreted mode) ---
+
+    @Test
+    void shadowWrite_shadowedInterface_interpretedMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(Diagnosis.class));
+
+        MVEL.map(org.mvel3.transpiler.context.Declaration.from(types))
+            .out(Object.class)
+            .expression("diagnosis.name#cf = 0.7#certainty")
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile(org.mvel3.Mode.INTERPRETED)
+            .eval(vars);
+
+        ShadowSchema schema = d.shadow().schema();
+        CertaintyFactor result = (CertaintyFactor) d.shadow()
+                                                    .get(schema.dimensionIndex("cf"), schema.propertyIndex("name"));
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowWrite_registryPath_interpretedMode() {
+        ShadowSchema schema = ShadowSchema.builder(ExternalDiagnosis.class)
+                                          .property("name")
+                                          .dimension("cf", CertaintyFactor.class)
+                                          .build();
+        ShadowRegistry registry = new ShadowRegistry();
+        registry.register(schema);
+
+        ExternalDiagnosis d      = new ExternalDiagnosis("flu");
+        Shadow            shadow = new Shadow(schema);
+        registry.attach(d, shadow);
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(ExternalDiagnosis.class));
+
+        MVEL.map(org.mvel3.transpiler.context.Declaration.from(types))
+            .out(Object.class)
+            .expression("diagnosis.name#cf = 0.7#certainty")
+            .shadowRegistry(registry)
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile(org.mvel3.Mode.INTERPRETED)
+            .eval(vars);
+
+        CertaintyFactor result = (CertaintyFactor) shadow.get(0, 0);
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
+    @Test
+    void shadowWrite_overwrite_interpretedMode() {
+        Diagnosis    d      = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                       new CertaintyFactor(0.3));
+
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("diagnosis", d);
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "diagnosis", org.mvel3.Type.type(Diagnosis.class));
+
+        MVEL.map(org.mvel3.transpiler.context.Declaration.from(types))
+            .out(Object.class)
+            .expression("diagnosis.name#cf = 0.7#certainty")
+            .imports(CF_IMPORTS)
+            .staticImports(CF_STATIC_IMPORTS)
+            .compile(org.mvel3.Mode.INTERPRETED)
+            .eval(vars);
+
+        CertaintyFactor result = (CertaintyFactor) d.shadow()
+                                                    .get(schema.dimensionIndex("cf"), schema.propertyIndex("name"));
+        assertThat(result.cf()).isEqualTo(0.7);
+    }
+
 
 }

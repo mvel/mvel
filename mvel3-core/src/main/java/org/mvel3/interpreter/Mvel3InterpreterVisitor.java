@@ -520,6 +520,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return handlePropertyAssignment(mrec, value, ctx);
         }
 
+        if (leftExpr instanceof Mvel3Parser.HashTagExpressionContext hashTagCtx) {
+            Object value = unwrapClassRef(visit(ctx.expression(1)));
+            return handleShadowAssignment(hashTagCtx, value, ctx);
+        }
+
         String varName = extractAssignmentTarget(leftExpr);
         if (varName == null) {
             throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
@@ -530,6 +535,71 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return value;
         }
         evalContext.setVariable(varName, value);
+        return value;
+    }
+
+    private Object handleShadowAssignment(Mvel3Parser.HashTagExpressionContext hashTagCtx,
+                                           Object value, ParserRuleContext ctx) {
+        var identifiers = hashTagCtx.qualifiedHashTag().identifier();
+        if (identifiers.size() != 1) {
+            throw createException("Shadow write requires a single dimension tag, got: " +
+                    hashTagCtx.qualifiedHashTag().getText(), ctx);
+        }
+        String tag = identifiers.get(0).getText();
+        Mvel3Parser.ExpressionContext innerExpr = hashTagCtx.expression();
+
+        Object receiver = null;
+        String propertyName = null;
+
+        if (innerExpr instanceof Mvel3Parser.MemberReferenceExpressionContext memberRef) {
+            receiver = visit(memberRef.expression());
+            propertyName = memberRef.identifier().getText();
+        } else {
+            String innerText = innerExpr.getText();
+            throw createException("Shadow write target must be 'receiver.property#tag', got: " +
+                    innerText + "#" + tag, ctx);
+        }
+
+        if (receiver == null) {
+            throw createException("Shadow write receiver evaluated to null", ctx);
+        }
+
+        Class<?> receiverClass = receiver.getClass();
+
+        org.mvel3.shadow.ShadowSchema schema = null;
+        var registry = evalContext.getShadowRegistry();
+        if (registry != null) {
+            schema = registry.schemaFor(receiverClass);
+        }
+        if (schema == null && receiverClass.isAnnotationPresent(org.mvel3.shadow.Imperfect.class)) {
+            schema = org.mvel3.shadow.ShadowSchema.fromClass(receiverClass);
+        }
+
+        if (schema == null) {
+            throw createException("No shadow schema for " + receiverClass.getSimpleName() +
+                    " — annotate with @Imperfect or register via .shadowRegistry()", ctx);
+        }
+        if (!schema.hasDimension(tag)) {
+            throw createException("Unknown dimension tag '" + tag + "' on " + receiverClass.getSimpleName(), ctx);
+        }
+        if (!schema.hasProperty(propertyName)) {
+            throw createException("Unknown property '" + propertyName + "' on " + receiverClass.getSimpleName(), ctx);
+        }
+
+        int dimIdx = schema.dimensionIndex(tag);
+        int propIdx = schema.propertyIndex(propertyName);
+
+        org.mvel3.shadow.Shadow shadow;
+        if (receiver instanceof org.mvel3.shadow.Shadowed shadowed) {
+            shadow = shadowed.shadow();
+        } else if (registry != null) {
+            shadow = registry.get(receiver);
+        } else {
+            throw createException("Shadow write on " + receiverClass.getSimpleName() +
+                    " requires either 'implements Shadowed' or a ShadowRegistry", ctx);
+        }
+
+        shadow.set(dimIdx, propIdx, value);
         return value;
     }
 
