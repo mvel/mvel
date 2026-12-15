@@ -38,7 +38,9 @@ branch for `HashTagExpr` targets, after the existing `ArrayAccessExpr`,
 
 1. Extract inner expression from `HashTagExpr.getExpression()`:
    - `FieldAccessExpr` → receiver = scope, property = name
-   - `NameExpr` → property = name, receiver = implicit context POJO
+   - `NameExpr` → property = name, receiver = implicit context POJO.
+     If `contextObjectType == null`, throw:
+     `"Shadow write '{name}#{tag}' requires a POJO evaluation context — use '{receiver}.{name}#{tag}' syntax instead."`
    - Otherwise → not a shadow target, throw "Invalid assignment target"
 
 2. Resolve receiver type via `calculateResolvedType()`
@@ -64,17 +66,37 @@ __shadowRegistry.get(diagnosis).set(0, 0, certainty("0.7"))
 The RHS is rewritten by `rewriteNode(assignExpr.getValue())` before the
 LHS is processed — same order as existing assignment handling.
 
-**Compound assignment** works for free via `rewriteAssign`. For compound
-operators (`+=`, `-=`, etc.), `rewriteAssign` desugars to
-`target = target op value`:
+**Sub-expression void limitation:** `shadow.set()` returns `void`, so
+the shadow write path cannot be used as a value-producing sub-expression
+(e.g., `a = (name#cf = x)` is a compile error in transpiled mode). This
+is handled naturally by Java's type system and does not require special
+treatment. The adjacent `NameExpr` POJO path has an acknowledged TODO
+(line 1826: "call the generated method only if part of some parent") —
+the shadow path does not inherit this gap because `shadow.set()` is a
+standard method call, not a code-generated wrapper method.
 
-- Getter: `shadow.get(dimIdx, propIdx)` (cast to dimension type)
-- Setter: `shadow.set(dimIdx, propIdx, value)`
-- Operator: `overloader.overload()` resolves via convention table
+**Compound assignment** (e.g., `name#cf += x`) requires explicit handling in
+the shadow `processAssignExpr` branch — it does NOT reuse `rewriteAssign`
+directly. `rewriteAssign` resolves `targetType` from the setter's parameter
+type; for `shadow.set(int, int, Object)` that is `Object`, which causes
+`conventionResolve` to return null (`java.lang.Object` is excluded at line 243
+of `OverloadRewriter`). Shadow compound assignment needs to use the actual
+dimension type, not the setter's erasure.
 
-Whether compound assignment succeeds depends on the imperfect type, not
-the shadow layer. `CertaintyFactor` has no `add()`, so `name#cf += x`
-fails at transpile time — same as `cf += x` for a local variable.
+The shadow compound assignment path in `processAssignExpr`:
+1. Build the left-side expression: `(DimType) shadow.get(dimIdx, propIdx)`
+2. Call `overloader.overload(dimType, leftExpr, rhsValue, op)` to resolve
+   the operator against the actual dimension type
+3. If overload returns null and no convention found, fail at transpile time:
+   `"{DimType} does not support operator {op}"`
+4. Otherwise, generate: `shadow.set(dimIdx, propIdx, overloadedResult)`
+
+For `name#cf += x` where `CertaintyFactor` has no `add()` method:
+- `overloader.overload(CertaintyFactor, left, x, PLUS)` → no convention found
+- Throws at transpile time: `"CertaintyFactor does not support operator +"`
+
+This is the same transpile-time failure as `cf += x` for a local variable — the
+shadow layer doesn't change the outcome, only the mechanism to arrive there.
 
 ### Interpreter
 
@@ -124,6 +146,27 @@ validation. `ClassCastException` is deferred to the read site (the
 consistent with MVEL's dynamic typing and avoids `instanceof` overhead
 on every `set()` call in the hot evaluation path.
 
+**Write-site cast alternative (rejected):** The transpiler has the
+dimension type at compile time and could generate a write-site cast:
+```java
+shadow.set(0, 0, (CertaintyFactor) wrongTypeValue)
+```
+This would surface type errors at the write site in compiled mode, one
+step earlier. It is rejected to preserve mode parity: the interpreter
+does not validate types at the write site, so wrong-type writes would
+fail at different points (write vs. read) depending on mode. Deferred
+ClassCastException at the read site is consistent across both modes.
+
+**Item 4 caveat — scalar dimensions:** After Item 4, `set()` for scalar
+dimensions calls `schema.extract(dimIdx, value)` which invokes the record
+component accessor MethodHandle. A wrong-type value throws
+`ClassCastException`/`WrongMethodTypeException` at the **write** site, not
+the read site. This is an unavoidable consequence of extracting the double
+for primitive storage — there is no way to defer the error without storing
+a sentinel double that could silently corrupt comparisons. D-B's
+deferred-error guarantee applies to non-scalar dimensions only. Scalar
+dimensions validate at write time as a side effect of `double` extraction.
+
 ## Item 2: Interpreter Compound Assignment Fix
 
 `handleCompoundAssignment` (Mvel3InterpreterVisitor.java:654) has two
@@ -149,11 +192,30 @@ binary expressions (which use `lookupBinaryConvention`).
 
 Fix: wire `lookupBinaryConvention` into `handleCompoundAssignment` before
 `ArithmeticOps` fallback. Same two-tier dispatch as
-`visitBinaryOperatorExpression`:
+`visitBinaryOperatorExpression` with identical guards:
 
-1. If `left != null && !(left instanceof Number)` → try convention
-   resolution (`add` for `+`, `subtract` for `-`, etc.)
+1. If `left != null && !(left instanceof Number) && !(left instanceof String)` → try convention
+   resolution for the compound operator's base operator
 2. If no convention method → fall back to `ArithmeticOps`
+
+The `String` guard mirrors the existing `+` case in `visitBinaryOperatorExpression`
+(line 376): `String` concatenation uses `ArithmeticOps.add()` not convention
+resolution. Without the guard, `str += obj` hits a useless convention lookup
+before falling through — functionally correct but inconsistent with the binary
+expression path.
+
+**Convention mappings by compound operator** (matching `visitBinaryOperatorExpression`):
+
+| Compound op | Base op | Convention methods (in lookup order) |
+|---|---|---|
+| `+=` | `+` | `add`, `shift` |
+| `-=` | `-` | `subtract`, `unshift`, `distance` |
+| `*=` | `*` | `multiply`, `multiplyBy` |
+| `/=` | `/` | `divideBy`, `divide` |
+| `%=` | `%` | NO convention — direct `ArithmeticOps.modulo()` |
+
+`%=` goes straight to `ArithmeticOps` with no convention attempt, matching
+the binary expression path which has no convention entry for `%`.
 
 ### Shadow Read-Path Extraction
 
@@ -181,7 +243,7 @@ immutable `Map<Class<?>, ShadowSchema>`. Copy-on-write on `register()`:
 ```java
 private volatile Map<Class<?>, ShadowSchema> schemas = Map.of();
 
-public void register(ShadowSchema schema) {
+public synchronized void register(ShadowSchema schema) {
     var copy = new HashMap<>(schemas);
     copy.put(schema.pojoClass(), schema);
     schemas = Map.copyOf(copy);
@@ -194,6 +256,9 @@ public ShadowSchema schemaFor(Class<?> clazz) {
 
 Schema registration is write-once at startup; read-many at evaluation.
 `volatile` + immutable gives lock-free reads with no overhead.
+`synchronized` on `register()` prevents the lost-update race where two
+concurrent callers both snapshot the same `schemas`, create independent
+copies, and one write silently overwrites the other.
 
 ### shadows Map
 
@@ -204,8 +269,8 @@ Replace `IdentityHashMap<Object, Shadow>` with
 private static class IdentityKey extends WeakReference<Object> {
     private final int hash;
 
-    IdentityKey(Object referent, ReferenceQueue<Object> queue) {
-        super(referent, queue);
+    IdentityKey(Object referent) {
+        super(referent);  // no ReferenceQueue — Cleaner handles cleanup
         this.hash = System.identityHashCode(referent);
     }
 
@@ -236,19 +301,44 @@ private static final Cleaner CLEANER = Cleaner.create();
 private final ConcurrentHashMap<IdentityKey, Shadow> shadows = new ConcurrentHashMap<>();
 
 public void attach(Object pojo, Shadow shadow) {
-    IdentityKey key = new IdentityKey(pojo, null);
+    IdentityKey key = new IdentityKey(pojo);
     shadows.put(key, shadow);
     CLEANER.register(pojo, () -> shadows.remove(key));
 }
+
+public Shadow get(Object pojo) {
+    Shadow shadow = shadows.get(new IdentityKey(pojo));
+    if (shadow == null) {
+        throw new ShadowNotAttachedException(
+                "No shadow attached to instance of " + pojo.getClass().getName() +
+                " — call registry.attach(pojo, shadow) before evaluation");
+    }
+    return shadow;
+}
 ```
+
+**Lookup cost:** `get()` creates a temporary `IdentityKey` (a
+`WeakReference`) per lookup. This is a small allocation (~32 bytes) in
+the evaluation hot path. The alternative — a secondary
+`IdentityHashMap<Object, IdentityKey>` for reuse — adds memory per POJO
+and complicates cleanup. The WeakReference allocation is comparable to
+boxing a primitive and is acceptable for the correctness guarantee.
 
 ### Shadowed Thread Model
 
 `Shadowed` is a single-owner pattern — the POJO owns its shadow, and
 concurrent access to a single Shadow instance is the caller's
 responsibility. `Shadow.values` (`Object[][]`) is intentionally
-unsynchronized. Drools serializes access to a Shadowed POJO's shadow
-within a session.
+unsynchronized.
+
+**Shadow is NOT thread-safe for concurrent property writes.** Drools
+supports parallel agenda groups (`MultithreadEvaluationOption.YES`), under
+which independent rules accessing the same POJO's shadow can fire in parallel
+within a session. Users who enable parallel agenda must ensure independent
+rule groups access distinct POJO shadows, or add their own synchronization
+around shadow access. This platform does not add synchronization to
+`Shadow.values` — imperfect reasoning rule sets that benefit from parallel
+evaluation should partition their fact base so each thread owns its objects.
 
 The registry's thread-safety is about concurrent access to the
 *registry itself* (multiple threads looking up different POJOs), not
@@ -261,6 +351,15 @@ about concurrent access to a *single Shadow instance*.
 The interpreter continues using `Object[][]` via `shadow.get()`.
 `tryShadowAccessInterpreted` is unchanged — it calls `shadow.get()`
 which returns `Object`. No mixed dispatch in the interpreter.
+
+**Optimization scope:** Item 4 primarily benefits comparison-heavy code
+(`shadow > threshold`). For non-comparison contexts,
+`new CertaintyFactor(shadow.getScalar(0,0))` still allocates the wrapper —
+only storage moves from `Object[]` to `double[]`. If rules primarily read
+shadow properties and pass them as `CertaintyFactor` objects to consequents,
+Item 4 provides no allocation benefit and adds storage complexity (`BitSet`,
+mixed array types). The optimization is worthwhile only when comparison-heavy
+rules dominate the workload.
 
 ### Scalar Dimension Detection
 
@@ -354,11 +453,39 @@ implying "assessed as very uncertain," not "never assessed"). NaN
 propagates but `NaN > 0.5 == false` creates silent failures. Throwing
 forces explicit "is-set" checks before scalar comparisons.
 
-### Schema Reconstruction
+### Schema Reconstruction and New ShadowSchema API (Item 4)
 
-`ShadowSchema` stores extract/reconstruct `MethodHandle`s for each
-scalar dimension:
+`ShadowSchema` gains the following new fields and methods as part of Item 4
+scope. These must be enumerated explicitly because the spec's Shadow
+implementation references them directly.
 
+**New fields (populated at schema construction time):**
+```java
+private final boolean[] scalarFlags;    // per-dimension: isScalar?
+private final String[]  propertyNames;  // already exists, now exposed via reverse lookup
+private final MethodHandle[] extractors;      // null for non-scalar dims
+private final MethodHandle[] reconstructors;  // null for non-scalar dims
+```
+
+**New methods:**
+```java
+public String propertyName(int index) { return propertyNames[index]; }
+
+public boolean isScalar(int index) { return scalarFlags[index]; }
+
+public double extract(int dimIdx, Object value) {
+    try { return (double) extractors[dimIdx].invoke(value); }
+    catch (Throwable t) { throw new RuntimeException(t); }
+}
+
+public Object reconstruct(int dimIdx, double value) {
+    try { return (Object) reconstructors[dimIdx].invoke(value); }
+    catch (Throwable t) { throw new RuntimeException(t); }
+}
+```
+
+**MethodHandle construction** (called during `buildSchema()` for each scalar
+dimension):
 ```java
 // Extract: CertaintyFactor → double
 private static MethodHandle extractorFor(Class<?> dimType) {
@@ -372,45 +499,53 @@ private static MethodHandle reconstructorFor(Class<?> dimType) {
 }
 ```
 
+For non-scalar dimensions, `extractors[i]` and `reconstructors[i]` are null.
+`isScalar(i)` guards all calls to `extract()` and `reconstruct()`.
+
 ### Transpiler Co-Design
 
-`tryShadowAccess` generates different code for scalar dimensions:
+`tryShadowAccess` generates different code for scalar dimensions based on
+usage context:
 
 **Default (non-comparison context):**
 ```java
-// diagnosis.name#cf → (still allocates wrapper for type safety)
+// diagnosis.name#cf → still allocates wrapper for type compatibility
 new CertaintyFactor(diagnosis.shadow().getScalar(0, 0))
 ```
 
-**Comparison context** (peephole optimization in `OverloadRewriter`):
+**Comparison context** (context-aware emission in `tryShadowAccess`):
 
-The existing `toCrisp` tier-3 fallback
-(OverloadRewriter.java:296-304) already converts imperfect types to
-`double` for comparison against numeric values:
+`tryShadowAccess` checks whether the shadow access is the direct left
+operand of a `BinaryExpr` with a comparison operator (`< > <= >= == !=`)
+and the right operand resolves to a numeric type. If both conditions hold
+and the dimension is scalar, it emits an `isSet()` guard with the raw
+scalar value directly:
+
 ```java
-// name#cf > 0.5 → currently:
+// name#cf > 0.5 → currently (via toCrisp fallback):
 ((CertaintyFactor) shadow.get(0, 0)).toCrisp() > 0.5
-// optimized:
-shadow.getScalar(0, 0) > 0.5
+// after Item 4 (context-aware tryShadowAccess):
+shadow.isSet(0, 0) && shadow.getScalar(0, 0) > 0.5
 ```
 
-The optimization replaces `((CF) shadow.get(d, p)).toCrisp()` with
-`shadow.getScalar(d, p)` when the shadow access was identified as scalar
-by `tryShadowAccess`. This is a peephole optimization in the comparison
-rewriting pass, not a change to `tryShadowAccess` itself.
+The `isSet()` guard prevents `IllegalStateException` for unset scalar
+properties, making compiled mode behavior consistent with interpreter
+mode: an unset property in a comparison evaluates to `false` (not an
+exception) in both modes.
 
-For CF-vs-CF comparisons (`name#cf > 0.5#certainty`), both sides can
-be reduced to scalar:
+**Context detection:** `tryShadowAccess` examines its direct parent
+`BinaryExpr` node. If parent is a comparison `BinaryExpr` AND the right
+operand resolves to numeric AND the shadow dimension is scalar → emit
+the guarded scalar form. Otherwise → emit the wrapper constructor form.
+
+**CF-vs-CF comparisons** (`name#cf > 0.5#certainty`): the RHS
+`0.5#certainty` desugars to `new CertaintyFactor(0.5)`. The transpiler
+constant-folds `new CertaintyFactor(literal).cf()` → `literal`, so both
+sides reduce to scalar:
 ```java
-// currently:
-((CertaintyFactor) shadow.get(0, 0)).compareTo(certainty("0.5")) > 0
 // optimized:
-shadow.getScalar(0, 0) > 0.5
+shadow.isSet(0, 0) && shadow.getScalar(0, 0) > 0.5
 ```
-
-The RHS `0.5#certainty` → `certainty("0.5")` → `new CertaintyFactor(0.5)`.
-If the transpiler recognizes the pattern `new CertaintyFactor(literal).cf()`,
-it can constant-fold to the literal `0.5`.
 
 ### ShadowSchema CACHE (D-A)
 
@@ -451,11 +586,13 @@ Theme: medical diagnosis system with uncertain findings.
 12. `arr[0] += 1` — currently broken, now works — both modes
 13. `name#cf += x` where CF has no `add()` → transpiler: compile error; interpreter: runtime error — both modes
 14. Convention resolution in compound: type with `add()` → `x += y` works — both modes
+15. `name#unknowntag += x` — wrong dimension tag → transpiler: compile error; interpreter: `IllegalArgumentException` from schema lookup — both modes
+16. `unknownprop#cf += x` — wrong property name → transpiler: compile error; interpreter: `IllegalArgumentException` from schema lookup — both modes
 
 **Thread-safe registry:**
-15. Concurrent `attach()`/`get()` from multiple threads — no data races
-16. Weak reference cleanup — after POJO is GC'd, registry entry is removed
-17. Schema registration concurrent with schema lookup — no data races
+17. Concurrent `attach()`/`get()` from multiple threads — no data races
+18. Weak reference cleanup — after POJO is GC'd, registry entry is removed
+19. Schema registration concurrent with schema lookup — no data races
 
 ### Unit Tests
 
@@ -470,7 +607,7 @@ Theme: medical diagnosis system with uncertain findings.
 6. **getScalar() on unset cell** → `IllegalStateException`
 7. **get() on scalar dimension** — reconstructs wrapper correctly
 8. **set() on scalar dimension** — extracts double correctly
-9. **Transpiler scalar comparison** — `name#cf > 0.5` generates `getScalar()` code
+9. **Transpiler scalar comparison** — `name#cf > 0.5` generates `isSet()` guard + `getScalar()` code
 
 ## Implementation Order
 
@@ -485,19 +622,19 @@ Item 2 (Interpreter compound assignment)
 ├── Extract tryShadowAccessInterpreted into resolveShadowAccess helper
 ├── Add target dispatch chain to handleCompoundAssignment
 ├── Wire lookupBinaryConvention into handleCompoundAssignment
-└── TCK tests 9-14
+└── TCK tests 9-16
 
 Item 3 (Thread-safe registry)
-├── schemas: volatile immutable map (copy-on-write)
-├── shadows: IdentityKey + ConcurrentHashMap + Cleaner
-├── Document Shadowed single-owner thread model
-└── Tests 15-17
+├── schemas: volatile immutable map (copy-on-write, synchronized register)
+├── shadows: IdentityKey + ConcurrentHashMap + Cleaner + updated get()
+├── Document Shadowed single-owner thread model (parallel-agenda warning)
+└── Tests 17-19
 
 Item 4 (double[] — last, separate session if needed)
-├── ShadowSchema: isScalar(), extractorFor(), reconstructorFor()
+├── ShadowSchema: isScalar(), extractorFor(), reconstructorFor(), propertyName()
 ├── Shadow: mixed storage, BitSet, getScalar()/setScalar()
-├── Transpiler: scalar code generation in tryShadowAccess
-├── Transpiler: peephole optimization in comparison rewriting
+├── Transpiler: context-aware scalar code generation in tryShadowAccess
+├── Transpiler: isSet() guard in comparison context
 └── Tests 5-9
 ```
 
