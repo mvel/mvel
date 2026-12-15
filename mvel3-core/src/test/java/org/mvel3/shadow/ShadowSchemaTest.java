@@ -210,4 +210,12 @@ class ShadowSchemaTest {
         assertThat(schema.hasDimension("bm")).isTrue();
         assertThat(schema.hasDimension("cf")).isTrue();
     }
+
+    @Test
+    void fromClass_returnsCachedInstance() {
+        ShadowSchema first  = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        ShadowSchema second = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        assertThat(second).isSameAs(first);
+    }
+
 }

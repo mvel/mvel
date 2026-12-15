@@ -14,8 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ShadowSchema {
+
+    private static final ConcurrentHashMap<Class<?>, ShadowSchema> CACHE = new ConcurrentHashMap<>();
 
     private static final Set<String> OBJECT_METHODS = Set.of(
             "toString", "hashCode", "getClass", "notify", "notifyAll", "wait", "equals", "clone", "finalize");
@@ -67,6 +70,10 @@ public class ShadowSchema {
     public String dimensionTag(int index) { return dimensionTags[index]; }
 
     public static ShadowSchema fromClass(Class<?> clazz) {
+        return CACHE.computeIfAbsent(clazz, ShadowSchema::buildFromClass);
+    }
+
+    private static ShadowSchema buildFromClass(Class<?> clazz) {
         Imperfect annotation = clazz.getAnnotation(Imperfect.class);
         if (annotation == null) {
             throw new IllegalArgumentException(
