@@ -416,12 +416,12 @@ public Object get(int dimIdx, int propIdx) {
 }
 
 public void set(int dimIdx, int propIdx, Object value) {
-    setFlags[dimIdx].set(propIdx);
     if (schema.isScalar(dimIdx)) {
         ((double[]) storage[dimIdx])[propIdx] = schema.extract(dimIdx, value);
     } else {
         ((Object[]) storage[dimIdx])[propIdx] = value;
     }
+    setFlags[dimIdx].set(propIdx);  // AFTER successful write — extract() can throw
 }
 ```
 
@@ -528,10 +528,22 @@ scalar value directly:
 shadow.isSet(0, 0) && shadow.getScalar(0, 0) > 0.5
 ```
 
-The `isSet()` guard prevents `IllegalStateException` for unset scalar
-properties, making compiled mode behavior consistent with interpreter
-mode: an unset property in a comparison evaluates to `false` (not an
-exception) in both modes.
+The `isSet()` guard is a compiled-mode improvement that prevents
+`IllegalStateException` from `getScalar()` on unset cells. Without the
+guard, `getScalar()` throws ISE; with it, the comparison evaluates to
+`false` for unset properties.
+
+**Mode divergence (known):** Pre-Item-4, both modes throw for unset
+shadow comparisons — the interpreter throws NPE when `shadow.get()`
+returns null and `ArithmeticOps.intCompare(null, 0.5)` reaches
+`left.getClass()` (line 119). Post-Item-4, compiled mode returns
+`false` via the `isSet()` guard while the interpreter still throws NPE.
+This is an intentional compiled-mode improvement: `false` is the
+correct semantic for "property never assessed" in a threshold comparison.
+Fixing the interpreter to match (null-guard in the shadow read path
+before comparison) is a pre-existing gap tracked separately — it
+requires changes to `visitBinaryOperatorExpression` or
+`tryShadowAccessInterpreted` that are out of scope for Item 4.
 
 **Context detection:** `tryShadowAccess` examines its direct parent
 `BinaryExpr` node. If parent is a comparison `BinaryExpr` AND the right
