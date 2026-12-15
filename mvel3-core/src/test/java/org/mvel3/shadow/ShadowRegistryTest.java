@@ -58,4 +58,43 @@ class ShadowRegistryTest {
         assertThatThrownBy(() -> registry.get(d2))
                 .isInstanceOf(ShadowNotAttachedException.class);
     }
+
+    @Test
+    void concurrentAttachAndGet() throws Exception {
+        ShadowRegistry registry = new ShadowRegistry();
+        ShadowSchema   schema   = ShadowSchema.fromClass(Diagnosis.class);
+        registry.register(schema);
+
+        int threadCount    = 8;
+        int itemsPerThread = 100;
+        var latch          = new java.util.concurrent.CountDownLatch(1);
+        var done           = new java.util.concurrent.CountDownLatch(threadCount);
+        var errors         = new java.util.concurrent.atomic.AtomicInteger(0);
+
+        for (int t = 0; t < threadCount; t++) {
+            new Thread(() -> {
+                try {
+                    latch.await();
+                    for (int i = 0; i < itemsPerThread; i++) {
+                        Diagnosis d      = new Diagnosis("d-" + i);
+                        Shadow    shadow = new Shadow(schema);
+                        shadow.set(0, 0, new CertaintyFactor(0.5));
+                        registry.attach(d, shadow);
+                        Shadow retrieved = registry.get(d);
+                        if (retrieved != shadow) {errors.incrementAndGet();}
+                    }
+                } catch (Exception e) {
+                    errors.incrementAndGet();
+                } finally {
+                    done.countDown();
+                }
+            }).start();
+        }
+
+        latch.countDown();
+        done.await();
+        assertThat(errors.get()).isZero();
+    }
+
+
 }
