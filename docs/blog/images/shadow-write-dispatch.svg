@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 11px; fill: #4a5568; }
+    .code { font-family: 'JetBrains Mono', monospace; font-size: 11px; fill: #2d3748; }
+    .box { rx: 6; fill: #f7f8fc; stroke: #cbd5e1; stroke-width: 1.5; }
+    .highlight { fill: #eef2ff; stroke: #6366f1; stroke-width: 2; }
+    .arrow { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .dim { fill: #94a3b8; font-size: 10px; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="28" text-anchor="middle" class="title">Shadow Write Dispatch — processAssignExpr</text>
+
+  <!-- Input -->
+  <rect x="240" y="44" width="240" height="34" class="box"/>
+  <text x="360" y="66" text-anchor="middle" class="code">name#cf = 0.7#certainty</text>
+
+  <line x1="360" y1="78" x2="360" y2="108" class="arrow"/>
+
+  <!-- HashTagExpr check -->
+  <rect x="220" y="108" width="280" height="34" class="highlight"/>
+  <text x="360" y="130" text-anchor="middle">target instanceof HashTagExpr?</text>
+
+  <!-- Yes branch -->
+  <line x1="360" y1="142" x2="360" y2="172" class="arrow"/>
+  <text x="368" y="160" class="label">yes</text>
+
+  <!-- Extract receiver/property/tag -->
+  <rect x="180" y="172" width="360" height="34" class="box"/>
+  <text x="360" y="194" text-anchor="middle">Extract receiver, property, tag → resolve ShadowSchema</text>
+
+  <line x1="360" y1="206" x2="360" y2="236" class="arrow"/>
+
+  <!-- Compound check -->
+  <rect x="230" y="236" width="260" height="34" class="highlight"/>
+  <text x="360" y="258" text-anchor="middle">operator == ASSIGN?</text>
+
+  <!-- Simple path -->
+  <line x1="280" y1="270" x2="180" y2="310" class="arrow"/>
+  <text x="210" y="292" class="label">yes</text>
+  <rect x="40" y="310" width="280" height="44" class="box"/>
+  <text x="180" y="330" text-anchor="middle" class="code">shadow.set(dimIdx, propIdx,</text>
+  <text x="180" y="346" text-anchor="middle" class="code">    certainty("0.7"))</text>
+
+  <!-- Compound path -->
+  <line x1="440" y1="270" x2="540" y2="310" class="arrow"/>
+  <text x="500" y="292" class="label">no (+=, -=, ...)</text>
+  <rect x="380" y="310" width="300" height="54" class="box"/>
+  <text x="530" y="330" text-anchor="middle" class="code">left = (DimType) shadow.get(d, p)</text>
+  <text x="530" y="346" text-anchor="middle" class="code">result = overload(dimType, left, rhs, op)</text>
+  <text x="530" y="362" text-anchor="middle" class="code">shadow.set(dimIdx, propIdx, result)</text>
+
+  <!-- No branch from HashTagExpr check -->
+  <line x1="500" y1="125" x2="620" y2="125" class="arrow"/>
+  <text x="560" y="118" class="label">no</text>
+  <rect x="620" y="108" width="90" height="34" class="box"/>
+  <text x="665" y="130" text-anchor="middle" class="dim">existing paths</text>
+
+  <!-- Legend -->
+  <rect x="40" y="390" width="16" height="12" class="highlight"/>
+  <text x="62" y="401" class="label">New shadow write path</text>
+  <rect x="200" y="390" width="16" height="12" class="box"/>
+  <text x="222" y="401" class="label">Existing / generated code</text>
+</svg>

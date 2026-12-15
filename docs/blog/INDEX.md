@@ -53,3 +53,4 @@
 | [2026-12-14-mdp03-shadows-and-certainty.md](2026-12-14-mdp03-shadows-and-certainty.md) | 2026-12-14 | Shadow companion architecture — property-level imperfect metadata for POJOs via dimension-first arrays and dual-path resolution |
 | [2026-12-15-mdp01-evidence-has-shape.md](2026-12-15-mdp01-evidence-has-shape.md) | 2026-12-15 | MassFunction type for multi-hypothesis Dempster-Shafer belief functions; SimilarityOps consolidation |
 | [2026-12-15-mdp02-two-tools-same-theorem.md](2026-12-15-mdp02-two-tools-same-theorem.md) | 2026-12-15 | bayes() operator on Probability — expression-level Bayesian updating with four evidence forms |
+| [2026-12-15-mdp03-shadows-learn-to-write.md](2026-12-15-mdp03-shadows-learn-to-write.md) | 2026-12-15 | Shadow write syntax, interpreter compound assignment fix for all targets, thread-safe ShadowRegistry |

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; font-size: 12px; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .label { font-size: 10px; fill: #4a5568; }
+    .code { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #2d3748; }
+    .box { rx: 5; fill: #f7f8fc; stroke: #cbd5e1; stroke-width: 1.3; }
+    .new { fill: #ecfdf5; stroke: #10b981; stroke-width: 1.8; }
+    .old { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.3; }
+    .broken { fill: #fef2f2; stroke: #ef4444; stroke-width: 1.3; stroke-dasharray: 4 2; }
+    .arrow { stroke: #64748b; stroke-width: 1.3; fill: none; marker-end: url(#ah2); }
+    .dim { fill: #94a3b8; font-size: 10px; }
+  </style>
+  <defs>
+    <marker id="ah2" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+      <polygon points="0 0, 7 2.5, 0 5" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <text x="350" y="24" text-anchor="middle" class="title">Interpreter Compound Assignment — Before &amp; After</text>
+
+  <!-- Before column -->
+  <text x="175" y="50" text-anchor="middle" class="label" style="font-weight:600">BEFORE</text>
+
+  <rect x="40" y="60" width="270" height="30" class="old"/>
+  <text x="175" y="80" text-anchor="middle" class="code">x += 1  → ArithmeticOps.add()</text>
+  <text x="320" y="80" class="dim">✓ worked</text>
+
+  <rect x="40" y="100" width="270" height="30" class="broken"/>
+  <text x="175" y="120" text-anchor="middle" class="code">obj.prop += 1  → THROWS</text>
+  <text x="320" y="120" class="dim">✗ broken</text>
+
+  <rect x="40" y="140" width="270" height="30" class="broken"/>
+  <text x="175" y="160" text-anchor="middle" class="code">arr[0] += 1  → THROWS</text>
+  <text x="320" y="160" class="dim">✗ broken</text>
+
+  <rect x="40" y="180" width="270" height="30" class="broken"/>
+  <text x="175" y="200" text-anchor="middle" class="code">name#cf += x  → THROWS</text>
+  <text x="320" y="200" class="dim">✗ broken</text>
+
+  <rect x="40" y="220" width="270" height="30" class="broken"/>
+  <text x="175" y="240" text-anchor="middle" class="code">cf += other  → ArithmeticOps ✗</text>
+  <text x="320" y="240" class="dim">✗ no convention</text>
+
+  <!-- After column -->
+  <text x="530" y="50" text-anchor="middle" class="label" style="font-weight:600">AFTER</text>
+
+  <rect x="395" y="60" width="270" height="30" class="old"/>
+  <text x="530" y="80" text-anchor="middle" class="code">x += 1  → ArithmeticOps.add()</text>
+
+  <rect x="395" y="100" width="270" height="30" class="new"/>
+  <text x="530" y="120" text-anchor="middle" class="code">obj.prop += 1  → get/set via resolver</text>
+
+  <rect x="395" y="140" width="270" height="30" class="new"/>
+  <text x="530" y="160" text-anchor="middle" class="code">arr[0] += 1  → indexed get/set</text>
+
+  <rect x="395" y="180" width="270" height="30" class="new"/>
+  <text x="530" y="200" text-anchor="middle" class="code">name#cf += x  → shadow get/set</text>
+
+  <rect x="395" y="220" width="270" height="30" class="new"/>
+  <text x="530" y="240" text-anchor="middle" class="code">mf += other  → convention: add()</text>
+
+  <!-- Legend -->
+  <rect x="40" y="280" width="14" height="10" class="old"/>
+  <text x="60" y="290" class="label">Existing (unchanged)</text>
+  <rect x="180" y="280" width="14" height="10" class="broken"/>
+  <text x="200" y="290" class="label">Was broken</text>
+  <rect x="300" y="280" width="14" height="10" class="new"/>
+  <text x="320" y="290" class="label">Fixed — new target + operator dispatch</text>
+
+  <!-- Operator dispatch note -->
+  <rect x="40" y="302" width="620" height="28" rx="4" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="350" y="320" text-anchor="middle" class="dim">Convention resolution (add/shift, subtract/unshift, multiply/multiplyBy, divideBy/divide) runs before ArithmeticOps fallback</text>
+</svg>
