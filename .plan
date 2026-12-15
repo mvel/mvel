@@ -119,15 +119,7 @@ covers: mvel/mvel#656
 - [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
 - [x] mvel/mvel#610 — fuzzy membership values
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
-- [ ] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med) ← done on issue-655-dempster-shafer-beliefmass
-  - [x] Batch 1: Core
-    - [x] Task 1: MassFunction type and unit tests
-  - [x] Batch 2: Operators
-    - [x] Task 2: Merged ImperfectDiscount operator
-  - [x] Batch 3: HashTag
-    - [x] Task 3: 2-argument hash-tag dispatch
-  - [x] Batch 4: TCK
-    - [x] Task 4: End-to-end integration tests
+- [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [ ] mvel/mvel#656 — conditional-bayesian-updating (M/High) ← active
 - [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
