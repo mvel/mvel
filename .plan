@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#654
-branch: 
+branch: issue-663-shadow-companion-followups
 covers: mvel/mvel#663
 
 ## Queue
