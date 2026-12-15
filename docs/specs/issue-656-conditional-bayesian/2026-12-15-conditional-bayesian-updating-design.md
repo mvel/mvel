@@ -109,17 +109,16 @@ LogOdds-based evidence pipeline).
 #### Full Bayes formula (static)
 
 ```java
-public static Probability bayes(Probability prior, double likelihood, double evidence) {
-    if (evidence == 0.0) {
+public static Probability bayes(Probability prior, Probability likelihood, Probability evidence) {
+    if (evidence.value == 0.0) {
         throw new IllegalArgumentException("Evidence probability must not be zero");
     }
-    double posterior = likelihood * prior.value / evidence;
-    if (posterior > 1.0) posterior = 1.0;
-    return new Probability(posterior);
+    return new Probability(likelihood.value * prior.value / evidence.value);
 }
 ```
 
-Direct P(H|E) = P(E|H)·P(H)/P(E). The caller must compute P(E) correctly.
+Direct P(H|E) = P(E|H)·P(H)/P(E). The `Probability` constructor validates [0,1]
+— inconsistent inputs (result > 1.0) throw rather than silently clamping.
 
 ### Infix Operator
 
@@ -261,9 +260,10 @@ end
 - `prior.bayes(LogOdds.logodds(Math.log(lr)))` equals `prior.bayes(lr)`
 
 **Full formula:**
-- `Probability.bayes(prior, likelihood, evidence)` equals `prior.bayes(likelihood/evidence)` when
-  evidence = P(E|H)·P(H) + P(E|¬H)·P(¬H)
+- `Probability.bayes(prior, likelihood, evidence)` equals `prior.bayes(likelihood.value()/evidence.value())`
+  when evidence = P(E|H)·P(H) + P(E|¬H)·P(¬H)
 - Zero evidence throws
+- Inconsistent inputs (result > 1.0) throw via Probability constructor
 
 **Edge cases:**
 - Dogmatic priors (0.0, 1.0) are absorbing
