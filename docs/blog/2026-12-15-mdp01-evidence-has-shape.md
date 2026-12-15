@@ -52,6 +52,6 @@ I added `SimilarityOps` as a canonical home. Jaccard returns `FuzzyValue` (degre
 
 ## What this opens up
 
-MassFunction is the first multi-valued imperfect type. The existing types are all scalars or tuples — single values with operators. MassFunction is a map with set-keyed queries and a combination rule that redistributes mass across intersections. That's a different kind of type, and extending the hash-tag dispatch to support it means the infrastructure can now handle parameterised queries on any type.
+MassFunction is the first imperfect type whose internal representation is a *map* — variable-sized, keyed by subsets. The scalar types (`Probability`, `CertaintyFactor`, `FuzzyValue`) are single numbers. The tuple types (`Belief`, `SubjectiveOpinion`, `IntervalProbability`) are fixed-arity. `EpistemicState` (#657) will be another tuple. But MassFunction's size depends on how many focal elements the evidence assigns mass to — it has shape that varies per instance. Extending the hash-tag dispatch to support parameterised queries (`#belief(H)`) means the infrastructure can now handle this kind of type.
 
 The enum-to-EnumSet rewriter for MVEL construction syntax (`evidence([FLU: 0.6, COLD|ALLERGY: 0.3])`) is deferred — it needs context-sensitive rewriting that's substantial enough to be its own issue. For now, users construct `MassFunction` in Java and pass it into MVEL expressions. The operators and queries work; the construction sugar comes later.
