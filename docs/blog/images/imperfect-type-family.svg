@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#fafafa" rx="4"/>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#333">MVEL3 Imperfect Reasoning Type Family</text>
+
+  <!-- Scalar types column -->
+  <text x="130" y="60" text-anchor="middle" font-size="11" fill="#888" font-weight="500">SCALAR TYPES</text>
+
+  <rect x="30" y="75" width="200" height="44" rx="6" fill="#e8f4f8" stroke="#5ba3c7" stroke-width="1.5"/>
+  <text x="130" y="95" text-anchor="middle" font-weight="600" fill="#2a6f8e">Probability</text>
+  <text x="130" y="110" text-anchor="middle" font-size="11" fill="#5a8fa8">double value [0,1]</text>
+
+  <rect x="30" y="135" width="200" height="44" rx="6" fill="#f0e8f8" stroke="#8b5ec7" stroke-width="1.5"/>
+  <text x="130" y="155" text-anchor="middle" font-weight="600" fill="#5e3a8e">CertaintyFactor</text>
+  <text x="130" y="170" text-anchor="middle" font-size="11" fill="#7a5aa8">double cf [-1,+1]</text>
+
+  <rect x="30" y="195" width="200" height="44" rx="6" fill="#e8f8e8" stroke="#5ac75e" stroke-width="1.5"/>
+  <text x="130" y="215" text-anchor="middle" font-weight="600" fill="#2a8e3a">FuzzyValue</text>
+  <text x="130" y="230" text-anchor="middle" font-size="11" fill="#4a9a5a">double degree [0,1]</text>
+
+  <rect x="30" y="255" width="200" height="44" rx="6" fill="#fff3e0" stroke="#e09040" stroke-width="1.5"/>
+  <text x="130" y="275" text-anchor="middle" font-weight="600" fill="#8e5a1a">IntervalProbability</text>
+  <text x="130" y="290" text-anchor="middle" font-size="11" fill="#a07030">[lower, upper]</text>
+
+  <!-- Composite types column -->
+  <text x="490" y="60" text-anchor="middle" font-size="11" fill="#888" font-weight="500">COMPOSITE TYPES</text>
+
+  <rect x="390" y="75" width="200" height="58" rx="6" fill="#fce4ec" stroke="#c75a6e" stroke-width="1.5"/>
+  <text x="490" y="97" text-anchor="middle" font-weight="600" fill="#8e2a3e">Belief</text>
+  <text x="490" y="112" text-anchor="middle" font-size="11" fill="#a85a68">b + d + u = 1.0</text>
+  <text x="490" y="125" text-anchor="middle" font-size="10" fill="#b07080">binary proposition</text>
+
+  <rect x="390" y="150" width="200" height="58" rx="6" fill="#fce4ec" stroke="#c75a6e" stroke-width="1.5"/>
+  <text x="490" y="172" text-anchor="middle" font-weight="600" fill="#8e2a3e">SubjectiveOpinion</text>
+  <text x="490" y="187" text-anchor="middle" font-size="11" fill="#a85a68">Belief + baseRate</text>
+  <text x="490" y="200" text-anchor="middle" font-size="10" fill="#b07080">binary + prior</text>
+
+  <!-- NEW: MassFunction - highlighted -->
+  <rect x="388" y="225" width="204" height="72" rx="6" fill="#fff8e1" stroke="#f9a825" stroke-width="2.5"/>
+  <text x="490" y="248" text-anchor="middle" font-weight="700" font-size="14" fill="#e65100">MassFunction&lt;T&gt;</text>
+  <text x="490" y="264" text-anchor="middle" font-size="11" fill="#bf6c00">Map&lt;EnumSet&lt;T&gt;, Double&gt;</text>
+  <text x="490" y="278" text-anchor="middle" font-size="10" fill="#c88030">multi-hypothesis DS</text>
+  <text x="596" y="237" font-size="9" font-weight="600" fill="#e65100">NEW</text>
+
+  <!-- Bridges -->
+  <line x1="390" y1="104" x2="230" y2="97" stroke="#999" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+  <text x="310" y="92" text-anchor="middle" font-size="9" fill="#999">pignistic</text>
+
+  <line x1="390" y1="270" x2="390" y2="120" stroke="#999" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+  <text x="380" y="195" text-anchor="end" font-size="9" fill="#999">toBelief()</text>
+
+  <!-- Utility functions - bottom -->
+  <text x="360" y="335" text-anchor="middle" font-size="11" fill="#888" font-weight="500">UTILITY FUNCTIONS (SimilarityOps)</text>
+
+  <rect x="30" y="350" width="155" height="40" rx="5" fill="#f5f5f5" stroke="#bbb" stroke-width="1"/>
+  <text x="108" y="367" text-anchor="middle" font-size="11" font-weight="500" fill="#555">Jaccard</text>
+  <text x="108" y="381" text-anchor="middle" font-size="10" fill="#888">|A&#x2229;B| / |A&#x222A;B|</text>
+
+  <rect x="200" y="350" width="155" height="40" rx="5" fill="#f5f5f5" stroke="#bbb" stroke-width="1"/>
+  <text x="278" y="367" text-anchor="middle" font-size="11" font-weight="500" fill="#555">Cosine Similarity</text>
+  <text x="278" y="381" text-anchor="middle" font-size="10" fill="#888">float[] / Map</text>
+
+  <rect x="370" y="350" width="155" height="40" rx="5" fill="#f5f5f5" stroke="#bbb" stroke-width="1"/>
+  <text x="448" y="367" text-anchor="middle" font-size="11" font-weight="500" fill="#555">Wilson Confidence</text>
+  <text x="448" y="381" text-anchor="middle" font-size="10" fill="#888">lower bound</text>
+
+  <!-- Return type arrows from utilities -->
+  <line x1="108" y1="350" x2="130" y2="239" stroke="#5ac75e" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#arrowhead)"/>
+  <line x1="278" y1="350" x2="170" y2="239" stroke="#5ac75e" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#arrowhead)"/>
+  <line x1="448" y1="350" x2="170" y2="119" stroke="#5ba3c7" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#arrowhead)"/>
+
+  <!-- Return type labels -->
+  <text x="85" y="300" font-size="9" fill="#5ac75e">FuzzyValue</text>
+  <text x="460" y="340" font-size="9" fill="#5ba3c7">Probability</text>
+
+  <!-- Operator labels on composite side -->
+  <text x="600" y="104" font-size="10" fill="#c75a6e" font-weight="500">combine, discount</text>
+  <text x="600" y="180" font-size="10" fill="#c75a6e" font-weight="500">fuse, discount</text>
+  <text x="600" y="262" font-size="10" fill="#e65100" font-weight="500">+ (add), ~discount</text>
+  <text x="600" y="278" font-size="10" fill="#e65100" font-weight="500">#belief(H), #plausibility(H)</text>
+</svg>

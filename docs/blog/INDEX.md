@@ -51,3 +51,4 @@
 | [2026-12-14-mdp01-closing-the-fuzzy-loop.md](2026-12-14-mdp01-closing-the-fuzzy-loop.md) | 2026-12-14 | Closing the fuzzy inference loop — defuzzification, aggregation, weighted operators |
 | [2026-12-14-mdp02-algebra-types.md](2026-12-14-mdp02-algebra-types.md) | 2026-12-14 | Seven new imperfect reasoning algebra types — LogOdds, PossibilityMeasure, Belief, SubjectiveOpinion, IntervalProbability, IntuitionisticFuzzy — completing Layer 1 of the type system |
 | [2026-12-14-mdp03-shadows-and-certainty.md](2026-12-14-mdp03-shadows-and-certainty.md) | 2026-12-14 | Shadow companion architecture — property-level imperfect metadata for POJOs via dimension-first arrays and dual-path resolution |
+| [2026-12-15-mdp01-evidence-has-shape.md](2026-12-15-mdp01-evidence-has-shape.md) | 2026-12-15 | MassFunction type for multi-hypothesis Dempster-Shafer belief functions; SimilarityOps consolidation |
