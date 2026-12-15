@@ -1069,16 +1069,16 @@ public class MVELToJavaRewriter {
         return true;
     }
 
-    private static Class<?> resolveClassByName(String qualifiedName) {
+    private Class<?> resolveClassByName(String qualifiedName) {
+        ClassLoader cl = context.getEvaluatorInfo().classLoader();
         try {
-            return Class.forName(qualifiedName);
+            return Class.forName(qualifiedName, false, cl);
         } catch (ClassNotFoundException e) {
-            // Inner classes: resolver uses dots but Class.forName needs $
             int lastDot = qualifiedName.lastIndexOf('.');
             while (lastDot > 0) {
                 String attempt = qualifiedName.substring(0, lastDot) + "$" + qualifiedName.substring(lastDot + 1);
                 try {
-                    return Class.forName(attempt);
+                    return Class.forName(attempt, false, cl);
                 } catch (ClassNotFoundException ignored) {
                     lastDot = qualifiedName.lastIndexOf('.', lastDot - 1);
                 }
