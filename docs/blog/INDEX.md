@@ -55,3 +55,4 @@
 | [2026-12-15-mdp02-two-tools-same-theorem.md](2026-12-15-mdp02-two-tools-same-theorem.md) | 2026-12-15 | bayes() operator on Probability — expression-level Bayesian updating with four evidence forms |
 | [2026-12-15-mdp03-shadows-learn-to-write.md](2026-12-15-mdp03-shadows-learn-to-write.md) | 2026-12-15 | Shadow write syntax, interpreter compound assignment fix for all targets, thread-safe ShadowRegistry |
 | [2026-12-16-mdp01-epistemic-state.md](2026-12-16-mdp01-epistemic-state.md) | 2026-12-16 | EpistemicState: unifying expert systems (goal seeking) and subjective logic (CBF combination) into one knowledge-status type |
+| [2026-12-16-mdp02-enum-to-enumset.md](2026-12-16-mdp02-enum-to-enumset.md) | 2026-12-16 | Filling an error slot: | between enums becomes EnumSet.of(), enabling evidence([FLU: 0.6, COLD|ALLERGY: 0.3]) construction syntax |

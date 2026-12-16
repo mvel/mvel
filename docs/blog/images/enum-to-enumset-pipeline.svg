@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { fill: #f8f9fa; stroke: #dee2e6; stroke-width: 1.5; rx: 6; }
+    .cap1 { fill: #e8f4fd; stroke: #4a9eda; stroke-width: 1.5; rx: 6; }
+    .cap3 { fill: #fff3e0; stroke: #e09040; stroke-width: 1.5; rx: 6; }
+    .cap2 { fill: #e8f5e9; stroke: #4caf50; stroke-width: 1.5; rx: 6; }
+    .result { fill: #f3e5f5; stroke: #9c27b0; stroke-width: 1.5; rx: 6; }
+    .label { font-size: 11px; fill: #666; font-weight: 500; }
+    .title { font-weight: 600; font-size: 13px; }
+    .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 11px; }
+    .heading { font-size: 16px; font-weight: 700; fill: #333; }
+  </style>
+
+  <text x="360" y="24" text-anchor="middle" class="heading">evidence([FLU: 0.6, COLD|ALLERGY: 0.3]) — Rewrite Pipeline</text>
+
+  <!-- Input -->
+  <rect x="20" y="45" width="680" height="40" class="box"/>
+  <text x="360" y="62" text-anchor="middle" class="label">MVEL Input</text>
+  <text x="360" y="78" text-anchor="middle" class="code">evidence([FLU: 0.6, COLD|ALLERGY: 0.3])</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="85" x2="360" y2="110" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Capability 1 -->
+  <rect x="20" y="115" width="680" height="55" class="cap1"/>
+  <text x="40" y="133" class="title" fill="#2171b5">Capability 1: | → EnumSet</text>
+  <text x="40" y="150" class="label">Operand-type-driven — both sides are Disease enums</text>
+  <text x="40" y="163" class="code">COLD|ALLERGY  →  EnumSet.of(Disease.COLD, Disease.ALLERGY)</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="170" x2="360" y2="185" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Capability 3 -->
+  <rect x="20" y="190" width="680" height="55" class="cap3"/>
+  <text x="40" y="208" class="title" fill="#c06000">Capability 3: Target-Type Map Literal</text>
+  <text x="40" y="225" class="label">evidence() expects Map&lt;EnumSet&lt;T&gt;, Double&gt; — sibling inference detects EnumSet keys</text>
+  <text x="40" y="238" class="code">FLU (bare enum)  →  EnumSet.of(Disease.FLU)  (Capability 2)</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="245" x2="360" y2="260" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Result -->
+  <rect x="20" y="265" width="680" height="55" class="result"/>
+  <text x="40" y="283" class="title" fill="#7b1fa2">Generated Java</text>
+  <text x="40" y="300" class="code">MassFunction.evidence(Map.of(</text>
+  <text x="60" y="314" class="code">EnumSet.of(Disease.FLU), 0.6, EnumSet.of(Disease.COLD, Disease.ALLERGY), 0.3))</text>
+</svg>
