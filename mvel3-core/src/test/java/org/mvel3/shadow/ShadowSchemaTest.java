@@ -2,6 +2,7 @@ package org.mvel3.shadow;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.imperfect.CertaintyFactor;
+import org.mvel3.imperfect.EpistemicState;
 import org.mvel3.imperfect.Probability;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -218,4 +219,43 @@ class ShadowSchemaTest {
         assertThat(second).isSameAs(first);
     }
 
+    // --- EpistemicState shadow integration (#657) ---
+
+    @Imperfect(dimensions = {EpistemicState.class})
+    public record TriagePatient(String name, String diagnosis) {}
+
+    @Test
+    void epistemicState_shadowDimension_resolves() {
+        ShadowSchema schema = ShadowSchema.fromClass(TriagePatient.class);
+        assertThat(schema.hasDimension("ep")).isTrue();
+        assertThat(schema.dimensionType(schema.dimensionIndex("ep")))
+            .isEqualTo(EpistemicState.class);
+    }
+
+    @Test
+    void epistemicState_shadowGetSet() {
+        ShadowSchema schema = ShadowSchema.fromClass(TriagePatient.class);
+        Shadow shadow = new Shadow(schema);
+
+        EpistemicState ep = EpistemicState.known(0.7);
+        int nameIdx = schema.propertyIndex("name");
+        int epIdx = schema.dimensionIndex("ep");
+
+        shadow.set(epIdx, nameIdx, ep);
+        assertThat(shadow.get(epIdx, nameIdx)).isEqualTo(ep);
+        assertThat(((EpistemicState) shadow.get(epIdx, nameIdx)).known()).isEqualTo(0.7);
+    }
+
+    @Test
+    void epistemicState_withBuiltinDimension() {
+        @Imperfect(certainty = true, dimensions = {EpistemicState.class})
+        class MultiDimPatient {
+            public String getName() { return "test"; }
+        }
+
+        ShadowSchema schema = ShadowSchema.fromClass(MultiDimPatient.class);
+        assertThat(schema.dimensionCount()).isEqualTo(2);
+        assertThat(schema.hasDimension("cf")).isTrue();
+        assertThat(schema.hasDimension("ep")).isTrue();
+    }
 }
