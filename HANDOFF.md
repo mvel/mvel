@@ -1,51 +1,36 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-15 — Shadow Companion Follow-ups)
+## Last Session (2026-12-16 — EpistemicState)
 
-Completed #663 (shadow-companion-followups). Branch: `issue-663-shadow-companion-followups`.
+Completed #657 (multi-valued epistemic types — EpistemicState). Branch: `issue-657-epistemic-state`.
 
 ### What Was Built
 
-**#663 — Shadow write syntax + interpreter compound assignment + thread-safe registry**
+**#657 — EpistemicState: knowledge-status classification with goal-seeking integration**
 
-Four items implemented across 5 feature commits:
+EpistemicState is a 4-component record (known, ambiguous, notKnown, unknowable) summing to 1.0, modeled as a Jøsang multinomial opinion. It classifies the knowledge status of domain object properties — fundamentally different from truth-value types like Probability or Belief.
 
-1. **Transpiler shadow write** — `processShadowAssign` method in `MVELToJavaRewriter`. Handles simple (`name#cf = 0.7#certainty`) and compound (`name#cf += x`) assignment. Compound path builds explicit binary expression against the actual dimension type to avoid `Object` erasure from `shadow.set()`.
+Key design insight: `notKnown` simultaneously IS the subjective logic uncertainty parameter AND the Drools goal-seeking signal. Expert systems and subjective logic see the same phenomenon from different angles.
 
-2. **Interpreter shadow write** — `handleShadowAssignment` method in `Mvel3InterpreterVisitor`. Mirrors transpiler detection logic. Also fixed `MVELBuilder.buildInterpretedEvaluator()` to merge `staticImports` into the interpreter's import set — static imports were silently dropped, breaking hashtag factory syntax (`0.7#certainty`) in interpreted mode.
+**Files created/modified:**
+- `EpistemicState.java` — record with CBF combination, discount, convenience factories, @ShadowDimension("ep")
+- `EpistemicStateCombine.java` — @InfixOperator for `~combine` syntax
+- `ImperfectDiscount.java` — added EpistemicState branch
+- `EpistemicStateTest.java` (unit) — 24 tests: construction, CBF properties, discount, comparison
+- `EpistemicStateTest.java` (TCK) — 26 tests: ED triage theme, goal-seeking lifecycle, `~combine`/`~discount` via MVEL, dual-mode
+- `ShadowSchemaTest.java` — 3 shadow integration tests
 
-3. **Interpreter compound assignment** — Extended `handleCompoundAssignment` to support `MemberReferenceExpression` (property), `SquareBracketExpression` (indexed), and `HashTagExpression` (shadow) targets. Added `applyCompoundOp` with convention-resolved operator dispatch before `ArithmeticOps` fallback. Previously only bare variables worked.
-
-4. **Thread-safe ShadowRegistry** — `volatile` immutable map (COW, synchronized register) for schemas. `ConcurrentHashMap<IdentityKey, Shadow>` for shadows. `IdentityKey extends WeakReference<Object>` with cached `System.identityHashCode()`. `java.lang.ref.Cleaner` for automatic stale entry removal.
-
-3803 tests pass, 0 failures.
-
-### Key Decisions
-
-- D1: Null disambiguation uses `null` in `Object[][]` (no `BitSet`) — `BitSet` deferred until `double[]` scalar optimization (D6) lands
-- D2: Shadow write via LHS rewrite — grammar already parses `HashTagExpr` on assignment LHS
-- D3: Interpreter compound assignment fixed broadly (all targets), not just shadow
-- D4: Compound assignment semantics are type-determined — shadow is transparent
-- D5: Thread-safe registry uses `IdentityKey` + `ConcurrentHashMap` + `Cleaner` (no deps)
-- D-B: Shadow writes are dynamically typed — no write-site validation, `ClassCastException` deferred to read site
-- Full decisions: `specs/issue-663-shadow-companion-followups/decisions.md` (8 decisions, adversarially reviewed)
-
-### What's Deferred
-
-- **double[] scalar optimization** (Item 4 from spec) — designed but deferred to separate session. Requires transpiler co-design for `getScalar()` calls in comparison contexts.
-- **resolveShadowAccess extraction** — the shadow detection logic is duplicated across `tryShadowAccessInterpreted`, `handleShadowAssignment`, and `handleCompoundAssignment`. Extraction into a reusable helper is desirable but deferred. Each copy has distinct error semantics.
-- **mvel/mvel#669** — Runtime schema version validation. Filed during wrap, queued.
-
-### Queue State
-
-- #663 marked done on branch, not yet landed
-- #657 (multi-valued-epistemic-types) is the next active item — not started
+**Issues filed during review:**
+- #671 (closed) — interpreted-mode infix operator tests (fixed same session)
+- #672 (open) — transpiler + cross-type safety tests (broader infrastructure gap — no imperfect type has transpiler tests yet)
 
 ### Design Artifacts
 
-- Spec: `docs/specs/issue-663-shadow-companion-followups/2026-12-15-shadow-companion-followups-design.md`
-- Plan: `plans/2026-12-15-shadow-companion-followups.md` (workspace)
-- Decisions: `specs/issue-663-shadow-companion-followups/decisions.md` (workspace)
-- Decision review: `/Users/mdproctor/reviews/mvel3/issue-663-decision-20261215-164133/`
-- Spec review: `/Users/mdproctor/reviews/mvel3/issue-663-spec-20261215-175255/`
-- Diary: `docs/blog/2026-12-15-mdp03-shadows-learn-to-write.md`
+- Spec: `docs/specs/issue-657-epistemic-state/2026-12-15-epistemic-state-design.md`
+- Decisions: `docs/specs/issue-657-epistemic-state/decisions.md` (D1-D11)
+- Framework exploration: `docs/specs/issue-657-epistemic-state/explorations/D0-epistemic-frameworks.md`
+- Plan: `docs/plans/2026-12-16-epistemic-state.md`
+
+### What's Next
+
+Queue has advanced past #657. The branch needs squash review and landing via work-end ceremony.
