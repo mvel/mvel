@@ -155,6 +155,25 @@ public class EpistemicStateTest implements DualModeTest {
             .isLessThan(Math.min(afterLab.notKnown(), clinicalOpinion.notKnown()));
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void secondOpinionContradicts_ambiguityRises_dualMode(ExecutionMode mode) {
+        var vars = new HashMap<String, Object>();
+        vars.put("afterLab", EpistemicState.of(0.5, 0.0, 0.5, 0.0));
+        vars.put("clinicalOpinion", EpistemicState.of(0.1, 0.6, 0.3, 0.0));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Map<String, Type<?>> types = Map.of(
+            "afterLab", Type.type(EpistemicState.class),
+            "clinicalOpinion", Type.type(EpistemicState.class));
+
+        EpistemicState afterOpinion = (EpistemicState) eval(mode,
+            "EpistemicState.combine(afterLab, clinicalOpinion)", types, vars);
+
+        assertThat(afterOpinion.ambiguous())
+            .as("Contradictory source should raise ambiguity")
+            .isGreaterThan(0.0);
+    }
+
     // -----------------------------------------------------------------------
     // 4. Imaging confirms — diagnosis established, goal seeking stops
     // -----------------------------------------------------------------------
@@ -342,6 +361,56 @@ public class EpistemicStateTest implements DualModeTest {
             .isCloseTo(0.2, within(1e-6));
         assertThat(result.unknowable()).as("CBF identity: unknowable unchanged")
             .isCloseTo(0.1, within(1e-6));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void combineWithVacuous_preservesAssessment_dualMode(ExecutionMode mode) {
+        var vars = new HashMap<String, Object>();
+        vars.put("assessment", EpistemicState.of(0.6, 0.1, 0.2, 0.1));
+        vars.put("noInfo", EpistemicState.vacuous());
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Map<String, Type<?>> types = Map.of(
+            "assessment", Type.type(EpistemicState.class),
+            "noInfo", Type.type(EpistemicState.class));
+
+        EpistemicState result = (EpistemicState) eval(mode,
+            "EpistemicState.combine(assessment, noInfo)", types, vars);
+
+        assertThat(result.known()).as("CBF identity: known unchanged")
+            .isCloseTo(0.6, within(1e-6));
+        assertThat(result.unknowable()).as("CBF identity: unknowable unchanged")
+            .isCloseTo(0.1, within(1e-6));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void fullTriagePipeline_threeSourcesConverge_dualMode(ExecutionMode mode) {
+        var labResult = EpistemicState.discount(EpistemicState.known(0.8), 0.7);
+        var symptoms = EpistemicState.discount(
+            EpistemicState.of(0.5, 0.3, 0.2, 0.0), 0.5);
+        var imaging = EpistemicState.discount(EpistemicState.known(0.9), 0.9);
+
+        var step1 = EpistemicState.combine(labResult, symptoms);
+        var result = EpistemicState.combine(step1, imaging);
+
+        var vars = new HashMap<String, Object>();
+        vars.put("triageResult", result);
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Map<String, Type<?>> types = Map.of(
+            "triageResult", Type.type(EpistemicState.class));
+
+        boolean established = (boolean) eval(mode,
+            "triageResult.toCrisp() > 0.5", types, vars);
+        assertThat(established)
+            .as("Three converging sources should strongly establish diagnosis")
+            .isTrue();
+
+        boolean lowUncertainty = (boolean) eval(mode,
+            "triageResult.notKnown() < 0.15", types, vars);
+        assertThat(lowUncertainty)
+            .as("Uncertainty should be low after three sources")
+            .isTrue();
     }
 
     // -----------------------------------------------------------------------
