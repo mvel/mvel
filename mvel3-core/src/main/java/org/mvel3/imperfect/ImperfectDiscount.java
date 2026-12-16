@@ -18,6 +18,9 @@ public class ImperfectDiscount {
         if (value instanceof MassFunction<?> m) {
             return MassFunction.discount((MassFunction) m, reliability);
         }
+        if (value instanceof EpistemicState es) {
+            return EpistemicState.discount(es, reliability);
+        }
         throw new IllegalArgumentException(
             "discount not supported for " + value.getClass().getSimpleName());
     }
