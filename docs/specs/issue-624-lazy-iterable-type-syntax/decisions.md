@@ -125,7 +125,7 @@ names.size()                        // ERROR — Iterable has no size()
 - No rewriter convenience — users must write `StreamSupport.stream(x.spliterator(), false)` manually; this is 46 characters of boilerplate that makes the stream upgrade path impractical
 - Lower `{T}` to `Collection<T>` instead of `Iterable<T>` to get `.stream()` natively — rejected: `Collection<T>` is too concrete and excludes genuinely lazy sources
 - Provide MVEL-level `.filter()`/`.map()` directly on `{T}` without `.stream()` — scope expansion; deferred to a future issue
-**Rationale:** MVEL's rewriter already bridges numerous Java API gaps: property access → getters (`obj.name` → `obj.getName()`), `==` → `Objects.equals()`, BigDecimal operators → method calls, primitive autoboxing for method dispatch. Adding `.stream()` → `StreamSupport.stream(x.spliterator(), false)` for `Iterable<T>` variables is consistent with this philosophy. The rewriter uses the `declaredVars` type map (upgraded from `Set<String>` to `Map<String, Type>` in #622) to identify variables whose declared type is `{T}` / `Iterable<T>`. Variables declared as `Collection<T>` or its subtypes already have `.stream()` natively and are not rewritten.
+**Rationale:** MVEL's rewriter already bridges numerous Java API gaps: property access → getters (`obj.name` → `obj.getName()`), `==` → `Objects.equals()`, BigDecimal operators → method calls, primitive autoboxing for method dispatch. Adding `.stream()` → `StreamSupport.stream(x.spliterator(), false)` for `Iterable<T>` variables is consistent with this philosophy. The rewriter uses the existing `declaredVars` type map (`Map<String, Type>` at `MVELToJavaRewriter.java:131`) to identify variables whose declared type is `{T}` / `Iterable<T>`. Variables declared as `Collection<T>` or its subtypes already have `.stream()` natively and are not rewritten.
 
 ```java
 // MVEL source:
@@ -137,7 +137,7 @@ Iterable<String> names = getNames();
 var upper = StreamSupport.stream(names.spliterator(), false)
     .map(String::toUpperCase).collect(Collectors.toList());
 ```
-**Trade-offs:** Requires `declaredVars` type tracking from #622. Only works for local variables tracked in `declaredVars`, not for arbitrary expressions (e.g., `getIterable().stream()` would not be rewritten — the user must assign to a `{T}` variable first).
-**Sources:** MVELToJavaRewriter.java (existing method-dispatch rewriting patterns), `java.lang.Iterable` (no `.stream()`), `java.util.stream.StreamSupport.stream()`, D1 (`Iterable<T>` lowering), #622 (`declaredVars` type map)
+**Trade-offs:** Only works for local variables tracked in `declaredVars`, not for arbitrary expressions (e.g., `getIterable().stream()` would not be rewritten — the user must assign to a `{T}` variable first).
+**Sources:** MVELToJavaRewriter.java:131 (`declaredVars` type map), MVELToJavaRewriter.java:917 (type stored at declaration), `java.lang.Iterable` (no `.stream()`), `java.util.stream.StreamSupport.stream()`, D1 (`Iterable<T>` lowering)
 **Exploration:** quick
-**Status:** captured
+**Status:** revised — R3-01 observation: `declaredVars` is already `Map<String, Type>` in the current codebase; removed incorrect claim that this requires #622.
