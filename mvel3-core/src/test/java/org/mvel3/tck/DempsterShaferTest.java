@@ -249,6 +249,55 @@ public class DempsterShaferTest {
         assertThat(result).isEqualTo(EnumSet.of(Disease.FLU, Disease.COLD, Disease.ALLERGY));
     }
 
+
+// --- Inline MassFunction construction: evidence([FLU: 0.6, COLD|ALLERGY: 0.3]) ---
+
+    @Test
+    void inlineConstruction_evidenceWithMapLiteral_producesCorrectMassFunction() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("MassFunction.evidence([FLU: 0.6, COLD|ALLERGY: 0.3])")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> mf = (MassFunction<Disease>) evaluator.eval(Map.of());
+        assertThat(mf.belief(Disease.FLU)).isCloseTo(0.6, within(1e-10));
+        assertThat(mf.plausibility(Disease.COLD)).isCloseTo(0.4, within(1e-10));
+    }
+
+    @Test
+    void inlineConstruction_singleEnumKey() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("MassFunction.evidence([FLU: 0.8])")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> mf = (MassFunction<Disease>) evaluator.eval(Map.of());
+        assertThat(mf.belief(Disease.FLU)).isCloseTo(0.8, within(1e-10));
+        assertThat(mf.mass(EnumSet.allOf(Disease.class))).isCloseTo(0.2, within(1e-10));
+    }
+
+
+    @Test
+    void inlineConstruction_evidenceWithMapLiteral_interpreted() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("MassFunction.evidence([Disease.FLU: 0.6, Disease.COLD|Disease.ALLERGY: 0.3])")
+                            .imports(INTERPRETED_IMPORTS)
+                            .interpreted()
+                            .compile();
+
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> mf = (MassFunction<Disease>) evaluator.eval(Map.of());
+        assertThat(mf.belief(Disease.FLU)).isCloseTo(0.6, within(1e-10));
+        assertThat(mf.plausibility(Disease.COLD)).isCloseTo(0.4, within(1e-10));
+    }
+
     @Test
     void hashTagBelief_interpreted() {
         Map<String, Type<?>> types = Map.of(

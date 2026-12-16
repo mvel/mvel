@@ -457,6 +457,11 @@ public class MVELToJavaRewriter {
             }
             case "MapCreationLiteralExpression" : {
                 MapCreationLiteralExpression mapExpr = (MapCreationLiteralExpression) node;
+
+                rewriteChildren(mapExpr);
+
+                maybeCoerceMapEnumKeys(mapExpr);
+
                 NodeList<Expression> entries = mapExpr.getExpressions();
 
                 // Check if empty map
@@ -1440,6 +1445,91 @@ public class MVELToJavaRewriter {
                 if (bestMatch.newArgs.get(j) != methodCall.getArgument(j)) {
                     // the arg was replaced via coercion, replace it in the actual methodCall
                     methodCall.setArgument(j, bestMatch.newArgs.get(j));
+                }
+            }
+        }
+    }
+
+
+    private void maybeCoerceMapEnumKeys(MapCreationLiteralExpression mapExpr) {
+        boolean hasEnumSetKey  = false;
+        boolean hasBareEnumKey = false;
+        for (Expression expr : mapExpr.getExpressions()) {
+            if (expr instanceof MapCreationLiteralExpressionKeyValuePair entry) {
+                Expression key = entry.getKey();
+                if (key instanceof MethodCallExpr mce
+                    && mce.getNameAsString().equals("of")
+                    && mce.getScope().isPresent()
+                    && mce.getScope().get().toString().equals("EnumSet")) {
+                    hasEnumSetKey = true;
+                } else {
+                    try {
+                        ResolvedType keyType = key.calculateResolvedType();
+                        if (isEnum(keyType)) {
+                            hasBareEnumKey = true;
+                        }
+                    } catch (Exception e) {
+                        // unresolvable key — skip
+                    }
+                }
+            }
+        }
+        if (!hasBareEnumKey) {
+            return;
+        }
+        if (!hasEnumSetKey) {
+            // No EnumSet sibling — check method parameter type as fallback
+            Node parent = mapExpr.getParentNode().orElse(null);
+            if (parent instanceof MethodCallExpr methodCall) {
+                int argIndex = -1;
+                for (int i = 0; i < methodCall.getArguments().size(); i++) {
+                    if (methodCall.getArgument(i) == mapExpr) {
+                        argIndex = i;
+                        break;
+                    }
+                }
+                if (argIndex >= 0) {
+                    try {
+                        ResolvedType scopeType = methodCall.getScope().isPresent()
+                                                 ? context.getFacade().getType(methodCall.getScope().get()) : null;
+                        if (scopeType != null) {
+                            for (var m : scopeType.asReferenceType().getAllMethods()) {
+                                if (m.getName().equals(methodCall.getNameAsString())
+                                    && m.getNumberOfParams() == methodCall.getArguments().size()) {
+                                    ResolvedType pType = m.getParam(argIndex).getType();
+                                    if (pType.isReferenceType()
+                                        && pType.asReferenceType().getQualifiedName().equals("java.util.Map")) {
+                                        List<ResolvedType> typeArgs = pType.asReferenceType().typeParametersValues();
+                                        if (typeArgs.size() >= 1 && typeArgs.get(0).isReferenceType()
+                                            && typeArgs.get(0).asReferenceType().getQualifiedName().equals("java.util.EnumSet")) {
+                                            hasEnumSetKey = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        // can't resolve — skip
+                    }
+                }
+            }
+            if (!hasEnumSetKey) {
+                return;
+            }
+        }
+        for (Expression expr : mapExpr.getExpressions()) {
+            if (expr instanceof MapCreationLiteralExpressionKeyValuePair entry) {
+                Expression key = entry.getKey();
+                try {
+                    ResolvedType keyType = key.calculateResolvedType();
+                    if (isEnum(keyType)) {
+                        MethodCallExpr enumSetOf = new MethodCallExpr(
+                                new NameExpr("EnumSet"), "of", new NodeList<>(key.clone()));
+                        entry.setKey(enumSetOf);
+                    }
+                } catch (Exception e) {
+                    // unresolvable — skip
                 }
             }
         }

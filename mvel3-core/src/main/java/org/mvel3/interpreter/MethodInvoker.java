@@ -14,6 +14,7 @@ public class MethodInvoker {
         }
         method = findAccessibleMethod(method, target.getClass());
         Object[] resolvedArgs = resolveLambdaArgs(method, args);
+        resolvedArgs = coerceMapEnumKeysIfNeeded(method, resolvedArgs);
         try {
             return method.invoke(target, resolvedArgs);
         } catch (Exception e) {
@@ -28,7 +29,7 @@ public class MethodInvoker {
             if (m.getParameterCount() != args.length) {continue;}
             if (isAssignableOrAutobox(m.getParameterTypes(), args)) {
                 try {
-                    return m.invoke(null, coerceArgs(m.getParameterTypes(), args));
+                    return m.invoke(null, coerceMapEnumKeysIfNeeded(m, coerceArgs(m.getParameterTypes(), args)));
                 } catch (Exception e) {
                     throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
                 }
@@ -40,7 +41,7 @@ public class MethodInvoker {
             if (m.getParameterCount() != args.length) {continue;}
             if (isNumericWidening(m.getParameterTypes(), args)) {
                 try {
-                    return m.invoke(null, coerceArgs(m.getParameterTypes(), args));
+                    return m.invoke(null, coerceMapEnumKeysIfNeeded(m, coerceArgs(m.getParameterTypes(), args)));
                 } catch (Exception e) {
                     throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
                 }
@@ -117,6 +118,44 @@ public class MethodInvoker {
             java.lang.reflect.Array.set(varArgArray, i - fixedCount, args[i]);
         }
         result[fixedCount] = varArgArray;
+        return result;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object[] coerceMapEnumKeysIfNeeded(Method method, Object[] args) {
+        java.lang.reflect.Type[] genericParams = method.getGenericParameterTypes();
+        boolean                  changed       = false;
+        Object[]                 result        = args;
+        for (int i = 0; i < args.length && i < genericParams.length; i++) {
+            if (!(args[i] instanceof java.util.Map<?, ?> map)) {continue;}
+            if (!(genericParams[i] instanceof java.lang.reflect.ParameterizedType pt)) {continue;}
+            if (pt.getRawType() != java.util.Map.class) {continue;}
+            java.lang.reflect.Type[] mapTypeArgs = pt.getActualTypeArguments();
+            if (mapTypeArgs.length < 1) {continue;}
+            if (!(mapTypeArgs[0] instanceof java.lang.reflect.ParameterizedType keyPt)) {continue;}
+            if (keyPt.getRawType() != java.util.EnumSet.class) {continue;}
+            boolean needsCoercion = false;
+            for (Object key : map.keySet()) {
+                if (key instanceof Enum && !(key instanceof java.util.EnumSet)) {
+                    needsCoercion = true;
+                    break;
+                }
+            }
+            if (!needsCoercion) {continue;}
+            if (!changed) {
+                result  = args.clone();
+                changed = true;
+            }
+            java.util.Map coercedMap = new java.util.LinkedHashMap<>();
+            for (var entry : ((java.util.Map<Object, Object>) map).entrySet()) {
+                Object key = entry.getKey();
+                if (key instanceof Enum e) {
+                    key = java.util.EnumSet.of(e);
+                }
+                coercedMap.put(key, entry.getValue());
+            }
+            result[i] = coercedMap;
+        }
         return result;
     }
 
