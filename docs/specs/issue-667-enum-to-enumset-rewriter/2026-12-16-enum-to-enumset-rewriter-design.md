@@ -247,12 +247,12 @@ double compoundBelief = combined.belief(EnumSet.of(Disease.FLU, Disease.COLD));
 - Target-type-aware map literal rewriting at method argument positions
 - Target-type-aware map literal rewriting at explicitly-typed variable declarations
 - Enum → EnumSet coercion in map literal keys with type context
+- Sibling inference: when a map literal has EnumSet keys (from `|` rewrite),
+  bare enum keys of the same type are auto-wrapped in `EnumSet.of()`
 - Interpreter equivalents for all three capabilities
 
 **Out of scope:**
 - Return position type inference (`return [FLU: 0.6]`)
-- Sibling inference in untyped map literals (auto-wrapping bare enums because
-  sibling keys are EnumSet)
 - General map literal type inference beyond enum→EnumSet (e.g., int→BigDecimal
   in map values) — the infrastructure supports it but only enum→EnumSet is wired
 

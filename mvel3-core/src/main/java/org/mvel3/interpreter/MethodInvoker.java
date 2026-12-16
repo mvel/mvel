@@ -136,7 +136,7 @@ public class MethodInvoker {
             if (keyPt.getRawType() != java.util.EnumSet.class) {continue;}
             boolean needsCoercion = false;
             for (Object key : map.keySet()) {
-                if (key instanceof Enum && !(key instanceof java.util.EnumSet)) {
+                if (key instanceof Enum) {
                     needsCoercion = true;
                     break;
                 }

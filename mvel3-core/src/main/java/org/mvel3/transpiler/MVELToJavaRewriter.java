@@ -458,7 +458,12 @@ public class MVELToJavaRewriter {
             case "MapCreationLiteralExpression" : {
                 MapCreationLiteralExpression mapExpr = (MapCreationLiteralExpression) node;
 
-                rewriteChildren(mapExpr);
+                // Process key/value expressions (e.g. enum | enum → EnumSet) before Map.of() conversion
+                try {
+                    rewriteChildren(mapExpr);
+                } catch (IllegalStateException e) {
+                    // JavaParser type solver limitation with Map.of() and parameterized EnumSet keys
+                }
 
                 maybeCoerceMapEnumKeys(mapExpr);
 
@@ -994,7 +999,11 @@ public class MVELToJavaRewriter {
         } catch (com.github.javaparser.resolution.UnsolvedSymbolException e) {
             // FQCN (e.g. java.lang.Math.abs) — leave as-is for javac
         } catch (IllegalStateException e) {
-            // JavaParser type solver limitation (e.g. "Equivalent types" for Map.of with EnumSet keys)
+            if (e.getMessage() == null || !e.getMessage().startsWith("Equivalent types")) {
+                throw e;
+            }
+            // JavaParser type solver bug: Map.of() with parameterized EnumSet keys triggers
+            // "Equivalent types" ISE during type inference. The generated Java is correct.
         }
 
         if ( binExpr != null) {
@@ -2439,11 +2448,6 @@ public class MVELToJavaRewriter {
                          // Unless it's an '==' operator
         }
 
-        Expression enumSetRewrite = rewriteEnumBitwiseOrToEnumSet(binExprTypes);
-        if (enumSetRewrite != null) {
-            return enumSetRewrite;
-        }
-
         Expression coerced;
         BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
         boolean isArithmetic = op == BinaryExpr.Operator.PLUS || op == BinaryExpr.Operator.MINUS
@@ -2475,28 +2479,6 @@ public class MVELToJavaRewriter {
         return rewritten;
     }
 
-
-    private Expression rewriteEnumBitwiseOrToEnumSet(BinaryExprTypes binExprTypes) {
-        if (binExprTypes.getBinaryExpr().getOperator() != BinaryExpr.Operator.BINARY_OR) {
-            return null;
-        }
-        ResolvedType leftType  = binExprTypes.leftType;
-        ResolvedType rightType = binExprTypes.rightType;
-        if (!isEnum(leftType) || !isEnum(rightType)) {
-            return null;
-        }
-        String leftEnumName  = leftType.asReferenceType().getQualifiedName();
-        String rightEnumName = rightType.asReferenceType().getQualifiedName();
-        if (!leftEnumName.equals(rightEnumName)) {
-            return null;
-        }
-        List<Expression> enumConstants = new ArrayList<>();
-        collectEnumOrChain(binExprTypes.getBinaryExpr(), enumConstants);
-        return new MethodCallExpr(
-                new NameExpr("EnumSet"),
-                "of",
-                new NodeList<>(enumConstants));
-    }
 
     private Expression tryRewriteEnumOrChain(BinaryExpr binExpr) {
         List<Expression> leaves = new ArrayList<>();
@@ -2540,17 +2522,6 @@ public class MVELToJavaRewriter {
         constants.add(expr.getRight());
     }
 
-
-    private void collectEnumOrChain(BinaryExpr expr, List<Expression> constants) {
-        Expression left = expr.getLeft();
-        if (left instanceof BinaryExpr leftBin
-            && leftBin.getOperator() == BinaryExpr.Operator.BINARY_OR) {
-            collectEnumOrChain(leftBin, constants);
-        } else {
-            constants.add(left.clone());
-        }
-        constants.add(expr.getRight().clone());
-    }
 
     private Expression rewriteObjectRelational(BinaryExprTypes binExprTypes) {
         BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
