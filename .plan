@@ -18,17 +18,7 @@ covers: mvel/mvel#624
 - [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
 - [x] mvel/mvel#663 — shadow-companion-followups (M/High)
 - [x] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
-- [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High) ← done on 667-enum-to-enumset-rewriter
-  - [x] Batch 1: Enum|transpiler
-    - [x] Task 1: Transpiler enum|enum to EnumSet.of
-  - [x] Batch 2: Enum|interpreter
-    - [x] Task 2: Interpreter enum|enum to EnumSet
-  - [x] Batch 3: Map coercion transpiler
-    - [x] Task 3: Call-site map literal interception
-  - [x] Batch 4: Map coercion interpreter
-    - [x] Task 4: Interpreter map content coercion
-  - [x] Batch 5: Integration
-    - [x] Task 5: End-to-end TCK tests
+- [x] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
 - [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High) ← active
 - [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High)
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
