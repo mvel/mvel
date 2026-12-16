@@ -781,6 +781,14 @@ public class MVELToJavaRewriter {
                     rootBinaryExpr = binExpr;
                 }
 
+                if (binExpr.getOperator() == BinaryExpr.Operator.BINARY_OR) {
+                    Expression enumSetExpr = tryRewriteEnumOrChain(binExpr);
+                    if (enumSetExpr != null) {
+                        binExpr.replace(enumSetExpr);
+                        break;
+                    }
+                }
+
                 lastBinaryExpr = null;
                 rewriteNode( binExpr.getLeft());
                 if (lastBinaryExpr == null) {
@@ -2331,6 +2339,11 @@ public class MVELToJavaRewriter {
                          // Unless it's an '==' operator
         }
 
+        Expression enumSetRewrite = rewriteEnumBitwiseOrToEnumSet(binExprTypes);
+        if (enumSetRewrite != null) {
+            return enumSetRewrite;
+        }
+
         Expression coerced;
         BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
         boolean isArithmetic = op == BinaryExpr.Operator.PLUS || op == BinaryExpr.Operator.MINUS
@@ -2360,6 +2373,83 @@ public class MVELToJavaRewriter {
             rewritten = rewriteObjectRelational(binExprTypes);
         }
         return rewritten;
+    }
+
+
+    private Expression rewriteEnumBitwiseOrToEnumSet(BinaryExprTypes binExprTypes) {
+        if (binExprTypes.getBinaryExpr().getOperator() != BinaryExpr.Operator.BINARY_OR) {
+            return null;
+        }
+        ResolvedType leftType  = binExprTypes.leftType;
+        ResolvedType rightType = binExprTypes.rightType;
+        if (!isEnum(leftType) || !isEnum(rightType)) {
+            return null;
+        }
+        String leftEnumName  = leftType.asReferenceType().getQualifiedName();
+        String rightEnumName = rightType.asReferenceType().getQualifiedName();
+        if (!leftEnumName.equals(rightEnumName)) {
+            return null;
+        }
+        List<Expression> enumConstants = new ArrayList<>();
+        collectEnumOrChain(binExprTypes.getBinaryExpr(), enumConstants);
+        return new MethodCallExpr(
+                new NameExpr("EnumSet"),
+                "of",
+                new NodeList<>(enumConstants));
+    }
+
+    private Expression tryRewriteEnumOrChain(BinaryExpr binExpr) {
+        List<Expression> leaves = new ArrayList<>();
+        collectEnumOrChainOriginals(binExpr, leaves);
+        String enumTypeName = null;
+        for (Expression leaf : leaves) {
+            ResolvedType leafType;
+            try {
+                leafType = leaf.calculateResolvedType();
+            } catch (Exception e) {
+                return null;
+            }
+            if (!isEnum(leafType)) {
+                return null;
+            }
+            String typeName = leafType.asReferenceType().getQualifiedName();
+            if (enumTypeName == null) {
+                enumTypeName = typeName;
+            } else if (!enumTypeName.equals(typeName)) {
+                return null;
+            }
+        }
+        NodeList<Expression> cloned = new NodeList<>();
+        for (Expression leaf : leaves) {
+            cloned.add(leaf.clone());
+        }
+        return new MethodCallExpr(
+                new NameExpr("EnumSet"),
+                "of",
+                cloned);
+    }
+
+    private void collectEnumOrChainOriginals(BinaryExpr expr, List<Expression> constants) {
+        Expression left = expr.getLeft();
+        if (left instanceof BinaryExpr leftBin
+            && leftBin.getOperator() == BinaryExpr.Operator.BINARY_OR) {
+            collectEnumOrChainOriginals(leftBin, constants);
+        } else {
+            constants.add(left);
+        }
+        constants.add(expr.getRight());
+    }
+
+
+    private void collectEnumOrChain(BinaryExpr expr, List<Expression> constants) {
+        Expression left = expr.getLeft();
+        if (left instanceof BinaryExpr leftBin
+            && leftBin.getOperator() == BinaryExpr.Operator.BINARY_OR) {
+            collectEnumOrChain(leftBin, constants);
+        } else {
+            constants.add(left.clone());
+        }
+        constants.add(expr.getRight().clone());
     }
 
     private Expression rewriteObjectRelational(BinaryExprTypes binExprTypes) {

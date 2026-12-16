@@ -11,7 +11,8 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 public class DempsterShaferTest {
 
@@ -173,6 +174,79 @@ public class DempsterShaferTest {
 
         assertThat(combined.belief(Disease.FLU)).isGreaterThan(0.6);
         assertThat(combined.toHypothesis()).isEqualTo(Disease.FLU);
+    }
+
+
+// --- Enum pipe operator: FLU|COLD → EnumSet.of(FLU, COLD) ---
+
+    @Test
+    void enumSetPipe_twoConstants_producesEnumSet() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("FLU|COLD")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        Object result = evaluator.eval(Map.of());
+        assertThat(result).isEqualTo(EnumSet.of(Disease.FLU, Disease.COLD));
+    }
+
+    @Test
+    void enumSetPipe_threeConstants_producesEnumSet() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("FLU|COLD|ALLERGY")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        Object result = evaluator.eval(Map.of());
+        assertThat(result).isEqualTo(EnumSet.of(Disease.FLU, Disease.COLD, Disease.ALLERGY));
+    }
+
+    @Test
+    void enumSetPipe_compoundBeliefQuery() {
+        Map<String, Type<?>> types = Map.of(
+                "evidence", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+                            .<Double>out(Double.class)
+                            .expression("evidence.belief(FLU|COLD)")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        var mf = MassFunction.evidence(Map.of(
+                EnumSet.of(Disease.FLU), 0.6,
+                EnumSet.of(Disease.COLD), 0.3));
+        double result = evaluator.eval(Map.of("evidence", mf));
+        assertThat(result).isCloseTo(0.9, within(1e-10));
+    }
+
+    @Test
+    void enumSetPipe_twoConstants_interpreted() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("Disease.FLU|Disease.COLD")
+                            .imports(INTERPRETED_IMPORTS)
+                            .interpreted()
+                            .compile();
+
+        Object result = evaluator.eval(Map.of());
+        assertThat(result).isEqualTo(EnumSet.of(Disease.FLU, Disease.COLD));
+    }
+
+    @Test
+    void enumSetPipe_threeConstants_interpreted() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("Disease.FLU|Disease.COLD|Disease.ALLERGY")
+                            .imports(INTERPRETED_IMPORTS)
+                            .interpreted()
+                            .compile();
+
+        Object result = evaluator.eval(Map.of());
+        assertThat(result).isEqualTo(EnumSet.of(Disease.FLU, Disease.COLD, Disease.ALLERGY));
     }
 
     @Test

@@ -417,7 +417,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 case "<=" -> ArithmeticOps.intCompare(left, right) <= 0;
                 case ">=" -> ArithmeticOps.intCompare(left, right) >= 0;
                 case "&" -> bitwiseAnd(left, right);
-                case "|" -> bitwiseOr(left, right);
+                case "|" -> {
+                    if (left instanceof Enum<?> le && right instanceof Enum<?> re
+                            && le.getDeclaringClass() == re.getDeclaringClass()) {
+                        yield enumSetOf(le, re);
+                    }
+                    if (left instanceof java.util.EnumSet<?> es && right instanceof Enum<?> re
+                            && !es.isEmpty()
+                            && ((Enum<?>) es.iterator().next()).getDeclaringClass() == re.getDeclaringClass()) {
+                        yield enumSetAdd(es, re);
+                    }
+                    yield bitwiseOr(left, right);
+                }
                 case "^" -> bitwiseXor(left, right);
                 case "<<" -> ArithmeticOps.shiftLeft(left, right);
                 case ">>" -> ArithmeticOps.shiftRight(left, right);
@@ -927,6 +938,21 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return ((Number) left).longValue() ^ ((Number) right).longValue();
         }
         return ((Number) left).intValue() ^ ((Number) right).intValue();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static java.util.EnumSet enumSetOf(Enum a, Enum b) {
+        java.util.EnumSet set = java.util.EnumSet.noneOf(a.getDeclaringClass());
+        set.add(a);
+        set.add(b);
+        return set;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static java.util.EnumSet enumSetAdd(java.util.EnumSet existing, Enum element) {
+        java.util.EnumSet copy = java.util.EnumSet.copyOf(existing);
+        copy.add(element);
+        return copy;
     }
 
 
