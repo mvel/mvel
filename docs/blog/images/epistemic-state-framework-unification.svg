@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="32" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">EpistemicState — Two Disciplines, One Type</text>
+
+  <!-- Expert Systems box -->
+  <rect x="40" y="56" width="280" height="170" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="180" y="78" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">Expert Systems</text>
+  <text x="180" y="96" text-anchor="middle" font-size="10" fill="#3b82f6">Behavioral classification</text>
+
+  <text x="60" y="122" font-size="11" fill="#1e293b" font-weight="500">known</text>
+  <text x="140" y="122" font-size="10" fill="#475569">→ use the value</text>
+
+  <text x="60" y="144" font-size="11" fill="#1e293b" font-weight="500">ambiguous</text>
+  <text x="140" y="144" font-size="10" fill="#475569">→ resolve contradiction</text>
+
+  <text x="60" y="166" font-size="11" fill="#dc2626" font-weight="600">notKnown</text>
+  <text x="140" y="166" font-size="10" fill="#dc2626" font-weight="500">→ seek (goal seeking)</text>
+
+  <text x="60" y="188" font-size="11" fill="#1e293b" font-weight="500">unknowable</text>
+  <text x="140" y="188" font-size="10" fill="#475569">→ accept absence</text>
+
+  <text x="180" y="214" text-anchor="middle" font-size="10" fill="#6b7280" font-style="italic">Drives system behavior</text>
+
+  <!-- Subjective Logic box -->
+  <rect x="400" y="56" width="280" height="170" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="540" y="78" text-anchor="middle" font-size="13" font-weight="600" fill="#166534">Subjective Logic</text>
+  <text x="540" y="96" text-anchor="middle" font-size="10" fill="#22c55e">Mathematical uncertainty</text>
+
+  <text x="420" y="122" font-size="11" fill="#1e293b" font-weight="500">b(ESTABLISHED)</text>
+  <text x="560" y="122" font-size="10" fill="#475569">belief mass</text>
+
+  <text x="420" y="144" font-size="11" fill="#1e293b" font-weight="500">b(AMBIGUOUS)</text>
+  <text x="560" y="144" font-size="10" fill="#475569">belief mass</text>
+
+  <text x="420" y="166" font-size="11" fill="#dc2626" font-weight="600">u (uncertainty)</text>
+  <text x="560" y="166" font-size="10" fill="#dc2626" font-weight="500">consumed by evidence</text>
+
+  <text x="420" y="188" font-size="11" fill="#1e293b" font-weight="500">b(UNKNOWABLE)</text>
+  <text x="560" y="188" font-size="10" fill="#475569">belief mass</text>
+
+  <text x="540" y="214" text-anchor="middle" font-size="10" fill="#6b7280" font-style="italic">Gives algebraic combination (CBF)</text>
+
+  <!-- Connecting arrows -->
+  <line x1="320" y1="118" x2="400" y2="118" stroke="#475569" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <line x1="320" y1="140" x2="400" y2="140" stroke="#475569" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <line x1="320" y1="162" x2="400" y2="162" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="320" y1="184" x2="400" y2="184" stroke="#475569" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+  <!-- = sign -->
+  <text x="360" y="142" text-anchor="middle" font-size="14" fill="#475569" font-weight="600">=</text>
+  <text x="360" y="168" text-anchor="middle" font-size="14" fill="#dc2626" font-weight="700">=</text>
+
+  <!-- Unified type box -->
+  <rect x="140" y="260" width="440" height="140" rx="6" fill="#fefce8" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="360" y="284" text-anchor="middle" font-size="13" font-weight="600" fill="#92400e">EpistemicState(known, ambiguous, notKnown, unknowable)</text>
+  <text x="360" y="302" text-anchor="middle" font-size="10" fill="#a16207">sum = 1.0 · Jøsang multinomial opinion</text>
+
+  <text x="160" y="330" font-size="10" fill="#1e293b">combine(a, b)</text>
+  <text x="160" y="344" font-size="9" fill="#6b7280">CBF — commutative, associative</text>
+
+  <text x="340" y="330" font-size="10" fill="#1e293b">discount(es, reliability)</text>
+  <text x="340" y="344" font-size="9" fill="#6b7280">shift toward vacuous (0,0,1,0)</text>
+
+  <text x="540" y="330" font-size="10" fill="#1e293b">toCrisp()</text>
+  <text x="540" y="344" font-size="9" fill="#6b7280">returns known</text>
+
+  <text x="160" y="372" font-size="10" fill="#dc2626" font-weight="500">notKnown > threshold</text>
+  <text x="160" y="386" font-size="9" fill="#dc2626">→ Drools goal seeking</text>
+
+  <text x="340" y="372" font-size="10" fill="#475569">unknowable > threshold</text>
+  <text x="340" y="386" font-size="9" fill="#6b7280">→ accept, no goal</text>
+
+  <text x="540" y="372" font-size="10" fill="#475569">ambiguous > threshold</text>
+  <text x="540" y="386" font-size="9" fill="#6b7280">→ resolve contradiction</text>
+
+  <!-- Arrows from two boxes to unified -->
+  <path d="M180,226 L180,240 Q180,250 190,254 L310,258" fill="none" stroke="#93c5fd" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M540,226 L540,240 Q540,250 530,254 L410,258" fill="none" stroke="#86efac" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>
