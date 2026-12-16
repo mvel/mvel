@@ -283,6 +283,90 @@ public class DempsterShaferTest {
     }
 
 
+// --- End-to-end: inline construction + operators + queries ---
+
+    @Test
+    void inlineConstruction_sensorFusionWithTypedVariables() {
+        Map<String, Type<?>> types = Map.of(
+            "sensor1", Type.type(MassFunction.class),
+            "sensor2", Type.type(MassFunction.class));
+        var evaluator = MVEL.<Object>map(Declaration.from(types))
+                            .<Object>out(Object.class)
+                            .expression("sensor1 + sensor2")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> s1 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.6,
+            EnumSet.of(Disease.COLD, Disease.ALLERGY), 0.3));
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> s2 = MassFunction.evidence(Map.of(
+            EnumSet.of(Disease.FLU), 0.4,
+            EnumSet.of(Disease.COLD), 0.4));
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> combined = (MassFunction<Disease>) evaluator.eval(
+            Map.of("sensor1", s1, "sensor2", s2));
+        assertThat(combined.belief(Disease.FLU)).isGreaterThan(0.6);
+        assertThat(combined.toHypothesis()).isEqualTo(Disease.FLU);
+    }
+
+    @Test
+    void inlineConstruction_discountInline() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("MassFunction.evidence([FLU: 0.8]) ~discount 0.5")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .addOperator(ImperfectDiscount.class)
+                            .compile();
+
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> discounted = (MassFunction<Disease>) evaluator.eval(Map.of());
+        assertThat(discounted.belief(Disease.FLU)).isCloseTo(0.4, within(1e-6));
+    }
+
+    @Test
+    void inlineConstruction_remainderMass_assignedToFullFrame() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Object>out(Object.class)
+                            .expression("MassFunction.evidence([FLU: 0.6, COLD|ALLERGY: 0.3])")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        @SuppressWarnings("unchecked")
+        MassFunction<Disease> mf = (MassFunction<Disease>) evaluator.eval(Map.of());
+        assertThat(mf.mass(EnumSet.allOf(Disease.class))).isCloseTo(0.1, within(1e-10));
+    }
+
+    @Test
+    void inlineConstruction_constructAndQueryBelief() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Double>out(Double.class)
+                            .expression("MassFunction.evidence([FLU: 0.6, COLD: 0.3])#belief(Disease.FLU)")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        double result = evaluator.eval(Map.of());
+        assertThat(result).isCloseTo(0.6, within(1e-10));
+    }
+
+    @Test
+    void inlineConstruction_compoundBeliefQuery() {
+        var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))
+                            .<Double>out(Double.class)
+                            .expression("MassFunction.evidence([FLU: 0.6, COLD: 0.3]).belief(FLU|COLD)")
+                            .imports(IMPORTS)
+                            .staticImports(STATIC_IMPORTS)
+                            .compile();
+
+        double result = evaluator.eval(Map.of());
+        assertThat(result).isCloseTo(0.9, within(1e-10));
+    }
+
     @Test
     void inlineConstruction_evidenceWithMapLiteral_interpreted() {
         var evaluator = MVEL.<Object>map(Declaration.from(Map.of()))

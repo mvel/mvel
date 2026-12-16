@@ -993,6 +993,8 @@ public class MVELToJavaRewriter {
 
         } catch (com.github.javaparser.resolution.UnsolvedSymbolException e) {
             // FQCN (e.g. java.lang.Math.abs) — leave as-is for javac
+        } catch (IllegalStateException e) {
+            // JavaParser type solver limitation (e.g. "Equivalent types" for Map.of with EnumSet keys)
         }
 
         if ( binExpr != null) {
@@ -2378,7 +2380,11 @@ public class MVELToJavaRewriter {
             if (knownLeft != null) {
                 types.setLeft(left, knownLeft);
             } else {
-                types.setLeft(left);
+                try {
+                    types.setLeft(left);
+                } catch (IllegalStateException e) {
+                    types.setLeft(left, null);
+                }
             }
         } else if ( node == binExpr.getRight() ) {
             Expression right = binExpr.getRight();
@@ -2386,7 +2392,11 @@ public class MVELToJavaRewriter {
             if (knownRight != null) {
                 types.setRight(right, knownRight);
             } else {
-                types.setRight(right);
+                try {
+                    types.setRight(right);
+                } catch (IllegalStateException e) {
+                    types.setRight(right, null);
+                }
             }
         }
 
