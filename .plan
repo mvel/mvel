@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#654
-branch: 
+branch: 667-enum-to-enumset-rewriter
 covers: mvel/mvel#667
 
 ## Queue
@@ -19,6 +19,16 @@ covers: mvel/mvel#667
 - [x] mvel/mvel#663 — shadow-companion-followups (M/High)
 - [x] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High) ← active
+  - [ ] Batch 1: Enum|transpiler
+    - [ ] Task 1: Transpiler enum|enum to EnumSet.of
+  - [ ] Batch 2: Enum|interpreter
+    - [ ] Task 2: Interpreter enum|enum to EnumSet
+  - [ ] Batch 3: Map coercion transpiler
+    - [ ] Task 3: Call-site map literal interception
+  - [ ] Batch 4: Map coercion interpreter
+    - [ ] Task 4: Interpreter map content coercion
+  - [ ] Batch 5: Integration
+    - [ ] Task 5: End-to-end TCK tests
 - [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
 - [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High)
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
