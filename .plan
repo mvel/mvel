@@ -9,22 +9,22 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#654
-branch: issue-657-epistemic-state
-covers: mvel/mvel#657
+branch: 
+covers: mvel/mvel#667
 
 ## Queue
 - [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
 - [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
 - [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
 - [x] mvel/mvel#663 — shadow-companion-followups (M/High)
-- [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High) ← active
+- [ ] mvel/mvel#657 — multi-valued-epistemic-types (M/High) ← done on issue-657-epistemic-state
   - [x] Batch 1: Type+UnitTests
     - [x] Task 1: EpistemicState record with CBF and discount
   - [x] Batch 2: Operators+TCK
     - [x] Task 2: Operator wiring combine+discount
     - [x] Task 3: TCK tests goal seeking lifecycle
     - [x] Task 4: Shadow integration tests
-- [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
+- [ ] mvel/mvel#667 — enum-to-enumset-rewriter (M/High) ← active
 - [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
 - [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High)
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
