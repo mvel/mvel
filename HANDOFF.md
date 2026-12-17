@@ -1,36 +1,48 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-16 — EpistemicState)
+## Last Session (2026-12-17 — Lazy Iterable Type Syntax)
 
-Completed #657 (multi-valued epistemic types — EpistemicState). Branch: `issue-657-epistemic-state`.
+Completed #624 (lazy iterable type syntax `{T}` and `{T+}`). Branch: `issue-624-lazy-iterable-type-syntax`.
 
 ### What Was Built
 
-**#657 — EpistemicState: knowledge-status classification with goal-seeking integration**
+**#624 — `{T}` and `{T+}` lazy iterable type syntax with `MvelIterable<T>`**
 
-EpistemicState is a 4-component record (known, ambiguous, notKnown, unknowable) summing to 1.0, modeled as a Jøsang multinomial opinion. It classifies the knowledge status of domain object properties — fundamentally different from truth-value types like Probability or Belief.
+Full pipeline: grammar → visitor → rewriter → runtime type → tests.
 
-Key design insight: `notKnown` simultaneously IS the subjective logic uncertainty parameter AND the Drools goal-seeking signal. Expert systems and subjective logic see the same phenomenon from different angles.
+**Runtime (`org.mvel3.collections`):**
+- `MvelIterable<T>` interface extending `Iterable<T>` with 10 lazy operations (filter, map, flatMap, take, drop, takeWhile, dropWhile, distinct, peek) and 12 terminal operations plus stream bridge
+- 9 package-private iterator decorators (FilteringIterable, MappingIterable, etc.)
+- `MvelIterables.requireNonEmpty()` with `MVELConstraintViolationException`
 
-**Files created/modified:**
-- `EpistemicState.java` — record with CBF combination, discount, convenience factories, @ShadowDimension("ep")
-- `EpistemicStateCombine.java` — @InfixOperator for `~combine` syntax
-- `ImperfectDiscount.java` — added EpistemicState branch
-- `EpistemicStateTest.java` (unit) — 24 tests: construction, CBF properties, discount, comparison
-- `EpistemicStateTest.java` (TCK) — 26 tests: ED triage theme, goal-seeking lifecycle, `~combine`/`~discount` via MVEL, dual-mode
-- `ShadowSchemaTest.java` — 3 shadow integration tests
+**Grammar (`Mvel3Parser.g4`):**
+- `mvelIterableType` rule: `'{' typeType '+'? '}'` added to `typeType`
+- `iterableCreationLiteral` rule: `'{' (expression (',' expression)*)? '}'` added to `expression`
 
-**Issues filed during review:**
-- #671 (closed) — interpreted-mode infix operator tests (fixed same session)
-- #672 (open) — transpiler + cross-type safety tests (broader infrastructure gap — no imperfect type has transpiler tests yet)
+**Visitor (`TypeConverter`, `Mvel3ToJavaParserVisitor`):**
+- `convertMvelIterableType` produces `ClassOrInterfaceType("MvelIterable", elementType)` with `NonEmptyConstraint` marker annotation for `{T+}`
+- `visitIterableCreationLiteral` produces `MvelIterable.of()/empty()` calls
+
+**Rewriter (`MVELToJavaRewriter`):**
+- Target-type guard fires before `isCollectionTargetType` for `MvelIterable` declarations
+- Handles both `ListCreationLiteralExpression` (from `[a,b,c]`) and `ArrayInitializerExpr` (from `{a,b,c}`)
+- `{T+}` wraps with `MvelIterables.requireNonEmpty()` including real source positions
+
+**Key implementation insight:** `{a,b,c}` in variable initializer position is parsed as `ArrayInitializerExpr` by Java's `variableInitializer` rule (which tries `arrayInitializer` before `expression`), not via the new `iterableCreationLiteral`. The rewriter handles both paths.
+
+**Tests:** 34 unit tests, 6 AST tests, 7 transpiler tests, 27 TCK end-to-end tests (all passing).
 
 ### Design Artifacts
 
-- Spec: `docs/specs/issue-657-epistemic-state/2026-12-15-epistemic-state-design.md`
-- Decisions: `docs/specs/issue-657-epistemic-state/decisions.md` (D1-D11)
-- Framework exploration: `docs/specs/issue-657-epistemic-state/explorations/D0-epistemic-frameworks.md`
-- Plan: `docs/plans/2026-12-16-epistemic-state.md`
+- Spec: `docs/specs/issue-624-lazy-iterable-type-syntax/2026-12-17-lazy-iterable-type-syntax-design.md`
+- Plan: `docs/plans/2026-12-17-lazy-iterable-type-syntax.md`
+- Diary: `docs/blog/2026-12-17-mdp01-curly-braces-lazy-iterables.md`
 
 ### What's Next
 
-Queue has advanced past #657. The branch needs squash review and landing via work-end ceremony.
+Queue has advanced past #624. The branch needs squash review and landing via work-end ceremony.
+
+Follow-up issues already filed:
+- #673 — `.memoize()` operation on MvelIterable
+- #674 — unify collection types under MvelIterable interface
+- #675 — interpreter support for `{T}` and `{a,b,c}`
