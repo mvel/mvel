@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#654
-branch: 
+branch: issue-624-lazy-iterable-type-syntax
 covers: mvel/mvel#624
 
 ## Queue
@@ -20,6 +20,17 @@ covers: mvel/mvel#624
 - [x] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [x] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
 - [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High) ← active
+  - [ ] Batch 1: MvelIterable-Foundation
+    - [ ] Task 1: MvelIterable-interface-and-factories
+    - [ ] Task 2: Iterator-decorators
+    - [ ] Task 3: MvelIterables-utility-and-exception
+  - [ ] Batch 2: Grammar-and-Visitor
+    - [ ] Task 4: Grammar-rules
+    - [ ] Task 5: Visitor-implementation
+  - [ ] Batch 3: Rewriter
+    - [ ] Task 6: Target-type-handling-and-nonEmpty-guard
+  - [ ] Batch 4: TCK
+    - [ ] Task 7: End-to-end-tests
 - [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High)
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
@@ -133,6 +144,9 @@ covers: mvel/mvel#624
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [ ] mvel/mvel#669 — runtime-schema-version-validation
 - [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
+- [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
+- [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
+- [ ] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
