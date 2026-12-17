@@ -21,21 +21,21 @@ covers: mvel/mvel#546
 - [x] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
 - [x] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
 - [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High) ← active
-  - [ ] Batch 1: Foundation
-    - [ ] Task 1: Core types and exceptions
-    - [ ] Task 2: DataAccessor + built-ins
-    - [ ] Task 3: MetaModel registry
-  - [ ] Batch 2: Schema+Proxy
-    - [ ] Task 4: InterfaceSchemaAdapter
-    - [ ] Task 5: TraitInvocationHandler + TraitProxy
-    - [ ] Task 6: TraitViewPropertyResolver + ProxiedList
-  - [ ] Batch 3: Interpreter
-    - [ ] Task 7: EvalContext + interpreter cast changes
-  - [ ] Batch 4: Compiled
-    - [ ] Task 8: CompilerParameters + transpiler changes
-    - [ ] Task 9: TCK tests both modes
-  - [ ] Batch 5: ByteBuddy
-    - [ ] Task 10: mvel3-trait-bytebuddy module
+  - [x] Batch 1: Foundation
+    - [x] Task 1: Core types and exceptions
+    - [x] Task 2: DataAccessor + built-ins
+    - [x] Task 3: MetaModel registry
+  - [x] Batch 2: Schema+Proxy
+    - [x] Task 4: InterfaceSchemaAdapter
+    - [x] Task 5: TraitInvocationHandler + TraitProxy
+    - [x] Task 6: TraitViewPropertyResolver + ProxiedList
+  - [x] Batch 3: Interpreter
+    - [x] Task 7: EvalContext + interpreter cast changes
+  - [x] Batch 4: Compiled
+    - [x] Task 8: CompilerParameters + transpiler changes
+    - [x] Task 9: TCK tests both modes
+  - [x] Batch 5: ByteBuddy
+    - [x] Task 10: mvel3-trait-bytebuddy module
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
