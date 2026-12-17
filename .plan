@@ -8,11 +8,25 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-active: mvel/mvel#654
+active: mvel/mvel#682
 branch: 
 covers: mvel/mvel#545
 
 ## Queue
+- [ ] mvel/mvel#682 — core-object-dynamic-store (L/High) ← active
+- [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
+- [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
+- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
+- [ ] mvel/mvel#669 — runtime-schema-version-validation
+- [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
+- [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
+- [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
+- [ ] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
+- [ ] mvel/mvel#677 — json-backing-store (M/Med)
+- [ ] mvel/mvel#678 — yaml-backing-store (S/Low)
+- [ ] mvel/mvel#679 — declaration-time-trait-proxying (M/High)
+- [ ] mvel/mvel#680 — pure-metamodel-compiled-mode (M/High)
+- [ ] mvel/mvel#681 — interface-intersection-casts (S/Med)
 - [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
 - [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
 - [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
@@ -21,9 +35,6 @@ covers: mvel/mvel#545
 - [x] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
 - [x] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
 - [x] mvel/mvel#546 — trait-map-interface-proxy (M/High)
-- [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High) ← active
-- [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
-- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [x] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low)
 - [x] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med)
 - [x] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
@@ -131,17 +142,6 @@ covers: mvel/mvel#545
 - [x] mvel/mvel#610 — fuzzy membership values
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
-- [ ] mvel/mvel#669 — runtime-schema-version-validation
-- [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
-- [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
-- [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
-- [ ] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
-- [ ] mvel/mvel#682 — core-object-dynamic-store (L/High)
-- [ ] mvel/mvel#677 — json-backing-store (M/Med)
-- [ ] mvel/mvel#678 — yaml-backing-store (S/Low)
-- [ ] mvel/mvel#679 — declaration-time-trait-proxying (M/High)
-- [ ] mvel/mvel#680 — pure-metamodel-compiled-mode (M/High)
-- [ ] mvel/mvel#681 — interface-intersection-casts (S/Med)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
