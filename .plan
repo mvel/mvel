@@ -13,19 +13,7 @@ branch:
 covers: mvel/mvel#545
 
 ## Queue
-- [ ] mvel/mvel#682 — core-object-dynamic-store (L/High) ← done on issue-682-core-object-dynamic
-  - [x] Batch 1: Foundation
-    - [x] Task 1: Extract AbstractTraitInvocationHandler
-    - [x] Task 2: Create RoutingTable CoreDynamicProxied CoreDynamicHolder
-  - [x] Batch 2: Core proxy
-    - [x] Task 3: CoreTraitInvocationHandler MetaModel cache TraitProxy overload
-  - [x] Batch 3: Integration
-    - [x] Task 4: ProxiedList CoreDynamicProxied support
-    - [x] Task 5: SubjectKeyedMapDataAccessor
-    - [x] Task 6: AbstractClassProxyFactory SPI overload
-  - [x] Batch 4: TCK
-    - [x] Task 7: DispatchStrategy enum ByteBuddy core+dynamic
-    - [x] Task 8: Core+dynamic TCK tests
+- [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High) ← active
 - [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
