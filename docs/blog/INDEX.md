@@ -58,3 +58,4 @@
 | [2026-12-16-mdp02-enum-to-enumset.md](2026-12-16-mdp02-enum-to-enumset.md) | 2026-12-16 | Filling an error slot: | between enums becomes EnumSet.of(), enabling evidence([FLU: 0.6, COLD|ALLERGY: 0.3]) construction syntax |
 | [2026-12-17-mdp01-curly-braces-lazy-iterables.md](2026-12-17-mdp01-curly-braces-lazy-iterables.md) | 2026-12-17 | Designing {T} lazy iterable type syntax — disambiguation, MvelIterable interface, memoization trade-offs, and {T+} non-empty guards |
 | [2026-12-17-mdp02-trait-metamodel-design.md](2026-12-17-mdp02-trait-metamodel-design.md) | 2026-12-17 | Design session for trait-based meta-model: type-safe access to untyped data, pluggable backing stores, interpreted-mode dynamic access |
+| [2026-12-17-mdp04-core-dynamic-trait-proxy.md](2026-12-17-mdp04-core-dynamic-trait-proxy.md) | 2026-12-17 | Split-routed trait proxying with BitSet routing table: core POJO + dynamic Map, inspired by Drools trait system |
