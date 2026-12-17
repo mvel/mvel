@@ -19,18 +19,7 @@ covers: mvel/mvel#546
 - [x] mvel/mvel#663 — shadow-companion-followups (M/High)
 - [x] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
 - [x] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
-- [ ] mvel/mvel#624 — lazy-iterable-type-syntax (M/High) ← done on issue-624-lazy-iterable-type-syntax
-  - [x] Batch 1: MvelIterable-Foundation
-    - [x] Task 1: MvelIterable-interface-and-factories
-    - [x] Task 2: Iterator-decorators
-    - [x] Task 3: MvelIterables-utility-and-exception
-  - [x] Batch 2: Grammar-and-Visitor
-    - [x] Task 4: Grammar-rules
-    - [x] Task 5: Visitor-implementation
-  - [x] Batch 3: Rewriter
-    - [x] Task 6: Target-type-handling-and-nonEmpty-guard
-  - [x] Batch 4: TCK
-    - [x] Task 7: End-to-end-tests
+- [x] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
 - [ ] mvel/mvel#546 — trait-map-interface-proxy (M/High) ← active
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
