@@ -1445,7 +1445,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             } else {
                 throw createException("Cannot index " + (target == null ? "null" : target.getClass().getName()), ctx);
             }
-            return castTo(value, type);
+            Object autoProxied = (value != null) ? org.mvel3.trait.TraitProxy.autoCast(type, value) : null;
+            return (autoProxied != null) ? autoProxied : castTo(value, type);
         }
         if ("in".equals(operatorName) && !imperfect) {
             Object left = visit(ctx.expression(0));

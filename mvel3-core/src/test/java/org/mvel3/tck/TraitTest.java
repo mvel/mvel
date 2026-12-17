@@ -393,6 +393,76 @@ public class TraitTest {
     //  Helpers
     // ═══════════════════════════════════════════════════════════════════════
 
+
+// Section 13: Property Access Syntax — Dots, Not Method Calls
+//
+// MVEL supports property-style access: foo.bar instead of foo.getBar().
+// This is the syntax from the #546 acceptance criteria. The proxy must
+// resolve dotted property access through the backing Map.
+
+    @ParameterizedTest(name = "property access on proxy — dot syntax [{0}]")
+    @EnumSource(Mode.class)
+    void propertyAccessDotSyntax(Mode mode) {
+        Map<String, Object> data = Map.of("name", "Luna", "species", "cat", "age", 3);
+
+        Object result = evalAuto(mode, "((Pet) pet).name",
+                                 Map.of("pet", data), Pet.class);
+
+        assertThat(result).isEqualTo("Luna");
+    }
+
+    @ParameterizedTest(name = "nested property access — dot chain [{0}]")
+    @EnumSource(Mode.class)
+    void nestedPropertyAccessDotChain(Mode mode) {
+        Map<String, Object> visit = Map.of(
+                "pet", Map.of("name", "Bella", "species", "dog", "age", 4),
+                "owner", Map.of("name", "James Kirk", "phone", "555-1701"),
+                "reason", "vaccination", "emergency", false);
+
+        Object result = evalAuto(mode, "((Visit) visit).pet.name",
+                                 Map.of("visit", visit), Visit.class, Pet.class, Owner.class);
+
+        assertThat(result).isEqualTo("Bella");
+    }
+
+    @ParameterizedTest(name = "issue #546 acceptance — funMap cast with nested property [{0}]")
+    @EnumSource(Mode.class)
+    void issue546AcceptanceCriteria(Mode mode) {
+        Map<String, Object> bar    = Map.of("name", "dog");
+        Map<String, Object> foo    = Map.of("bar", bar, "happy", true);
+        Map<String, Object> funMap = new HashMap<>(Map.of("foo", foo));
+        Map<String, Object> vars   = new HashMap<>(Map.of("funMap", funMap));
+
+        Object barName = evalWithMapVar(mode, "((Foo) funMap[\"foo\"]).bar.name",
+                                        "funMap", vars, Foo.class, Bar.class);
+
+        assertThat(barName).isEqualTo("dog");
+    }
+
+    @ParameterizedTest(name = "issue #546 acceptance — happy method call [{0}]")
+    @EnumSource(Mode.class)
+    void issue546HappyMethodCall(Mode mode) {
+        Map<String, Object> bar    = Map.of("name", "dog");
+        Map<String, Object> foo    = Map.of("bar", bar, "happy", true);
+        Map<String, Object> funMap = new HashMap<>(Map.of("foo", foo));
+        Map<String, Object> vars   = new HashMap<>(Map.of("funMap", funMap));
+
+        Object happy = evalWithMapVar(mode, "((Foo) funMap[\"foo\"]).happy()",
+                                      "funMap", vars, Foo.class, Bar.class);
+
+        assertThat(happy).isEqualTo(true);
+    }
+
+    public interface Foo {
+        Bar bar();
+
+        boolean happy();
+    }
+
+    public interface Bar {
+        String name();
+    }
+
     private MetaModel petModel() {
         MetaModel m = new MetaModel();
         m.register(new InterfaceSchemaAdapter().fromSource(Pet.class));
@@ -457,5 +527,19 @@ public class TraitTest {
         if (traitTypes.length > 0) {b = b.importing(traitTypes);}
         return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
     }
+
+    private Object evalWithMapVar(Mode mode, String expr, String mapVarName,
+                                  Map<String, Object> vars, Class<?>... traitTypes) {
+        Map<String, Object>               mv    = new HashMap<>(vars);
+        MVELBuilder.TypesBuilderCollector types = null;
+        for (String key : vars.keySet()) {
+            Class<?> varType = key.equals(mapVarName) ? Map.class : Object.class;
+            types = (types == null) ? MVELBuilder.TypesBuilder.add(key, varType) : types.add(key, varType);
+        }
+        MVELBuilder<Map<String, Object>, Void, Object> b = MVEL.<Object>map(types).out(Object.class).expression(expr);
+        if (traitTypes.length > 0) {b = b.importing(traitTypes);}
+        return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
+    }
+
 
 }
