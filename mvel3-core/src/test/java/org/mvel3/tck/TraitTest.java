@@ -118,7 +118,7 @@ public class TraitTest {
         assertThat(evalAuto(mode, "((Owner) owner).getPhone()", vars, Owner.class)).isEqualTo("555-1234");
     }
 
-    // Section 4: Null Handling — Absent Data, Graceful Behaviour
+    // Section 4: Null Handling and Required Properties
 
     @ParameterizedTest(name = "casting null returns null [{0}]")
     @EnumSource(Mode.class)
@@ -253,39 +253,7 @@ public class TraitTest {
         assertThat(model.findProperty("Base", "tag").typeName()).isEqualTo("String");
     }
 
-    // Section 9: Auto-Cast vs MetaModel — Two Paths
-
-    @ParameterizedTest(name = "auto-cast needs no MetaModel — just cast and go [{0}]")
-    @EnumSource(Mode.class)
-    void autoCastNoSetup(Mode mode) {
-        assertThat(evalAuto(mode, "((Pet) pet).name()",
-                Map.of("pet", Map.of("name", "Shadow", "species", "cat", "age", 8)), Pet.class))
-                .isEqualTo("Shadow");
-    }
-
-    @ParameterizedTest(name = "auto-cast handles nested interfaces recursively [{0}]")
-    @EnumSource(Mode.class)
-    void autoCastNestedRecursive(Mode mode) {
-        Map<String, Object> visit = Map.of("pet", Map.of("name", "Oreo", "species", "hamster", "age", 1),
-                "owner", Map.of("name", "Maya Patel", "phone", "555-0303"),
-                "reason", "wellness", "emergency", false);
-        assertThat(evalAuto(mode, "((Visit) v).owner().getName()",
-                Map.of("v", visit), Visit.class, Pet.class, Owner.class))
-                .isEqualTo("Maya Patel");
-    }
-
-    @ParameterizedTest(name = "MetaModel adds what auto-cast cannot: required-property enforcement [{0}]")
-    @EnumSource(Mode.class)
-    void metaModelRequiredEnforcement(Mode mode) {
-        MetaModel model = chipModel();
-        assertThatThrownBy(() -> evalWithModel(mode, "((MicrochipRecord) pet).chipId()",
-                model, Map.of("pet", Map.of()), MicrochipRecord.class))
-                .satisfiesAnyOf(
-                        t -> assertThat(t).isInstanceOf(TraitPropertyException.class),
-                        t -> assertThat(t).hasRootCauseInstanceOf(TraitPropertyException.class));
-    }
-
-    // Section 10: End-to-End — Emergency Clinic Visit
+    // Section 9: End-to-End — Emergency Clinic Visit
 
     @ParameterizedTest(name = "emergency visit — read pet name through three levels [{0}]")
     @EnumSource(Mode.class)
@@ -329,13 +297,10 @@ public class TraitTest {
         assertThat(ownerMap.get("phone")).isEqualTo("555-IRON");
     }
 
-    // Section 11: Existing Cast Behaviour — Unchanged
-
-
-// Section 12: Real Usage — Cast Once, Use Everywhere
-//
-// In practice you cast once and assign to a typed variable.
-// From that point on, all access is natural — no repeated casting.
+    // Section 10: Cast Once, Use Everywhere — Block Expressions
+    //
+    // In practice you cast once and assign to a typed variable.
+    // From that point on, all access is natural — no repeated casting.
 
     @ParameterizedTest(name = "cast once, access multiple properties without re-casting [{0}]")
     @EnumSource(Mode.class)
@@ -376,29 +341,11 @@ public class TraitTest {
         assertThat(result).isEqualTo("Thor (dog)");
     }
 
-    @ParameterizedTest(name = "cast to String still works [{0}]")
-    @EnumSource(Mode.class)
-    void castToStringUnchanged(Mode mode) {
-        assertThat(evalAuto(mode, "(String) x", Map.of("x", "hello"))).isEqualTo("hello");
-    }
-
-    @ParameterizedTest(name = "normal interface cast on matching object unchanged [{0}]")
-    @EnumSource(Mode.class)
-    void normalInterfaceCastUnchanged(Mode mode) {
-        assertThat(evalAuto(mode, "((java.util.List) names).size()",
-                Map.of("names", List.of("Luna", "Max", "Bella")))).isEqualTo(3);
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    //  Helpers
-    // ═══════════════════════════════════════════════════════════════════════
-
-
-// Section 13: Property Access Syntax — Dots, Not Method Calls
-//
-// MVEL supports property-style access: foo.bar instead of foo.getBar().
-// This is the syntax from the #546 acceptance criteria. The proxy must
-// resolve dotted property access through the backing Map.
+    // Section 11: Property Access — Dots, Not Method Calls
+    //
+    // MVEL supports property-style access: foo.bar instead of foo.getBar().
+    // This is the syntax from the #546 acceptance criteria. The proxy must
+    // resolve dotted property access through the backing Map.
 
     @ParameterizedTest(name = "property access on proxy — dot syntax [{0}]")
     @EnumSource(Mode.class)
@@ -464,17 +411,10 @@ public class TraitTest {
     }
 
 
-// Section 14: Pure MetaModel — No Java Interfaces
-//
-// Types defined entirely in the MetaModel with no Java interface.
-// The cast returns a TraitView that the interpreter resolves
-// through the MetaModel's property descriptors.
-
-
-// Section 15: Declaration-Time Proxying — Declare Once, Use Everywhere
-//
-// When a variable is declared with an interface type, the proxy is created
-// at binding time. No cast needed — just access properties directly.
+    // Section 12: Declaration-Time Proxying — Declare Once, Use Everywhere
+    //
+    // When a variable is declared with an interface type, the proxy is created
+    // at binding time. No cast needed — just access properties directly.
 
     @ParameterizedTest(name = "declared as Pet — pet.name() works without cast [{0}]")
     @EnumSource(Mode.class)
@@ -512,6 +452,11 @@ public class TraitTest {
         assertThat(result).isEqualTo("Bella");
     }
 
+    // Section 13: Pure MetaModel — No Java Interfaces
+    //
+    // Types defined entirely in the MetaModel with no Java interface.
+    // The cast returns a TraitView. Works in both interpreted and compiled modes.
+
     @ParameterizedTest(name = "pure MetaModel type — property access [{0}]")
     @EnumSource(Mode.class)
     void pureMetaModelPropertyAccess(Mode mode) {
@@ -546,6 +491,28 @@ public class TraitTest {
                         t -> assertThat(t).isInstanceOf(TraitPropertyException.class),
                         t -> assertThat(t).hasRootCauseInstanceOf(TraitPropertyException.class));
     }
+
+    // Section 14: Existing Cast Behaviour — Unchanged
+    //
+    // Trait proxying only activates for interface + Map. Standard casts
+    // to concrete types, primitives, and String work exactly as before.
+
+    @ParameterizedTest(name = "cast to String still works [{0}]")
+    @EnumSource(Mode.class)
+    void castToStringUnchanged(Mode mode) {
+        assertThat(evalAuto(mode, "(String) x", Map.of("x", "hello"))).isEqualTo("hello");
+    }
+
+    @ParameterizedTest(name = "normal interface cast on matching object unchanged [{0}]")
+    @EnumSource(Mode.class)
+    void normalInterfaceCastUnchanged(Mode mode) {
+        assertThat(evalAuto(mode, "((java.util.List) names).size()",
+                Map.of("names", List.of("Luna", "Max", "Bella")))).isEqualTo(3);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  Helpers
+    // ═══════════════════════════════════════════════════════════════════════
 
     private MetaModel petModel() {
         MetaModel m = new MetaModel();
