@@ -56,7 +56,7 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
     @Override
     @SuppressWarnings("unchecked")
     public O eval(C context) {
-        Map<String, Object> vars = (Map<String, Object>) context;
+        Map<String, Object> vars = new java.util.HashMap<>((Map<String, Object>) context);
         if (variableDeclarations != null) {
             for (org.mvel3.transpiler.context.Declaration<?> decl : variableDeclarations) {
                 Class<?> declaredType = decl.type().getClazz();
