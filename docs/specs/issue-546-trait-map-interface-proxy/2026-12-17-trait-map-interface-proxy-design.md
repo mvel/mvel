@@ -162,20 +162,49 @@ a global singleton. Multiple MetaModel instances can coexist for different domai
 
 #### MetaModel propagation
 
-MetaModel follows the same propagation pattern as `ShadowRegistry`:
+MetaModel propagation has two distinct concerns:
+
+**Concern A — field propagation** (same pattern as `ShadowRegistry`): a nullable field on `EvalContext` with parent-chain delegation. This part IS equivalent to ShadowRegistry.
+
+**Concern B — resolver registration** (additional requirement, NOT present in ShadowRegistry): when a MetaModel is attached, `TraitViewPropertyResolver` must be prepended to the resolver list so it intercepts TraitView lookups before `MapPropertyResolver` and `ReflectivePropertyResolver`. ShadowRegistry does not modify the resolver list at all.
 
 **Interpreter path (`EvalContext`):**
+
+EvalContext's default constructor must use a mutable list to allow `withMetaModel()` to prepend the TraitViewPropertyResolver:
+
 ```java
+// EvalContext default constructor — changed to ArrayList for mutability:
+public EvalContext(Map<String, Object> variables) {
+    this(variables, new ArrayList<>(List.of(new MapPropertyResolver(), new ReflectivePropertyResolver())), Set.of());
+}
+
+// 3-arg constructor — also wraps to ensure mutability:
+public EvalContext(Map<String, Object> variables, List<PropertyResolver> resolvers, Set<String> imports) {
+    this.variables = variables;
+    this.resolvers = new ArrayList<>(resolvers);  // defensive copy — ensures mutability
+    this.parent    = null;
+    this.imports   = imports;
+}
+
+// parent-child constructor — shares the same list reference:
+// this.resolvers = parent.resolvers;  (unchanged — no mutation of child's resolvers)
+
 // new fluent builder method on EvalContext:
 public EvalContext withMetaModel(MetaModel model) {
     this.metaModel = model;
+    this.resolvers.add(0, new TraitViewPropertyResolver(model));  // prepend — works because list is now mutable
     return this;
 }
+
 public MetaModel getMetaModel() {
     if (metaModel != null) return metaModel;
     return parent != null ? parent.getMetaModel() : null;
 }
 ```
+
+The parent-child constructor (`this.resolvers = parent.resolvers`) continues to share the same `ArrayList` reference. This means: calling `withMetaModel()` on a root context before creating child contexts propagates the resolver to all children (they share the same list). Calling `withMetaModel()` after creating a child context will also propagate because they share the list reference — this is intentional and correct since MetaModel setup is a one-time root-context operation. Child contexts do not call `withMetaModel()` individually.
+
+SETTLED: EvalContext resolvers changed from List.of() (immutable) to new ArrayList<>() (mutable). The withMetaModel() contract requires MetaModel to be registered on the root EvalContext before evaluation begins.
 
 **Compiler path (`CompilerParameters`):**
 ```java
@@ -368,10 +397,13 @@ Built-in:
 
   | Java type kind | Example | `typeName` |
   |---|---|---|
-  | `ParameterizedType` | `List<Employee>` | First actual type arg's simple name (`"Employee"`) |
+  | `ParameterizedType` — single type arg | `List<Employee>`, `Set<Employee>` | First actual type arg's simple name (`"Employee"`) |
+  | `ParameterizedType` — two type args (Map) | `Map<String, Employee>` | **Second** actual type arg's simple name (`"Employee"`) — the VALUE type, not the key type |
   | `WildcardType` | `List<? extends Employee>` | Upper bound simple name (`"Employee"`); `Object` if none |
   | `TypeVariable` | `List<E>` (generic method) | `"Object"` — cannot resolve at reflection time |
   | Raw `Class<?>` | `List` (no generics) | `"Object"` |
+
+  For `Map<K,V>`, `ParameterizedType.getActualTypeArguments()` returns `[K, V]`. The `typeName` for a MAP-cardinality property represents the VALUE element type — always the second argument (`index 1`). Using the first argument (key type) would corrupt the TypeDescriptor metadata for all MAP properties.
 
   For `WildcardType` and `TypeVariable`, the adapter emits a `java.util.logging.Logger`
   WARNING naming the method and interface. Nested proxying for the LIST/SET property is
@@ -571,10 +603,12 @@ In `Mvel3InterpreterVisitor.visitCastExpression()` (line 1189):
 2. Extract type name string: `typeName = ctx.typeType(0).getText()`
 3. **Check MetaModel first** (before calling `resolveClass()`):
    if `evalContext.getMetaModel()` is non-null and `metaModel.getType(typeName)` returns
-   a TypeDescriptor → delegate to `TraitProxy.create(metaModel, typeName, value)` and
-   return the result. All proxy routing (interface → JDK Proxy, abstract class → SPI
-   factory, null javaType → TraitView) is handled inside `TraitProxy.create()` — the
-   interpreter does not duplicate it.
+   a TypeDescriptor:
+   - **if `value == null`, return null immediately** — matches Java cast semantics
+     (`(SomeType) null → null`). `TraitProxy.create()` must not be called with a null target.
+   - otherwise delegate to `TraitProxy.create(metaModel, typeName, value)` and return the result.
+   All proxy routing (interface → JDK Proxy, abstract class → SPI factory, null javaType → TraitView)
+   is handled inside `TraitProxy.create()` — the interpreter does not duplicate it.
 4. If not in MetaModel → call `evalContext.resolveClass(typeName)` and existing cast
    behavior (`type.cast(value)`, unchanged)
 
@@ -584,8 +618,7 @@ types with null javaType have no registered Java class — calling `resolveClass
 them is unconditionally fatal. The type name string from `ctx.typeType(0).getText()` is
 sufficient to check MetaModel without touching the class loader.
 
-Same logic applies to `visitInlineCastExpression()` and the cast-infix workaround in
-`visitInfixOperatorExpression()`.
+Same null-guard-then-delegate logic applies to `visitInlineCastExpression()` and the cast-infix workaround in `visitInfixOperatorExpression()`.
 
 **Scope boundary with #542**: issue #542 fixes the existing Java cast path (step 4) —
 specifically, chaining cast results into member access when `resolveClass` succeeds.
@@ -622,6 +655,15 @@ resolution. No custom AST node (`TraitCastExpr`) or change to `CastExpressionCon
 is required — the string-based MetaModel check at the top of `processCastExpr()` is both
 correct and simpler.
 
+**Compiled-mode infix-cast path:** `Mvel3ToJavaParserVisitor.visitInfixOperatorExpression()`
+delegates to `InfixOperatorExpressionConverter.convert()`, which converts the MVEL
+infix-cast pattern (e.g., `someMap[index]` with an enclosed-name cast) into a JavaParser
+`CastExpr` node. This node is returned as part of the JavaParser AST that
+`MVELToJavaRewriter` processes. When `MVELToJavaRewriter` visits the `CastExpr`, it calls
+`processCastExpr()` — the same method that has the MetaModel check at the top. The
+compiled-mode infix-cast path is therefore implicitly covered by `processCastExpr()`. No
+separate integration point is needed.
+
 Property access on the resulting proxy/value is type-safe at compile time — the
 transpiler resolves property types from the MetaModel, same as it resolves from Java
 classes today.
@@ -637,6 +679,7 @@ public final class TraitProxy {
      * interpreter (visitCastExpression) and the transpiler (generated code).
      */
     public static Object create(MetaModel metaModel, String typeName, Object target) {
+        if (target == null) return null;  // Java cast semantics: (T) null → null
         TypeDescriptor type = metaModel.getType(typeName);
         DataAccessor accessor = metaModel.findAccessor(target);
         if (accessor == null) {
@@ -646,8 +689,9 @@ public final class TraitProxy {
         }
         if (type.javaType() != null && type.javaType().isInterface()) {
             List<Class<?>> ifaces = metaModel.collectJavaInterfaces(typeName);
+            ClassLoader cl = Thread.currentThread().getContextClassLoader();
             return Proxy.newProxyInstance(
-                type.javaType().getClassLoader(),
+                cl,
                 ifaces.toArray(new Class[0]),
                 new TraitInvocationHandler(metaModel, type, accessor, target));
         }
@@ -731,8 +775,9 @@ public class ProxiedList<T> extends AbstractList<T> {
 
     @Override
     public T get(int index) {
-        return (T) TraitProxy.create(metaModel, elementType.name(),
-                                      underlying.get(index));
+        Object raw = underlying.get(index);
+        if (raw == null) return null;  // null elements in pre-existing backing data pass through as null
+        return (T) TraitProxy.create(metaModel, elementType.name(), raw);
     }
 
     @Override public int size() { return underlying.size(); }
@@ -748,7 +793,31 @@ public class ProxiedList<T> extends AbstractList<T> {
 
     @Override
     public T remove(int index) {
-        return (T) TraitProxy.create(metaModel, elementType.name(), underlying.remove(index));
+        Object raw = underlying.remove(index);
+        if (raw == null) return null;
+        return (T) TraitProxy.create(metaModel, elementType.name(), raw);
+    }
+
+    /**
+     * Extracts the raw (unproxied) value from any trait proxy before writing to the underlying list.
+     * On next read the written value is re-proxied — callers may add raw objects or proxies, both
+     * round-trip correctly.
+     *
+     * Dispatch order:
+     * 1. TraitView (meta-model-only proxy) → tv.target()
+     * 2. JDK Proxy + TraitInvocationHandler → tih.target()
+     * 3. ByteBuddy-generated subclass implementing TraitProxied → tp.traitTarget()
+     * 4. Plain (unproxied) object → return as-is
+     */
+    private Object unwrap(Object element) {
+        if (element == null) throw new NullPointerException("ProxiedList does not support null elements");
+        if (element instanceof TraitView tv) return tv.target();
+        if (Proxy.isProxyClass(element.getClass())) {
+            InvocationHandler h = Proxy.getInvocationHandler(element);
+            if (h instanceof TraitInvocationHandler tih) return tih.target();
+        }
+        if (element instanceof TraitProxied tp) return tp.traitTarget();
+        return element;
     }
 }
 ```
@@ -765,8 +834,22 @@ list. On next read, the written value is re-proxied. This ensures proxy consiste
 callers may add raw objects or proxies — both round-trip correctly.
 
 ProxiedList does not support `null` elements (write-side) — `add(null)` and `set(i, null)`
-throw `NullPointerException`. Null elements in the underlying list are unexpected and
-indicate a data error; callers must clean the data before using collection proxying.
+throw `NullPointerException`. Null elements that exist in the pre-existing backing list
+are allowed on the read-side: `get()` returns null for them (no proxy attempt is made).
+
+**`TraitProxied` marker interface (in `org.mvel3.trait`, `mvel3-core`):**
+```java
+public interface TraitProxied {
+    Object traitTarget();  // returns the raw (unproxied) backing object
+}
+```
+
+ByteBuddy-generated subclasses (produced by `ByteBuddyProxyFactory`) implement `TraitProxied`.
+This allows `ProxiedList.unwrap()` in `mvel3-core` to extract the raw target from ByteBuddy
+proxies without a compile-time dependency on the optional `mvel3-trait-bytebuddy` module.
+
+`TraitInvocationHandler` exposes a package-visible `Object target()` accessor method used by
+`ProxiedList.unwrap()` for the JDK Proxy path.
 
 **SET and MAP cardinality:** Only LIST cardinality supports element-level proxying in
 this scope. Properties with `cardinality = SET` or `cardinality = MAP` return the raw
@@ -827,12 +910,41 @@ stack.
 `MetaModel.register()` validates that the collected Java interfaces (from
 `collectJavaInterfaces(typeName)`) are mutually compatible before accepting the
 registration. Compatibility means that no two interfaces declare a method with the same
-name and parameter types but incompatible return types (non-covariant). Validation uses
-`Proxy.getProxyClass()` on the interface set: if `Proxy.getProxyClass()` throws
-`IllegalArgumentException`, `register()` wraps and re-throws as
-`TraitConfigurationException("Incompatible interface methods in supertype hierarchy for type '%s': %s")`.
-This fails fast at registration time rather than producing a confusing error at proxy
-creation time, which may be orders of magnitude later in the program's lifetime.
+name and parameter types but incompatible return types (non-covariant). Validation is
+performed by attempting `Proxy.newProxyInstance()` with a no-op handler:
+
+```java
+try {
+    ClassLoader cl = Thread.currentThread().getContextClassLoader();
+    Proxy.newProxyInstance(cl, ifaces.toArray(new Class[0]), (proxy, method, args) -> null);
+} catch (IllegalArgumentException e) {
+    throw new TraitConfigurationException(
+        "Incompatible interface methods in supertype hierarchy for type '" + typeName + "': " + e.getMessage(), e);
+}
+```
+
+`Proxy.getProxyClass()` is deprecated for removal since Java 9 and must not be used.
+The `Proxy.newProxyInstance()` approach is the JDK-recommended replacement and validates
+the same interface-compatibility constraint. The ClassLoader passed to this call must be
+`Thread.currentThread().getContextClassLoader()` — not `type.javaType().getClassLoader()`
+— because interface supertypes from different ClassLoaders (e.g., in OSGi, container
+isolation, or plugin environments) may not be visible from any single interface's
+ClassLoader. The thread context ClassLoader is under the consumer's control and is the
+standard mechanism for multi-ClassLoader environments. If `Proxy.newProxyInstance()`
+fails due to a ClassLoader visibility issue (interface not visible from context
+ClassLoader), the exception propagates as a configuration error at registration time.
+
+**ByteBuddy path validation**: `Proxy.newProxyInstance()` only validates JDK Proxy
+(interface-only) compatibility. For TypeDescriptors whose `javaType` is an abstract
+class, the equivalent validation — ensuring that ByteBuddy can generate a valid subclass
+implementing all interface supertypes alongside the abstract class — cannot be performed
+using `Proxy.newProxyInstance()`. The fail-fast guarantee at `register()` time applies
+only to the JDK Proxy path. For the ByteBuddy path, incompatible method signatures
+between the abstract class and interface supertypes will cause `ByteBuddyProxyFactory`
+to throw `TraitConfigurationException` at first proxy creation time (which is still
+early, deterministic, and reproducible). This limitation is documented and acceptable:
+abstract-class trait proxying is the minority use case, and consumers testing their
+MetaModel setup will discover incompatibilities in development.
 
 ## Dependencies
 
