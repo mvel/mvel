@@ -118,7 +118,8 @@ public final class TraitProxy {
                 throw new TraitConfigurationException(
                     "Abstract class proxying requires an AbstractClassProxyFactory");
             }
-            return factory.create(metaModel, td, coreAccessor, core);
+            return factory.create(metaModel, td, routing,
+                core, coreAccessor, dynamicStore, dynamicAccessor);
         }
 
         return new TraitView(dynamicStore, td, dynamicAccessor);
