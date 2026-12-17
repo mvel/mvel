@@ -78,6 +78,8 @@ expression
 | `{ x + 1 };` | Iterable literal `{x + 1}` as expression statement |
 | `{ }` (statement position) | Empty block |
 | `{ }` (expression position) | Empty iterable literal |
+| `{a}` (statement position) | Parse error — not a valid block (`a` without `;` not a valid statement), not a valid expression statement (no trailing `;`). Use `{a};` |
+| `{a};` (statement position) | Iterable literal `{a}` as expression statement |
 
 **Disambiguation with compact-with:** Compact-with requires a leading identifier: `person{name = "Alice"}`. Iterable literal has no leading identifier: `{name = "Alice"}`. The leading identifier disambiguates.
 
@@ -88,43 +90,49 @@ expression
 ```java
 package org.mvel3.collections;
 
-public abstract class MvelIterable<T> implements Iterable<T> {
+public interface MvelIterable<T> extends Iterable<T> {
 
     // --- Static factories ---
-    public static <T> MvelIterable<T> of(T... elements) { ... }
-    public static <T> MvelIterable<T> empty() { ... }
-    public static <T> MvelIterable<T> from(Iterable<T> source) { ... }
+    @SafeVarargs
+    static <T> MvelIterable<T> of(T... elements) { ... }
+    static <T> MvelIterable<T> empty() { ... }
+    static <T> MvelIterable<T> from(Iterable<T> source) { ... }
 
     // --- Lazy operations (return MvelIterable) ---
-    public MvelIterable<T> filter(Predicate<T> predicate) { ... }
-    public <R> MvelIterable<R> map(Function<T, R> mapper) { ... }
-    public <R> MvelIterable<R> flatMap(Function<T, MvelIterable<R>> mapper) { ... }
-    public MvelIterable<T> take(int n) { ... }
-    public MvelIterable<T> drop(int n) { ... }
-    public MvelIterable<T> takeWhile(Predicate<T> predicate) { ... }
-    public MvelIterable<T> dropWhile(Predicate<T> predicate) { ... }
-    public MvelIterable<T> distinct() { ... }
-    public MvelIterable<T> peek(Consumer<T> action) { ... }
+    default MvelIterable<T> filter(Predicate<T> predicate) { ... }
+    default <R> MvelIterable<R> map(Function<T, R> mapper) { ... }
+    default <R> MvelIterable<R> flatMap(Function<T, Iterable<R>> mapper) { ... }
+    default MvelIterable<T> take(int n) { ... }
+    default MvelIterable<T> drop(int n) { ... }
+    default MvelIterable<T> takeWhile(Predicate<T> predicate) { ... }
+    default MvelIterable<T> dropWhile(Predicate<T> predicate) { ... }
+    default MvelIterable<T> distinct() { ... }
+    default MvelIterable<T> peek(Consumer<T> action) { ... }
 
     // --- Terminal operations ---
-    public List<T> toList() { ... }
-    public Set<T> toSet() { ... }
-    public Optional<T> first() { ... }
-    public Optional<T> last() { ... }
-    public long count() { ... }
-    public boolean any(Predicate<T> predicate) { ... }
-    public boolean all(Predicate<T> predicate) { ... }
-    public boolean none(Predicate<T> predicate) { ... }
-    public Optional<T> reduce(BinaryOperator<T> accumulator) { ... }
-    public T fold(T identity, BinaryOperator<T> accumulator) { ... }
-    public boolean contains(T element) { ... }
-    public boolean isEmpty() { ... }
+    default List<T> toList() { ... }
+    default Set<T> toSet() { ... }
+    default Optional<T> first() { ... }
+    default Optional<T> last() { ... }  // O(n) — traverses all elements
+    default long count() { ... }
+    default boolean any(Predicate<T> predicate) { ... }
+    default boolean all(Predicate<T> predicate) { ... }
+    default boolean none(Predicate<T> predicate) { ... }
+    default Optional<T> reduce(BinaryOperator<T> accumulator) { ... }
+    default T fold(T identity, BinaryOperator<T> accumulator) { ... }
+    default boolean contains(T element) { ... }
+    default boolean isEmpty() { ... }
+
+    // --- Stream bridge ---
+    default Stream<T> stream() {
+        return StreamSupport.stream(spliterator(), false);
+    }
 }
 ```
 
 ### 2.2 Implementation Strategy
 
-**Abstract class, not interface.** `MvelIterable<T>` is an abstract class so that operations have default implementations via iterator decorators. This avoids requiring every implementation to re-implement filter/map/etc.
+**Interface with default methods.** `MvelIterable<T>` is an interface (not abstract class) so that existing classes can implement it without single-inheritance constraints. All operations use `default` implementations via iterator decorators. This allows `ReifiableArrayList`, `ReifiableHashSet`, etc. to adopt `MvelIterable` in #674 without changing their class hierarchy.
 
 **Iterator decorators.** Each lazy operation returns a new `MvelIterable<T>` backed by a lightweight decorator:
 
@@ -212,28 +220,21 @@ Sound for both multi-traversal and single-traversal iterables because the emptin
 
 **Exception type:** `MVELConstraintViolationException extends MVELException`.
 
-### 4.3 `.stream()` rewriter convenience
+### 4.3 `.stream()` — default method, no rewriter needed
 
-When the rewriter encounters `.stream()` on a variable whose declared type is `MvelIterable<T>`:
-- Rewrite to `StreamSupport.stream(x.spliterator(), false)`
-- Uses existing `declaredVars` type map to identify `MvelIterable` variables
-- Variables declared as `Collection<T>` or subtypes already have `.stream()` natively — not rewritten
+`MvelIterable<T>` provides `.stream()` as a `default` method (see §2.1), delegating to `StreamSupport.stream(spliterator(), false)`. No rewriter intervention needed — works on all `MvelIterable` values regardless of scope (local variables, parameters, fields, expressions).
 
-### 4.4 Collection type mapping update
+### 4.4 Target-type routing for `{T}`
 
-Add `MvelIterable` to `COLLECTION_TYPE_MAP`:
+The `{T}` target type is handled by the §4.1 guard, NOT by `COLLECTION_TYPE_MAP`. The existing `Iterable` → `ReifiableArrayList` mapping is **unchanged** — `Iterable<String> x = [a, b, c];` continues to produce a `ReifiableArrayList` with existing behavior preserved.
 
-```java
-Map.entry("MvelIterable", "org.mvel3.collections.MvelIterable")
-```
+The routing:
+- `{String} x = [a, b, c];` → guard in §4.1 fires → `MvelIterable.of("a", "b", "c")`
+- `{String} x = {"a", "b"};` → guard in §4.1 fires → `MvelIterable.of("a", "b")`
+- `Iterable<String> x = [a, b, c];` → existing COLLECTION_TYPE_MAP → `ReifiableArrayList` (unchanged)
+- `List<String> x = [a, b, c];` → existing path → `ReifiableArrayList` (unchanged)
 
-Update existing `Iterable` mapping to also route to `MvelIterable`:
-
-```java
-Map.entry("Iterable", "org.mvel3.collections.MvelIterable")
-```
-
-This means `Iterable<String> x = [a, b, c];` now produces `MvelIterable.of(a, b, c)` rather than `new ReifiableArrayList<>(Arrays.asList(a, b, c))`. This is a behavioral change: the variable is now backed by `MvelIterable` instead of `ArrayList`. Since `MvelIterable extends Iterable`, the type contract is preserved.
+The guard identifies `MvelIterable` as the declared type (produced by the visitor from `{T}` syntax) and directly generates a `MvelIterable.of(...)` call, bypassing `buildCollectionFromLiteral` entirely.
 
 ### 4.5 Walking into nested expressions
 
@@ -264,7 +265,7 @@ Same pattern as #622 §3.6. The guard walks into ternary branches (`ConditionalE
 - `mvel3-core/src/main/java/org/mvel3/collections/ArrayIterable.java` — package-private (backs `of()`)
 
 ### Rewriter
-- `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` — add `{T}` target-type handling, `{T+}` wrapping, `.stream()` convenience, update `COLLECTION_TYPE_MAP`
+- `mvel3-core/src/main/java/org/mvel3/transpiler/MVELToJavaRewriter.java` — add `{T}` target-type handling, `{T+}` wrapping
 
 ### Tests
 - `mvel3-core/src/test/java/org/mvel3/parser/antlr4/Antlr4MvelParserJavaParserASTTest.java` — parser/AST tests for `{T}`, `{T+}`, `{a,b,c}`
@@ -280,13 +281,13 @@ Same pattern as #622 §3.6. The guard walks into ternary branches (`ConditionalE
 - **Pizza constraint:** Java syntax keeps Java semantics. `{T}` doesn't exist in Java, so no conflict.
 - **`{T}` scope — full `typeType` coverage:** Since `mvelIterableType` is added to `typeType`, `{T}` is valid everywhere `typeType` appears:
 
-  | Context | Example | Grammar rule |
+  | Context | Example | Notes |
   |---|---|---|
-  | Cast | `({String}) expr` | Mvel3Parser.g4:112 |
-  | instanceof | `expr instanceof {String}` | Mvel3Parser.g4:132 |
-  | Pattern variable | `if (obj instanceof {String} names)` | JavaParser.g4:684 |
-  | Enhanced for-each | `for ({String} s : iterables)` | JavaParser.g4:595 |
-  | Formal parameter | `({String} names) -> names.count()` | JavaParser.g4:306 |
+  | Cast | `({String}) expr` | Lowers to `(MvelIterable<String>)` — works (casts allow generic types) |
+  | instanceof | `expr instanceof {String}` | Lowers to raw `instanceof MvelIterable` — Java forbids parameterized instanceof due to type erasure |
+  | Pattern variable | `if (obj instanceof {String} names)` | Lowers to `instanceof MvelIterable<String> names` — allowed in Java 16+ pattern matching (the type is reifiable enough for the pattern variable binding) |
+  | Enhanced for-each | `for ({String} s : iterables)` | Loop variable typed as `MvelIterable<String>` — valid but rare (iterating a collection of iterables) |
+  | Formal parameter | `({String} names) -> names.count()` | Parameter typed as `MvelIterable<String>` |
 
 - **`{T+}` scope:** Anywhere `{T}` appears. The `+` is part of `mvelIterableType`, not a separate rule.
 - **No TupleTypeRegistry participation:** `{T}` does not interact with #628's signature-key system.
@@ -298,7 +299,10 @@ Same pattern as #622 §3.6. The guard walks into ternary branches (`ConditionalE
 - `{a, b, c}` in method arguments produces `MvelIterable`, not `List` — use `[a, b, c]` for list arguments
 - Annotation on `{T}` (e.g., `@NonNull {String}`) — annotations precede the type per existing `typeType` rule; works without special handling
 - Single-traversal sources wrapped via `MvelIterable.from()` are single-traversal — MVEL does not add buffering. Users who need re-traversal should call `.toList()` first
-- `.stream()` rewriter convenience only works for local variables tracked in `declaredVars`, not for arbitrary expressions
+- `distinct()` requires O(n) memory (tracks seen elements in a HashSet) — it is lazy in evaluation but not in space
+- `last()` is O(n) — must traverse all elements. `first()` is O(1). The asymmetry should be understood before use
+- `instanceof {T}` erases to raw `instanceof MvelIterable` due to Java type erasure — the element type is not checked at runtime
+- `{T+}` guard only applies at variable initialization, not at reassignment or method parameter call sites — full enforcement requires static analysis (deferred)
 
 ## 8. Future Work
 
