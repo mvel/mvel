@@ -14,6 +14,7 @@ public class MetaModel {
     private final    ConcurrentHashMap<Class<?>, TypeDescriptor> typesByClass     = new ConcurrentHashMap<>();
     private final    ConcurrentHashMap<Class<?>, DataAccessor>   accessorRegistry = new ConcurrentHashMap<>();
     private volatile AbstractClassProxyFactory                   abstractClassProxyFactory;
+    private volatile DispatchStrategy                                dispatchStrategy = DispatchStrategy.JDK_PROXY;
     private final    ConcurrentHashMap<RoutingCacheKey, RoutingTable> routingCache = new ConcurrentHashMap<>();
 
     private record RoutingCacheKey(String typeName, Class<?> coreClass) {}
@@ -99,6 +100,14 @@ public class MetaModel {
 
     public AbstractClassProxyFactory getAbstractClassProxyFactory() {
         return abstractClassProxyFactory;
+    }
+
+    public void setDispatchStrategy(DispatchStrategy strategy) {
+        this.dispatchStrategy = strategy;
+    }
+
+    public DispatchStrategy getDispatchStrategy() {
+        return dispatchStrategy;
     }
 
     private boolean isSubtypeWalk(String typeName, String supertypeName, Set<String> visited) {

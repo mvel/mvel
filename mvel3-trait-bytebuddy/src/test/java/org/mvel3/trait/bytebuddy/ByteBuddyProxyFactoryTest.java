@@ -2,13 +2,16 @@ package org.mvel3.trait.bytebuddy;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.trait.Cardinality;
+import org.mvel3.trait.CoreDynamicProxied;
 import org.mvel3.trait.MapDataAccessor;
 import org.mvel3.trait.MetaModel;
 import org.mvel3.trait.PropertyDescriptor;
+import org.mvel3.trait.ReflectiveDataAccessor;
 import org.mvel3.trait.TraitProxied;
 import org.mvel3.trait.TraitProxy;
 import org.mvel3.trait.TypeDescriptor;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -72,5 +75,39 @@ class ByteBuddyProxyFactoryTest {
         Object proxy = TraitProxy.create(model, "Vehicle", data);
 
         assertThat(((TraitProxied) proxy).traitTarget()).isSameAs(data);
+    }
+
+    public static abstract class AbstractEmployee {
+        public abstract String getName();
+        public abstract double getSalary();
+    }
+
+    public static class PersonCore {
+        private final String name;
+        public PersonCore(String name) { this.name = name; }
+        public String getName() { return name; }
+    }
+
+    @Test
+    void coreDynamicProxyRoutesCorrectly() {
+        MetaModel model = new MetaModel();
+        model.register(new TypeDescriptor("AbstractEmployee", AbstractEmployee.class, Map.of(
+                "name", new PropertyDescriptor("name", "String", Cardinality.SINGLE, false, false),
+                "salary", new PropertyDescriptor("salary", "double", Cardinality.SINGLE, false, false)
+        ), List.of()));
+        model.registerAccessor(PersonCore.class, new ReflectiveDataAccessor());
+        model.registerAccessor(Map.class, new MapDataAccessor());
+        model.setAbstractClassProxyFactory(new ByteBuddyProxyFactory());
+
+        PersonCore core = new PersonCore("Alice");
+        Map<String, Object> store = new HashMap<>(Map.of("salary", 75000.0));
+
+        Object proxy = TraitProxy.create(model, "AbstractEmployee", core, store);
+        assertThat(proxy).isInstanceOf(AbstractEmployee.class);
+        assertThat(proxy).isInstanceOf(CoreDynamicProxied.class);
+        assertThat(((AbstractEmployee) proxy).getName()).isEqualTo("Alice");
+        assertThat(((AbstractEmployee) proxy).getSalary()).isEqualTo(75000.0);
+        assertThat(((CoreDynamicProxied) proxy).traitCore()).isSameAs(core);
+        assertThat(((CoreDynamicProxied) proxy).traitDynamicStore()).isSameAs(store);
     }
 }
