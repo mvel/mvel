@@ -277,14 +277,17 @@ public class TraitViewPropertyResolver implements PropertyResolver {
 
     @Override
     public boolean canResolve(Object target, String name) {
-        if (!(target instanceof TraitView tv)) return false;
-        return metaModel.findProperty(tv.type().name(), name) != null;
+        return target instanceof TraitView;
     }
 
     @Override
     public Object resolve(Object target, String name) {
         TraitView tv = (TraitView) target;
         PropertyDescriptor pd = metaModel.findProperty(tv.type().name(), name);
+        if (pd == null) {
+            throw new TraitPropertyException(name, tv.type().name(), tv.target(),
+                "Property '" + name + "' is not declared in type '" + tv.type().name() + "'");
+        }
         if (!tv.accessor().has(tv.target(), name)) {
             if (pd.required()) throw new TraitPropertyException(name, tv.type().name(), tv.target());
             return null;
@@ -294,6 +297,15 @@ public class TraitViewPropertyResolver implements PropertyResolver {
     }
 }
 ```
+
+**TraitView is a strict schema.** `canResolve()` returns `true` for ALL TraitView targets
+regardless of property name, ensuring no downstream resolver (including
+`ReflectivePropertyResolver`) ever sees a TraitView instance. `resolve()` then checks
+the TypeDescriptor: if the property is not declared, it throws `TraitPropertyException`.
+This is the correct semantics for meta-model-only types — the TypeDescriptor IS the
+full property set, unlike JDK Proxy where the Java interface defines the method set.
+Without this strict gating, `ReflectivePropertyResolver` would find TraitView's record
+component accessors (`target()`, `type()`, `accessor()`) and leak internal state.
 
 `TraitViewPropertyResolver` is registered automatically in EvalContext when
 `withMetaModel()` is called (prepended to the resolver list so it is checked before
@@ -383,13 +395,14 @@ Three strategies based on what the TypeDescriptor provides:
 ### TraitInvocationHandler (for JDK Proxy)
 
 Handles method calls on interface proxies, in priority order:
-1. **Default method** (`method.isDefault()`) → invoke directly via MethodHandles:
+1. **Default method** (`method.isDefault()`) → invoke via `InvocationHandler.invokeDefault`:
    ```java
-   MethodHandles.privateLookupIn(declaringIface, MethodHandles.lookup())
-       .unreflectSpecial(method, declaringIface)
-       .bindTo(proxy)
-       .invokeWithArguments(args);
+   InvocationHandler.invokeDefault(proxy, method, args);
    ```
+   Available since Java 16 (MVEL3 targets Java 17). Uses the proxy's own access context,
+   works across JPMS module boundaries without requiring `privateLookupIn` or the target
+   interface's module to `open` its package. This is the JDK-recommended approach since
+   Java 16 and replaces the pre-Java-16 `MethodHandles.privateLookupIn` pattern.
    Default methods are never routed through the accessor. This preserves the interface's
    own implementation (e.g., `default String category() { return "staff"; }` returns
    "staff", not whatever the backing store might contain for "category").
