@@ -79,6 +79,41 @@
 **Exploration:** quick
 **Status:** captured
 
+## D11: Abstract class proxying in #546
+
+**Choice:** Include in #546 — add ByteBuddy dependency, implement proxy for abstract classes
+**Alternatives:**
+- Defer to follow-up — design for it but implement only interfaces + meta-model-only types. Less scope, no new dependency.
+**Rationale:** User wants all three cast targets delivered together.
+**Trade-offs:** New dependency (ByteBuddy); increases scope
+**Depends on:** D2 (all three cast targets)
+**Exploration:** quick
+**Status:** captured
+
+## D12: Missing property behavior
+
+**Choice:** Null for optional properties, throw for required properties (per meta-model's `required` flag)
+**Alternatives:**
+- Always null (lenient, Casehub-style) — never throws on missing data
+- Always throw (strict) — data must conform to type
+**Rationale:** The meta-model explicitly models optionality via the `required` flag. Missing required property is a data error that should fail fast. Missing optional property is normal and returns null.
+**Trade-offs:** Consumers must correctly mark optionality in the meta-model; incorrect `required` flags cause runtime errors
+**Sources:** Casehub neocortex Optional.empty() pattern (lenient), PropertyDescriptor.required
+**Exploration:** quick
+**Status:** captured
+
+## D13: Type coercion in proxies
+
+**Choice:** Reuse the interpreter's existing `castTo()` coercion pattern in the proxy's invocation handler. When the backing store returns a String but the meta-model says int, the proxy coerces using the same numeric narrowing/widening and string-to-number parsing.
+**Alternatives:**
+- No coercion (strict typing) — backing store must return the right type
+- Custom coercion registry — pluggable coercion functions per type pair
+**Rationale:** MVEL's interpreter already handles numeric coercion, string-to-number, etc. in `castTo()`. Reusing that logic keeps behavior consistent between proxied and non-proxied access.
+**Trade-offs:** Ties proxy coercion to interpreter coercion logic; if they diverge, behavior becomes inconsistent
+**Sources:** Mvel3InterpreterVisitor.castTo() (line 1357), CoerceRewriter (transpiler)
+**Exploration:** quick
+**Status:** captured
+
 ## D2: Cast target types
 
 **Choice:** All three — interfaces, abstract classes, and meta-model-only types
