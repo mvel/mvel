@@ -58,6 +58,27 @@
 **Exploration:** deep-analysis
 **Status:** captured
 
+## D9: Package naming
+
+**Choice:** `org.mvel3.trait`
+**Alternatives:**
+- `org.mvel3.metamodel` — signals meta-model as primary concept, aligns with JavaParser naming
+- `org.mvel3.type` — broader but may conflict with existing `Type` class
+**Rationale:** "Trait" signals what this is about — typed views over data. Clean, short, memorable. The meta-model serves the trait system, not the other way around.
+**Trade-offs:** None significant
+**Exploration:** quick
+**Status:** captured
+
+## D10: Module placement
+
+**Choice:** Lives in mvel3-core
+**Alternatives:**
+- New mvel3-trait module — cleaner separation but the interpreter/transpiler both need it, so core would depend on it anyway
+**Rationale:** The meta-model integrates deeply with the interpreter (`visitCastExpression`) and transpiler (`processCastExpr`). Separate module adds dependency management overhead for no real benefit.
+**Trade-offs:** Core module gets larger
+**Exploration:** quick
+**Status:** captured
+
 ## D2: Cast target types
 
 **Choice:** All three — interfaces, abstract classes, and meta-model-only types
