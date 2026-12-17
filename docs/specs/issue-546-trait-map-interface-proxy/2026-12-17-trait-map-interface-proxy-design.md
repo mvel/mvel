@@ -147,9 +147,12 @@ public interface SchemaAdapter<S> {
 ```
 
 Built-in:
-- `InterfaceSchemaAdapter` — reflects on Java interface methods. `getX()` / `isX()` →
-  property "x", `setX(T)` → writable. Return type → `typeName`, `List<T>` → cardinality
-  LIST.
+- `InterfaceSchemaAdapter` — reflects on Java interface methods using JavaBean conventions:
+  `getX()` / `isX()` → read property "x", `setX(T)` → marks property as writable.
+  Zero-arg methods not matching get/is patterns → read property named after the method
+  (e.g. `name()` → property "name"). Return type → `typeName`. `List<T>` return →
+  cardinality LIST. `Set<T>` → SET. `Map<K,V>` → MAP. Methods from `Object`
+  (`toString`, `hashCode`, `equals`) are excluded.
 
 External:
 - `JsonSchemaAdapter` — JSON Schema → TypeDescriptor
@@ -181,16 +184,21 @@ Handles method calls on interface proxies:
 ### ByteBuddy Proxy (for abstract classes)
 
 Same delegation as TraitInvocationHandler, but generates a subclass of the abstract
-class. Generated proxy classes are cached in the MetaModel to amortize creation cost.
+class. Generated proxy *classes* (not instances) are cached in the MetaModel to amortize
+ByteBuddy's class creation cost. Instance caching is future work.
 
 ### Direct Accessor Calls (meta-model-only types)
 
-No proxy object created. The interpreter resolves properties directly:
-```
-visitMemberAccess → look up property in TypeDescriptor → accessor.get(target, name)
+No proxy object created. The interpreter wraps the value in a `TraitView` — a lightweight
+holder of (target, TypeDescriptor, DataAccessor) that the interpreter recognizes during
+property resolution. When visiting member access on a TraitView, the interpreter looks up
+the property in the TypeDescriptor and calls `accessor.get(target, name)`.
+
+```java
+public record TraitView(Object target, TypeDescriptor type, DataAccessor accessor) {}
 ```
 
-The transpiler generates accessor calls:
+The transpiler generates accessor calls directly:
 ```java
 Object __t1 = accessor.get(someMap, "department");
 String __t2 = (String) accessor.get(__t1, "name");
@@ -208,7 +216,8 @@ doesn't match the expected return type.
 
 ## Missing Property Behavior
 
-- **Required property missing** → throw (data error — the value doesn't conform to the type)
+- **Required property missing** → throw `TraitPropertyException` (data error — the value
+  doesn't conform to the type)
 - **Optional property missing** → return null
 
 Driven by `PropertyDescriptor.required`. When no TypeDescriptor is registered for the
@@ -320,7 +329,7 @@ satisfies `instanceof Person`. Properties are inherited: Employee has name, age
 - Rule-driven trait inference
 - Dynamic trait lifecycle (gain/lose traits as data changes)
 - DL reasoner integration
-- Proxy caching strategy
+- Proxy instance caching (same map cast twice → same proxy)
 - Thread safety guarantees
 
 ## Prior Art
