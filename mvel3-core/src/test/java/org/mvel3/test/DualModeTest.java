@@ -21,6 +21,9 @@ public interface DualModeTest {
         imports.add("java.util.Set");
         imports.add("java.util.LinkedHashSet");
         imports.add("java.math.BigDecimal");
+        imports.add("org.mvel3.collections.MvelIterable");
+        imports.add("org.mvel3.collections.MvelIterables");
+        imports.add("org.mvel3.collections.MVELConstraintViolationException");
         imports.add(Foo.class.getCanonicalName());
         imports.add(Bar.class.getCanonicalName());
         return imports;
