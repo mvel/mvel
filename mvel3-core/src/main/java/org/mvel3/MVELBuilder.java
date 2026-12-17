@@ -214,6 +214,8 @@ public class MVELBuilder<C, W, O> {
     private Set<Class<?>> operatorClasses;
     private org.mvel3.operator.OperatorRegistry operatorRegistry;
     private org.mvel3.shadow.ShadowRegistry     shadowRegistry;
+    private org.mvel3.trait.MetaModel           metaModel;
+
 
     private boolean     interpreted = false;
 
@@ -382,6 +384,18 @@ public class MVELBuilder<C, W, O> {
         return this;
     }
 
+    public MVELBuilder<C, W, O> metaModel(org.mvel3.trait.MetaModel metaModel) {
+        this.metaModel = metaModel;
+        return this;
+    }
+
+    public MVELBuilder<C, W, O> importing(Class<?>... classes) {
+        for (Class<?> cls : classes) {
+            addImport(cls.getName());
+        }
+        return this;
+    }
+
 
     @Deprecated(forRemoval = true)
     public MVELBuilder<C, W, O> interpreted() {
@@ -406,10 +420,11 @@ public class MVELBuilder<C, W, O> {
 
     private Evaluator<C, W, O> buildInterpretedEvaluator() {
         Set<String> allImports = new java.util.HashSet<>();
-        if (imports != null) allImports.addAll(imports);
-        if (staticImports != null) allImports.addAll(staticImports);
+        if (imports != null) {allImports.addAll(imports);}
+        if (staticImports != null) {allImports.addAll(staticImports);}
         org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, allImports);
-        if (shadowRegistry != null) eval.withShadowRegistry(shadowRegistry);
+        if (shadowRegistry != null) {eval.withShadowRegistry(shadowRegistry);}
+        if (metaModel != null) {eval.withMetaModel(metaModel);}
         return eval;
     }
 

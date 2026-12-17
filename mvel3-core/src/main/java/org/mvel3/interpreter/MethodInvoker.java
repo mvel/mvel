@@ -165,6 +165,7 @@ public class MethodInvoker {
             return method;
         }
         for (Class<?> iface : getAllInterfaces(targetClass)) {
+            if (!java.lang.reflect.Modifier.isPublic(iface.getModifiers())) {continue;}
             try {
                 return iface.getMethod(method.getName(), method.getParameterTypes());
             } catch (NoSuchMethodException ignored) {
@@ -180,6 +181,7 @@ public class MethodInvoker {
             }
             superClass = superClass.getSuperclass();
         }
+        method.trySetAccessible();
         return method;
     }
 

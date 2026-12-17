@@ -36,12 +36,12 @@ class TraitInvocationHandler implements InvocationHandler {
 
         if ("equals".equals(methodName) && method.getParameterCount() == 1) {
             Object other = args[0];
-            if (other == null) return false;
+            if (other == null) {return false;}
             if (java.lang.reflect.Proxy.isProxyClass(other.getClass())) {
                 InvocationHandler h = java.lang.reflect.Proxy.getInvocationHandler(other);
                 if (h instanceof TraitInvocationHandler tih) {
                     return typeDescriptor.name().equals(tih.typeDescriptor.name())
-                            && target.equals(tih.target);
+                           && target.equals(tih.target);
                 }
             }
             return false;
@@ -60,6 +60,16 @@ class TraitInvocationHandler implements InvocationHandler {
         if (method.getParameterCount() == 1 && methodName.startsWith("set")) {
             accessor.set(target, propName, args[0]);
             return null;
+        }
+
+        boolean hasValue = accessor.has(target, propName);
+        if (!hasValue) {
+            PropertyDescriptor pd = typeDescriptor.properties().get(propName);
+            if (pd == null) {pd = metaModel.findProperty(typeDescriptor.name(), propName);}
+            if (pd != null && pd.required()) {
+                throw new TraitPropertyException(propName, typeDescriptor.name(), target);
+            }
+            return defaultValue(method.getReturnType());
         }
 
         Object value = accessor.get(target, propName);
@@ -117,4 +127,18 @@ class TraitInvocationHandler implements InvocationHandler {
 
         return value;
     }
+
+    private static Object defaultValue(Class<?> type) {
+        if (!type.isPrimitive()) {return null;}
+        if (type == boolean.class) {return false;}
+        if (type == int.class) {return 0;}
+        if (type == long.class) {return 0L;}
+        if (type == double.class) {return 0.0;}
+        if (type == float.class) {return 0.0f;}
+        if (type == short.class) {return (short) 0;}
+        if (type == byte.class) {return (byte) 0;}
+        if (type == char.class) {return '\0';}
+        return null;
+    }
+
 }

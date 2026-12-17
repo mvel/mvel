@@ -1187,9 +1187,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitCastExpression(Mvel3Parser.CastExpressionContext ctx) {
-        Object   value    = visit(ctx.expression());
-        String   typeName = ctx.typeType(0).getText();
-        Class<?> type     = evalContext.resolveClass(typeName);
+        Object                    value    = visit(ctx.expression());
+        String                    typeName = ctx.typeType(0).getText();
+        org.mvel3.trait.MetaModel mm       = evalContext.getMetaModel();
+        if (mm != null && mm.getType(typeName) != null) {
+            if (value == null) {return null;}
+            return org.mvel3.trait.TraitProxy.create(mm, typeName, value);
+        }
+        Class<?> type = evalContext.resolveClass(typeName);
         if (value == null) {return null;}
         if (type == int.class || type == Integer.class) {return ((Number) value).intValue();}
         if (type == long.class || type == Long.class) {return ((Number) value).longValue();}
@@ -1333,10 +1338,16 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitInlineCastExpression(Mvel3Parser.InlineCastExpressionContext ctx) {
-        Object   value    = visit(ctx.expression(0));
-        String   typeName = ctx.typeType().getText();
-        Class<?> type     = evalContext.resolveClass(typeName);
-        Object   cast     = castTo(value, type);
+        Object                    value    = visit(ctx.expression(0));
+        String                    typeName = ctx.typeType().getText();
+        org.mvel3.trait.MetaModel mm       = evalContext.getMetaModel();
+        Object                    cast;
+        if (mm != null && mm.getType(typeName) != null) {
+            cast = (value == null) ? null : org.mvel3.trait.TraitProxy.create(mm, typeName, value);
+        } else {
+            Class<?> type = evalContext.resolveClass(typeName);
+            cast = castTo(value, type);
+        }
         if (ctx.identifier() != null) {
             String memberName = ctx.identifier().getText();
             if (ctx.arguments() != null) {
@@ -1348,7 +1359,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (ctx.expression().size() > 1) {
             Object index = visit(ctx.expression(1));
             if (cast instanceof java.util.List<?> list) {return list.get(((Number) index).intValue());}
-            if (cast instanceof java.util.Map<?,?> map) {return map.get(index);}
+            if (cast instanceof java.util.Map<?, ?> map) {return map.get(index);}
             if (cast.getClass().isArray()) {return java.lang.reflect.Array.get(cast, ((Number) index).intValue());}
         }
         return cast;

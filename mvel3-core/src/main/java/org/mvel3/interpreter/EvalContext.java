@@ -120,6 +120,18 @@ public class EvalContext {
         return parent != null ? parent.getShadowRegistry() : null;
     }
 
+    private org.mvel3.trait.MetaModel metaModel;
+
+    public EvalContext withMetaModel(org.mvel3.trait.MetaModel metaModel) {
+        this.metaModel = metaModel;
+        return this;
+    }
+
+    public org.mvel3.trait.MetaModel getMetaModel() {
+        if (metaModel != null) {return metaModel;}
+        return parent != null ? parent.getMetaModel() : null;
+    }
+
 
     public Class<?> resolveClass(String simpleName) {
         int genericIdx = simpleName.indexOf('<');

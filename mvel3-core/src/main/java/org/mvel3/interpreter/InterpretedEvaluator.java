@@ -32,9 +32,16 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
     }
 
     private org.mvel3.shadow.ShadowRegistry shadowRegistry;
+    private org.mvel3.trait.MetaModel       metaModel;
+
 
     public InterpretedEvaluator<C, W, O> withShadowRegistry(org.mvel3.shadow.ShadowRegistry registry) {
         this.shadowRegistry = registry;
+        return this;
+    }
+
+    public InterpretedEvaluator<C, W, O> withMetaModel(org.mvel3.trait.MetaModel metaModel) {
+        this.metaModel = metaModel;
         return this;
     }
 
@@ -49,6 +56,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         }
         if (shadowRegistry != null) {
             evalCtx.withShadowRegistry(shadowRegistry);
+        }
+        if (metaModel != null) {
+            evalCtx.withMetaModel(metaModel);
         }
         return (O) new Mvel3InterpreterVisitor(expression).evaluate(tree, evalCtx);
     }
