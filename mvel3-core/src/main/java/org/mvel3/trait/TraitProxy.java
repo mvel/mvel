@@ -75,6 +75,52 @@ public final class TraitProxy {
     }
 
 
+    public static Object create(MetaModel metaModel, String typeName,
+                                 Object core, Object dynamicStore) {
+        if (core == null) return null;
+        if (dynamicStore == null) {
+            throw new IllegalArgumentException(
+                "dynamicStore must not be null; use create(MetaModel, typeName, target) "
+                + "for single-target proxying");
+        }
+
+        TypeDescriptor td = metaModel.getType(typeName);
+        if (td == null) {
+            throw new TraitConfigurationException("Type not registered in MetaModel: " + typeName);
+        }
+
+        DataAccessor coreAccessor = metaModel.findAccessor(core);
+        if (coreAccessor == null) {
+            throw new TraitConfigurationException(
+                "No DataAccessor registered for core type: " + core.getClass().getName());
+        }
+
+        DataAccessor dynamicAccessor = metaModel.findAccessor(dynamicStore);
+        if (dynamicAccessor == null) {
+            throw new TraitConfigurationException(
+                "No DataAccessor registered for dynamic store type: " + dynamicStore.getClass().getName());
+        }
+
+        RoutingTable routing = metaModel.getOrBuildRoutingTable(td, core.getClass());
+        routing.validateRequired(td, metaModel, dynamicAccessor, dynamicStore);
+
+        if (td.javaType() != null && td.javaType().isInterface()) {
+            return createCoreInterfaceProxy(metaModel, td, routing,
+                core, coreAccessor, dynamicStore, dynamicAccessor);
+        }
+
+        if (td.javaType() != null && Modifier.isAbstract(td.javaType().getModifiers())) {
+            AbstractClassProxyFactory factory = metaModel.getAbstractClassProxyFactory();
+            if (factory == null) {
+                throw new TraitConfigurationException(
+                    "Abstract class proxying requires an AbstractClassProxyFactory");
+            }
+            return factory.create(metaModel, td, coreAccessor, core);
+        }
+
+        return new TraitView(dynamicStore, td, dynamicAccessor);
+    }
+
     private static Object createInterfaceProxy(MetaModel metaModel, TypeDescriptor td, DataAccessor accessor, Object target) {
         List<Class<?>> interfaces = metaModel.collectJavaInterfaces(td.name());
         if (!interfaces.contains(TraitProxied.class)) {
@@ -82,6 +128,23 @@ public final class TraitProxy {
         }
 
         TraitInvocationHandler handler = new TraitInvocationHandler(metaModel, td, accessor, target);
+        return Proxy.newProxyInstance(
+                td.javaType().getClassLoader(),
+                interfaces.toArray(new Class<?>[0]),
+                handler);
+    }
+
+    private static Object createCoreInterfaceProxy(MetaModel metaModel, TypeDescriptor td,
+            RoutingTable routing, Object core, DataAccessor coreAccessor,
+            Object dynamicStore, DataAccessor dynamicAccessor) {
+        List<Class<?>> interfaces = metaModel.collectJavaInterfaces(td.name());
+        if (!interfaces.contains(CoreDynamicProxied.class)) {
+            interfaces.add(CoreDynamicProxied.class);
+        }
+        interfaces.remove(TraitProxied.class);
+
+        CoreTraitInvocationHandler handler = new CoreTraitInvocationHandler(
+            metaModel, td, routing, core, coreAccessor, dynamicStore, dynamicAccessor);
         return Proxy.newProxyInstance(
                 td.javaType().getClassLoader(),
                 interfaces.toArray(new Class<?>[0]),

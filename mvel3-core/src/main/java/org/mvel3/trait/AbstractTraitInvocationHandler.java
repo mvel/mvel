@@ -28,6 +28,14 @@ abstract class AbstractTraitInvocationHandler implements InvocationHandler {
         if ("traitTarget".equals(methodName) && method.getParameterCount() == 0) {
             return target();
         }
+        if ("traitCore".equals(methodName) && method.getParameterCount() == 0
+                && this instanceof CoreTraitInvocationHandler cth) {
+            return cth.target();
+        }
+        if ("traitDynamicStore".equals(methodName) && method.getParameterCount() == 0
+                && this instanceof CoreTraitInvocationHandler cth) {
+            return cth.dynamicStore();
+        }
         if ("toString".equals(methodName) && method.getParameterCount() == 0) {
             return typeDescriptor.name() + "@" + Integer.toHexString(System.identityHashCode(target()));
         }

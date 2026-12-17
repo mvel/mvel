@@ -14,6 +14,15 @@ public class MetaModel {
     private final    ConcurrentHashMap<Class<?>, TypeDescriptor> typesByClass     = new ConcurrentHashMap<>();
     private final    ConcurrentHashMap<Class<?>, DataAccessor>   accessorRegistry = new ConcurrentHashMap<>();
     private volatile AbstractClassProxyFactory                   abstractClassProxyFactory;
+    private final    ConcurrentHashMap<RoutingCacheKey, RoutingTable> routingCache = new ConcurrentHashMap<>();
+
+    private record RoutingCacheKey(String typeName, Class<?> coreClass) {}
+
+    public RoutingTable getOrBuildRoutingTable(TypeDescriptor td, Class<?> coreClass) {
+        return routingCache.computeIfAbsent(
+            new RoutingCacheKey(td.name(), coreClass),
+            k -> RoutingTable.build(td, coreClass, collectJavaInterfaces(td.name())));
+    }
 
     public void register(TypeDescriptor type) {
         if (typesByName.containsKey(type.name())) {
