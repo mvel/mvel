@@ -513,7 +513,7 @@ public class TraitTest {
     }
 
     @ParameterizedTest(name = "pure MetaModel type — property access [{0}]")
-    @EnumSource(value = Mode.class, names = "INTERPRETED")
+    @EnumSource(Mode.class)
     void pureMetaModelPropertyAccess(Mode mode) {
         MetaModel model = new MetaModel();
         model.register(new TypeDescriptor("Sensor", null, Map.of(
@@ -531,7 +531,7 @@ public class TraitTest {
     }
 
     @ParameterizedTest(name = "pure MetaModel — required property enforced [{0}]")
-    @EnumSource(value = Mode.class, names = "INTERPRETED")
+    @EnumSource(Mode.class)
     void pureMetaModelRequiredProperty(Mode mode) {
         MetaModel model = new MetaModel();
         model.register(new TypeDescriptor("Sensor", null, Map.of(

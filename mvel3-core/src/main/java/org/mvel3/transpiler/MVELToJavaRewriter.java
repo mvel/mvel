@@ -1749,8 +1749,30 @@ public class MVELToJavaRewriter {
                                 new FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__metaModel"),
                                 new com.github.javaparser.ast.expr.StringLiteralExpr(typeName),
                                 node.getExpression().clone()));
-                CastExpr castProxy = new CastExpr(node.getType().clone(), proxyCall);
-                node.replace(castProxy);
+
+                if (td.javaType() != null) {
+                    CastExpr castProxy = new CastExpr(node.getType().clone(), proxyCall);
+                    node.replace(castProxy);
+                } else {
+                    com.github.javaparser.ast.type.ClassOrInterfaceType traitViewType = com.github.javaparser.StaticJavaParser.parseClassOrInterfaceType("org.mvel3.trait.TraitView");
+                    CastExpr castToView = new CastExpr(traitViewType, proxyCall);
+
+                    EnclosedExpr wrappedCast = new EnclosedExpr(castToView);
+                    Node accessNode = findPropertyAccessParent(node);
+                    if (accessNode instanceof FieldAccessExpr fae) {
+                        String propName = fae.getNameAsString();
+                        MethodCallExpr getCall = new MethodCallExpr(wrappedCast, "get",
+                                                                    new NodeList<>(new com.github.javaparser.ast.expr.StringLiteralExpr(propName)));
+                        fae.replace(getCall);
+                    } else if (accessNode instanceof MethodCallExpr mce && mce.getArguments().isEmpty()) {
+                        String propName = mce.getNameAsString();
+                        MethodCallExpr getCall = new MethodCallExpr(wrappedCast, "get",
+                                                                    new NodeList<>(new com.github.javaparser.ast.expr.StringLiteralExpr(propName)));
+                        mce.replace(getCall);
+                    } else {
+                        node.replace(castToView);
+                    }
+                }
                 return;
             }
         }
@@ -1785,6 +1807,24 @@ public class MVELToJavaRewriter {
             }
         }
     }
+
+    private static Node findPropertyAccessParent(Node node) {
+        Node current = node;
+        while (true) {
+            Node parent = current.getParentNode().orElse(null);
+            if (parent == null) {return null;}
+            if (parent instanceof EnclosedExpr) {
+                current = parent;
+                continue;
+            }
+            if (parent instanceof FieldAccessExpr fae && fae.getScope() == current) {return fae;}
+            if (parent instanceof MethodCallExpr mce && mce.getScope().isPresent() && mce.getScope().get() == current) {
+                return mce;
+            }
+            return null;
+        }
+    }
+
 
     public boolean isPublicField(ResolvedReferenceTypeDeclaration d, String name) {
         for (ResolvedFieldDeclaration f : d.getAllFields()) {
