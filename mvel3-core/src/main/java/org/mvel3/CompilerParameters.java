@@ -26,7 +26,8 @@ public record CompilerParameters<T, K, R>(ContextType contextType,
                                           ClassFilter classFilter,
                                           Set<Class<?>> operatorClasses,
                                           org.mvel3.operator.OperatorRegistry operatorRegistry,
-                                          org.mvel3.shadow.ShadowRegistry shadowRegistry) {
+                                          org.mvel3.shadow.ShadowRegistry shadowRegistry,
+                                          org.mvel3.trait.MetaModel metaModel) {
 
     public Map<String, Declaration> allVars() {
         if (variableDeclarations.isEmpty()) {

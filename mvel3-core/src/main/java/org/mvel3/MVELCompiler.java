@@ -397,6 +397,10 @@ public class MVELCompiler {
             ctorTypes.add(org.mvel3.shadow.ShadowRegistry.class);
             ctorArgs.add(info.shadowRegistry());
         }
+        if (info.metaModel() != null) {
+            ctorTypes.add(org.mvel3.trait.MetaModel.class);
+            ctorArgs.add(info.metaModel());
+        }
         if (ctorTypes.isEmpty()) {
             evaluator = createEvaluatorInstance(evaluatorDefinition);
         } else {

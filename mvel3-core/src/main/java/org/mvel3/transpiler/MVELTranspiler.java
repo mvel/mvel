@@ -156,8 +156,9 @@ public class MVELTranspiler {
 
         boolean hasOperators = context.getOperatorRegistry().hasManagedOperators();
         boolean hasShadows = evalInfo.shadowRegistry() != null;
+        boolean hasMetaModel = evalInfo.metaModel() != null;
 
-        if (hasOperators || hasShadows) {
+        if (hasOperators || hasShadows || hasMetaModel) {
             com.github.javaparser.ast.body.ConstructorDeclaration ctor = classDeclaration.addConstructor(com.github.javaparser.ast.Modifier.Keyword.PUBLIC);
 
             if (hasOperators) {
@@ -183,6 +184,19 @@ public class MVELTranspiler {
                         new com.github.javaparser.ast.expr.AssignExpr(
                                 new com.github.javaparser.ast.expr.FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__shadowRegistry"),
                                 new com.github.javaparser.ast.expr.NameExpr("__shadowRegistry"),
+                                com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN)));
+            }
+
+            if (hasMetaModel) {
+                unit.addImport(org.mvel3.trait.MetaModel.class.getCanonicalName());
+                classDeclaration.addField("MetaModel", "__metaModel",
+                        com.github.javaparser.ast.Modifier.Keyword.PRIVATE,
+                        com.github.javaparser.ast.Modifier.Keyword.FINAL);
+                ctor.addParameter("MetaModel", "__metaModel");
+                ctor.getBody().addStatement(new com.github.javaparser.ast.stmt.ExpressionStmt(
+                        new com.github.javaparser.ast.expr.AssignExpr(
+                                new com.github.javaparser.ast.expr.FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__metaModel"),
+                                new com.github.javaparser.ast.expr.NameExpr("__metaModel"),
                                 com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN)));
             }
         }

@@ -391,7 +391,12 @@ public class MVELBuilder<C, W, O> {
 
     public MVELBuilder<C, W, O> importing(Class<?>... classes) {
         for (Class<?> cls : classes) {
-            addImport(cls.getName());
+            String name = cls.getCanonicalName();
+            if (name != null) {
+                addImport(name);
+            } else {
+                addImport(cls.getName());
+            }
         }
         return this;
     }
@@ -467,7 +472,8 @@ public class MVELBuilder<C, W, O> {
                                                                     generatedClassName, generatedMethodName, generatedSuperName, classFilter,
                                                                     operatorClasses != null ? operatorClasses : Set.of(),
                                                                     operatorRegistry,
-                                                                    shadowRegistry);
+                                                                    shadowRegistry,
+                                                                    metaModel);
 
         return info;
     }

@@ -1738,6 +1738,23 @@ public class MVELToJavaRewriter {
     private void processCastExpr(CastExpr node) {
         rewriteNode(node.getExpression());
 
+        org.mvel3.trait.MetaModel metaModel = context.getEvaluatorInfo().metaModel();
+        if (metaModel != null) {
+            String                         typeName = node.getType().asString();
+            org.mvel3.trait.TypeDescriptor td       = metaModel.getType(typeName);
+            if (td != null) {
+                MethodCallExpr proxyCall = new MethodCallExpr(
+                        new NameExpr("org.mvel3.trait.TraitProxy"), "create",
+                        new NodeList<>(
+                                new FieldAccessExpr(new com.github.javaparser.ast.expr.ThisExpr(), "__metaModel"),
+                                new com.github.javaparser.ast.expr.StringLiteralExpr(typeName),
+                                node.getExpression().clone()));
+                CastExpr castProxy = new CastExpr(node.getType().clone(), proxyCall);
+                node.replace(castProxy);
+                return;
+            }
+        }
+
         ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
         ResolvedType sourceType = node.getExpression().calculateResolvedType();
 
