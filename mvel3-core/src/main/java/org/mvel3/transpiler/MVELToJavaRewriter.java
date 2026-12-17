@@ -930,6 +930,9 @@ public class MVELToJavaRewriter {
                         }
                         convertListLiteralToArray(declr, arrType, listLiteral);
                     } else if (declaredType.isClassOrInterfaceType()
+                            && "MvelIterable".equals(declaredType.asClassOrInterfaceType().getNameAsString())) {
+                        convertToMvelIterable(declr, declaredType.asClassOrInterfaceType(), initializer);
+                    } else if (declaredType.isClassOrInterfaceType()
                             && initializer instanceof ListCreationLiteralExpression listLiteral
                             && isCollectionTargetType(declaredType.asClassOrInterfaceType())) {
                         convertListLiteralToCollection(declr, declaredType.asClassOrInterfaceType(), listLiteral);
@@ -1248,6 +1251,68 @@ public class MVELToJavaRewriter {
             key.append(">");
         }
         return key.toString();
+    }
+
+    private void convertToMvelIterable(VariableDeclarator declr, ClassOrInterfaceType cit, Expression initializer) {
+        boolean nonEmpty = cit.getAnnotations().stream()
+                .anyMatch(a -> a.getNameAsString().equals("NonEmptyConstraint"));
+        cit.getAnnotations().removeIf(a -> a.getNameAsString().equals("NonEmptyConstraint"));
+
+        if (initializer instanceof ListCreationLiteralExpression listLiteral) {
+            NodeList<Expression> values = extractListLiteralValues(listLiteral);
+            setMvelIterableFactory(declr, values);
+        } else if (initializer instanceof ArrayInitializerExpr arrayInit) {
+            NodeList<Expression> values = new NodeList<>();
+            for (Expression expr : arrayInit.getValues()) {
+                rewriteNode(expr);
+                values.add(expr);
+            }
+            setMvelIterableFactory(declr, values);
+        } else {
+            rewriteNode(initializer);
+        }
+
+        if (nonEmpty) {
+            wrapWithNonEmptyGuard(declr, cit);
+        }
+    }
+
+    private NodeList<Expression> extractListLiteralValues(ListCreationLiteralExpression listExpr) {
+        NodeList<Expression> values = new NodeList<>();
+        for (Expression expr : listExpr.getExpressions()) {
+            if (expr instanceof ListCreationLiteralExpressionElement elem) {
+                rewriteNode(elem.getValue());
+                values.add(elem.getValue());
+            } else {
+                rewriteNode(expr);
+                values.add(expr);
+            }
+        }
+        return values;
+    }
+
+    private void setMvelIterableFactory(VariableDeclarator declr, NodeList<Expression> values) {
+        if (values.isEmpty()) {
+            declr.setInitializer(new MethodCallExpr(new NameExpr("MvelIterable"), "empty"));
+        } else {
+            declr.setInitializer(new MethodCallExpr(new NameExpr("MvelIterable"), "of", values));
+        }
+    }
+
+    private void wrapWithNonEmptyGuard(VariableDeclarator declr, ClassOrInterfaceType cit) {
+        Expression init = declr.getInitializer().orElseThrow();
+        String elementTypeName = cit.getTypeArguments()
+                .filter(ta -> !ta.isEmpty())
+                .map(ta -> ta.get(0).asString())
+                .orElse("?");
+        MethodCallExpr guard = new MethodCallExpr(
+                new NameExpr("MvelIterables"), "requireNonEmpty",
+                NodeList.nodeList(init,
+                        new StringLiteralExpr("{" + elementTypeName + "+}"),
+                        new StringLiteralExpr(declr.getNameAsString()),
+                        new IntegerLiteralExpr("0"),
+                        new IntegerLiteralExpr("0")));
+        declr.setInitializer(guard);
     }
 
 

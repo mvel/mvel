@@ -2441,4 +2441,36 @@ class MVELTranspilerTest implements TranspilerTest {
         assertThat(result).isInstanceOf(String[].class);
         assertThat((String[]) result).containsExactly("Alice", "Anna");
     }
+
+// === #624 Lazy iterable type syntax {T} ===
+
+    @Test
+    void testMvelIterableTypeWithListLiteral() {
+        test("{String} names = [\"Alice\", \"Bob\"];",
+             "MvelIterable<String> names = MvelIterable.of(\"Alice\", \"Bob\");");
+    }
+
+    @Test
+    void testMvelIterableTypeWithIterableLiteral() {
+        test("{String} names = {\"Alice\", \"Bob\"};",
+             "MvelIterable<String> names = MvelIterable.of(\"Alice\", \"Bob\");");
+    }
+
+    @Test
+    void testMvelIterableTypeEmptyListLiteral() {
+        test("{String} names = [];",
+             "MvelIterable<String> names = MvelIterable.empty();");
+    }
+
+    @Test
+    void testMvelIterableTypeEmptyIterableLiteral() {
+        test("{String} names = {};",
+             "MvelIterable<String> names = MvelIterable.empty();");
+    }
+
+    @Test
+    void testMvelIterablePreservesIterableMapping() {
+        test("Iterable<String> names = [\"a\", \"b\"];",
+             "Iterable<String> names = new org.mvel3.units.ReifiableArrayList(\"Iterable<String>\", java.util.Arrays.asList(\"a\", \"b\"));");
+    }
 }
