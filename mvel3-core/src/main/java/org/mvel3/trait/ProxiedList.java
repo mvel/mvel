@@ -20,6 +20,10 @@ public class ProxiedList<T> extends AbstractList<T> {
     public T get(int index) {
         Object element = backing.get(index);
         if (element == null) return null;
+        if (element instanceof CoreDynamicProxied cdp) {
+            return (T) TraitProxy.create(metaModel, typeName,
+                cdp.traitCore(), cdp.traitDynamicStore());
+        }
         return (T) TraitProxy.create(metaModel, typeName, element);
     }
 

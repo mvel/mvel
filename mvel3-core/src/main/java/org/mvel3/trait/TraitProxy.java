@@ -10,6 +10,9 @@ public final class TraitProxy {
 
     public static Object create(MetaModel metaModel, String typeName, Object target) {
         if (target == null) return null;
+        if (target instanceof CoreDynamicHolder cdh) {
+            return create(metaModel, typeName, cdh.core(), cdh.dynamicStore());
+        }
 
         TypeDescriptor td = metaModel.getType(typeName);
         if (td == null) {

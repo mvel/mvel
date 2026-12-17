@@ -2,7 +2,9 @@ package org.mvel3.trait;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -155,5 +157,28 @@ class CoreTraitProxyTest {
 
         Employee emp = (Employee) TraitProxy.create(mm, "Employee", person, store);
         assertThat(emp.toString()).startsWith("Employee@");
+    }
+
+    @Test
+    void proxiedListRoundTripPreservesDynamicStore() {
+        MetaModel mm = buildModel();
+        Person alice = new Person("Alice", 30);
+        Map<String, Object> aliceStore = new HashMap<>(Map.of("salary", 75000.0, "department", "Eng"));
+        Person bob = new Person("Bob", 25);
+        Map<String, Object> bobStore = new HashMap<>(Map.of("salary", 80000.0, "department", "Sales"));
+
+        Employee empAlice = (Employee) TraitProxy.create(mm, "Employee", alice, aliceStore);
+        Employee empBob = (Employee) TraitProxy.create(mm, "Employee", bob, bobStore);
+
+        List<Object> backing = new ArrayList<>(List.of(empAlice, empBob));
+        ProxiedList<Employee> list = new ProxiedList<>(backing, mm, "Employee");
+
+        Employee retrieved = list.get(0);
+        assertThat(retrieved.getName()).isEqualTo("Alice");
+        assertThat(retrieved.getSalary()).isEqualTo(75000.0);
+
+        Employee retrieved2 = list.get(1);
+        assertThat(retrieved2.getName()).isEqualTo("Bob");
+        assertThat(retrieved2.getSalary()).isEqualTo(80000.0);
     }
 }
