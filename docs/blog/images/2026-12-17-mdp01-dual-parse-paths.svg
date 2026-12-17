@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="'SF Mono', 'Fira Code', 'Consolas', monospace" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .label { font-size: 11px; fill: #666; }
+    .code { font-size: 12px; }
+    .header { font-size: 14px; font-weight: bold; }
+  </style>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" class="header" fill="#333">Two Parse Paths to MvelIterable.of()</text>
+
+  <!-- Source expressions -->
+  <rect x="20" y="45" width="320" height="36" class="box" fill="#e8f4fd" stroke="#4a9eca"/>
+  <text x="180" y="68" text-anchor="middle" class="code" fill="#1a5276">{String} x = ["Alice", "Bob"];</text>
+
+  <rect x="380" y="45" width="320" height="36" class="box" fill="#fde8e8" stroke="#ca4a4a"/>
+  <text x="540" y="68" text-anchor="middle" class="code" fill="#761a1a">{String} x = {"Alice", "Bob"};</text>
+
+  <!-- Parser -->
+  <line x1="180" y1="81" x2="180" y2="110" stroke="#555" marker-end="url(#arrow)"/>
+  <line x1="540" y1="81" x2="540" y2="110" stroke="#555" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="112" width="240" height="36" class="box" fill="#d5e8d4" stroke="#6aaa64"/>
+  <text x="180" y="135" text-anchor="middle" font-size="12" fill="#2d5a2d">ListCreationLiteralExpression</text>
+
+  <rect x="420" y="112" width="240" height="36" class="box" fill="#d5e8d4" stroke="#6aaa64"/>
+  <text x="540" y="135" text-anchor="middle" font-size="12" fill="#2d5a2d">ArrayInitializerExpr</text>
+
+  <text x="180" y="105" text-anchor="middle" class="label">expression rule</text>
+  <text x="540" y="105" text-anchor="middle" class="label">variableInitializer rule</text>
+
+  <!-- Visitor -->
+  <line x1="180" y1="148" x2="180" y2="177" stroke="#555" marker-end="url(#arrow)"/>
+  <line x1="540" y1="148" x2="540" y2="177" stroke="#555" marker-end="url(#arrow)"/>
+
+  <text x="180" y="172" text-anchor="middle" class="label">visitor passes through</text>
+  <text x="540" y="172" text-anchor="middle" class="label">visitor passes through</text>
+
+  <!-- Rewriter -->
+  <rect x="100" y="180" width="520" height="44" class="box" fill="#fff2cc" stroke="#d4a84a"/>
+  <text x="360" y="199" text-anchor="middle" font-size="13" font-weight="bold" fill="#6b4f1a">MVELToJavaRewriter.convertToMvelIterable()</text>
+  <text x="360" y="215" text-anchor="middle" class="label">target type == MvelIterable → intercept before rewriteNode</text>
+
+  <!-- Arrows into rewriter -->
+  <line x1="180" y1="177" x2="180" y2="180" stroke="#555"/>
+  <line x1="540" y1="177" x2="540" y2="180" stroke="#555"/>
+
+  <!-- Output -->
+  <line x1="360" y1="224" x2="360" y2="260" stroke="#555" marker-end="url(#arrow)"/>
+
+  <rect x="140" y="262" width="440" height="36" class="box" fill="#e8e0f4" stroke="#7a5aaa"/>
+  <text x="360" y="285" text-anchor="middle" class="code" fill="#3d2d5a">MvelIterable.of("Alice", "Bob")</text>
+
+  <!-- Unchanged path -->
+  <rect x="140" y="308" width="440" height="24" class="box" fill="#f0f0f0" stroke="#999"/>
+  <text x="360" y="324" text-anchor="middle" font-size="11" fill="#666">Iterable&lt;String&gt; unchanged → ReifiableArrayList (existing COLLECTION_TYPE_MAP)</text>
+</svg>

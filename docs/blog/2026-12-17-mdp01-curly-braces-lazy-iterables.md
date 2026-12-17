@@ -37,6 +37,29 @@ A custom `MvelIterable<T>` interface with `default` methods turned out to be the
 
 The choice of interface over abstract class came from the spec review. An abstract class would block `ReifiableArrayList` and `ReifiableHashSet` from adopting `MvelIterable` in the future (#674) — they already extend `ArrayList` and `HashSet`. Java's single-inheritance constraint makes abstract classes a poor fit for cross-cutting interfaces. `default` methods give the same convenience without the hierarchy lock-in.
 
+## The two paths to `MvelIterable.of()`
+
+The implementation surfaced a parser behaviour I hadn't anticipated. When the user writes:
+
+```mvel
+{String} names = {"Alice", "Bob"};
+```
+
+the `{"Alice", "Bob"}` on the right side is *not* parsed by my new `iterableCreationLiteral` rule. It's parsed by Java's `arrayInitializer` — a rule inherited from the base `JavaParser.g4` grammar, which fires first inside `variableInitializer`.
+
+This isn't a bug. Java's `variableInitializer` tries `arrayInitializer` before `expression`, and `{expr, expr}` matches the array initializer pattern exactly. The parser produces an `ArrayInitializerExpr` node rather than a `MethodCallExpr("MvelIterable.of()")`.
+
+My `iterableCreationLiteral` grammar rule still serves a purpose — it fires in standalone expression contexts (method arguments, ternary branches, assignment right-hand sides that aren't variable declarations). But in the common case — a variable declaration with an initializer — the rewriter handles both paths:
+
+```
+{String} x = ["Alice", "Bob"];   → ListCreationLiteralExpression → rewriter → MvelIterable.of(...)
+{String} x = {"Alice", "Bob"};   → ArrayInitializerExpr          → rewriter → MvelIterable.of(...)
+```
+
+![How {a, b} reaches MvelIterable.of() through two different parse paths depending on syntactic position](images/2026-12-17-mdp01-dual-parse-paths.svg)
+
+The rewriter's `convertToMvelIterable` method checks the initializer's type and routes accordingly. The existing `Iterable<T>` → `ReifiableArrayList` mapping is untouched — only targets typed as `MvelIterable` take the new path.
+
 ## Ceylon's path, then Scala's journey
 
 The memoization question was the most interesting design debate. Ceylon's `{T*}` doesn't memoize — elements re-evaluate on each iteration. Scala started the same way with `Stream`, then migrated to `LazyList` with memoization after discovering the footgun. Kotlin's `Sequence` takes Ceylon's side. Haskell memoizes everything via thunks.
@@ -53,6 +76,6 @@ Full static analysis — tracking non-emptiness through assignments and control 
 
 ## What this opens up
 
-The type syntax is in the grammar. `MvelIterable<T>` has 22 operations. The implementation plan is four batches. But the more interesting follow-up is #674 — unifying all MVEL collection types under the `MvelIterable` interface. When `ReifiableArrayList` implements `MvelIterable`, `.filter()` and `.map()` work on lists too. The return type determines whether the result is eager (on a list) or lazy (on an iterable), following Kotlin's model.
+The type syntax is in the grammar, `MvelIterable<T>` has 22 operations, and 69 tests cover the full pipeline from parse through execution. But the more interesting follow-up is #674 — unifying all MVEL collection types under the `MvelIterable` interface. When `ReifiableArrayList` implements `MvelIterable`, `.filter()` and `.map()` work on lists too. The return type determines whether the result is eager (on a list) or lazy (on an iterable), following Kotlin's model.
 
 And once `.memoize()` (#673) lands, the lazy iterable story has a caching escape hatch without baking it into the type system. No annotation magic, no configuration — just a method call where the developer decides it's worth the memory trade-off.
