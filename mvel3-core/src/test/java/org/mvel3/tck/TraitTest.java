@@ -331,6 +331,51 @@ public class TraitTest {
 
     // Section 11: Existing Cast Behaviour — Unchanged
 
+
+// Section 12: Real Usage — Cast Once, Use Everywhere
+//
+// In practice you cast once and assign to a typed variable.
+// From that point on, all access is natural — no repeated casting.
+
+    @ParameterizedTest(name = "cast once, access multiple properties without re-casting [{0}]")
+    @EnumSource(Mode.class)
+    void castOnceAccessMany(Mode mode) {
+        Map<String, Object> data = Map.of("name", "Luna", "species", "cat", "age", 3);
+        Map<String, Object> vars = new HashMap<>(Map.of("data", data));
+
+        Object result = evalBlock(mode,
+                                  "Pet p = (Pet) data; return p.name() + \" the \" + p.species() + \", age \" + p.age();",
+                                  vars, Pet.class);
+
+        assertThat(result).isEqualTo("Luna the cat, age 3");
+    }
+
+    @ParameterizedTest(name = "cast nested structure once, navigate freely [{0}]")
+    @EnumSource(Mode.class)
+    void castNestedNavigateFreely(Mode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("data", buildCaseFile()));
+        Class<?>[]          all  = {CaseFile.class, Visit.class, Pet.class, Owner.class, Diagnosis.class};
+
+        Object result = evalBlock(mode,
+                                  "CaseFile cf = (CaseFile) data; return cf.veterinarian() + \" treated \" + cf.visit().pet().name() + \" for \" + cf.diagnosis().condition();",
+                                  vars, all);
+
+        assertThat(result).isEqualTo("Dr. Strange treated Thor for torn ACL");
+    }
+
+    @ParameterizedTest(name = "assign nested proxy to variable, use it independently [{0}]")
+    @EnumSource(Mode.class)
+    void assignNestedProxyToVariable(Mode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("data", buildCaseFile()));
+        Class<?>[]          all  = {CaseFile.class, Visit.class, Pet.class, Owner.class, Diagnosis.class};
+
+        Object result = evalBlock(mode,
+                                  "CaseFile cf = (CaseFile) data; Pet p = cf.visit().pet(); return p.name() + \" (\" + p.species() + \")\";",
+                                  vars, all);
+
+        assertThat(result).isEqualTo("Thor (dog)");
+    }
+
     @ParameterizedTest(name = "cast to String still works [{0}]")
     @EnumSource(Mode.class)
     void castToStringUnchanged(Mode mode) {
@@ -399,4 +444,18 @@ public class TraitTest {
         b = b.importing(traitTypes).metaModel(model);
         return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
     }
+
+    private Object evalBlock(Mode mode, String block, Map<String, Object> vars, Class<?>... traitTypes) {
+        Map<String, Object>               mv    = new HashMap<>(vars);
+        MVELBuilder.TypesBuilderCollector types = null;
+        for (String key : vars.keySet()) {
+            types = (types == null) ? MVELBuilder.TypesBuilder.add(key, Object.class) : types.add(key, Object.class);
+        }
+        MVELBuilder<Map<String, Object>, Void, Object> b = (types != null)
+                                                           ? MVEL.<Object>map(types).out(Object.class).block(block)
+                                                           : MVEL.<Object>map().out(Object.class).block(block);
+        if (traitTypes.length > 0) {b = b.importing(traitTypes);}
+        return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
+    }
+
 }
