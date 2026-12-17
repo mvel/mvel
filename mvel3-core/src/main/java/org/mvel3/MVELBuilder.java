@@ -430,6 +430,9 @@ public class MVELBuilder<C, W, O> {
         org.mvel3.interpreter.InterpretedEvaluator<C, W, O> eval = new org.mvel3.interpreter.InterpretedEvaluator<>(content, allImports);
         if (shadowRegistry != null) {eval.withShadowRegistry(shadowRegistry);}
         if (metaModel != null) {eval.withMetaModel(metaModel);}
+        if (variableDeclarations != null && !variableDeclarations.isEmpty()) {
+            eval.withDeclarations(variableDeclarations);
+        }
         return eval;
     }
 

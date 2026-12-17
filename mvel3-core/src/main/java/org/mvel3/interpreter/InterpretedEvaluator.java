@@ -45,11 +45,33 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         return this;
     }
 
+    private java.util.List<org.mvel3.transpiler.context.Declaration> variableDeclarations;
+
+    public InterpretedEvaluator<C, W, O> withDeclarations(java.util.List<org.mvel3.transpiler.context.Declaration> declarations) {
+        this.variableDeclarations = declarations;
+        return this;
+    }
+
 
     @Override
     @SuppressWarnings("unchecked")
     public O eval(C context) {
-        EvalContext evalCtx = new EvalContext((Map<String, Object>) context,
+        Map<String, Object> vars = (Map<String, Object>) context;
+        if (variableDeclarations != null) {
+            for (org.mvel3.transpiler.context.Declaration<?> decl : variableDeclarations) {
+                Class<?> declaredType = decl.type().getClazz();
+                if (declaredType != null && declaredType.isInterface() && !declaredType.getPackageName().startsWith("java.")) {
+                    Object value = vars.get(decl.name());
+                    if (value instanceof Map) {
+                        Object proxied = org.mvel3.trait.TraitProxy.autoCast(declaredType, value);
+                        if (proxied != null) {
+                            vars.put(decl.name(), proxied);
+                        }
+                    }
+                }
+            }
+        }
+        EvalContext evalCtx = new EvalContext(vars,
                                               List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), imports);
         if (fuzzySetProvider != null) {
             evalCtx.withFuzzySetProvider(fuzzySetProvider);

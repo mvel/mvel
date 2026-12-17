@@ -470,6 +470,48 @@ public class TraitTest {
 // The cast returns a TraitView that the interpreter resolves
 // through the MetaModel's property descriptors.
 
+
+// Section 15: Declaration-Time Proxying — Declare Once, Use Everywhere
+//
+// When a variable is declared with an interface type, the proxy is created
+// at binding time. No cast needed — just access properties directly.
+
+    @ParameterizedTest(name = "declared as Pet — pet.name() works without cast [{0}]")
+    @EnumSource(Mode.class)
+    void declaredTypeNoCast(Mode mode) {
+        Map<String, Object> data = Map.of("name", "Luna", "species", "cat", "age", 3);
+        Map<String, Object> vars = new HashMap<>(Map.of("pet", data));
+
+        Object result = evalWithDeclaredType(mode, "pet.name()", "pet", Pet.class, vars, Pet.class);
+
+        assertThat(result).isEqualTo("Luna");
+    }
+
+    @ParameterizedTest(name = "declared type — multiple property access [{0}]")
+    @EnumSource(Mode.class)
+    void declaredTypeMultipleProperties(Mode mode) {
+        Map<String, Object> data = Map.of("name", "Max", "species", "dog", "age", 7);
+        Map<String, Object> vars = new HashMap<>(Map.of("pet", data));
+
+        assertThat(evalWithDeclaredType(mode, "pet.name()", "pet", Pet.class, vars, Pet.class)).isEqualTo("Max");
+        assertThat(evalWithDeclaredType(mode, "pet.species()", "pet", Pet.class, vars, Pet.class)).isEqualTo("dog");
+        assertThat(evalWithDeclaredType(mode, "pet.age()", "pet", Pet.class, vars, Pet.class)).isEqualTo(7);
+    }
+
+    @ParameterizedTest(name = "declared type — nested proxy works [{0}]")
+    @EnumSource(Mode.class)
+    void declaredTypeNestedProxy(Mode mode) {
+        Map<String, Object> pet   = Map.of("name", "Bella", "species", "dog", "age", 4);
+        Map<String, Object> owner = Map.of("name", "Kirk", "phone", "555-1701");
+        Map<String, Object> visit = Map.of("pet", pet, "owner", owner, "reason", "checkup", "emergency", false);
+        Map<String, Object> vars  = new HashMap<>(Map.of("visit", visit));
+
+        Object result = evalWithDeclaredType(mode, "visit.pet().name()", "visit", Visit.class, vars,
+                                             Visit.class, Pet.class, Owner.class);
+
+        assertThat(result).isEqualTo("Bella");
+    }
+
     @ParameterizedTest(name = "pure MetaModel type — property access [{0}]")
     @EnumSource(value = Mode.class, names = "INTERPRETED")
     void pureMetaModelPropertyAccess(Mode mode) {
@@ -579,6 +621,15 @@ public class TraitTest {
             types = (types == null) ? MVELBuilder.TypesBuilder.add(key, varType) : types.add(key, varType);
         }
         MVELBuilder<Map<String, Object>, Void, Object> b = MVEL.<Object>map(types).out(Object.class).expression(expr);
+        if (traitTypes.length > 0) {b = b.importing(traitTypes);}
+        return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
+    }
+
+    private Object evalWithDeclaredType(Mode mode, String expr, String varName, Class<?> varType,
+                                        Map<String, Object> vars, Class<?>... traitTypes) {
+        Map<String, Object>                            mv    = new HashMap<>(vars);
+        MVELBuilder.TypesBuilderCollector              types = MVELBuilder.TypesBuilder.add(varName, varType);
+        MVELBuilder<Map<String, Object>, Void, Object> b     = MVEL.<Object>map(types).out(Object.class).expression(expr);
         if (traitTypes.length > 0) {b = b.importing(traitTypes);}
         return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
     }
