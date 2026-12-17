@@ -34,6 +34,30 @@
 **Exploration:** quick
 **Status:** captured
 
+## D7: Properties and relations unified
+
+**Choice:** A property whose type is another TypeDescriptor implicitly defines a relation. No separate RelationDescriptor.
+**Alternatives:**
+- Separate RelationDescriptor with source/target/direction — richer for graph-oriented use cases, closer to Casehub platform's model
+- Unified with optional relation metadata — properties by default, optionally annotated with direction/inverse
+**Rationale:** Simpler API, fewer concepts. Relations are just typed properties with cardinality. For MVEL's use case (typed access to data), the distinction between "property" and "relation" is unnecessary at the meta-model level. Graph-oriented concerns (bidirectional navigation, inverse relations) can be layered on top by consumers like Casehub.
+**Trade-offs:** Consumers needing explicit relation semantics (direction, inverse) must layer that on top
+**Sources:** Casehub platform RelationDescriptor, Casehub neocortex edge types
+**Exploration:** quick
+**Status:** captured
+
+## D8: Build MVEL's own meta-model
+
+**Choice:** Build MVEL's own meta-model, taking patterns from JavaParser's PropertyMetaModel/BaseNodeMetaModel but with a clean API. Contribute JavaParser meta-model/AST separation as a separate effort later.
+**Alternatives:**
+- Extract core from JavaParser — refactor javaparser-mvel to separate property-metadata from AST operations, build on that. More upfront work, shared foundation.
+- Adapt at boundary — MVEL's own meta-model plus an adapter to import from JavaParser's meta-model. Two meta-models in the dependency chain.
+**Rationale:** JavaParser's API has Optional overuse and AST-specific concerns entangled with property metadata. Building MVEL's own is faster, purpose-built for trait proxying, and produces a cleaner API. The patterns (name, type, cardinality, optionality, type reference for nesting) transfer directly.
+**Trade-offs:** Duplicates core concepts from JavaParser's meta-model; potential future alignment work if JavaParser separation happens
+**Sources:** JavaParser BaseNodeMetaModel, PropertyMetaModel, MetaModelRegistry
+**Exploration:** deep-analysis
+**Status:** captured
+
 ## D2: Cast target types
 
 **Choice:** All three — interfaces, abstract classes, and meta-model-only types
