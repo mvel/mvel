@@ -54,7 +54,11 @@ on top.
 ## Package and Module
 
 - **Package:** `org.mvel3.trait`
-- **Module:** `mvel3-core` — the meta-model integrates with both interpreter and transpiler
+- **Module:** `mvel3-core` — JDK Proxy and direct-accessor-call strategies integrate with
+  both interpreter and transpiler. Abstract class proxy support (ByteBuddy) ships in the
+  optional `mvel3-trait-bytebuddy` module (see §Dependencies).
+
+SETTLED: JDK Proxy (interface traits) in mvel3-core with no new mandatory dependency; ByteBuddy abstract-class support in a separate optional module.
 
 ## Core API
 
@@ -66,14 +70,35 @@ public record TypeDescriptor(
     Class<?> javaType,                          // nullable — meta-model-only types have no Java class
     Map<String, PropertyDescriptor> properties,
     List<String> supertypes                     // ["Person"] — for hierarchy/subsumption
-) {}
+) {
+    // Compact constructor — enforces immutability on all mutable inputs.
+    // Required to prevent hashCode instability in HashMap-keyed caches.
+    public TypeDescriptor {
+        properties = Collections.unmodifiableMap(new LinkedHashMap<>(properties));
+        supertypes = Collections.unmodifiableList(new ArrayList<>(supertypes));
+    }
+}
 ```
 
 - `name` is the primary key in the registry
 - `javaType` is nullable: when present, enables JDK Proxy (interface) or ByteBuddy
   (abstract class); when absent, the interpreter/transpiler resolves properties
   directly against the meta-model
-- `supertypes` as names, resolved lazily through the registry
+- `supertypes` as names, validated at `register()` time — supertype names must already be
+  registered. Register supertypes before subtypes; unknown names throw `IllegalStateException`.
+  This registration order constraint makes type hierarchy cycles structurally impossible:
+  if A.supertypes = ["B"] and B.supertypes = ["A"], registering either one first fails
+  because the other is not yet registered. `isSubtype()` additionally defends against
+  programmer error with a visited-set guard (see §Subsumption).
+- `properties` contains **own declared properties only** — not inherited ones. Property
+  lookup across the hierarchy uses `MetaModel.findProperty()`, which walks the supertype
+  chain. This mirrors Java's `getDeclaredMethods()` (own-only) vs `getMethods()` (all).
+  If the same property name appears in both child and parent, the child's definition wins.
+  For diamond inheritance (two supertypes both defining the same property name), leftmost
+  supertype in the `supertypes` list wins.
+- The compact constructor copies and wraps both `properties` and `supertypes` in
+  unmodifiable views. Callers cannot mutate TypeDescriptor state after construction.
+  This guarantees stable `hashCode()` values throughout the descriptor's lifetime.
 
 ### PropertyDescriptor
 
@@ -82,13 +107,18 @@ public record PropertyDescriptor(
     String name,                                // "department"
     String typeName,                            // "Department", "String", "int"
     Cardinality cardinality,                    // SINGLE, LIST, SET, MAP
-    boolean required                            // drives missing-property behavior
+    boolean required,                           // drives missing-property behavior
+    boolean writable                            // false for read-only properties; setter routing is rejected if false
 ) {}
 ```
 
 - `typeName` references another TypeDescriptor by name, or a Java type name
 - When `typeName` refers to another TypeDescriptor, properties of that type are nested —
   a property with a TypeDescriptor target implicitly defines a relation
+- `writable` is set by `InterfaceSchemaAdapter` when a `setX(T)` method is present.
+  `TraitInvocationHandler` checks `writable` before routing setter calls: if `false`,
+  throws `TraitPropertyException("Property 'x' on type Y is read-only")` rather than
+  delegating to `accessor.set()`.
 
 ### Cardinality
 
@@ -109,14 +139,72 @@ public class MetaModel {
     void registerAccessor(Class<?> targetType, DataAccessor accessor);
 
     // Resolution
-    DataAccessor findAccessor(Object target);       // walks class hierarchy
-    TypeDescriptor resolve(String typeName);         // resolves through supertypes
-    boolean isSubtype(String child, String parent);  // subsumption check
+    DataAccessor findAccessor(Object target);                         // walks class hierarchy
+    TypeDescriptor resolve(String typeName);                          // resolves through supertypes
+    boolean isSubtype(String child, String parent);                   // subsumption check
+    PropertyDescriptor findProperty(String typeName, String name);    // walks supertype chain; null if not found
+    List<Class<?>> collectJavaInterfaces(String typeName);            // all interface javaTypes in supertype hierarchy
 }
 ```
 
+`findProperty` walks the TypeDescriptor supertype chain starting at `typeName`, returning
+the first PropertyDescriptor matching `name`. Child definitions shadow parent definitions.
+Returns null if the property is not found in the hierarchy.
+
+`collectJavaInterfaces` traverses the supertype chain and returns all `javaType` values
+that are interfaces (`javaType.isInterface()`). Used during proxy creation to ensure
+all Java interface supertypes are included in the proxy interfaces array.
+
 The `MetaModel` instance is passed to the MVEL compiler/interpreter at setup time — not
 a global singleton. Multiple MetaModel instances can coexist for different domains.
+
+#### MetaModel propagation
+
+MetaModel follows the same propagation pattern as `ShadowRegistry`:
+
+**Interpreter path (`EvalContext`):**
+```java
+// new fluent builder method on EvalContext:
+public EvalContext withMetaModel(MetaModel model) {
+    this.metaModel = model;
+    return this;
+}
+public MetaModel getMetaModel() {
+    if (metaModel != null) return metaModel;
+    return parent != null ? parent.getMetaModel() : null;
+}
+```
+
+**Compiler path (`CompilerParameters`):**
+```java
+// MetaModel added as a nullable record field, following shadowRegistry:
+public record CompilerParameters<T, K, R>(
+    ...,
+    org.mvel3.shadow.ShadowRegistry shadowRegistry,
+    org.mvel3.trait.MetaModel metaModel          // new — nullable
+) { ... }
+```
+
+#### MetaModel invariants
+
+- **Name uniqueness:** `register()` throws `IllegalArgumentException` if a TypeDescriptor
+  with the same `name` is already registered. Re-registration is not supported.
+- **javaType uniqueness:** at most one TypeDescriptor per `javaType` class. `register()`
+  throws `IllegalArgumentException` if a different TypeDescriptor for the same `javaType`
+  is already registered.
+- **Supertype validation:** `register()` validates all names in `supertypes` are already
+  registered. Unknown names → `IllegalStateException`. Register supertypes before subtypes.
+
+#### Accessor resolution order
+
+`findAccessor(Object target)` resolves the DataAccessor for a given target value:
+
+1. Exact class match: `target.getClass()` registered directly
+2. Superclass chain: walk `getSuperclass()` from `target.getClass()` up to (exclusive) `Object`
+3. Interfaces: breadth-first traversal of `getInterfaces()` from `target.getClass()` outward
+
+First match wins. If no accessor is found, `findAccessor` returns `null` — the caller
+falls back to the PropertyResolver chain or throws `TraitConfigurationException`.
 
 ### DataAccessor
 
@@ -138,6 +226,54 @@ External accessors (not in MVEL, provided by consumers):
 - `JsonObjectDataAccessor` — Jakarta JSON / Jackson / Gson
 - Database-backed accessors — Casehub's table/triple storage
 
+#### Relationship with PropertyResolver
+
+`PropertyResolver` and `DataAccessor` serve different abstraction levels and are not
+parallel hierarchies for the same concept:
+
+- **`PropertyResolver`** is EvalContext's read-only extension point for MVEL property
+  lookup (name→value). It is the interpreter's existing hook for custom property access.
+  It has no write, `has`, or enumeration semantics — read-only by design.
+- **`DataAccessor`** is the trait system's read-write I/O interface to backing stores.
+  It is registered per backing-store type (Map, POJO, Thing, etc.) and operates entirely
+  within the trait layer.
+
+For JDK Proxy and ByteBuddy proxied traits, the interpreter uses normal Java method
+dispatch: calling `employee.getName()` on the proxy, which delegates to DataAccessor
+internally — invisible to the interpreter. PropertyResolver is not involved.
+
+For meta-model-only types (TraitView), a `TraitViewPropertyResolver` slots into the
+existing `PropertyResolver` chain in `EvalContext` — this is the **single centralized
+interception point**. No scattered visitor changes are required:
+
+```java
+public class TraitViewPropertyResolver implements PropertyResolver {
+    private final MetaModel metaModel;
+
+    @Override
+    public boolean canResolve(Object target, String name) {
+        if (!(target instanceof TraitView tv)) return false;
+        return metaModel.findProperty(tv.type().name(), name) != null;
+    }
+
+    @Override
+    public Object resolve(Object target, String name) {
+        TraitView tv = (TraitView) target;
+        PropertyDescriptor pd = metaModel.findProperty(tv.type().name(), name);
+        if (!tv.accessor().has(tv.target(), name)) {
+            if (pd.required()) throw new TraitPropertyException(name, tv.type().name(), tv.target());
+            return null;
+        }
+        Object raw = tv.accessor().get(tv.target(), name);
+        return coerceOrProxy(metaModel, raw, pd, tv.accessor()); // auto-proxy nested TypeDescriptor types
+    }
+}
+```
+
+`TraitViewPropertyResolver` is registered automatically in EvalContext when
+`withMetaModel()` is called (prepended to the resolver list so it is checked before
+`MapPropertyResolver` and `ReflectivePropertyResolver`).
+
 ### SchemaAdapter
 
 ```java
@@ -147,12 +283,63 @@ public interface SchemaAdapter<S> {
 ```
 
 Built-in:
-- `InterfaceSchemaAdapter` — reflects on Java interface methods using JavaBean conventions:
-  `getX()` / `isX()` → read property "x", `setX(T)` → marks property as writable.
-  Zero-arg methods not matching get/is patterns → read property named after the method
-  (e.g. `name()` → property "name"). Return type → `typeName`. `List<T>` return →
-  cardinality LIST. `Set<T>` → SET. `Map<K,V>` → MAP. Methods from `Object`
-  (`toString`, `hashCode`, `equals`) are excluded.
+- `InterfaceSchemaAdapter` — reflects on Java interface methods using the following rules:
+  - `getX()` / `isX()` → read property "x"; return type → `typeName`
+  - `setX(T)` → marks property "x" as writable (`PropertyDescriptor.writable = true`)
+  - Zero-arg, non-void methods **not** matching get/is patterns → read property named after
+    the method (e.g. `name()` → property "name"), **unless** annotated `@TraitCommand`,
+    marked `default`, or matching an `Object` method signature
+  - **`default` methods are always excluded from property derivation.** Default methods have
+    implementations provided by the interface itself. Treating them as data properties would
+    route accessor lookups for a key that is never in the backing store. Instead,
+    `TraitInvocationHandler` invokes default methods directly (see below).
+  - Methods from `Object` (`toString`, `hashCode`, `equals`, `getClass`, `wait`, `notify`,
+    `notifyAll`, `finalize`) are excluded
+  - `List<T>` return → cardinality LIST; `Set<T>` → SET; `Map<K,V>` → MAP; otherwise → SINGLE
+
+  **Command exclusion:** A `@TraitCommand` annotation (in `org.mvel3.trait`) marks a method
+  as a command, not a query. InterfaceSchemaAdapter skips `@TraitCommand` methods entirely.
+  Interface authors use this to exclude methods like `boolean close()` or `List<Foo> refresh()`
+  that are zero-arg non-void but are not property accessors:
+
+  ```java
+  @Target(ElementType.METHOD)
+  @Retention(RetentionPolicy.RUNTIME)
+  public @interface TraitCommand {}
+
+  // Usage:
+  interface Account {
+      String name();          // → property "name"
+      boolean isActive();     // → property "active"
+      @TraitCommand
+      boolean close();        // excluded — command
+      @TraitCommand
+      List<Foo> refresh();    // excluded — command
+  }
+  ```
+
+  Property name derivation uses `java.beans.Introspector.decapitalize()`, which
+  correctly handles multi-uppercase starts: `getURL()` → "URL" (not "uRL"), per
+  JavaBeans 1.01 §8.8.
+
+  `required` defaults to `false` for all derived properties. If the method is annotated
+  with `@NotNull` or `@NonNull` (from javax.validation, jakarta.validation,
+  org.jetbrains.annotations, or lombok), the adapter sets `required = true`.
+
+  **Generic type resolution policy for `typeName` extraction:**
+  `Method.getGenericReturnType()` can return four kinds of types. Resolution rules:
+
+  | Java type kind | Example | `typeName` |
+  |---|---|---|
+  | `ParameterizedType` | `List<Employee>` | First actual type arg's simple name (`"Employee"`) |
+  | `WildcardType` | `List<? extends Employee>` | Upper bound simple name (`"Employee"`); `Object` if none |
+  | `TypeVariable` | `List<E>` (generic method) | `"Object"` — cannot resolve at reflection time |
+  | Raw `Class<?>` | `List` (no generics) | `"Object"` |
+
+  For `WildcardType` and `TypeVariable`, the adapter emits a `java.util.logging.Logger`
+  WARNING naming the method and interface. Nested proxying for the LIST/SET property is
+  skipped when `typeName = "Object"` (because "Object" is not a registered MetaModel
+  type). Consumers who need nested proxying must use a concrete type parameter.
 
 External:
 - `JsonSchemaAdapter` — JSON Schema → TypeDescriptor
@@ -162,24 +349,60 @@ External:
 
 Three strategies based on what the TypeDescriptor provides:
 
-| TypeDescriptor.javaType | Strategy | Dependency |
-|---|---|---|
-| Interface | JDK `Proxy.newProxyInstance` | None |
-| Abstract class | ByteBuddy subclass generation | ByteBuddy (new dep) |
-| null (meta-model-only) | Direct accessor calls | None |
+| TypeDescriptor.javaType | Strategy | Module | Dependency |
+|---|---|---|---|
+| Interface | JDK `Proxy.newProxyInstance` | mvel3-core | None |
+| Abstract class | ByteBuddy subclass generation | mvel3-trait-bytebuddy (optional) | ByteBuddy |
+| null (meta-model-only) | Direct accessor calls via TraitView | mvel3-core | None |
 
 ### TraitInvocationHandler (for JDK Proxy)
 
-Handles method calls on interface proxies:
-- **Getter** (`getX()` / `isX()` / `x()`) → `accessor.get(target, "x")` with type coercion
-- **Setter** (`setX(v)`) → `accessor.set(target, "x", v)`
-- **Nested proxying**: if the return type is another TypeDescriptor and the value is
-  accessible, auto-proxy the nested value
-- **Collection proxying**: if cardinality is LIST and element type is a TypeDescriptor,
-  proxy each element
-- **`toString`** → `"TypeName{target}"`
-- **`hashCode`** → `Objects.hash(target, typeDescriptor)`
-- **`equals`** → same target + same type
+Handles method calls on interface proxies, in priority order:
+1. **Default method** (`method.isDefault()`) → invoke directly via MethodHandles:
+   ```java
+   MethodHandles.privateLookupIn(declaringIface, MethodHandles.lookup())
+       .unreflectSpecial(method, declaringIface)
+       .bindTo(proxy)
+       .invokeWithArguments(args);
+   ```
+   Default methods are never routed through the accessor. This preserves the interface's
+   own implementation (e.g., `default String category() { return "staff"; }` returns
+   "staff", not whatever the backing store might contain for "category").
+2. **Getter** (`getX()` / `isX()` / `x()`) → property lookup in TypeDescriptor, then
+   `accessor.get(target, "x")` with type coercion; apply missing-property algorithm
+3. **Setter** (`setX(v)`) → check `PropertyDescriptor.writable`; if `false` → throw
+   `TraitPropertyException("Property 'x' on type Y is read-only")`; otherwise
+   `accessor.set(target, "x", v)`
+4. **Nested proxying**: if the return type is another TypeDescriptor and the value is
+   non-null, auto-proxy the nested value with `TraitProxy.create()`
+5. **Collection proxying**: if cardinality is LIST and element type is a TypeDescriptor,
+   wrap in `ProxiedList`; if the accessor returns null for an optional LIST property,
+   return an empty `ProxiedList` (not null), consistent with collection-typed fields
+6. **`toString`** → `"TypeName{target}"`
+7. **`hashCode`** → `Objects.hash(target, typeDescriptor)`
+8. **`equals`** → same target + same TypeDescriptor (DataAccessor is excluded: it is an
+   implementation detail, not identity. Two valid DataAccessors for the same target class
+   must produce equivalent property reads. This is a deliberate design choice.)
+9. **Unknown method** → throw `UnsupportedOperationException("Method 'x' is not a
+   recognized trait property accessor for type Y")`
+
+**Methods with no matching PropertyDescriptor**: if `MetaModel.findProperty()` returns
+null for a getter method invoked on the proxy (reachable with manually-constructed
+TypeDescriptors that omit properties present on the Java interface), the handler
+delegates to `accessor.get(target, propertyName)` directly — no required/optional check
+applies since there is no PropertyDescriptor to consult. The return value passes through
+type coercion normally. For setter methods with no matching property, the handler
+delegates to `accessor.set()` directly (no writable check). This passthrough behavior
+treats the TypeDescriptor as a partial schema: declared properties get full contract
+enforcement; undeclared properties get raw access.
+
+**Proxy interface set for JDK Proxy**: when creating `Proxy.newProxyInstance`, the
+interfaces array is built by calling `metaModel.collectJavaInterfaces(typeName)`, which
+walks the supertype chain and collects all `javaType` values that are interfaces. This
+ensures that an Employee proxy also satisfies `instanceof Person` when Person has a
+`javaType` interface. For supertypes whose `javaType` is an abstract class or null,
+Java `instanceof` is not guaranteed — use `metaModel.isSubtype()` for meta-model
+subsumption checks in those cases.
 
 ### ByteBuddy Proxy (for abstract classes)
 
@@ -187,21 +410,58 @@ Same delegation as TraitInvocationHandler, but generates a subclass of the abstr
 class. Generated proxy *classes* (not instances) are cached in the MetaModel to amortize
 ByteBuddy's class creation cost. Instance caching is future work.
 
+The proxy class cache is a `ConcurrentHashMap<String, Class<?>>` keyed by the TypeDescriptor
+`name` (a `String`), not by the TypeDescriptor record itself. This avoids any hashCode
+instability concerns. Writes use `ConcurrentHashMap.computeIfAbsent()` to guarantee that
+only one thread invokes ByteBuddy for a given type name even under concurrent first-access:
+
+```java
+private final ConcurrentHashMap<String, Class<?>> proxyClassCache = new ConcurrentHashMap<>();
+
+Class<?> getOrCreateProxyClass(TypeDescriptor type) {
+    return proxyClassCache.computeIfAbsent(type.name(), name -> generateWithByteBuddy(type));
+}
+```
+
+`computeIfAbsent` is atomic: if two threads race on the same key, only one executes
+`generateWithByteBuddy`. The second thread blocks until the first completes, then returns
+the cached result. This prevents the `LinkageError: attempted duplicate class definition`
+that would arise from two threads concurrently registering different `Class` objects with
+the same name in the same class loader.
+
+Requires `mvel3-trait-bytebuddy` on the classpath. If absent and an abstract-class
+TypeDescriptor is encountered, the system throws `UnsupportedOperationException` with a
+message directing users to add the module.
+
+**Supertype interfaces for ByteBuddy-generated subclasses**: when generating the
+ByteBuddy subclass, interface supertypes from the meta-model hierarchy are added as
+explicitly implemented interfaces (via `ByteBuddy.implement(interfaces...)`). This
+ensures the same `instanceof` guarantee as the JDK Proxy path: use
+`metaModel.collectJavaInterfaces(typeName)` to collect the set. For meta-model supertypes
+whose `javaType` is an abstract class (not an interface), `instanceof` works only if that
+abstract class is already in the Java inheritance hierarchy of the TypeDescriptor's
+`javaType` — ByteBuddy cannot extend multiple classes. Callers relying on supertype
+subsumption for abstract-class supertypes must use `metaModel.isSubtype()` instead.
+
 ### Direct Accessor Calls (meta-model-only types)
 
 No proxy object created. The interpreter wraps the value in a `TraitView` — a lightweight
-holder of (target, TypeDescriptor, DataAccessor) that the interpreter recognizes during
-property resolution. When visiting member access on a TraitView, the interpreter looks up
-the property in the TypeDescriptor and calls `accessor.get(target, name)`.
+holder of (target, TypeDescriptor, DataAccessor). Property resolution on a TraitView flows
+through the existing `PropertyResolver` chain in EvalContext: `TraitViewPropertyResolver`
+(registered automatically when `withMetaModel()` is called) intercepts `instanceof TraitView`
+targets and delegates to the accessor. No visitor methods require modification — the existing
+`resolveProperty` path handles TraitView transparently.
 
 ```java
 public record TraitView(Object target, TypeDescriptor type, DataAccessor accessor) {}
 ```
 
-The transpiler generates accessor calls directly:
+The transpiler generates accessor calls directly (see §Compiled Mode Integration step 2b
+for the full generated code pattern including accessor provenance):
 ```java
-Object __t1 = accessor.get(someMap, "department");
-String __t2 = (String) accessor.get(__t1, "name");
+DataAccessor __acc = metaModel.findAccessor(someMap);
+Object __t1 = __acc.get(someMap, "department");
+String __t2 = (String) __acc.get(__t1, "name");
 ```
 
 ## Type Coercion
@@ -216,41 +476,160 @@ doesn't match the expected return type.
 
 ## Missing Property Behavior
 
-- **Required property missing** → throw `TraitPropertyException` (data error — the value
-  doesn't conform to the type)
-- **Optional property missing** → return null
+The proxy and TraitView use the following algorithm when accessing a property:
 
-Driven by `PropertyDescriptor.required`. When no TypeDescriptor is registered for the
-target type (plain cast), existing cast behavior is unchanged.
+1. Call `accessor.has(target, propertyName)` to test presence.
+2. If **absent** (`has` returns false):
+   - `PropertyDescriptor.required == true` → throw `TraitPropertyException`
+   - `PropertyDescriptor.required == false` → return null
+3. If **present** (`has` returns true): call `accessor.get(target, propertyName)` and
+   return the result. A present-but-null value is valid — required only means the key
+   must exist, not that the value must be non-null.
+
+Property lookup uses `MetaModel.findProperty()` to walk the supertype chain.
+
+When no TypeDescriptor is registered for the target type (plain cast), existing cast
+behavior is unchanged.
+
+### TraitPropertyException
+
+```java
+public class TraitPropertyException extends RuntimeException {
+    private final String propertyName;
+    private final String typeName;
+    private final Object target;
+
+    public TraitPropertyException(String propertyName, String typeName, Object target) {
+        super("Required property '" + propertyName + "' is missing for type '"
+              + typeName + "' on target: " + target);
+        this.propertyName = propertyName;
+        this.typeName = typeName;
+        this.target = target;
+    }
+    // accessors omitted for brevity
+}
+```
+
+Unchecked (RuntimeException). Callers may catch it to handle data-conformance errors,
+but are not required to.
+
+### TraitConfigurationException
+
+```java
+public class TraitConfigurationException extends RuntimeException { ... }
+```
+
+Thrown when the MetaModel is inconsistently configured — for example, when a
+TypeDescriptor is registered but no DataAccessor covers the target's class (see
+§Interpreter Integration). Unchecked.
 
 ## Interpreter Integration
 
 In `Mvel3InterpreterVisitor.visitCastExpression()` (line 1189):
 
 1. Evaluate inner expression → `value`
-2. Resolve type name → check MetaModel first, then existing `resolveClass()`
-3. If MetaModel has the type AND `findAccessor(value)` succeeds:
-   a. Interface `javaType` → `Proxy.newProxyInstance` with `TraitInvocationHandler`
-   b. Abstract class `javaType` → ByteBuddy-generated subclass
-   c. null `javaType` (meta-model-only) → wrap as `TraitView` for interpreter property
-      resolution
-4. If not in MetaModel → existing cast behavior (`type.cast(value)`, unchanged)
+2. Extract type name string: `typeName = ctx.typeType(0).getText()`
+3. **Check MetaModel first** (before calling `resolveClass()`):
+   if `evalContext.getMetaModel()` is non-null and `metaModel.getType(typeName)` returns
+   a TypeDescriptor:
+   a. Call `findAccessor(value)` to locate a registered DataAccessor for `value`'s class.
+   b. If `findAccessor` returns null → throw `TraitConfigurationException`:
+      "Type '%s' is registered in MetaModel but no DataAccessor covers target class %s."
+   c. If `findAccessor` succeeds:
+      - Interface `javaType` → `Proxy.newProxyInstance` with `TraitInvocationHandler`
+        (interfaces from `collectJavaInterfaces(typeName)`)
+      - Abstract class `javaType` → ByteBuddy-generated subclass (requires `mvel3-trait-bytebuddy`)
+      - null `javaType` (meta-model-only) → wrap as `TraitView`; property access flows
+        through `TraitViewPropertyResolver` already in the EvalContext resolver chain
+4. If not in MetaModel → call `evalContext.resolveClass(typeName)` and existing cast
+   behavior (`type.cast(value)`, unchanged)
+
+**Why MetaModel check must precede `resolveClass()`:** `resolveClass()` throws
+`IllegalArgumentException` for unknown names (confirmed in EvalContext.java). MetaModel
+types with null javaType have no registered Java class — calling `resolveClass()` for
+them is unconditionally fatal. The type name string from `ctx.typeType(0).getText()` is
+sufficient to check MetaModel without touching the class loader.
 
 Same logic applies to `visitInlineCastExpression()` and the cast-infix workaround in
 `visitInfixOperatorExpression()`.
 
+**Scope boundary with #542**: issue #542 fixes the existing Java cast path (step 4) —
+specifically, chaining cast results into member access when `resolveClass` succeeds.
+Issue #546 adds the trait path (step 3), which is a new early-exit before step 4.
+These changes are independent in behavior but both modify `visitCastExpression`. Their
+implementations must be coordinated to avoid conflicting edits. #542 is not a
+prerequisite for #546: the trait path operates only on MetaModel-registered types, and
+the existing cast behavior in step 4 is unmodified by #546.
+
 ## Compiled Mode Integration
 
-The transpiler detects trait casts at compile time:
+The transpiler detects trait casts at compile time. In `processCastExpr()`:
 
-1. `processCastExpr()` checks if the target type is in the MetaModel
-2. If yes and interface/abstract class: generates `TraitProxy.create(metaModel, "TypeName", value)`
-3. If yes and meta-model-only: generates direct accessor calls with type casts
-4. If not in MetaModel: existing transpilation (unchanged)
+1. Extract the target type name string: `typeName = node.getType().asString()`
+2. **Check MetaModel first** (before any symbol solver calls):
+   if `parameters.metaModel()` is non-null and `metaModel.getType(typeName)` returns
+   a TypeDescriptor:
+   a. Interface/abstract class javaType → generate `TraitProxy.create(metaModel, "TypeName", value)`
+   b. null javaType (meta-model-only) → generate direct accessor calls:
+      ```java
+      DataAccessor __acc = metaModel.findAccessor(value);
+      Object __t1 = __acc.get(someMap, "department");
+      String __t2 = (String) __acc.get(__t1, "name");
+      ```
+3. If not in MetaModel → proceed with existing
+   `context.getFacade().convertToUsage(node.getType())` and `calculateResolvedType()` —
+   normal transpilation, unchanged
+
+**Why MetaModel check must precede `convertToUsage()`:** `convertToUsage()` delegates to
+the JavaParser symbol solver. For MetaModel-only types (null javaType), there is no
+registered Java class — the symbol solver throws `UnsolvedSymbolException`. The type name
+string from `node.getType().asString()` is sufficient to check MetaModel without symbol
+resolution. No custom AST node (`TraitCastExpr`) or change to `CastExpressionConverter`
+is required — the string-based MetaModel check at the top of `processCastExpr()` is both
+correct and simpler.
 
 Property access on the resulting proxy/value is type-safe at compile time — the
 transpiler resolves property types from the MetaModel, same as it resolves from Java
 classes today.
+
+### TraitProxy (compiled mode runtime helper)
+
+```java
+public final class TraitProxy {
+    private TraitProxy() {}
+
+    /**
+     * Runtime entry point for compiled trait casts. Equivalent to the interpreter's
+     * visitCastExpression trait path.
+     */
+    public static Object create(MetaModel metaModel, String typeName, Object target) {
+        TypeDescriptor type = metaModel.getType(typeName);
+        DataAccessor accessor = metaModel.findAccessor(target);
+        if (accessor == null) {
+            throw new TraitConfigurationException(
+                "Type '" + typeName + "' is registered in MetaModel but no DataAccessor "
+                + "covers target class " + target.getClass().getName());
+        }
+        if (type.javaType() != null && type.javaType().isInterface()) {
+            List<Class<?>> ifaces = metaModel.collectJavaInterfaces(typeName);
+            return Proxy.newProxyInstance(
+                type.javaType().getClassLoader(),
+                ifaces.toArray(new Class[0]),
+                new TraitInvocationHandler(metaModel, type, accessor, target));
+        }
+        if (type.javaType() != null) {
+            // abstract class — ByteBuddy path
+            return ByteBuddyProxyFactory.create(metaModel, type, accessor, target);
+        }
+        return new TraitView(target, type, accessor);
+    }
+}
+```
+
+`MetaModel` reaches generated code through the MVEL compilation unit's runtime context:
+the `MetaModel` instance is stored as a field in the compiled expression class (similar
+to how other MVEL runtime references are injected at transpile time), and passed as a
+parameter to `TraitProxy.create()` in generated bytecode.
 
 ## Nested and Collection Proxying
 
@@ -269,10 +648,10 @@ value:
 
 Auto-proxying is recursive: each nested TypeDescriptor-typed property is proxied on access.
 
-### Collections
+### Collections — ProxiedList
 
 When property `reports` has `cardinality = LIST` and `typeName = "Employee"`, accessing
-`manager.reports` returns a list where each element is proxied:
+`manager.reports` returns a `ProxiedList`:
 
 ```mvel
 ((Manager) data).reports[0].name
@@ -280,6 +659,47 @@ When property `reports` has `cardinality = LIST` and `typeName = "Employee"`, ac
 // [0]     → proxy(Employee, reports.get(0))
 // name    → employee.get("name")
 ```
+
+`ProxiedList` is a `java.util.AbstractList` decorator:
+
+```java
+public class ProxiedList<T> extends AbstractList<T> {
+    private final List<Object> underlying;    // raw list from the backing store
+    private final TypeDescriptor elementType;
+    private final MetaModel metaModel;
+    private final DataAccessor accessor;
+
+    @Override
+    public T get(int index) {
+        return (T) TraitProxy.create(metaModel, elementType.name(),
+                                      underlying.get(index));
+    }
+
+    @Override public int size() { return underlying.size(); }
+
+    @Override
+    public T set(int index, T element) {
+        underlying.set(index, unwrap(element));
+        return element;
+    }
+
+    @Override
+    public void add(int index, T element) { underlying.add(index, unwrap(element)); }
+
+    @Override
+    public T remove(int index) {
+        return (T) TraitProxy.create(metaModel, elementType.name(), underlying.remove(index));
+    }
+}
+```
+
+ProxiedList proxies elements **on demand** (lazy, per `get(index)`) — not eagerly.
+Mutation operations (`set`, `add`, `remove`) write through to the underlying list.
+ProxiedList does not support `null` elements.
+
+**SET and MAP cardinality:** Only LIST cardinality supports element-level proxying in
+this scope. Properties with `cardinality = SET` or `cardinality = MAP` return the raw
+value unproxied. SET and MAP proxying is deferred to a future issue.
 
 ## Subsumption and Type Hierarchy
 
@@ -296,28 +716,82 @@ TypeDescriptor person = new TypeDescriptor("Person", Person.class,
 ```
 
 `metaModel.isSubtype("Employee", "Person")` returns true. An Employee proxy also
-satisfies `instanceof Person`. Properties are inherited: Employee has name, age
-(from Person) plus department, salary (own).
+satisfies `instanceof Person` when Person has a Java interface `javaType` — this is
+guaranteed by including Person's interface in the JDK Proxy interfaces array (see
+`collectJavaInterfaces` in §MetaModel). For supertypes whose `javaType` is an abstract
+class or null, `instanceof` is not guaranteed by Java — use `metaModel.isSubtype()`.
+
+Properties are inherited: Employee has name, age (from Person) plus department, salary
+(own). `TypeDescriptor.properties` stores own-only properties; `MetaModel.findProperty()`
+walks the supertype chain for resolution at access time.
+
+### isSubtype cycle guard
+
+Although `register()` makes cycles structurally impossible (supertype names must already
+be registered), `isSubtype()` uses a `Set<String> visited` guard as a defensive backstop:
+
+```java
+public boolean isSubtype(String child, String parent) {
+    return isSubtypeVisited(child, parent, new HashSet<>());
+}
+
+private boolean isSubtypeVisited(String child, String parent, Set<String> visited) {
+    if (child.equals(parent)) return true;
+    if (!visited.add(child)) return false; // cycle guard — treat as "not a subtype"
+    TypeDescriptor td = getType(child);
+    if (td == null) return false;
+    for (String supertype : td.supertypes()) {
+        if (isSubtypeVisited(supertype, parent, visited)) return true;
+    }
+    return false;
+}
+```
+
+If a cycle is somehow present (e.g., from a programmatic MetaModel constructed outside
+the standard `register()` path), `isSubtype()` returns false rather than overflowing the
+stack.
+
+### Interface compatibility validation at registration
+
+`MetaModel.register()` validates that the collected Java interfaces (from
+`collectJavaInterfaces(typeName)`) are mutually compatible before accepting the
+registration. Compatibility means that no two interfaces declare a method with the same
+name and parameter types but incompatible return types (non-covariant). Validation uses
+`Proxy.getProxyClass()` on the interface set: if `Proxy.getProxyClass()` throws
+`IllegalArgumentException`, `register()` wraps and re-throws as
+`TraitConfigurationException("Incompatible interface methods in supertype hierarchy for type '%s': %s")`.
+This fails fast at registration time rather than producing a confusing error at proxy
+creation time, which may be orders of magnitude later in the program's lifetime.
 
 ## Dependencies
 
-| Dependency | Purpose | Status |
-|---|---|---|
-| ASM 9.7.1 | Already used by lambda extractor | Existing |
-| ByteBuddy | Abstract class proxy generation | New |
+| Dependency | Purpose | Module | Status |
+|---|---|---|---|
+| ASM 9.7.1 | Lambda extractor | mvel3-core | Existing |
+| ByteBuddy | Abstract class proxy generation | mvel3-trait-bytebuddy (optional) | New |
+
+`mvel3-core` ships with no new mandatory transitive dependencies. `mvel3-trait-bytebuddy`
+is an optional extension module (following the `mvel3-generators` precedent) that consumers
+add only if they need abstract class trait support. The JDK Proxy path covers interface
+traits — the dominant use case — without ByteBuddy.
 
 ## Scope and Future Work
 
 ### In scope (#546)
 - MetaModel, TypeDescriptor, PropertyDescriptor, Cardinality
+- MetaModel registration invariants (name/javaType uniqueness, supertype validation)
 - DataAccessor interface + MapDataAccessor + ReflectiveDataAccessor
-- InterfaceSchemaAdapter (reflect on Java interfaces)
+- TraitViewPropertyResolver (centralized TraitView property interception in EvalContext)
+- InterfaceSchemaAdapter (reflect on Java interfaces) + @TraitCommand annotation
 - TraitInvocationHandler (JDK Proxy for interfaces)
-- ByteBuddy proxy for abstract classes
+- ByteBuddy proxy for abstract classes (in `mvel3-trait-bytebuddy` optional module)
 - Interpreter integration (visitCastExpression, visitInlineCastExpression)
+  — MetaModel check before resolveClass() in both entry points
 - Compiled mode integration (processCastExpr, processInlineCastExpr)
+  — MetaModel check before convertToUsage()/symbol solver
+- EvalContext.withMetaModel() + CompilerParameters.metaModel field
 - Nested proxying (recursive)
-- Collection proxying (List elements)
+- ProxiedList for LIST cardinality proxying
 - Type coercion in proxies
 - Missing property behavior (null/throw based on required)
 - TCK tests covering all context types (MAP, LIST, POJO) in both modes
@@ -331,6 +805,8 @@ satisfies `instanceof Person`. Properties are inherited: Employee has name, age
 - DL reasoner integration
 - Proxy instance caching (same map cast twice → same proxy)
 - Thread safety guarantees
+- SET and MAP cardinality proxying (element/value-level proxy wrapping)
+- Circular proxy chain detection (A.b → B, B.a → A → infinite recursion guard)
 
 ## Prior Art
 
@@ -356,7 +832,9 @@ satisfies `instanceof Person`. Properties are inherited: Employee has name, age
 ## References
 
 - mvel/mvel#546 — issue
-- mvel/mvel#542 — cast/null-arg/nested method (surfaced the Map cast problem)
+- mvel/mvel#542 — cast/null-arg/nested method (independent: fixes Java cast path; #546
+  adds MetaModel trait path; both touch `visitCastExpression` and must be coordinated;
+  #542 is not a prerequisite for #546)
 - mvel/mvel#535 — epic: close INTERPRETED mode gaps
 - `Mvel3InterpreterVisitor.java:1189` — `visitCastExpression`
 - `Mvel3InterpreterVisitor.java:1357` — `castTo()` helper
