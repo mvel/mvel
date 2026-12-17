@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" font-family="'JetBrains Mono', 'Cascadia Code', monospace">
+  <style>
+    .header { font-size: 14px; font-weight: bold; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #333; }
+    .code { font-size: 12px; fill: #0d47a1; font-family: 'JetBrains Mono', monospace; }
+    .result { font-size: 12px; fill: #2e7d32; font-weight: bold; }
+    .box { rx: 6; ry: 6; }
+    .arrow { stroke: #666; stroke-width: 1.2; fill: none; marker-end: url(#arr); }
+  </style>
+  <defs>
+    <marker id="arr" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+      <polygon points="0 0, 7 2.5, 0 5" fill="#666"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#1a1a2e">{} Disambiguation: Two Properties, Zero Ambiguity</text>
+
+  <!-- Property 1 -->
+  <rect x="20" y="45" width="310" height="120" class="box" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="175" y="68" text-anchor="middle" class="header">Property 1: Blocks aren't expressions</text>
+  <text x="40" y="92" class="label">In expression position (after =, in args):</text>
+  <text x="40" y="112" class="code">{...} can ONLY be iterable literal</text>
+  <text x="40" y="140" class="label">Block rule: statement, never expression</text>
+  <text x="40" y="155" class="result">→ No conflict in expression contexts</text>
+
+  <!-- Property 2 -->
+  <rect x="350" y="45" width="310" height="120" class="box" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+  <text x="505" y="68" text-anchor="middle" class="header">Property 2: Mandatory semicolons</text>
+  <text x="370" y="92" class="label">In statement position:</text>
+  <text x="370" y="112" class="code">{ expr; } → block</text>
+  <text x="370" y="132" class="code">{ expr }; → iterable literal</text>
+  <text x="370" y="155" class="result">→ Semicolons inside vs outside</text>
+
+  <!-- Examples row -->
+  <rect x="20" y="185" width="640" height="120" class="box" fill="#f5f5f5" stroke="#999" stroke-width="1"/>
+  <text x="340" y="208" text-anchor="middle" class="header">Disambiguation Matrix</text>
+
+  <text x="40" y="232" class="code">{String} x = ...;</text>
+  <text x="300" y="232" class="label">→ Type (identifier follows })</text>
+
+  <text x="40" y="254" class="code">var x = {"a", "b"};</text>
+  <text x="300" y="254" class="label">→ Iterable literal (expression position)</text>
+
+  <text x="40" y="276" class="code">{ x = 1; }</text>
+  <text x="300" y="276" class="label">→ Block (semicolons inside)</text>
+
+  <text x="40" y="298" class="code">person{name = "Al"}</text>
+  <text x="300" y="298" class="label">→ Compact-with (leading identifier)</text>
+</svg>

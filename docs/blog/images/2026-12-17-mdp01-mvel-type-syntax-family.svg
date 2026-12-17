@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="'JetBrains Mono', 'Cascadia Code', monospace">
+  <style>
+    .header { font-size: 14px; font-weight: bold; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #333; }
+    .code { font-size: 13px; fill: #0d47a1; font-family: 'JetBrains Mono', monospace; }
+    .java { font-size: 11px; fill: #666; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #888; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#888"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1a1a2e">MVEL3 Type Syntax Family</text>
+
+  <!-- Array column -->
+  <rect x="30" y="50" width="200" height="130" class="box" fill="#e3f2fd" stroke="#1565c0"/>
+  <text x="130" y="72" text-anchor="middle" class="header">Arrays — [T]</text>
+  <text x="50" y="98" class="code">[String] x = ...;</text>
+  <text x="50" y="118" class="code">[a, b, c]</text>
+  <text x="50" y="148" class="java">→ String[]</text>
+  <text x="50" y="166" class="java">→ new String[]{...}</text>
+
+  <!-- Iterable column -->
+  <rect x="260" y="50" width="200" height="130" class="box" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="360" y="72" text-anchor="middle" class="header">Iterables — {T}</text>
+  <text x="280" y="98" class="code">{String} x = ...;</text>
+  <text x="280" y="118" class="code">{a, b, c}</text>
+  <text x="280" y="148" class="java">→ MvelIterable&lt;String&gt;</text>
+  <text x="280" y="166" class="java">→ MvelIterable.of(...)</text>
+
+  <!-- Tuple column -->
+  <rect x="490" y="50" width="200" height="130" class="box" fill="#fce4ec" stroke="#c62828"/>
+  <text x="590" y="72" text-anchor="middle" class="header">Tuples — (T, U)</text>
+  <text x="510" y="98" class="code">(String, int) x;</text>
+  <text x="510" y="118" class="code">(a, b)</text>
+  <text x="510" y="148" class="java">→ Tuple2&lt;String, Integer&gt;</text>
+  <text x="510" y="166" class="java">→ Tuple2.of(...)</text>
+
+  <!-- Shared traits -->
+  <rect x="100" y="210" width="520" height="110" class="box" fill="#f5f5f5" stroke="#999" stroke-dasharray="5,3"/>
+  <text x="360" y="235" text-anchor="middle" class="header">Shared Design Traits</text>
+  <text x="130" y="260" class="label">• Type syntax in typeType rule</text>
+  <text x="130" y="280" class="label">• Creation literal mirrors type syntax</text>
+  <text x="130" y="300" class="label">• Target-type adaptation from [a, b, c]</text>
+  <text x="430" y="260" class="label">• ANTLR4 ALL(*) disambiguation</text>
+  <text x="430" y="280" class="label">• Visitor → JavaParser AST</text>
+  <text x="430" y="300" class="label">• Rewriter handles lowering</text>
+
+  <!-- Arrows from boxes to shared -->
+  <line x1="130" y1="180" x2="130" y2="210" class="arrow"/>
+  <line x1="360" y1="180" x2="360" y2="210" class="arrow"/>
+  <line x1="590" y1="180" x2="590" y2="210" class="arrow"/>
+</svg>
