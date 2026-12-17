@@ -463,6 +463,48 @@ public class TraitTest {
         String name();
     }
 
+
+// Section 14: Pure MetaModel — No Java Interfaces
+//
+// Types defined entirely in the MetaModel with no Java interface.
+// The cast returns a TraitView that the interpreter resolves
+// through the MetaModel's property descriptors.
+
+    @ParameterizedTest(name = "pure MetaModel type — property access [{0}]")
+    @EnumSource(value = Mode.class, names = "INTERPRETED")
+    void pureMetaModelPropertyAccess(Mode mode) {
+        MetaModel model = new MetaModel();
+        model.register(new TypeDescriptor("Sensor", null, Map.of(
+                "id", new PropertyDescriptor("id", "String", Cardinality.SINGLE, false, false),
+                "temperature", new PropertyDescriptor("temperature", "double", Cardinality.SINGLE, false, false),
+                "location", new PropertyDescriptor("location", "String", Cardinality.SINGLE, false, false)
+                                                                ), List.of()));
+        model.registerAccessor(Map.class, new MapDataAccessor());
+
+        Map<String, Object> sensor = Map.of("id", "SENS-001", "temperature", 22.5, "location", "Lab A");
+        Map<String, Object> vars   = new HashMap<>(Map.of("data", sensor));
+
+        Object id = evalWithModel(mode, "((Sensor) data).id", model, vars);
+        assertThat(id).isEqualTo("SENS-001");
+    }
+
+    @ParameterizedTest(name = "pure MetaModel — required property enforced [{0}]")
+    @EnumSource(value = Mode.class, names = "INTERPRETED")
+    void pureMetaModelRequiredProperty(Mode mode) {
+        MetaModel model = new MetaModel();
+        model.register(new TypeDescriptor("Sensor", null, Map.of(
+                "id", new PropertyDescriptor("id", "String", Cardinality.SINGLE, true, false)
+                                                                ), List.of()));
+        model.registerAccessor(Map.class, new MapDataAccessor());
+
+        Map<String, Object> vars = new HashMap<>(Map.of("data", Map.of()));
+
+        assertThatThrownBy(() -> evalWithModel(mode, "((Sensor) data).id", model, vars))
+                .satisfiesAnyOf(
+                        t -> assertThat(t).isInstanceOf(TraitPropertyException.class),
+                        t -> assertThat(t).hasRootCauseInstanceOf(TraitPropertyException.class));
+    }
+
     private MetaModel petModel() {
         MetaModel m = new MetaModel();
         m.register(new InterfaceSchemaAdapter().fromSource(Pet.class));

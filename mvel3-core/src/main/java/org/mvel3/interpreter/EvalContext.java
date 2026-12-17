@@ -16,12 +16,12 @@ public class EvalContext {
     private FuzzySetProvider             fuzzySetProvider;
 
     public EvalContext(Map<String, Object> variables) {
-        this(variables, List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), Set.of());
+        this(variables, new java.util.ArrayList<>(List.of(new MapPropertyResolver(), new ReflectivePropertyResolver())), Set.of());
     }
 
     public EvalContext(Map<String, Object> variables, List<PropertyResolver> resolvers, Set<String> imports) {
         this.variables = variables;
-        this.resolvers = resolvers;
+        this.resolvers = new java.util.ArrayList<>(resolvers);
         this.parent    = null;
         this.imports   = imports;
         discoverProviders();
@@ -124,6 +124,9 @@ public class EvalContext {
 
     public EvalContext withMetaModel(org.mvel3.trait.MetaModel metaModel) {
         this.metaModel = metaModel;
+        if (metaModel != null) {
+            resolvers.add(new org.mvel3.trait.TraitViewPropertyResolver(metaModel));
+        }
         return this;
     }
 
