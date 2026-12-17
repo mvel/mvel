@@ -3027,6 +3027,21 @@ class Antlr4MvelParserJavaParserASTTest {
         assertThat(aie.getValues()).hasSize(2);
     }
 
+    @Test
+    void testIterableCreationLiteralInExpressionPosition() {
+        // {a, b} in standalone expression position (not variable initializer)
+        // should be parsed via iterableCreationLiteral → MvelIterable.of(...)
+        Antlr4MvelParser parser = new Antlr4MvelParser();
+        ParseResult<Expression> result = parser.parseExpression("{\"x\", \"y\"}");
+        assertThat(result.getResult()).isPresent();
+
+        Expression expr = result.getResult().get();
+        assertThat(expr).isInstanceOf(MethodCallExpr.class);
+        MethodCallExpr mce = (MethodCallExpr) expr;
+        assertThat(mce.getNameAsString()).isEqualTo("of");
+        assertThat(mce.getArguments()).hasSize(2);
+    }
+
     private String toString(Node n) {
         return PrintUtil.printNode(n);
     }

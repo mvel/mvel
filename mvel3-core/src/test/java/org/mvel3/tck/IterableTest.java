@@ -147,4 +147,84 @@ public class IterableTest implements DualModeTest {
             .isInstanceOf(org.mvel3.collections.MVELConstraintViolationException.class)
             .hasMessageContaining("{String+}");
     }
+
+    // --- Additional lazy operations for TCK completeness ---
+
+    @Test
+    void dropSkipsFirstNBooks() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{String} shelf = {\"A\", \"B\", \"C\", \"D\", \"E\"}; shelf.drop(2).toList();");
+        assertThat(result).isEqualTo(List.of("C", "D", "E"));
+    }
+
+    @Test
+    void takeWhileStopsAtFirstMismatch() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{Integer} prices = {5, 10, 15, 25, 30}; prices.takeWhile(p -> p < 20).toList();");
+        assertThat(result).isEqualTo(List.of(5, 10, 15));
+    }
+
+    @Test
+    void dropWhileSkipsUntilMatch() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{Integer} prices = {5, 10, 15, 25, 30}; prices.dropWhile(p -> p < 20).toList();");
+        assertThat(result).isEqualTo(List.of(25, 30));
+    }
+
+    @Test
+    void flatMapExpandsNestedIterables() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{Integer} nums = {10, 20}; " +
+                "nums.flatMap(n -> MvelIterable.of(n, n + 1)).toList();");
+        assertThat(result).isEqualTo(List.of(10, 11, 20, 21));
+    }
+
+    @Test
+    void toSetDeduplicatesAuthors() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{String} authors = {\"Tolkien\", \"Asimov\", \"Tolkien\"}; authors.toSet();");
+        assertThat(result).isEqualTo(java.util.Set.of("Tolkien", "Asimov"));
+    }
+
+    @Test
+    void lastReturnsLastBook() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{String} books = {\"Dune\", \"Foundation\", \"1984\"}; books.last().get();");
+        assertThat(result).isEqualTo("1984");
+    }
+
+    @Test
+    void allChecksEveryElement() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{Integer} ages = {25, 30, 35}; ages.all(a -> a >= 18);");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @Test
+    void noneChecksNoMatch() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{Integer} nums = {1, 3, 5}; nums.none(n -> n % 2 == 0);");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @Test
+    void foldAccumulatesWithIdentity() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{Integer} nums = {2, 3, 4}; nums.fold(1, (a, b) -> a * b);");
+        assertThat(result).isEqualTo(24);
+    }
+
+    @Test
+    void containsChecksForElement() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{String} genres = {\"fiction\", \"history\", \"science\"}; genres.contains(\"history\");");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @Test
+    void isEmptyOnPopulatedReturnsFalse() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "{String} books = {\"Dune\"}; books.isEmpty();");
+        assertThat(result).isEqualTo(false);
+    }
 }

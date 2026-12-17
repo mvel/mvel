@@ -2469,6 +2469,18 @@ class MVELTranspilerTest implements TranspilerTest {
     }
 
     @Test
+    void testMvelIterableTypeNonEmptyWithLiteral() {
+        test("{Integer+} nums = {1, 2, 3};",
+             "MvelIterable<Integer> nums = MvelIterables.requireNonEmpty(MvelIterable.of(1, 2, 3), \"{Integer+}\", \"nums\", 1, 13);");
+    }
+
+    @Test
+    void testMvelIterableTypeNonEmptyWithListLiteral() {
+        test("{String+} tags = [\"a\", \"b\"];",
+             "MvelIterable<String> tags = MvelIterables.requireNonEmpty(MvelIterable.of(\"a\", \"b\"), \"{String+}\", \"tags\", 1, 12);");
+    }
+
+    @Test
     void testMvelIterablePreservesIterableMapping() {
         test("Iterable<String> names = [\"a\", \"b\"];",
              "Iterable<String> names = new org.mvel3.units.ReifiableArrayList(\"Iterable<String>\", java.util.Arrays.asList(\"a\", \"b\"));");

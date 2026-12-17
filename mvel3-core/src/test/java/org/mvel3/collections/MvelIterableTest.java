@@ -161,6 +161,18 @@ public class MvelIterableTest {
         assertThat(MvelIterable.<Integer>empty().first()).isEmpty();
     }
 
+    @Test
+    void firstWithNullElementReturnsEmptyOptional() {
+        MvelIterable<String> withNull = MvelIterable.of(null, "a");
+        assertThat(withNull.first()).isEmpty();
+    }
+
+    @Test
+    void lastWithNullElementReturnsEmptyOptional() {
+        MvelIterable<String> withNull = MvelIterable.of("a", null);
+        assertThat(withNull.last()).isEmpty();
+    }
+
     // === Terminal: count ===
 
     @Test

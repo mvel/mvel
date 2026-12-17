@@ -353,6 +353,7 @@ public final class TypeConverter {
         result.setTypeArguments(NodeList.nodeList(elementType));
         result.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
 
+        // {T+}: attach marker annotation — MVELToJavaRewriter.convertToMvelIterable strips it
         if (ctx.getChildCount() > 3) {
             for (int i = 0; i < ctx.getChildCount(); i++) {
                 if (ctx.getChild(i) instanceof TerminalNode tn && "+".equals(tn.getText())) {

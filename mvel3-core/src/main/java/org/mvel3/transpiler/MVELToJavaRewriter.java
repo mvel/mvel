@@ -1305,13 +1305,15 @@ public class MVELToJavaRewriter {
                 .filter(ta -> !ta.isEmpty())
                 .map(ta -> ta.get(0).asString())
                 .orElse("?");
+        int line = declr.getTokenRange().map(tr -> tr.getBegin().getRange().map(r -> r.begin.line).orElse(0)).orElse(0);
+        int col = declr.getTokenRange().map(tr -> tr.getBegin().getRange().map(r -> r.begin.column).orElse(0)).orElse(0);
         MethodCallExpr guard = new MethodCallExpr(
                 new NameExpr("MvelIterables"), "requireNonEmpty",
                 NodeList.nodeList(init,
                         new StringLiteralExpr("{" + elementTypeName + "+}"),
                         new StringLiteralExpr(declr.getNameAsString()),
-                        new IntegerLiteralExpr("0"),
-                        new IntegerLiteralExpr("0")));
+                        new IntegerLiteralExpr(String.valueOf(line)),
+                        new IntegerLiteralExpr(String.valueOf(col))));
         declr.setInitializer(guard);
     }
 
