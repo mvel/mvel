@@ -10,6 +10,30 @@
 **Exploration:** quick
 **Status:** captured
 
+## D5: Architecture — meta-model-first
+
+**Choice:** Meta-Model-First — the meta-model is the core deliverable, with Map proxying as the first implementation on top
+**Alternatives:**
+- Proxy-First — no explicit meta-model, type info from Java interfaces via reflection. Simpler but can't support meta-model-only types or Casehub migration
+- Tiered — implement proxy-first, design meta-model extension points but don't implement them. Risk of untested abstractions needing rework
+**Rationale:** The meta-model is what makes this valuable beyond simple proxying. It's what Casehub would migrate to. It enables pluggable backing stores, schema-agnostic type descriptions, and interpreted-mode type-safe access over fully dynamic structures. The proxy is just one consumer of the meta-model. No mainstream language combines runtime trait projection, pluggable meta-model, and interpreted-mode dynamic access — this is novel.
+**Trade-offs:** More upfront work; risk of over-engineering if the broader vision doesn't materialize (mitigated by Casehub as a concrete migration target)
+**Sources:** Casehub platform ModelDescriptor, Casehub neocortex Thing/SchemaField, Groovy withTraits, Kotlin by-delegation, TypeScript structural typing, Self slot-based objects
+**Exploration:** deep-analysis
+**Status:** captured
+
+## D6: Reasoning scope — meta-model is vocabulary, not engine
+
+**Choice:** The meta-model captures type hierarchies, property constraints, and subsumption relationships, but does NOT include a reasoning engine. Rule-driven trait inference, DL reasoning, etc. are consumers of the meta-model, not part of it.
+**Alternatives:**
+- Include lightweight DL reasoner — powerful but adds complexity and opacity
+- Exclude subsumption/hierarchy from meta-model — simpler but limits future reasoning consumers
+**Rationale:** Casehub kept trait rules simple (pattern-matching over knowledge graphs, not logical inference) because it's an information system. MVEL sits lower in the stack — the meta-model should be rich enough to support different reasoning approaches without being opinionated about which one. "The meta-model is the vocabulary, not the engine."
+**Trade-offs:** Type hierarchy and subsumption must be modeled even though no reasoner exists yet — cost of carrying unused structure
+**Sources:** Casehub TraitApplicationDecorator/RuleCondition, Drools Rete/PHREAK, DL reasoning discussion
+**Exploration:** quick
+**Status:** captured
+
 ## D2: Cast target types
 
 **Choice:** All three — interfaces, abstract classes, and meta-model-only types
