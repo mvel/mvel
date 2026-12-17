@@ -1758,6 +1758,21 @@ public class MVELToJavaRewriter {
         ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
         ResolvedType sourceType = node.getExpression().calculateResolvedType();
 
+        if (targetType.isReferenceType() && sourceType.describe().equals("java.lang.Object")
+            && targetType.asReferenceType().getTypeDeclaration().isPresent()) {
+            var decl = targetType.asReferenceType().getTypeDeclaration().get();
+            if (decl.isInterface() && !targetType.describe().startsWith("java.") && !targetType.describe().startsWith("javax.")) {
+                MethodCallExpr autoCastCall = new MethodCallExpr(
+                        new NameExpr("org.mvel3.trait.TraitProxy"), "autoCast",
+                        new NodeList<>(
+                                new com.github.javaparser.ast.expr.ClassExpr(node.getType().clone()),
+                                node.getExpression().clone()));
+                CastExpr castProxy = new CastExpr(node.getType().clone(), autoCastCall);
+                node.replace(castProxy);
+                return;
+            }
+        }
+
         if (sourceType.isPrimitive() && targetType.isPrimitive()) {
             return;
         }

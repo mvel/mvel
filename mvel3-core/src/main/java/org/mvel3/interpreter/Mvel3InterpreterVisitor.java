@@ -1201,6 +1201,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (type == double.class || type == Double.class) {return ((Number) value).doubleValue();}
         if (type == float.class || type == Float.class) {return ((Number) value).floatValue();}
         if (type == String.class) {return String.valueOf(value);}
+        Object autoProxied = org.mvel3.trait.TraitProxy.autoCast(type, value);
+        if (autoProxied != null) {return autoProxied;}
         return type.cast(value);
     }
 
@@ -1345,8 +1347,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (mm != null && mm.getType(typeName) != null) {
             cast = (value == null) ? null : org.mvel3.trait.TraitProxy.create(mm, typeName, value);
         } else {
-            Class<?> type = evalContext.resolveClass(typeName);
-            cast = castTo(value, type);
+            Class<?> type        = evalContext.resolveClass(typeName);
+            Object   autoProxied = (value != null) ? org.mvel3.trait.TraitProxy.autoCast(type, value) : null;
+            cast = (autoProxied != null) ? autoProxied : castTo(value, type);
         }
         if (ctx.identifier() != null) {
             String memberName = ctx.identifier().getText();

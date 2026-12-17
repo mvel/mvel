@@ -38,6 +38,43 @@ public final class TraitProxy {
         return new TraitView(target, td, accessor);
     }
 
+    private static final MetaModel AUTO_META_MODEL = new MetaModel();
+
+    static {
+        AUTO_META_MODEL.registerAccessor(java.util.Map.class, new MapDataAccessor());
+    }
+
+    public static Object autoCast(Class<?> type, Object value) {
+        if (value == null) {return null;}
+        if (type.isInstance(value)) {return value;}
+        if (!type.isInterface() || !(value instanceof java.util.Map)) {
+            return null;
+        }
+        registerInterfaceTree(type);
+        return create(AUTO_META_MODEL, type.getSimpleName(), value);
+    }
+
+    private static void registerInterfaceTree(Class<?> iface) {
+        String name = iface.getSimpleName();
+        if (AUTO_META_MODEL.getType(name) != null) {return;}
+        for (java.lang.reflect.Method m : iface.getMethods()) {
+            if (m.isDefault() || m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
+            Class<?> returnType = m.getReturnType();
+            if (returnType.isInterface() && returnType != java.lang.Iterable.class
+                && !returnType.getPackageName().startsWith("java.")) {
+                registerInterfaceTree(returnType);
+            }
+        }
+        InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter();
+        TypeDescriptor         td      = adapter.fromSource(iface);
+        synchronized (AUTO_META_MODEL) {
+            if (AUTO_META_MODEL.getType(name) == null) {
+                AUTO_META_MODEL.register(td);
+            }
+        }
+    }
+
+
     private static Object createInterfaceProxy(MetaModel metaModel, TypeDescriptor td, DataAccessor accessor, Object target) {
         List<Class<?>> interfaces = metaModel.collectJavaInterfaces(td.name());
         if (!interfaces.contains(TraitProxied.class)) {
