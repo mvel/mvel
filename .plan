@@ -151,6 +151,12 @@ covers: mvel/mvel#545
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
 - [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
 - [ ] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
+- [ ] mvel/mvel#682 — core-object-dynamic-store (L/High)
+- [ ] mvel/mvel#677 — json-backing-store (M/Med)
+- [ ] mvel/mvel#678 — yaml-backing-store (S/Low)
+- [ ] mvel/mvel#679 — declaration-time-trait-proxying (M/High)
+- [ ] mvel/mvel#680 — pure-metamodel-compiled-mode (M/High)
+- [ ] mvel/mvel#681 — interface-intersection-casts (S/Med)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
