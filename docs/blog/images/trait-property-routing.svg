@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <style>
+      .box { rx: 6; ry: 6; }
+      .label { font-size: 13px; fill: #1e293b; font-weight: 600; }
+      .sub { font-size: 11px; fill: #64748b; }
+      .code { font-size: 11px; fill: #0f172a; font-family: monospace; }
+      .conn { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+      .phase { font-size: 11px; fill: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+  </defs>
+
+  <!-- Title -->
+  <text x="340" y="24" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">Two Paths to Typed Access</text>
+
+  <!-- Left path: Auto-cast -->
+  <text x="170" y="56" text-anchor="middle" class="phase">Auto-Cast Path</text>
+
+  <rect x="70" y="68" width="200" height="36" fill="#dbeafe" stroke="#93c5fd" class="box"/>
+  <text x="170" y="84" text-anchor="middle" class="code">(Pet) someMap</text>
+  <text x="170" y="96" text-anchor="middle" class="sub">cast expression</text>
+
+  <line x1="170" y1="104" x2="170" y2="130" class="conn"/>
+
+  <rect x="70" y="130" width="200" height="36" fill="#fef3c7" stroke="#f59e0b" class="box"/>
+  <text x="170" y="146" text-anchor="middle" class="label">autoCast()</text>
+  <text x="170" y="158" text-anchor="middle" class="sub">detect interface + Map</text>
+
+  <line x1="170" y1="166" x2="170" y2="192" class="conn"/>
+
+  <rect x="70" y="192" width="200" height="36" fill="#dcfce7" stroke="#86efac" class="box"/>
+  <text x="170" y="208" text-anchor="middle" class="label">JDK Proxy</text>
+  <text x="170" y="220" text-anchor="middle" class="sub">auto-registered interface</text>
+
+  <!-- Right path: MetaModel -->
+  <text x="510" y="56" text-anchor="middle" class="phase">MetaModel Path</text>
+
+  <rect x="410" y="68" width="200" height="36" fill="#dbeafe" stroke="#93c5fd" class="box"/>
+  <text x="510" y="84" text-anchor="middle" class="code">(Sensor) data</text>
+  <text x="510" y="96" text-anchor="middle" class="sub">MetaModel-only type</text>
+
+  <line x1="510" y1="104" x2="510" y2="130" class="conn"/>
+
+  <rect x="410" y="130" width="200" height="36" fill="#fef3c7" stroke="#f59e0b" class="box"/>
+  <text x="510" y="146" text-anchor="middle" class="label">TraitProxy.create()</text>
+  <text x="510" y="158" text-anchor="middle" class="sub">MetaModel lookup</text>
+
+  <line x1="510" y1="166" x2="510" y2="192" class="conn"/>
+
+  <rect x="410" y="192" width="200" height="36" fill="#e0e7ff" stroke="#a5b4fc" class="box"/>
+  <text x="510" y="208" text-anchor="middle" class="label">TraitView</text>
+  <text x="510" y="220" text-anchor="middle" class="sub">schema-only, no Java class</text>
+
+  <!-- Converge -->
+  <line x1="170" y1="228" x2="340" y2="270" class="conn"/>
+  <line x1="510" y1="228" x2="340" y2="270" class="conn"/>
+
+  <rect x="240" y="270" width="200" height="40" fill="#fce7f3" stroke="#f9a8d4" class="box" stroke-width="2"/>
+  <text x="340" y="288" text-anchor="middle" class="label">DataAccessor</text>
+  <text x="340" y="302" text-anchor="middle" class="sub">get / set / has</text>
+
+  <line x1="340" y1="310" x2="340" y2="340" class="conn"/>
+
+  <rect x="240" y="340" width="200" height="36" fill="#f1f5f9" stroke="#cbd5e1" class="box"/>
+  <text x="340" y="356" text-anchor="middle" class="label">Backing Store</text>
+  <text x="340" y="368" text-anchor="middle" class="sub">Map, POJO, JSON, Triples</text>
+
+  <!-- Usage example -->
+  <rect x="80" y="380" width="520" height="30" fill="#f8fafc" stroke="#e2e8f0" class="box"/>
+  <text x="340" y="400" text-anchor="middle" class="code">Pet p = (Pet) data;  p.name  p.species  p.age  // cast once, use everywhere</text>
+</svg>
