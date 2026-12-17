@@ -96,15 +96,32 @@ The existing single-target `create(MetaModel, String, Object)` is unchanged.
 public record RoutingTable(
     BitSet coreMask,
     IdentityHashMap<Method, Integer> ordinals,
-    String[] propertyNames,
-    Method[] coreGetters,
-    Method[] coreSetters
+    String[] propertyNames
 ) {
     public boolean isCore(int ordinal) {
         return coreMask.get(ordinal);
     }
+
+    public void validateRequired(TypeDescriptor td, DataAccessor coreAccessor,
+            Object core, DataAccessor dynamicAccessor, Object dynamicStore) {
+        // For each required property:
+        //   bit=1 (core) → core accessor guaranteed to have it (getter exists)
+        //   bit=0 (dynamic) → check dynamicAccessor.has(dynamicStore, name)
+        // Throws TraitPropertyException listing all missing required properties
+    }
 }
 ```
+
+The RoutingTable does NOT store Method arrays for core getters/setters. Dispatch
+goes through the registered DataAccessors (`coreAccessor.get(core, name)` for core
+properties, `dynamicAccessor.get(dynamicStore, name)` for dynamic). The BitSet
+determines WHICH target to dispatch to; the DataAccessor handles HOW. This preserves
+the DataAccessor abstraction — custom DataAccessors registered for the core type
+are honoured.
+
+For the LambdaMetafactory strategy (D4), bound functional interfaces are stored in
+a strategy-specific extension field (`Object[] boundGetters`), which is null for
+the default JDK Proxy strategy.
 
 Built once per `(TypeDescriptor name, coreClass)` pair. Cached in MetaModel:
 
@@ -148,24 +165,35 @@ private RoutingTable buildRoutingTable(TypeDescriptor td, Class<?> coreClass) {
         ordinal++;
     }
 
-    // Build Method → ordinal map from the trait interface
+    // Build Method → ordinal map from ALL interfaces in the hierarchy,
+    // not just td.javaType(). JDK Proxy delivers Method objects from the
+    // declaring interface. If Employee extends Person only via MetaModel
+    // supertypes (not Java extends), Person.getName() and Employee.getName()
+    // are distinct Method objects. Both must map to the same ordinal.
     IdentityHashMap<Method, Integer> ordinalMap = new IdentityHashMap<>();
-    // ... populate from td.javaType().getMethods() ...
+    List<Class<?>> allInterfaces = metaModel.collectJavaInterfaces(td.name());
+    for (Class<?> iface : allInterfaces) {
+        for (Method m : iface.getMethods()) {
+            String prop = resolvePropertyName(m);
+            // find ordinal for this property name in the names array
+            // map Method → ordinal (multiple Methods may map to same ordinal)
+        }
+    }
 
-    return new RoutingTable(mask, ordinalMap, names, getters, setters);
+    return new RoutingTable(mask, ordinalMap, names);
 }
 ```
 
 ### CoreTraitInvocationHandler
 
-New InvocationHandler for core+dynamic proxies. Extends the dispatch logic from
-`TraitInvocationHandler` with two-target routing:
+Extends `AbstractTraitInvocationHandler` (new base class extracted from
+`TraitInvocationHandler`, sharing toString, equals, hashCode, default method
+invocation, property name resolution, type coercion, and defaultValue). Adds
+two-target routing:
 
 ```java
-class CoreTraitInvocationHandler implements InvocationHandler {
+class CoreTraitInvocationHandler extends AbstractTraitInvocationHandler {
 
-    private final MetaModel metaModel;
-    private final TypeDescriptor typeDescriptor;
     private final RoutingTable routing;
     private final Object core;
     private final DataAccessor coreAccessor;
@@ -173,31 +201,29 @@ class CoreTraitInvocationHandler implements InvocationHandler {
     private final DataAccessor dynamicAccessor;
 
     @Override
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        // Built-in methods: traitTarget, toString, equals, hashCode, default methods
-        // ... same as TraitInvocationHandler ...
+    Object target() { return core; }
 
+    @Override
+    protected Object dispatchGet(Object proxy, Method method, String propName)
+            throws Throwable {
         Integer ordinal = routing.ordinals().get(method);
         if (ordinal == null) {
-            throw new TraitPropertyException(method.getName(),
+            throw new TraitPropertyException(propName,
                 typeDescriptor.name(), core);
         }
 
-        String propName = routing.propertyNames()[ordinal];
-
-        // Setter
-        if (method.getParameterCount() == 1 && method.getName().startsWith("set")) {
-            if (routing.isCore(ordinal)) {
-                routing.coreSetters()[ordinal].invoke(core, args[0]);
-            } else {
-                dynamicAccessor.set(dynamicStore, propName, args[0]);
-            }
-            return null;
-        }
-
-        // Getter
         if (routing.isCore(ordinal)) {
-            return routing.coreGetters()[ordinal].invoke(core);
+            Object value = coreAccessor.get(core, propName);
+            // Required check: core getter may return null
+            if (value == null) {
+                PropertyDescriptor pd = metaModel.findProperty(
+                    typeDescriptor.name(), propName);
+                if (pd != null && pd.required()) {
+                    throw new TraitPropertyException(propName,
+                        typeDescriptor.name(), core);
+                }
+            }
+            return coerceOrProxy(value, method, propName);
         } else {
             if (!dynamicAccessor.has(dynamicStore, propName)) {
                 PropertyDescriptor pd = metaModel.findProperty(
@@ -209,20 +235,69 @@ class CoreTraitInvocationHandler implements InvocationHandler {
                 return defaultValue(method.getReturnType());
             }
             Object value = dynamicAccessor.get(dynamicStore, propName);
-            // ... nested proxying, coercion (same as TraitInvocationHandler) ...
-            return value;
+            return coerceOrProxy(value, method, propName);
+        }
+    }
+
+    @Override
+    protected void dispatchSet(Object proxy, Method method, String propName,
+            Object value) throws Throwable {
+        Integer ordinal = routing.ordinals().get(method);
+        if (ordinal == null) {
+            throw new TraitPropertyException(propName,
+                typeDescriptor.name(), core);
+        }
+        if (routing.isCore(ordinal)) {
+            coreAccessor.set(core, propName, value);
+        } else {
+            dynamicAccessor.set(dynamicStore, propName, value);
         }
     }
 }
 ```
 
-### traitTarget() return value
+Dispatch goes through DataAccessors, not direct Method.invoke(). This preserves the
+DataAccessor abstraction — custom accessors registered for the core type are
+honoured. The BitSet determines WHICH target; the DataAccessor handles HOW.
 
-For core+dynamic proxies, `traitTarget()` returns the **core** object — the identity
-object. This is consistent with Drools' `CoreWrapper.getCore()` and with
-`ProxiedList.unwrap()`, which needs a single backing object to store in the
-underlying list. The dynamic store is an implementation detail of the proxy, not
-the identity of the entity.
+### traitTarget() and CoreDynamicProxied
+
+For single-target proxies (#546), `traitTarget()` returns the backing object.
+
+For core+dynamic proxies, the proxy implements `CoreDynamicProxied` (extends
+`TraitProxied`) which provides both references:
+
+```java
+public interface CoreDynamicProxied extends TraitProxied {
+    Object traitCore();
+    Object traitDynamicStore();
+
+    @Override
+    default Object traitTarget() { return traitCore(); }
+}
+```
+
+`traitTarget()` returns the core (identity object), consistent with Drools'
+`CoreWrapper.getCore()`. `traitCore()` and `traitDynamicStore()` provide full
+access when needed.
+
+### ProxiedList compatibility
+
+`ProxiedList.unwrap()` is extended to handle `CoreDynamicProxied`:
+
+```java
+private Object unwrap(Object element) {
+    if (element instanceof CoreDynamicProxied cdp) {
+        // Return a CoreDynamicHolder that preserves both references
+        return new CoreDynamicHolder(cdp.traitCore(), cdp.traitDynamicStore());
+    }
+    // ... existing unwrap paths ...
+}
+```
+
+`TraitProxy.create()` detects `CoreDynamicHolder` and calls the two-argument
+overload, re-proxying with both core and dynamic store intact. This preserves the
+round-trip: proxy → unwrap → CoreDynamicHolder → re-proxy → working proxy.
 
 ### Core setter null-guard
 
@@ -235,20 +310,21 @@ proxy throws `TraitConfigurationException`. This is the same pattern as
 
 ### equals/hashCode contract
 
-For core+dynamic proxies:
+Identity follows the core. The dynamic store is an implementation detail, not
+identity — consistent with `traitTarget()` returning the core.
 
 ```java
 // equals
 proxy1.equals(proxy2) iff:
   typeDescriptor.name().equals(other.typeDescriptor.name())
   && core.equals(other.core)
-  && dynamicStore.equals(other.dynamicStore)
 
 // hashCode
-typeDescriptor.name().hashCode() * 31 * 31
-  + core.hashCode() * 31
-  + dynamicStore.hashCode()
+typeDescriptor.name().hashCode() * 31 + core.hashCode()
 ```
+
+This matches the existing #546 pattern (`{type, target}` only) and Drools'
+`CoreWrapper.getCore()` identity model.
 
 ## Routing Semantics
 
@@ -261,8 +337,9 @@ The dynamic store cannot shadow core properties.
 **Dead-data warning:** Dynamic store entries that duplicate core properties are
 present but never read through the proxy. Writing to a dynamic store key that maps
 to a core property has no visible effect on what the proxy returns. This should be
-documented in API javadoc and surfaced in logging when detected during routing table
-construction.
+documented in API javadoc and surfaced in logging at **proxy creation time** (when
+both the routing table AND the dynamic store are available — the routing table alone
+has no access to the dynamic store instance).
 
 ### Undeclared property access
 
@@ -424,12 +501,30 @@ core animal records + dynamic clinical observations.
 ### ByteBuddy core+dynamic path
 
 For TypeDescriptors whose `javaType` is an abstract class, the existing
-`ByteBuddyProxyFactory` generates a subclass. The core+dynamic extension adds the
-same two-target routing: the generated subclass holds both `core` and `dynamicStore`
-fields. Each abstract getter is intercepted with the same BitSet routing logic —
-bit=1 delegates to the core, bit=0 delegates to the dynamic store. The
-`RoutingTable` is passed to the factory alongside both targets. The generated class
-implements `TraitProxied` with `traitTarget()` returning the core.
+`AbstractClassProxyFactory` SPI takes a single accessor and target. The core+dynamic
+path requires a new overload:
+
+```java
+public interface AbstractClassProxyFactory {
+    // Existing — single target
+    Object create(MetaModel metaModel, TypeDescriptor type,
+                  DataAccessor accessor, Object target);
+
+    // New — core+dynamic (default throws UnsupportedOperationException)
+    default Object create(MetaModel metaModel, TypeDescriptor type,
+                          RoutingTable routing,
+                          Object core, DataAccessor coreAccessor,
+                          Object dynamicStore, DataAccessor dynamicAccessor) {
+        throw new UnsupportedOperationException(
+            "This factory does not support core+dynamic proxying");
+    }
+}
+```
+
+`ByteBuddyProxyFactory` overrides both. The core+dynamic variant generates a
+subclass holding both references. Each abstract getter is intercepted with BitSet
+routing — bit=1 delegates to core via coreAccessor, bit=0 to dynamicStore via
+dynamicAccessor. The generated class implements `CoreDynamicProxied`.
 
 ### Future work
 - MVEL syntax for core+dynamic pairing in expressions
