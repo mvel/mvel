@@ -6,10 +6,12 @@ import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
 import org.mvel3.Mode;
 import org.mvel3.trait.Cardinality;
+import org.mvel3.trait.CoreDynamicProxied;
 import org.mvel3.trait.InterfaceSchemaAdapter;
 import org.mvel3.trait.MapDataAccessor;
 import org.mvel3.trait.MetaModel;
 import org.mvel3.trait.PropertyDescriptor;
+import org.mvel3.trait.ReflectiveDataAccessor;
 import org.mvel3.trait.TraitPropertyException;
 import org.mvel3.trait.TraitProxied;
 import org.mvel3.trait.TraitProxy;
@@ -508,6 +510,155 @@ public class TraitTest {
     void normalInterfaceCastUnchanged(Mode mode) {
         assertThat(evalAuto(mode, "((java.util.List) names).size()",
                 Map.of("names", List.of("Luna", "Max", "Bella")))).isEqualTo(3);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  Section 15: Core Object + Dynamic Store
+    // ═══════════════════════════════════════════════════════════════════════
+
+    public static class AnimalRecord {
+        private final String name;
+        private final String species;
+        private final int age;
+        AnimalRecord(String name, String species, int age) {
+            this.name = name; this.species = species; this.age = age;
+        }
+        public String getName() { return name; }
+        public String getSpecies() { return species; }
+        public int getAge() { return age; }
+    }
+
+    public interface ClinicalPatient {
+        String getName();
+        String getSpecies();
+        int getAge();
+        String getCondition();
+        String getTreatment();
+        double getCost();
+    }
+
+    private MetaModel clinicalModel() {
+        MetaModel mm = new MetaModel();
+        mm.registerAccessor(AnimalRecord.class, new ReflectiveDataAccessor());
+        mm.registerAccessor(Map.class, new MapDataAccessor());
+        mm.register(new InterfaceSchemaAdapter().fromSource(ClinicalPatient.class));
+        return mm;
+    }
+
+    @ParameterizedTest(name = "core property from animal record [{0}]")
+    @EnumSource(Mode.class)
+    void corePropertyFromAnimalRecord(Mode mode) {
+        MetaModel mm = clinicalModel();
+        AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
+        Map<String, Object> obs = new HashMap<>(Map.of(
+            "condition", "Broken leg", "treatment", "Splint", "cost", 350.0));
+
+        ClinicalPatient patient = (ClinicalPatient) TraitProxy.create(mm, "ClinicalPatient", buddy, obs);
+        Object result = evalWithDeclaredType(mode,
+            "patient.name", "patient", ClinicalPatient.class,
+            Map.of("patient", patient), ClinicalPatient.class);
+        assertThat(result).isEqualTo("Buddy");
+    }
+
+    @ParameterizedTest(name = "dynamic property from observations [{0}]")
+    @EnumSource(Mode.class)
+    void dynamicPropertyFromObservations(Mode mode) {
+        MetaModel mm = clinicalModel();
+        AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
+        Map<String, Object> obs = new HashMap<>(Map.of(
+            "condition", "Broken leg", "treatment", "Splint", "cost", 350.0));
+
+        ClinicalPatient patient = (ClinicalPatient) TraitProxy.create(mm, "ClinicalPatient", buddy, obs);
+        Object result = evalWithDeclaredType(mode,
+            "patient.condition", "patient", ClinicalPatient.class,
+            Map.of("patient", patient), ClinicalPatient.class);
+        assertThat(result).isEqualTo("Broken leg");
+    }
+
+    @ParameterizedTest(name = "core wins on duplicate property [{0}]")
+    @EnumSource(Mode.class)
+    void coreWinsOnDuplicateProperty(Mode mode) {
+        MetaModel mm = clinicalModel();
+        AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
+        Map<String, Object> obs = new HashMap<>(Map.of(
+            "condition", "Broken leg", "treatment", "Splint", "cost", 350.0,
+            "name", "Override"));
+
+        ClinicalPatient patient = (ClinicalPatient) TraitProxy.create(mm, "ClinicalPatient", buddy, obs);
+        Object result = evalWithDeclaredType(mode,
+            "patient.name", "patient", ClinicalPatient.class,
+            Map.of("patient", patient), ClinicalPatient.class);
+        assertThat(result).isEqualTo("Buddy");
+    }
+
+    @ParameterizedTest(name = "multiple cores with different dynamic stores [{0}]")
+    @EnumSource(Mode.class)
+    void multipleCoresDifferentDynamicStores(Mode mode) {
+        MetaModel mm = clinicalModel();
+        AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
+        AnimalRecord whiskers = new AnimalRecord("Whiskers", "Cat", 3);
+
+        Map<String, Object> buddyObs = new HashMap<>(Map.of(
+            "condition", "Broken leg", "treatment", "Splint", "cost", 350.0));
+        Map<String, Object> whiskersObs = new HashMap<>(Map.of(
+            "condition", "Ear infection", "treatment", "Drops", "cost", 120.0));
+
+        ClinicalPatient p1 = (ClinicalPatient) TraitProxy.create(mm, "ClinicalPatient", buddy, buddyObs);
+        ClinicalPatient p2 = (ClinicalPatient) TraitProxy.create(mm, "ClinicalPatient", whiskers, whiskersObs);
+
+        assertThat(p1.getName()).isEqualTo("Buddy");
+        assertThat(p1.getCondition()).isEqualTo("Broken leg");
+        assertThat(p2.getName()).isEqualTo("Whiskers");
+        assertThat(p2.getCondition()).isEqualTo("Ear infection");
+    }
+
+    public interface ClinicOwner {
+        String getOwnerName();
+        String getPhone();
+    }
+
+    public interface DetailedPatient {
+        String getName();
+        String getSpecies();
+        int getAge();
+        String getCondition();
+        ClinicOwner getOwner();
+    }
+
+    @ParameterizedTest(name = "nested proxy from dynamic store [{0}]")
+    @EnumSource(Mode.class)
+    void nestedProxyFromDynamicStore(Mode mode) {
+        MetaModel mm = new MetaModel();
+        mm.registerAccessor(AnimalRecord.class, new ReflectiveDataAccessor());
+        mm.registerAccessor(Map.class, new MapDataAccessor());
+        mm.register(new InterfaceSchemaAdapter().fromSource(ClinicOwner.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(DetailedPatient.class));
+
+        AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
+        Map<String, Object> obs = new HashMap<>(Map.of(
+            "condition", "Broken leg",
+            "owner", Map.of("ownerName", "Dr. Smith", "phone", "555-1234")));
+
+        DetailedPatient patient = (DetailedPatient) TraitProxy.create(
+            mm, "DetailedPatient", buddy, obs);
+        assertThat(patient.getName()).isEqualTo("Buddy");
+        assertThat(patient.getOwner().getOwnerName()).isEqualTo("Dr. Smith");
+        assertThat(patient.getOwner().getPhone()).isEqualTo("555-1234");
+    }
+
+    @ParameterizedTest(name = "core+dynamic write-through to dynamic store [{0}]")
+    @EnumSource(Mode.class)
+    void coreDynamicWriteThrough(Mode mode) {
+        MetaModel mm = clinicalModel();
+        AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
+        Map<String, Object> obs = new HashMap<>(Map.of(
+            "condition", "Broken leg", "treatment", "Splint", "cost", 350.0));
+
+        ClinicalPatient patient = (ClinicalPatient) TraitProxy.create(mm, "ClinicalPatient", buddy, obs);
+        assertThat(patient.getCost()).isEqualTo(350.0);
+
+        obs.put("cost", 500.0);
+        assertThat(patient.getCost()).isEqualTo(500.0);
     }
 
     // ═══════════════════════════════════════════════════════════════════════
