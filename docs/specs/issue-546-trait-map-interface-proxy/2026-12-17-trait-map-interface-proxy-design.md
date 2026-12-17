@@ -137,9 +137,11 @@ public class MetaModel {
     // Registration
     void register(TypeDescriptor type);
     void registerAccessor(Class<?> targetType, DataAccessor accessor);
+    void setAbstractClassProxyFactory(AbstractClassProxyFactory factory);  // SPI — see below
 
     // Resolution
     DataAccessor findAccessor(Object target);                         // walks class hierarchy
+    AbstractClassProxyFactory getAbstractClassProxyFactory();          // nullable — see §AbstractClassProxyFactory
     TypeDescriptor resolve(String typeName);                          // resolves through supertypes
     boolean isSubtype(String child, String parent);                   // subsumption check
     PropertyDescriptor findProperty(String typeName, String name);    // walks supertype chain; null if not found
@@ -205,6 +207,29 @@ public record CompilerParameters<T, K, R>(
 
 First match wins. If no accessor is found, `findAccessor` returns `null` — the caller
 falls back to the PropertyResolver chain or throws `TraitConfigurationException`.
+
+### AbstractClassProxyFactory (SPI)
+
+```java
+// In org.mvel3.trait (mvel3-core):
+public interface AbstractClassProxyFactory {
+    Object create(MetaModel metaModel, TypeDescriptor type, DataAccessor accessor, Object target);
+}
+```
+
+SPI interface that decouples `mvel3-core` from the optional `mvel3-trait-bytebuddy` module.
+`mvel3-trait-bytebuddy` provides `ByteBuddyProxyFactory implements AbstractClassProxyFactory`.
+Consumers register it during MetaModel setup:
+
+```java
+MetaModel metaModel = new MetaModel();
+metaModel.setAbstractClassProxyFactory(new ByteBuddyProxyFactory()); // from mvel3-trait-bytebuddy
+```
+
+If no factory is registered and `TraitProxy.create()` encounters an abstract-class
+TypeDescriptor, it throws `UnsupportedOperationException`:
+"Abstract class trait proxying requires mvel3-trait-bytebuddy. Add the dependency and call
+MetaModel.setAbstractClassProxyFactory(new ByteBuddyProxyFactory())."
 
 ### DataAccessor
 
@@ -429,9 +454,11 @@ the cached result. This prevents the `LinkageError: attempted duplicate class de
 that would arise from two threads concurrently registering different `Class` objects with
 the same name in the same class loader.
 
-Requires `mvel3-trait-bytebuddy` on the classpath. If absent and an abstract-class
-TypeDescriptor is encountered, the system throws `UnsupportedOperationException` with a
-message directing users to add the module.
+Requires `mvel3-trait-bytebuddy` on the classpath and registration of its factory via
+`metaModel.setAbstractClassProxyFactory(new ByteBuddyProxyFactory())`. If no
+`AbstractClassProxyFactory` has been set when `TraitProxy.create()` encounters an
+abstract-class TypeDescriptor, it throws `UnsupportedOperationException` with a message
+directing users to add the module and register the factory.
 
 **Supertype interfaces for ByteBuddy-generated subclasses**: when generating the
 ByteBuddy subclass, interface supertypes from the meta-model hierarchy are added as
@@ -531,16 +558,10 @@ In `Mvel3InterpreterVisitor.visitCastExpression()` (line 1189):
 2. Extract type name string: `typeName = ctx.typeType(0).getText()`
 3. **Check MetaModel first** (before calling `resolveClass()`):
    if `evalContext.getMetaModel()` is non-null and `metaModel.getType(typeName)` returns
-   a TypeDescriptor:
-   a. Call `findAccessor(value)` to locate a registered DataAccessor for `value`'s class.
-   b. If `findAccessor` returns null → throw `TraitConfigurationException`:
-      "Type '%s' is registered in MetaModel but no DataAccessor covers target class %s."
-   c. If `findAccessor` succeeds:
-      - Interface `javaType` → `Proxy.newProxyInstance` with `TraitInvocationHandler`
-        (interfaces from `collectJavaInterfaces(typeName)`)
-      - Abstract class `javaType` → ByteBuddy-generated subclass (requires `mvel3-trait-bytebuddy`)
-      - null `javaType` (meta-model-only) → wrap as `TraitView`; property access flows
-        through `TraitViewPropertyResolver` already in the EvalContext resolver chain
+   a TypeDescriptor → delegate to `TraitProxy.create(metaModel, typeName, value)` and
+   return the result. All proxy routing (interface → JDK Proxy, abstract class → SPI
+   factory, null javaType → TraitView) is handled inside `TraitProxy.create()` — the
+   interpreter does not duplicate it.
 4. If not in MetaModel → call `evalContext.resolveClass(typeName)` and existing cast
    behavior (`type.cast(value)`, unchanged)
 
@@ -599,8 +620,8 @@ public final class TraitProxy {
     private TraitProxy() {}
 
     /**
-     * Runtime entry point for compiled trait casts. Equivalent to the interpreter's
-     * visitCastExpression trait path.
+     * Single entry point for all trait cast proxy creation — used by both the
+     * interpreter (visitCastExpression) and the transpiler (generated code).
      */
     public static Object create(MetaModel metaModel, String typeName, Object target) {
         TypeDescriptor type = metaModel.getType(typeName);
@@ -618,13 +639,24 @@ public final class TraitProxy {
                 new TraitInvocationHandler(metaModel, type, accessor, target));
         }
         if (type.javaType() != null) {
-            // abstract class — ByteBuddy path
-            return ByteBuddyProxyFactory.create(metaModel, type, accessor, target);
+            // abstract class — delegate to SPI factory
+            AbstractClassProxyFactory factory = metaModel.getAbstractClassProxyFactory();
+            if (factory == null) {
+                throw new UnsupportedOperationException(
+                    "Abstract class trait proxying requires mvel3-trait-bytebuddy. "
+                    + "Add the dependency and call "
+                    + "MetaModel.setAbstractClassProxyFactory(new ByteBuddyProxyFactory()).");
+            }
+            return factory.create(metaModel, type, accessor, target);
         }
         return new TraitView(target, type, accessor);
     }
 }
 ```
+
+`TraitProxy.create()` is the **single entry point** for all proxy creation. Both the
+interpreter (`visitCastExpression` calls it directly) and the transpiler (generated code
+calls it at runtime) use this method. There is no duplicated routing logic.
 
 `MetaModel` reaches generated code through the MVEL compilation unit's runtime context:
 the `MetaModel` instance is stored as a field in the compiled expression class (similar
@@ -647,6 +679,21 @@ value:
 ```
 
 Auto-proxying is recursive: each nested TypeDescriptor-typed property is proxied on access.
+
+**Null-chain behavior for optional nested properties:**
+When an optional property (e.g., `department`) returns null (absent from backing store),
+the proxy or TraitView returns null to the interpreter. Any further property access on
+that null result — e.g., `.manager` — follows Java semantics: NullPointerException. This
+is intentional and correct. Use MVEL's null-safe operator `?.` for optional chains:
+
+```mvel
+((Employee) data).department?.manager?.name   // → null if department or manager absent
+```
+
+The accessor is **never called with a null target** from within the trait system. When
+`accessor.get(target, "department")` returns null for an optional property, the proxy
+returns null directly to the interpreter. The interpreter then handles the null dereference
+at the next `.` access — identical to Java's behaviour on a null object reference.
 
 ### Collections — ProxiedList
 
@@ -695,7 +742,18 @@ public class ProxiedList<T> extends AbstractList<T> {
 
 ProxiedList proxies elements **on demand** (lazy, per `get(index)`) — not eagerly.
 Mutation operations (`set`, `add`, `remove`) write through to the underlying list.
-ProxiedList does not support `null` elements.
+If the underlying list is immutable (e.g., `List.of(...)`), mutation throws
+`UnsupportedOperationException` from the underlying list — ProxiedList does not wrap or
+suppress this exception. This is correct behavior: trait proxies do not silently copy
+backing collections, and an immutable-list accessor is a consumer configuration error.
+
+`unwrap(element)` extracts the raw value from any proxy before writing to the underlying
+list. On next read, the written value is re-proxied. This ensures proxy consistency:
+callers may add raw objects or proxies — both round-trip correctly.
+
+ProxiedList does not support `null` elements (write-side) — `add(null)` and `set(i, null)`
+throw `NullPointerException`. Null elements in the underlying list are unexpected and
+indicate a data error; callers must clean the data before using collection proxying.
 
 **SET and MAP cardinality:** Only LIST cardinality supports element-level proxying in
 this scope. Properties with `cardinality = SET` or `cardinality = MAP` return the raw
@@ -783,8 +841,10 @@ traits — the dominant use case — without ByteBuddy.
 - DataAccessor interface + MapDataAccessor + ReflectiveDataAccessor
 - TraitViewPropertyResolver (centralized TraitView property interception in EvalContext)
 - InterfaceSchemaAdapter (reflect on Java interfaces) + @TraitCommand annotation
+- AbstractClassProxyFactory SPI interface (in mvel3-core)
+- TraitProxy as single entry point for all proxy creation (interpreter + transpiler)
 - TraitInvocationHandler (JDK Proxy for interfaces)
-- ByteBuddy proxy for abstract classes (in `mvel3-trait-bytebuddy` optional module)
+- ByteBuddyProxyFactory (in `mvel3-trait-bytebuddy` optional module, implements SPI)
 - Interpreter integration (visitCastExpression, visitInlineCastExpression)
   — MetaModel check before resolveClass() in both entry points
 - Compiled mode integration (processCastExpr, processInlineCastExpr)
