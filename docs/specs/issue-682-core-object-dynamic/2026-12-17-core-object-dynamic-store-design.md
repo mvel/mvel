@@ -216,6 +216,23 @@ class CoreTraitInvocationHandler implements InvocationHandler {
 }
 ```
 
+### traitTarget() return value
+
+For core+dynamic proxies, `traitTarget()` returns the **core** object — the identity
+object. This is consistent with Drools' `CoreWrapper.getCore()` and with
+`ProxiedList.unwrap()`, which needs a single backing object to store in the
+underlying list. The dynamic store is an implementation detail of the proxy, not
+the identity of the entity.
+
+### Core setter null-guard
+
+When a core property has a getter but no setter (read-only on the core class),
+`routing.coreSetters()[ordinal]` is null. The proxy checks `PropertyDescriptor.writable()`
+first — if `false`, throws `TraitPropertyException("Property 'x' on type Y is read-only")`.
+If `writable` is `true` but no core setter exists (misconfigured TypeDescriptor), the
+proxy throws `TraitConfigurationException`. This is the same pattern as
+`TraitInvocationHandler`'s existing writable check.
+
 ### equals/hashCode contract
 
 For core+dynamic proxies:
@@ -400,9 +417,19 @@ core animal records + dynamic clinical observations.
 - `DispatchStrategy` enum + MetaModel configuration
 - JDK Proxy + BitSet strategy (default)
 - LambdaMetafactory strategy (high-performance)
-- ByteBuddy integration for core+dynamic abstract class proxying
+- ByteBuddy integration for core+dynamic abstract class proxying (see below)
 - Interpreter integration via existing cast path
 - TCK tests in both modes
+
+### ByteBuddy core+dynamic path
+
+For TypeDescriptors whose `javaType` is an abstract class, the existing
+`ByteBuddyProxyFactory` generates a subclass. The core+dynamic extension adds the
+same two-target routing: the generated subclass holds both `core` and `dynamicStore`
+fields. Each abstract getter is intercepted with the same BitSet routing logic —
+bit=1 delegates to the core, bit=0 delegates to the dynamic store. The
+`RoutingTable` is passed to the factory alongside both targets. The generated class
+implements `TraitProxied` with `traitTarget()` returning the core.
 
 ### Future work
 - MVEL syntax for core+dynamic pairing in expressions
