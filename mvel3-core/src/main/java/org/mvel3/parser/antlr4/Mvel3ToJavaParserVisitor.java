@@ -360,6 +360,30 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     }
 
     @Override
+    public Node visitIterableCreationLiteralExpression(Mvel3Parser.IterableCreationLiteralExpressionContext ctx) {
+        return visit(ctx.iterableCreationLiteral());
+    }
+
+    @Override
+    public Node visitIterableCreationLiteral(Mvel3Parser.IterableCreationLiteralContext ctx) {
+        NodeList<com.github.javaparser.ast.expr.Expression> arguments = new NodeList<>();
+        for (Mvel3Parser.ExpressionContext exprCtx : ctx.expression()) {
+            arguments.add((com.github.javaparser.ast.expr.Expression) visit(exprCtx));
+        }
+
+        com.github.javaparser.ast.expr.MethodCallExpr callExpr;
+        if (arguments.isEmpty()) {
+            callExpr = new com.github.javaparser.ast.expr.MethodCallExpr(
+                    new com.github.javaparser.ast.expr.NameExpr("MvelIterable"), "empty");
+        } else {
+            callExpr = new com.github.javaparser.ast.expr.MethodCallExpr(
+                    new com.github.javaparser.ast.expr.NameExpr("MvelIterable"), "of", arguments);
+        }
+        callExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+        return callExpr;
+    }
+
+    @Override
     public Node visitMapCreationLiteralExpression(Mvel3Parser.MapCreationLiteralExpressionContext ctx) {
         // Visit the mapCreationLiteral rule
         return visit(ctx.mapCreationLiteral());

@@ -38,7 +38,7 @@ literal
     | BigIntegerLiteral
     ;
 
-// MVEL list/map literal expressions
+// MVEL list/map/iterable literal expressions
 listCreationLiteral
     : '[' (listElement (',' listElement)*)? ']'
     ;
@@ -56,6 +56,10 @@ mapEntry
     : expression ':' expression
     ;
 
+iterableCreationLiteral
+    : '{' (expression (',' expression)*)? '}'
+    ;
+
 // Override expression to add MVEL-specific inline cast syntax at expression level with suffix
 expression
     // Expression order in accordance with https://introcs.cs.princeton.edu/java/11precedence/
@@ -66,6 +70,7 @@ expression
     | '(' expression ',' expression (',' expression)* ')'           #TupleExpression
     | listCreationLiteral                                           #ListCreationLiteralExpression
     | mapCreationLiteral                                            #MapCreationLiteralExpression
+    | iterableCreationLiteral                                      #IterableCreationLiteralExpression
     // MVEL bracket-slice expressions (must precede SquareBracketExpression)
     | expression '[' expression RANGE ']'                              #SlicePostfixExpression
     | expression '[' RANGE expression (STEP expression)? ']'           #SlicePrefixExpression
@@ -212,13 +217,17 @@ compactWithAssignment
     : identifier '=' expression
     ;
 
-// Override typeType to add tuple type and MVEL array type syntax
+// Override typeType to add tuple type, MVEL array type, and MVEL iterable type syntax
 typeType
-    : annotation* (classOrInterfaceType | primitiveType | tupleType | mvelArrayType) (annotation* '[' ']')*
+    : annotation* (classOrInterfaceType | primitiveType | tupleType | mvelArrayType | mvelIterableType) (annotation* '[' ']')*
     ;
 
 mvelArrayType
     : '[' typeType ']'
+    ;
+
+mvelIterableType
+    : '{' typeType '+'? '}'
     ;
 
 tupleType

@@ -2951,6 +2951,82 @@ class Antlr4MvelParserJavaParserASTTest {
         assertThat(arrayType.getComponentType().asString()).isEqualTo("String");
     }
 
+// === {T} iterable type syntax (mvelIterableType) ===
+
+    @Test
+    void testMvelIterableTypeSimple() {
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("{String}");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ClassOrInterfaceType.class);
+        ClassOrInterfaceType cit = (ClassOrInterfaceType) type;
+        assertThat(cit.getNameAsString()).isEqualTo("MvelIterable");
+        assertThat(cit.getTypeArguments()).isPresent();
+        assertThat(cit.getTypeArguments().get().get(0).asString()).isEqualTo("String");
+    }
+
+    @Test
+    void testMvelIterableTypeNonEmpty() {
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("{String+}");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ClassOrInterfaceType.class);
+        ClassOrInterfaceType cit = (ClassOrInterfaceType) type;
+        assertThat(cit.getNameAsString()).isEqualTo("MvelIterable");
+        assertThat(cit.getAnnotations()).anyMatch(a -> a.getNameAsString().equals("NonEmptyConstraint"));
+    }
+
+    @Test
+    void testMvelIterableTypeInDeclaration() {
+        String                 block  = "{ {String} names = [\"a\", \"b\"]; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        assertThat(varDecl.getVariable(0).getType()).isInstanceOf(ClassOrInterfaceType.class);
+        ClassOrInterfaceType cit = (ClassOrInterfaceType) varDecl.getVariable(0).getType();
+        assertThat(cit.getNameAsString()).isEqualTo("MvelIterable");
+    }
+
+    @Test
+    void testMvelIterableTypeGeneric() {
+        Antlr4MvelParser  parser = new Antlr4MvelParser();
+        ParseResult<Type> result = parser.parseType("{List<String>}");
+        assertThat(result.getResult()).isPresent();
+
+        Type type = result.getResult().get();
+        assertThat(type).isInstanceOf(ClassOrInterfaceType.class);
+        ClassOrInterfaceType cit = (ClassOrInterfaceType) type;
+        assertThat(cit.getNameAsString()).isEqualTo("MvelIterable");
+        assertThat(cit.getTypeArguments().get().get(0).asString()).isEqualTo("List<String>");
+    }
+
+    @Test
+    void testIterableCreationLiteralInDeclaration() {
+        // {a, b} in variable initializer position is parsed as arrayInitializer by Java grammar.
+        // The rewriter converts it to MvelIterable.of(...) when the target type is MvelIterable.
+        String                 block  = "{ {String} names = {\"Alice\", \"Bob\"}; }";
+        Antlr4MvelParser       parser = new Antlr4MvelParser();
+        ParseResult<BlockStmt> result = parser.parseBlock(block);
+        assertThat(result.getResult()).isPresent();
+
+        VariableDeclarationExpr varDecl = result.getResult().get().getStatement(0)
+                                                .asExpressionStmt().getExpression().asVariableDeclarationExpr();
+        ClassOrInterfaceType cit = (ClassOrInterfaceType) varDecl.getVariable(0).getType();
+        assertThat(cit.getNameAsString()).isEqualTo("MvelIterable");
+
+        Expression init = varDecl.getVariable(0).getInitializer().get();
+        assertThat(init).isInstanceOf(ArrayInitializerExpr.class);
+        ArrayInitializerExpr aie = (ArrayInitializerExpr) init;
+        assertThat(aie.getValues()).hasSize(2);
+    }
+
     private String toString(Node n) {
         return PrintUtil.printNode(n);
     }

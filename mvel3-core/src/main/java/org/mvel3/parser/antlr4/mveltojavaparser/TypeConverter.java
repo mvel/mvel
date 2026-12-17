@@ -10,6 +10,7 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.InitializerDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.MarkerAnnotationExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.type.ArrayType;
@@ -270,6 +271,8 @@ public final class TypeConverter {
             baseType = convertTupleType(ctx.tupleType(), mvel3toJavaParserVisitor);
         } else if (ctx.mvelArrayType() != null) {
             baseType = convertMvelArrayType(ctx.mvelArrayType(), mvel3toJavaParserVisitor);
+        } else if (ctx.mvelIterableType() != null) {
+            baseType = convertMvelIterableType(ctx.mvelIterableType(), mvel3toJavaParserVisitor);
         } else if (ctx.primitiveType() != null) {
             baseType = (Type) convertPrimitiveType(ctx.primitiveType());
         }
@@ -294,7 +297,8 @@ public final class TypeConverter {
                 } else if (child instanceof Mvel3Parser.ClassOrInterfaceTypeContext
                         || child instanceof Mvel3Parser.PrimitiveTypeContext
                         || child instanceof Mvel3Parser.TupleTypeContext
-                        || child instanceof Mvel3Parser.MvelArrayTypeContext) {
+                        || child instanceof Mvel3Parser.MvelArrayTypeContext
+                        || child instanceof Mvel3Parser.MvelIterableTypeContext) {
                     typeAnnotations = pendingAnnotations;
                     pendingAnnotations = new NodeList<>();
                     foundType = true;
@@ -339,6 +343,25 @@ public final class TypeConverter {
         Type      elementType = (Type) convertTypeType(ctx.typeType(), visitor);
         ArrayType result      = new ArrayType(elementType);
         result.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+        return result;
+    }
+
+    public static Type convertMvelIterableType(Mvel3Parser.MvelIterableTypeContext ctx,
+                                               Mvel3ToJavaParserVisitor visitor) {
+        Type elementType = (Type) convertTypeType(ctx.typeType(), visitor);
+        ClassOrInterfaceType result = new ClassOrInterfaceType(null, "MvelIterable");
+        result.setTypeArguments(NodeList.nodeList(elementType));
+        result.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+
+        if (ctx.getChildCount() > 3) {
+            for (int i = 0; i < ctx.getChildCount(); i++) {
+                if (ctx.getChild(i) instanceof TerminalNode tn && "+".equals(tn.getText())) {
+                    result.addAnnotation(new MarkerAnnotationExpr(new com.github.javaparser.ast.expr.Name("NonEmptyConstraint")));
+                    break;
+                }
+            }
+        }
+
         return result;
     }
 
