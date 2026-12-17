@@ -194,7 +194,7 @@ public class ByteBuddyProxyFactory implements AbstractClassProxyFactory {
 
                 if (m.getParameterCount() == 0 && m.getReturnType() != void.class) {
                     builder = builder.method(ElementMatchers.is(m))
-                            .intercept(MethodDelegation.to(new CoreGetterInterceptor(propName)));
+                            .intercept(MethodDelegation.to(new CoreGetterInterceptor(propName, m.getReturnType())));
                 } else if (m.getParameterCount() == 1 && m.getName().startsWith("set")) {
                     builder = builder.method(ElementMatchers.is(m))
                             .intercept(MethodDelegation.to(new CoreSetterInterceptor(propName)));
@@ -211,9 +211,11 @@ public class ByteBuddyProxyFactory implements AbstractClassProxyFactory {
 
     public static class CoreGetterInterceptor {
         private final String propertyName;
+        private final Class<?> returnType;
 
-        public CoreGetterInterceptor(String propertyName) {
+        public CoreGetterInterceptor(String propertyName, Class<?> returnType) {
             this.propertyName = propertyName;
+            this.returnType = returnType;
         }
 
         @RuntimeType
@@ -244,10 +246,23 @@ public class ByteBuddyProxyFactory implements AbstractClassProxyFactory {
                     if (pd != null && pd.required()) {
                         throw new org.mvel3.trait.TraitPropertyException(propertyName, type.name(), dynamicStore);
                     }
-                    return null;
+                    return defaultValue(returnType);
                 }
                 return dynamicAccessor.get(dynamicStore, propertyName);
             }
+        }
+
+        private static Object defaultValue(Class<?> type) {
+            if (!type.isPrimitive()) return null;
+            if (type == boolean.class) return false;
+            if (type == int.class) return 0;
+            if (type == long.class) return 0L;
+            if (type == double.class) return 0.0;
+            if (type == float.class) return 0.0f;
+            if (type == short.class) return (short) 0;
+            if (type == byte.class) return (byte) 0;
+            if (type == char.class) return '\0';
+            return null;
         }
     }
 

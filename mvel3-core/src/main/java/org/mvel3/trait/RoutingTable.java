@@ -32,11 +32,7 @@ public final class RoutingTable {
         if (ord != null) return ord;
         String prop = resolvePropertyName(method);
         ord = nameToOrdinal.get(prop);
-        if (ord != null) {
-            ordinals.put(method, ord);
-            return ord;
-        }
-        return -1;
+        return ord != null ? ord : -1;
     }
 
     public int getOrdinal(String propertyName) {

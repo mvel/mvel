@@ -181,4 +181,55 @@ class CoreTraitProxyTest {
         assertThat(retrieved2.getName()).isEqualTo("Bob");
         assertThat(retrieved2.getSalary()).isEqualTo(80000.0);
     }
+
+    @Test
+    void eagerCastabilityRejectsMissingRequiredDynamicProperty() {
+        MetaModel mm = new MetaModel();
+        mm.registerAccessor(Person.class, new ReflectiveDataAccessor());
+        mm.registerAccessor(Map.class, new MapDataAccessor());
+        mm.register(new TypeDescriptor("StrictEmployee", Employee.class, Map.of(
+            "name", new PropertyDescriptor("name", "String", Cardinality.SINGLE, false, false),
+            "age", new PropertyDescriptor("age", "int", Cardinality.SINGLE, false, false),
+            "salary", new PropertyDescriptor("salary", "double", Cardinality.SINGLE, true, false),
+            "department", new PropertyDescriptor("department", "String", Cardinality.SINGLE, false, false)
+        ), List.of()));
+
+        Person person = new Person("Alice", 30);
+        Map<String, Object> store = new HashMap<>(Map.of("department", "Engineering"));
+
+        assertThatThrownBy(() -> TraitProxy.create(mm, "StrictEmployee", person, store))
+            .isInstanceOf(TraitPropertyException.class)
+            .hasMessageContaining("salary");
+    }
+
+    interface MutableEmployee {
+        String getName();
+        void setName(String name);
+        double getSalary();
+    }
+
+    static class MutablePerson {
+        private String name;
+        MutablePerson(String name) { this.name = name; }
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+    }
+
+    @Test
+    void coreSetterDispatchesToCoreMutator() {
+        MetaModel mm = new MetaModel();
+        mm.registerAccessor(MutablePerson.class, new ReflectiveDataAccessor());
+        mm.registerAccessor(Map.class, new MapDataAccessor());
+        mm.register(new InterfaceSchemaAdapter().fromSource(MutableEmployee.class));
+
+        MutablePerson person = new MutablePerson("Alice");
+        Map<String, Object> store = new HashMap<>(Map.of("salary", 75000.0));
+
+        MutableEmployee emp = (MutableEmployee) TraitProxy.create(mm, "MutableEmployee", person, store);
+        assertThat(emp.getName()).isEqualTo("Alice");
+
+        emp.setName("Bob");
+        assertThat(emp.getName()).isEqualTo("Bob");
+        assertThat(person.getName()).isEqualTo("Bob");
+    }
 }
