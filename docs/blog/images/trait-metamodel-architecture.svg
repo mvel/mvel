@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <style>
+      .box { rx: 6; ry: 6; }
+      .label { font-size: 13px; fill: #1e293b; font-weight: 600; }
+      .sublabel { font-size: 11px; fill: #64748b; }
+      .connector { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 5,3; }
+      .layer-label { font-size: 11px; fill: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+  </defs>
+
+  <!-- Layer labels -->
+  <text x="16" y="52" class="layer-label">Schema Sources</text>
+  <text x="16" y="172" class="layer-label">Meta-Model</text>
+  <text x="16" y="302" class="layer-label">Proxy Layer</text>
+  <text x="16" y="432" class="layer-label">Backing Stores</text>
+
+  <!-- Schema sources row -->
+  <rect x="140" y="30" width="130" height="40" fill="#dbeafe" stroke="#93c5fd" class="box"/>
+  <text x="205" y="55" text-anchor="middle" class="label">Java Interface</text>
+
+  <rect x="290" y="30" width="130" height="40" fill="#dbeafe" stroke="#93c5fd" class="box"/>
+  <text x="355" y="55" text-anchor="middle" class="label">JSON Schema</text>
+
+  <rect x="440" y="30" width="130" height="40" fill="#dbeafe" stroke="#93c5fd" class="box"/>
+  <text x="505" y="55" text-anchor="middle" class="label">Abstract Class</text>
+
+  <rect x="590" y="30" width="110" height="40" fill="#e2e8f0" stroke="#94a3b8" class="box" stroke-dasharray="4,3"/>
+  <text x="645" y="55" text-anchor="middle" class="sublabel">Future sources...</text>
+
+  <!-- Arrows from sources to meta-model -->
+  <line x1="205" y1="70" x2="360" y2="140" class="connector"/>
+  <line x1="355" y1="70" x2="360" y2="140" class="connector"/>
+  <line x1="505" y1="70" x2="360" y2="140" class="connector"/>
+
+  <!-- Meta-model -->
+  <rect x="220" y="140" width="280" height="60" fill="#fef3c7" stroke="#f59e0b" class="box" stroke-width="2"/>
+  <text x="360" y="162" text-anchor="middle" class="label">MetaModel</text>
+  <text x="360" y="180" text-anchor="middle" class="sublabel">TypeDescriptor + PropertyDescriptor + hierarchy</text>
+
+  <!-- Arrows from meta-model to proxy strategies -->
+  <line x1="280" y1="200" x2="155" y2="275" class="connector"/>
+  <line x1="360" y1="200" x2="360" y2="275" class="connector"/>
+  <line x1="440" y1="200" x2="565" y2="275" class="connector"/>
+
+  <!-- Proxy strategies -->
+  <rect x="80" y="275" width="150" height="50" fill="#dcfce7" stroke="#86efac" class="box"/>
+  <text x="155" y="296" text-anchor="middle" class="label">JDK Proxy</text>
+  <text x="155" y="312" text-anchor="middle" class="sublabel">interfaces</text>
+
+  <rect x="285" y="275" width="150" height="50" fill="#dcfce7" stroke="#86efac" class="box"/>
+  <text x="360" y="296" text-anchor="middle" class="label">TraitView</text>
+  <text x="360" y="312" text-anchor="middle" class="sublabel">meta-model only</text>
+
+  <rect x="490" y="275" width="150" height="50" fill="#dcfce7" stroke="#86efac" class="box"/>
+  <text x="565" y="296" text-anchor="middle" class="label">ByteBuddy</text>
+  <text x="565" y="312" text-anchor="middle" class="sublabel">abstract classes</text>
+
+  <!-- DataAccessor label -->
+  <text x="360" y="358" text-anchor="middle" class="sublabel">DataAccessor</text>
+  <line x1="260" y1="362" x2="460" y2="362" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>
+
+  <!-- Arrows from proxies to accessor -->
+  <line x1="155" y1="325" x2="260" y2="355" class="connector" stroke-dasharray="4,3"/>
+  <line x1="360" y1="325" x2="360" y2="350" class="connector" stroke-dasharray="4,3"/>
+  <line x1="565" y1="325" x2="460" y2="355" class="connector" stroke-dasharray="4,3"/>
+
+  <!-- Backing stores -->
+  <rect x="80" y="410" width="120" height="40" fill="#fce7f3" stroke="#f9a8d4" class="box"/>
+  <text x="140" y="435" text-anchor="middle" class="label">Map</text>
+
+  <rect x="220" y="410" width="120" height="40" fill="#fce7f3" stroke="#f9a8d4" class="box"/>
+  <text x="280" y="435" text-anchor="middle" class="label">POJO</text>
+
+  <rect x="360" y="410" width="120" height="40" fill="#fce7f3" stroke="#f9a8d4" class="box"/>
+  <text x="420" y="435" text-anchor="middle" class="label">JsonObject</text>
+
+  <rect x="500" y="410" width="120" height="40" fill="#e2e8f0" stroke="#94a3b8" class="box" stroke-dasharray="4,3"/>
+  <text x="560" y="435" text-anchor="middle" class="sublabel">Thing, DB, ...</text>
+
+  <!-- Arrows from accessor to stores -->
+  <line x1="280" y1="368" x2="140" y2="410" class="connector"/>
+  <line x1="320" y1="368" x2="280" y2="410" class="connector"/>
+  <line x1="400" y1="368" x2="420" y2="410" class="connector"/>
+  <line x1="440" y1="368" x2="560" y2="410" class="connector" class="dashed"/>
+
+  <!-- The key insight callout -->
+  <rect x="530" y="140" width="175" height="60" fill="#f1f5f9" stroke="#cbd5e1" class="box"/>
+  <text x="617" y="160" text-anchor="middle" class="sublabel">Same MVEL expression:</text>
+  <text x="617" y="178" text-anchor="middle" font-size="12" fill="#0f172a" font-family="monospace">((Emp) data).name</text>
+  <text x="617" y="192" text-anchor="middle" class="sublabel">regardless of store</text>
+</svg>
