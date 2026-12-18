@@ -15,16 +15,16 @@ covers: mvel/mvel#545
 ## Queue
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High) ← active
-  - [ ] Batch 1: Grammar-and-Lexer
-    - [ ] Task 1: Add PATH_NAV token and grammar rule
-  - [ ] Batch 2: AST-and-Model
-    - [ ] Task 2: Modify OOPathExpr AST add root
-    - [ ] Task 3: Create test model classes
-  - [ ] Batch 3: Interpreter
-    - [ ] Task 4: Implement visitOoPathNavigationExpression
-    - [ ] Task 5: Add predicate null-safety multi-level tests
-  - [ ] Batch 4: ANTLR-to-AST
-    - [ ] Task 6: Implement visitor in Mvel3ToJavaParserVisitor
+  - [x] Batch 1: Grammar-and-Lexer
+    - [x] Task 1: Add PATH_NAV token and grammar rule
+  - [x] Batch 2: AST-and-Model
+    - [x] Task 2: Modify OOPathExpr AST add root
+    - [x] Task 3: Create test model classes
+  - [x] Batch 3: Interpreter
+    - [x] Task 4: Implement visitOoPathNavigationExpression
+    - [x] Task 5: Add predicate null-safety multi-level tests
+  - [x] Batch 4: ANTLR-to-AST
+    - [x] Task 6: Implement visitor in Mvel3ToJavaParserVisitor
 - [ ] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [ ] mvel/mvel#669 — runtime-schema-version-validation
