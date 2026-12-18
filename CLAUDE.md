@@ -5,7 +5,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Type
 
 **Type:** java
-workspace: declined
 
 ## Project Overview
 
