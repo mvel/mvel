@@ -30,6 +30,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.lang.invoke.MethodHandle SENTINEL;
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.beans.PropertyDescriptor[]> ooPathPropertyCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static java.beans.PropertyDescriptor[] introspectProperties(Class<?> clazz) {
+        try {
+            java.beans.PropertyDescriptor[] all = java.beans.Introspector.getBeanInfo(clazz, Object.class).getPropertyDescriptors();
+            return java.util.Arrays.stream(all).filter(pd -> pd.getReadMethod() != null).toArray(java.beans.PropertyDescriptor[]::new);
+        } catch (java.beans.IntrospectionException e) {
+            return new java.beans.PropertyDescriptor[0];
+        }
+    }
+
 
     static {
         try {
@@ -1860,15 +1872,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
             return;
         }
-        try {
-            for (java.beans.PropertyDescriptor pd :
-                    java.beans.Introspector.getBeanInfo(element.getClass(), Object.class).getPropertyDescriptors()) {
-                if (pd.getReadMethod() != null) {
-                    ctx.declareVariable(pd.getName(), pd.getReadMethod().invoke(element));
-                }
+        java.beans.PropertyDescriptor[] descriptors = ooPathPropertyCache.computeIfAbsent(
+                element.getClass(), Mvel3InterpreterVisitor::introspectProperties);
+        for (java.beans.PropertyDescriptor pd : descriptors) {
+            try {
+                ctx.declareVariable(pd.getName(), pd.getReadMethod().invoke(element));
+            } catch (Exception e) {
+                throw new InterpreterException("Failed to read property '" + pd.getName() + "' on " + element.getClass().getName(), 0, 0, expression, pd.getName(), e);
             }
-        } catch (Exception e) {
-            throw wrapException(e, null);
         }
     }
 
