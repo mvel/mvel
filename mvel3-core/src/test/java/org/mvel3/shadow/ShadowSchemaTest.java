@@ -10,10 +10,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ShadowSchemaTest {
 
-    @Imperfect(certainty = true)
+    @Imperfect(dimensions = {CertaintyFactor.class})
     public record MedicalDiagnosis(String name, int severity) {}
 
-    @Imperfect(certainty = true, probability = true)
+    @Imperfect(dimensions = {CertaintyFactor.class, Probability.class})
     public static class PatientRecord {
         private String name;
         private int age;
@@ -150,7 +150,7 @@ class ShadowSchemaTest {
         assertThat(shadow.get(schema.dimensionIndex("prob"), nameIdx)).isEqualTo(prob);
     }
 
-    @Imperfect(certainty = true)
+    @Imperfect(dimensions = {CertaintyFactor.class})
     public static class ShadowedDiagnosis implements Shadowed {
         private String name;
         private final Shadow shadow;
@@ -201,7 +201,7 @@ class ShadowSchemaTest {
 
     @Test
     void fromClass_customAndBuiltinDimensions() {
-        @Imperfect(certainty = true, dimensions = {BeliefMass.class})
+        @Imperfect(dimensions = {CertaintyFactor.class, BeliefMass.class})
         class MultiDim {
             public String getName() {return "test";}
         }
@@ -248,7 +248,7 @@ class ShadowSchemaTest {
 
     @Test
     void epistemicState_withBuiltinDimension() {
-        @Imperfect(certainty = true, dimensions = {EpistemicState.class})
+        @Imperfect(dimensions = {CertaintyFactor.class, EpistemicState.class})
         class MultiDimPatient {
             public String getName() { return "test"; }
         }

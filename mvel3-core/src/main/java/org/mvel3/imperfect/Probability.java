@@ -1,5 +1,8 @@
 package org.mvel3.imperfect;
 
+import org.mvel3.shadow.ShadowDimension;
+
+@ShadowDimension("prob")
 public record Probability(double value) implements Comparable<Probability> {
 
     public Probability {

@@ -1,8 +1,5 @@
 package org.mvel3.shadow;
 
-import org.mvel3.imperfect.CertaintyFactor;
-import org.mvel3.imperfect.Probability;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -137,13 +134,6 @@ public class ShadowSchema {
 
     private static List<DimEntry> resolveDimensions(Imperfect annotation) {
         TreeMap<String, Class<?>> dims = new TreeMap<>();
-
-        if (annotation.certainty()) {
-            dims.put("cf", CertaintyFactor.class);
-        }
-        if (annotation.probability()) {
-            dims.put("prob", Probability.class);
-        }
 
         for (Class<?> dimClass : annotation.dimensions()) {
             ShadowDimension sd = dimClass.getAnnotation(ShadowDimension.class);

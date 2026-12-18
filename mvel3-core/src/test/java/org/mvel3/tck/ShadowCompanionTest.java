@@ -20,7 +20,7 @@ public class ShadowCompanionTest {
     private static final Set<String> CF_STATIC_IMPORTS = Set.of(
             "org.mvel3.imperfect.CertaintyFactor.certainty");
 
-    @Imperfect(certainty = true)
+    @Imperfect(dimensions = {CertaintyFactor.class})
     public static class Diagnosis implements Shadowed {
         private final String name;
         private final int severity;

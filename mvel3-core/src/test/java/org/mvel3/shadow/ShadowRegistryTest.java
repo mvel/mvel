@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ShadowRegistryTest {
 
-    @Imperfect(certainty = true)
+    @Imperfect(dimensions = {CertaintyFactor.class})
     public record Diagnosis(String name) {}
 
     @Test

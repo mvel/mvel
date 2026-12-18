@@ -1,5 +1,8 @@
 package org.mvel3.imperfect;
 
+import org.mvel3.shadow.ShadowDimension;
+
+@ShadowDimension("cf")
 public record CertaintyFactor(double cf) implements Comparable<CertaintyFactor> {
 
     public CertaintyFactor {

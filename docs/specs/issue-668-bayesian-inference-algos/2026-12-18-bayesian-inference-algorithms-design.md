@@ -344,12 +344,24 @@ Both APIs live on the `InferenceEngine` SPI interface.
 
 `MassFunction` (Dempster-Shafer) can feed soft evidence into the BJT via
 `setLikelihood(String, double[])`. The bridge converts DS mass assignments to a
-probability distribution using pignistic transformation, then passes the result
-as a likelihood distribution. Enum keys are converted to string state names via
-`Enum.name()`:
+probability distribution using the pignistic transformation, then passes the result
+as a likelihood distribution.
+
+**New API added during extraction:** `MassFunction.toPignisticDistribution(T[] frameElements)`
+does not exist on `MassFunction` today — it is added as part of this design. The
+method implements the pignistic transformation BetP:
+
+    BetP(A) = Σ_{B⊇{A}} m(B) · 1/|B| · 1/(1 - m(∅))
+
+where m(B) is the mass assigned to focal element B, and the sum runs over all
+focal elements containing A. Returns a `double[]` aligned with the frame elements
+array, suitable for passing directly to `setLikelihood()`.
 
 ```java
-// DS evidence from sensor fusion
+// Signature (new method on MassFunction<T>)
+public double[] toPignisticDistribution(T[] frameElements)
+
+// Usage: DS evidence from sensor fusion
 MassFunction<Disease> sensor = MassFunction.evidence(Map.of(
     EnumSet.of(FLU), 0.6,
     EnumSet.of(COLD, ALLERGY), 0.3));
@@ -544,11 +556,16 @@ config, no dependencies.
 
 1. Create `mvel3-imperfect` module with POM
 2. Move all `org.mvel3.imperfect` classes from `mvel3-core` to `mvel3-imperfect`,
-   except `FuzzySetProvider`, `FuzzyOps`, `FuzzyValue`, `MembershipFunction` which stay in core
-3. Fix coupling point 5: remove `certainty()`/`probability()` from `@Imperfect`,
+   except `FuzzyOps`, `FuzzyValue`, `MembershipFunction` which stay in `org.mvel3.imperfect` in core
+3. Relocate `FuzzySetProvider` from `org.mvel3.imperfect` to `org.mvel3.spi` in
+   `mvel3-core` (D12). Update all 6 referencing files in core.
+4. Create `ImperfectModuleRegistrar` SPI in `org.mvel3.spi` (D11). Add
+   `ServiceLoader` discovery in core startup. Create implementation in `mvel3-imperfect`
+   that registers operators, shadow dimensions, and type mappings.
+5. Fix coupling point 5: remove `certainty()`/`probability()` from `@Imperfect`,
    update `ShadowSchema.resolveDimensions()`, migrate 7 test files
-4. Verify `mvel3-core` and `mvel3-imperfect` compile independently
-5. Run existing test suite — all tests pass
+6. Verify `mvel3-core` and `mvel3-imperfect` compile independently
+7. Run existing test suite — all tests pass
 
 ### Phase 2: BJT extraction
 
