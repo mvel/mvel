@@ -153,6 +153,8 @@ covers: mvel/mvel#545
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [ ] mvel/mvel#687 — oopath-transpiler-support (M/High)
+- [ ] mvel/mvel#688 — oopath-additional-test-coverage (S/Low)
+- [ ] mvel/mvel#689 — oopath-recursive-descent (M/Med)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
