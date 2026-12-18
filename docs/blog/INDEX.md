@@ -60,3 +60,4 @@
 | [2026-12-17-mdp02-trait-metamodel-design.md](2026-12-17-mdp02-trait-metamodel-design.md) | 2026-12-17 | Design session for trait-based meta-model: type-safe access to untyped data, pluggable backing stores, interpreted-mode dynamic access |
 | [2026-12-17-mdp04-core-dynamic-trait-proxy.md](2026-12-17-mdp04-core-dynamic-trait-proxy.md) | 2026-12-17 | Split-routed trait proxying with BitSet routing table: core POJO + dynamic Map, inspired by Drools trait system |
 | [2026-12-18-mdp01-oopath-dot-slash.md](2026-12-18-mdp01-oopath-dot-slash.md) | 2026-12-18 | Every single-char punctuation mark is taken — systematic syntax analysis for OOPath, settling on ./ as a lexer token |
+| [2026-12-18-mdp01-uncertainty-as-expression.md](2026-12-18-mdp01-uncertainty-as-expression.md) | 2026-12-18 | Designing BJT extraction — how Bayesian inference integrates with the shadow architecture to make uncertainty a first-class expression-level concern |

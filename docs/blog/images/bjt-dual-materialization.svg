@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">Dual Materialization — BJT ↔ Shadow Architecture</text>
+
+  <!-- Evidence Sources -->
+  <rect x="20" y="55" width="140" height="90" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="90" y="78" text-anchor="middle" font-weight="600" fill="#92400e">Evidence Sources</text>
+  <text x="90" y="97" text-anchor="middle" font-size="11" fill="#78350f">MassFunction</text>
+  <text x="90" y="112" text-anchor="middle" font-size="11" fill="#78350f">CertaintyFactor</text>
+  <text x="90" y="127" text-anchor="middle" font-size="11" fill="#78350f">SubjectiveOpinion</text>
+
+  <!-- Arrow: Evidence → BJT -->
+  <line x1="160" y1="100" x2="218" y2="100" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <text x="189" y="90" text-anchor="middle" font-size="10" fill="#92400e">bridges</text>
+
+  <!-- BJT Engine -->
+  <rect x="225" y="55" width="180" height="90" rx="6" fill="#e0f2fe" stroke="#2563eb" stroke-width="2"/>
+  <text x="315" y="78" text-anchor="middle" font-weight="700" fill="#1e40af">BJT Inference Engine</text>
+  <text x="315" y="97" text-anchor="middle" font-size="11" fill="#1e40af">BayesInstance</text>
+  <text x="315" y="112" text-anchor="middle" font-size="11" fill="#1e40af">JunctionTree</text>
+  <text x="315" y="127" text-anchor="middle" font-size="11" fill="#1e40af">globalUpdate()</text>
+
+  <!-- Arrow: BJT → Domain Object (crisp) -->
+  <line x1="405" y1="82" x2="478" y2="82" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="442" y="74" text-anchor="middle" font-size="10" fill="#475569">crisp</text>
+
+  <!-- Arrow: BJT → Domain Object (shadow) -->
+  <line x1="405" y1="118" x2="478" y2="118" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="442" y="136" text-anchor="middle" font-size="10" fill="#2563eb">shadow</text>
+
+  <!-- Domain Object -->
+  <rect x="485" y="50" width="210" height="100" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="590" y="73" text-anchor="middle" font-weight="600" fill="#334155">Domain Object</text>
+
+  <!-- Crisp property -->
+  <rect x="500" y="82" width="180" height="24" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="510" y="98" font-size="12" fill="#334155" font-family="monospace">patient.disease</text>
+  <text x="668" y="98" text-anchor="end" font-size="12" fill="#059669" font-weight="600">"flu"</text>
+
+  <!-- Shadow property -->
+  <rect x="500" y="112" width="180" height="24" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="510" y="128" font-size="12" fill="#1e40af" font-family="monospace">disease#prob</text>
+  <text x="668" y="128" text-anchor="end" font-size="12" fill="#2563eb" font-weight="600">P(0.85)</text>
+
+  <!-- MVEL Expressions layer -->
+  <rect x="180" y="200" width="520" height="195" rx="8" fill="#fafafa" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="440" y="222" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">MVEL Expression Layer — Existing Operator Algebra</text>
+
+  <!-- Expression examples -->
+  <rect x="200" y="238" width="230" height="30" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="210" y="258" font-size="12" fill="#166534" font-family="monospace">patient.disease#prob</text>
+
+  <rect x="450" y="238" width="230" height="30" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="460" y="258" font-size="12" fill="#166534" font-family="monospace">→ Probability(0.85)</text>
+
+  <rect x="200" y="278" width="230" height="30" rx="4" fill="#fef3c7" stroke="#fcd34d"/>
+  <text x="210" y="298" font-size="11" fill="#92400e" font-family="monospace">disease#prob bayes 10.0</text>
+
+  <rect x="450" y="278" width="230" height="30" rx="4" fill="#fef3c7" stroke="#fcd34d"/>
+  <text x="460" y="298" font-size="12" fill="#92400e" font-family="monospace">→ Probability(0.99)</text>
+
+  <rect x="200" y="318" width="230" height="30" rx="4" fill="#ede9fe" stroke="#c4b5fd"/>
+  <text x="210" y="338" font-size="11" fill="#5b21b6" font-family="monospace">sensor1#ds + sensor2#ds</text>
+
+  <rect x="450" y="318" width="230" height="30" rx="4" fill="#ede9fe" stroke="#c4b5fd"/>
+  <text x="460" y="338" font-size="12" fill="#5b21b6" font-family="monospace">→ MassFunction</text>
+
+  <rect x="200" y="358" width="230" height="30" rx="4" fill="#fce7f3" stroke="#f9a8d4"/>
+  <text x="210" y="378" font-size="11" fill="#9d174d" font-family="monospace">disease#prob &gt; 0.5#prob</text>
+
+  <rect x="450" y="358" width="230" height="30" rx="4" fill="#fce7f3" stroke="#f9a8d4"/>
+  <text x="460" y="378" font-size="12" fill="#9d174d" font-family="monospace">→ Boolean (rule cond.)</text>
+
+  <!-- Arrow: Domain → Expressions -->
+  <line x1="590" y1="150" x2="590" y2="195" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="4"/>
+  <text x="606" y="178" font-size="10" fill="#64748b">consumed by</text>
+
+</svg>
