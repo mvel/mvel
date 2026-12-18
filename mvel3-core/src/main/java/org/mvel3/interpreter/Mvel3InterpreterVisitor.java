@@ -1795,6 +1795,100 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
 
     @Override
+    public Object visitOoPathNavigationExpression(Mvel3Parser.OoPathNavigationExpressionContext ctx) {
+        Object root = visit(ctx.expression());
+        if (root == null) {
+            return java.util.List.of();
+        }
+
+        java.util.List<Object> current = new java.util.ArrayList<>();
+        current.add(root);
+        boolean collectionEncountered = false;
+
+        java.util.List<Mvel3Parser.OoPathSegmentContext> segments = ctx.ooPathSegment();
+        for (Mvel3Parser.OoPathSegmentContext segment : segments) {
+            java.util.List<Object> next          = new java.util.ArrayList<>();
+            String                 fieldName     = segment.identifier() != null ? segment.identifier().getText() : null;
+            boolean                hasExpression = segment.expression() != null;
+
+            for (Object element : current) {
+                if (element == null) {continue;}
+
+                Object value = fieldName != null ? getProperty(element, fieldName, segment) : element;
+                if (value == null) {continue;}
+
+                if (isCollectionOrArray(value)) {
+                    collectionEncountered = true;
+                    for (Object item : toIterable(value)) {
+                        if (item == null) {continue;}
+                        if (hasExpression && !evaluateOoPathPredicate(item, segment.expression())) {continue;}
+                        next.add(item);
+                    }
+                } else {
+                    if (hasExpression && !evaluateOoPathPredicate(value, segment.expression())) {continue;}
+                    next.add(value);
+                }
+            }
+            current = next;
+        }
+
+        if (!collectionEncountered) {
+            return current.isEmpty() ? null : current.get(0);
+        }
+        return current;
+    }
+
+    private boolean evaluateOoPathPredicate(Object element, Mvel3Parser.ExpressionContext predExpr) {
+        EvalContext scopedCtx = new EvalContext(evalContext);
+        populateOoPathScope(scopedCtx, element);
+        EvalContext saved = this.evalContext;
+        this.evalContext = scopedCtx;
+        try {
+            Object result = visit(predExpr);
+            return toBoolean(result);
+        } finally {
+            this.evalContext = saved;
+        }
+    }
+
+    private void populateOoPathScope(EvalContext ctx, Object element) {
+        if (element instanceof java.util.Map<?, ?> map) {
+            for (java.util.Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getKey() instanceof String key) {
+                    ctx.declareVariable(key, entry.getValue());
+                }
+            }
+            return;
+        }
+        try {
+            for (java.beans.PropertyDescriptor pd :
+                    java.beans.Introspector.getBeanInfo(element.getClass(), Object.class).getPropertyDescriptors()) {
+                if (pd.getReadMethod() != null) {
+                    ctx.declareVariable(pd.getName(), pd.getReadMethod().invoke(element));
+                }
+            }
+        } catch (Exception e) {
+            throw wrapException(e, null);
+        }
+    }
+
+    private static boolean isCollectionOrArray(Object value) {
+        return value instanceof Iterable<?> || value.getClass().isArray();
+    }
+
+    private static Iterable<?> toIterable(Object value) {
+        if (value instanceof Iterable<?> iter) {return iter;}
+        if (value.getClass().isArray()) {
+            if (value instanceof Object[] arr) {return java.util.Arrays.asList(arr);}
+            int                    len  = java.lang.reflect.Array.getLength(value);
+            java.util.List<Object> list = new java.util.ArrayList<>(len);
+            for (int i = 0; i < len; i++) {list.add(java.lang.reflect.Array.get(value, i));}
+            return list;
+        }
+        return java.util.List.of(value);
+    }
+
+    @Override
     public Object visitCompactWithExpression(Mvel3Parser.CompactWithExpressionContext ctx) {
         String name   = ctx.identifier().getText();
         Object target = evalContext.getVariable(name);
