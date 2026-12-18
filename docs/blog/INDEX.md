@@ -59,3 +59,4 @@
 | [2026-12-17-mdp01-curly-braces-lazy-iterables.md](2026-12-17-mdp01-curly-braces-lazy-iterables.md) | 2026-12-17 | Designing {T} lazy iterable type syntax — disambiguation, MvelIterable interface, memoization trade-offs, and {T+} non-empty guards |
 | [2026-12-17-mdp02-trait-metamodel-design.md](2026-12-17-mdp02-trait-metamodel-design.md) | 2026-12-17 | Design session for trait-based meta-model: type-safe access to untyped data, pluggable backing stores, interpreted-mode dynamic access |
 | [2026-12-17-mdp04-core-dynamic-trait-proxy.md](2026-12-17-mdp04-core-dynamic-trait-proxy.md) | 2026-12-17 | Split-routed trait proxying with BitSet routing table: core POJO + dynamic Map, inspired by Drools trait system |
+| [2026-12-18-mdp01-oopath-dot-slash.md](2026-12-18-mdp01-oopath-dot-slash.md) | 2026-12-18 | Every single-char punctuation mark is taken — systematic syntax analysis for OOPath, settling on ./ as a lexer token |

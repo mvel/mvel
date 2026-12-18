@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; rx: 6; }
+      .box-active { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 6; }
+      .label { fill: #1e293b; font-weight: 600; text-anchor: middle; }
+      .sublabel { fill: #64748b; font-size: 11; text-anchor: middle; }
+      .arrow { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .syntax { fill: #0f172a; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 14; font-weight: 600; }
+      .dim { fill: #94a3b8; font-size: 11; }
+    </style>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" class="label" font-size="15">OOPath Evaluation Pipeline</text>
+
+  <!-- Syntax example -->
+  <text x="360" y="52" class="syntax" text-anchor="middle">person./addresses[city == "London"]/zipCode</text>
+
+  <!-- Root -->
+  <rect x="20" y="80" width="120" height="55" class="box"/>
+  <text x="80" y="103" class="label">Root</text>
+  <text x="80" y="120" class="sublabel">eval(person)</text>
+
+  <!-- Segment 1: addresses -->
+  <rect x="175" y="80" width="150" height="55" class="box-active"/>
+  <text x="250" y="103" class="label">Segment 1</text>
+  <text x="250" y="120" class="sublabel">getAddresses()</text>
+
+  <!-- Collection detection -->
+  <rect x="360" y="80" width="130" height="55" class="box"/>
+  <text x="425" y="103" class="label">Collection?</text>
+  <text x="425" y="120" class="sublabel">List → iterate</text>
+
+  <!-- Predicate -->
+  <rect x="525" y="80" width="170" height="55" class="box-active"/>
+  <text x="610" y="103" class="label">Predicate</text>
+  <text x="610" y="120" class="sublabel">city == "London"</text>
+
+  <!-- Arrows row 1 -->
+  <line x1="140" y1="107" x2="175" y2="107" class="arrow"/>
+  <line x1="325" y1="107" x2="360" y2="107" class="arrow"/>
+  <line x1="490" y1="107" x2="525" y2="107" class="arrow"/>
+
+  <!-- Segment 2: zipCode -->
+  <rect x="175" y="170" width="150" height="55" class="box-active"/>
+  <text x="250" y="193" class="label">Segment 2</text>
+  <text x="250" y="210" class="sublabel">getZipCode()</text>
+
+  <!-- Scalar detection -->
+  <rect x="360" y="170" width="130" height="55" class="box"/>
+  <text x="425" y="193" class="label">Scalar</text>
+  <text x="425" y="210" class="sublabel">String → collect</text>
+
+  <!-- Result -->
+  <rect x="525" y="170" width="170" height="55" class="box"/>
+  <text x="610" y="193" class="label">Result</text>
+  <text x="610" y="210" class="sublabel">List&lt;String&gt;</text>
+
+  <!-- Arrow from predicate down to segment 2 -->
+  <path d="M 610 135 L 610 150 L 250 150 L 250 170" class="arrow"/>
+  <text x="430" y="146" class="dim">survivors</text>
+
+  <!-- Arrows row 2 -->
+  <line x1="325" y1="197" x2="360" y2="197" class="arrow"/>
+  <line x1="490" y1="197" x2="525" y2="197" class="arrow"/>
+
+  <!-- Null safety note -->
+  <rect x="20" y="260" width="680" height="40" rx="6" fill="#fefce8" stroke="#eab308" stroke-width="1"/>
+  <text x="360" y="284" text-anchor="middle" fill="#854d0e" font-size="12" font-weight="500">Null at any segment → that branch stops silently. No NPE. OOPath is inherently null-safe.</text>
+</svg>
