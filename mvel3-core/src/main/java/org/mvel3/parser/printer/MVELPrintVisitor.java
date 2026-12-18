@@ -424,25 +424,34 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     @Override
     public void visit(OOPathExpr oopathExpr, Void arg) {
         printComment(oopathExpr.getComment(), arg);
+        if (oopathExpr.getRoot() != null) {
+            oopathExpr.getRoot().accept(this, arg);
+            printer.print("./");
+        }
         NodeList<OOPathChunk> chunks = oopathExpr.getChunks();
-        for (int i = 0; i <  chunks.size(); i++) {
+        for (int i = 0; i < chunks.size(); i++) {
             final OOPathChunk chunk = chunks.get(i);
-            printer.print(chunk.isSingleValue() ? "." : "/");
+            if (i > 0) {
+                printer.print("/");
+            }
+            if (oopathExpr.getRoot() == null) {
+                printer.print(chunk.isSingleValue() ? "." : "/");
+            }
             chunk.accept(this, arg);
             printer.print(chunk.getField().toString());
 
             if (chunk.getInlineCast().isPresent()) {
                 printer.print("#");
-                chunk.getInlineCast().get().accept( this, arg );
+                chunk.getInlineCast().get().accept(this, arg);
             }
 
-            List<DrlxExpression> condition = chunk.getConditions();
-            final Iterator<DrlxExpression> iterator = condition.iterator();
+            List<Expression>           condition = chunk.getConditions();
+            final Iterator<Expression> iterator  = condition.iterator();
             if (!condition.isEmpty()) {
                 printer.print("[");
-                DrlxExpression first = iterator.next();
+                Expression first = iterator.next();
                 first.accept(this, arg);
-                while(iterator.hasNext()) {
+                while (iterator.hasNext()) {
                     printer.print(",");
                     iterator.next().accept(this, arg);
                 }

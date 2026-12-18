@@ -41,14 +41,14 @@ public class OOPathChunk extends Expression {
     @OptionalProperty
     private SimpleName inlineCast;
 
-    private NodeList<DrlxExpression> condition;
+    private NodeList<Expression> condition;
 
     private boolean singleValue;
 
     private boolean passive;
 
     @AllFieldsConstructor
-    public OOPathChunk(SimpleName field, SimpleName inlineCast, NodeList<DrlxExpression> condition) {
+    public OOPathChunk(SimpleName field, SimpleName inlineCast, NodeList<Expression> condition) {
         this(null, field, inlineCast, condition);
     }
 
@@ -56,7 +56,7 @@ public class OOPathChunk extends Expression {
      * This constructor is used by the parser and is considered private.
      */
     @Generated("com.github.javaparser.generator.core.node.MainConstructorGenerator")
-    public OOPathChunk(TokenRange tokenRange, SimpleName field, SimpleName inlineCast, NodeList<DrlxExpression> condition) {
+    public OOPathChunk(TokenRange tokenRange, SimpleName field, SimpleName inlineCast, NodeList<Expression> condition) {
         super(tokenRange);
         setField(field);
         setInlineCast(inlineCast);
@@ -74,7 +74,7 @@ public class OOPathChunk extends Expression {
         return Optional.ofNullable(inlineCast);
     }
 
-    public NodeList<DrlxExpression> getConditions() {
+    public NodeList<Expression> getConditions() {
         return condition;
     }
 
@@ -111,12 +111,12 @@ public class OOPathChunk extends Expression {
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
-    public NodeList<DrlxExpression> getCondition() {
+    public NodeList<Expression> getCondition() {
         return condition;
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
-    public OOPathChunk setCondition(final NodeList<DrlxExpression> condition) {
+    public OOPathChunk setCondition(final NodeList<Expression> condition) {
         assertNotNull(condition);
         if (condition == this.condition) {
             return this;
@@ -201,7 +201,7 @@ public class OOPathChunk extends Expression {
         }
         for (int i = 0; i < condition.size(); i++) {
             if (condition.get(i) == node) {
-                condition.set(i, (DrlxExpression) replacementNode);
+                condition.set(i, (Expression) replacementNode);
                 return true;
             }
         }

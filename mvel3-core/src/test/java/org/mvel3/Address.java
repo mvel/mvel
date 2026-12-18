@@ -18,6 +18,9 @@ package org.mvel3;
 
 public class Address {
     private String city;
+    private String zipCode;
+    private boolean active;
+
 
     public String getCity() {
         return city;
@@ -25,5 +28,21 @@ public class Address {
 
     public void setCity(String city) {
         this.city = city;
+    }
+
+    public String getZipCode() {
+        return zipCode;
+    }
+
+    public void setZipCode(String zipCode) {
+        this.zipCode = zipCode;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

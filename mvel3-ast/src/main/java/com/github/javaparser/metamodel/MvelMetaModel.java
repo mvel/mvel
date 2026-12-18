@@ -185,7 +185,7 @@ public final class MvelMetaModel {
         abstractContextStatementMetaModel.getDeclaredPropertyMetaModels().add(abstractContextStatementMetaModel.expressionsPropertyMetaModel);
         abstractContextStatementMetaModel.targetPropertyMetaModel = new PropertyMetaModel(abstractContextStatementMetaModel, "target", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
         abstractContextStatementMetaModel.getDeclaredPropertyMetaModels().add(abstractContextStatementMetaModel.targetPropertyMetaModel);
-        oOPathChunkMetaModel.conditionPropertyMetaModel = new PropertyMetaModel(oOPathChunkMetaModel, "condition", org.mvel3.parser.ast.expr.DrlxExpression.class, Optional.of(drlxExpressionMetaModel), false, false, true, false);
+        oOPathChunkMetaModel.conditionPropertyMetaModel = new PropertyMetaModel(oOPathChunkMetaModel, "condition", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, true, false);
         oOPathChunkMetaModel.getDeclaredPropertyMetaModels().add(oOPathChunkMetaModel.conditionPropertyMetaModel);
         oOPathChunkMetaModel.fieldPropertyMetaModel = new PropertyMetaModel(oOPathChunkMetaModel, "field", com.github.javaparser.ast.expr.SimpleName.class, Optional.of(simpleNameMetaModel), false, false, false, false);
         oOPathChunkMetaModel.getDeclaredPropertyMetaModels().add(oOPathChunkMetaModel.fieldPropertyMetaModel);
@@ -195,6 +195,8 @@ public final class MvelMetaModel {
         oOPathChunkMetaModel.getDeclaredPropertyMetaModels().add(oOPathChunkMetaModel.passivePropertyMetaModel);
         oOPathChunkMetaModel.singleValuePropertyMetaModel = new PropertyMetaModel(oOPathChunkMetaModel, "singleValue", boolean.class, Optional.empty(), false, false, false, false);
         oOPathChunkMetaModel.getDeclaredPropertyMetaModels().add(oOPathChunkMetaModel.singleValuePropertyMetaModel);
+        oOPathExprMetaModel.rootPropertyMetaModel = new PropertyMetaModel(oOPathExprMetaModel, "root", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, false, false);
+        oOPathExprMetaModel.getDeclaredPropertyMetaModels().add(oOPathExprMetaModel.rootPropertyMetaModel);
         oOPathExprMetaModel.chunksPropertyMetaModel = new PropertyMetaModel(oOPathExprMetaModel, "chunks", org.mvel3.parser.ast.expr.OOPathChunk.class, Optional.of(oOPathChunkMetaModel), false, false, true, false);
         oOPathExprMetaModel.getDeclaredPropertyMetaModels().add(oOPathExprMetaModel.chunksPropertyMetaModel);
         infixOperatorExprMetaModel.argumentsPropertyMetaModel = new PropertyMetaModel(infixOperatorExprMetaModel, "arguments", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), false, false, true, false);
@@ -264,6 +266,7 @@ public final class MvelMetaModel {
         oOPathChunkMetaModel.getConstructorParameters().add(oOPathChunkMetaModel.fieldPropertyMetaModel);
         oOPathChunkMetaModel.getConstructorParameters().add(oOPathChunkMetaModel.inlineCastPropertyMetaModel);
         oOPathChunkMetaModel.getConstructorParameters().add(oOPathChunkMetaModel.conditionPropertyMetaModel);
+        oOPathExprMetaModel.getConstructorParameters().add(oOPathExprMetaModel.rootPropertyMetaModel);
         oOPathExprMetaModel.getConstructorParameters().add(oOPathExprMetaModel.chunksPropertyMetaModel);
         bareSuffixExprMetaModel.getConstructorParameters().add(bareSuffixExprMetaModel.numericLiteralPropertyMetaModel);
         bareSuffixExprMetaModel.getConstructorParameters().add(bareSuffixExprMetaModel.unitNamePropertyMetaModel);

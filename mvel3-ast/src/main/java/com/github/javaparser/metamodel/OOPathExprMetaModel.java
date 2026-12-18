@@ -20,10 +20,11 @@
  */
 package com.github.javaparser.metamodel;
 
-import java.util.Optional;
-import org.mvel3.parser.ast.expr.OOPathExpr;
 import com.github.javaparser.ast.Generated;
 import com.github.javaparser.ast.Node;
+import org.mvel3.parser.ast.expr.OOPathExpr;
+
+import java.util.Optional;
 
 /**
  * This file, class, and its contents are completely generated based on:
@@ -47,5 +48,7 @@ public class OOPathExprMetaModel extends ExpressionMetaModel {
         super(superNodeMetaModel, type, name, packageName, isAbstract, hasWildcard);
     }
 
+
+    public PropertyMetaModel rootPropertyMetaModel;
     public PropertyMetaModel chunksPropertyMetaModel;
 }

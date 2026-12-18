@@ -19,35 +19,54 @@ package org.mvel3.parser.ast.expr;
 
 import com.github.javaparser.TokenRange;
 import com.github.javaparser.ast.AllFieldsConstructor;
+import com.github.javaparser.ast.Generated;
+import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
-import java.util.Optional;
-import static com.github.javaparser.utils.Utils.assertNotNull;
-import com.github.javaparser.ast.Node;
-import com.github.javaparser.ast.visitor.CloneVisitor;
-import com.github.javaparser.ast.Generated;
-import com.github.javaparser.metamodel.OOPathExprMetaModel;
 import com.github.javaparser.metamodel.MvelMetaModel;
+import com.github.javaparser.metamodel.OOPathExprMetaModel;
+
+import static com.github.javaparser.utils.Utils.assertNotNull;
 
 public class OOPathExpr extends Expression {
 
+
+    private Expression            root;
     private NodeList<OOPathChunk> chunks;
 
     @AllFieldsConstructor
-    public OOPathExpr(NodeList<OOPathChunk> chunks) {
-        this(null, chunks);
+    public OOPathExpr(Expression root, NodeList<OOPathChunk> chunks) {
+        this(null, root, chunks);
     }
 
-    /**
-     * This constructor is used by the parser and is considered private.
-     */
+    public OOPathExpr(NodeList<OOPathChunk> chunks) {
+        this(null, null, chunks);
+    }
+
     @Generated("com.github.javaparser.generator.core.node.MainConstructorGenerator")
-    public OOPathExpr(TokenRange tokenRange, NodeList<OOPathChunk> chunks) {
+    public OOPathExpr(TokenRange tokenRange, Expression root, NodeList<OOPathChunk> chunks) {
         super(tokenRange);
+        setRoot(root);
         setChunks(chunks);
         customInitialization();
+    }
+
+
+    public Expression getRoot() {
+        return root;
+    }
+
+    public OOPathExpr setRoot(final Expression root) {
+        if (root == this.root) {
+            return this;
+        }
+        if (this.root != null) {this.root.setParentNode(null);}
+        this.root = root;
+        if (root != null) {setAsParentNodeOf(root);}
+        return this;
     }
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
@@ -86,6 +105,10 @@ public class OOPathExpr extends Expression {
         if (node == null) {
             return false;
         }
+        if (root != null && node == root) {
+            setRoot(null);
+            return true;
+        }
         for (int i = 0; i < chunks.size(); i++) {
             if (chunks.get(i) == node) {
                 chunks.remove(i);
@@ -100,6 +123,10 @@ public class OOPathExpr extends Expression {
     public boolean replace(Node node, Node replacementNode) {
         if (node == null) {
             return false;
+        }
+        if (root != null && node == root) {
+            setRoot((Expression) replacementNode);
+            return true;
         }
         for (int i = 0; i < chunks.size(); i++) {
             if (chunks.get(i) == node) {
