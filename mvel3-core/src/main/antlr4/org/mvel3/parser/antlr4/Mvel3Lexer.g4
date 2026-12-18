@@ -20,6 +20,7 @@ HASH      : '#';
 QUESTION_DOT : '?.';
 ELVIS        : '?:';
 EXCL_DOT     : '!.';
+PATH_NAV     : './';
 PLUS_MINUS : '±';
 
 // Range operators (longer match first)

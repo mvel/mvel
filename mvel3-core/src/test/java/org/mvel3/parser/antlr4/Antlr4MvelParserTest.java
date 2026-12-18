@@ -16,6 +16,8 @@
 
 package org.mvel3.parser.antlr4;
 
+import com.github.javaparser.ParseResult;
+import com.github.javaparser.ast.stmt.BlockStmt;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.junit.jupiter.api.Test;
 
@@ -24,9 +26,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mvel3.parser.antlr4.ParserTestUtil.assertParsedExpressionRoundTrip;
 import static org.mvel3.parser.antlr4.ParserTestUtil.getBinaryOperatorExpressionContext;
 import static org.mvel3.parser.printer.PrintUtil.printNode;
-
-import com.github.javaparser.ParseResult;
-import com.github.javaparser.ast.stmt.BlockStmt;
 
 /**
  * Tests for the MVEL parser using ANTLR4.
@@ -248,5 +247,25 @@ class Antlr4MvelParserTest {
         assertThatThrownBy(() -> parser.parseBlock("{ return c + 'bar'; }"))
                 .hasMessageContaining("Parse errors:")
                 .hasMessageContaining("token recognition error");
+    }
+
+    @Test
+    void ooPathExpressionParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("person./addresses/zipCode");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("person");
+    }
+
+    @Test
+    void ooPathExpressionWithPredicateParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("person./addresses[city==\"London\"]/zipCode");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("person");
+    }
+
+    @Test
+    void ooPathExpressionPredicateOnlySegmentParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("person./[age>25]/children");
+        assertThat(tree).isNotNull();
     }
 }

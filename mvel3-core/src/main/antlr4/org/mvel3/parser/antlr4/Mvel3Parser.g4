@@ -104,6 +104,9 @@ expression
     | typeType '::' (typeArguments? identifier | NEW)               #MethodReferenceExpression
     | classType '::' typeArguments? NEW                             #MethodReferenceExpression
 
+    // OOPath navigation (MVEL extension)
+    | expression PATH_NAV ooPathSegment ('/' ooPathSegment)*        #OoPathNavigationExpression
+
     // Java17
     | switchExpression                                              #ExpressionSwitch
 
@@ -291,6 +294,11 @@ identifier
 
 qualifiedHashTag
     : identifier ('.' identifier)* ('(' expressionList? ')')?
+    ;
+
+ooPathSegment
+    : identifier ('[' expression ']')?
+    | '[' expression ']'
     ;
 
 mvelCompilationUnit
