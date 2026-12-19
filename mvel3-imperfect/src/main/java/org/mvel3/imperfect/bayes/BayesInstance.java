@@ -884,6 +884,12 @@ public class BayesInstance<T> implements InferenceEngine {
         setLikelihood(variable, distribution);
     }
 
+    public <E extends Enum<E>> void setEvidence(String variable, org.mvel3.imperfect.MassFunction<E> massFunction, E[] frame) {
+        double[] betP = massFunction.toPignisticDistribution(frame);
+        setLikelihood(variable, betP);
+    }
+
+
     @Override
     public void update() {
         globalUpdate();

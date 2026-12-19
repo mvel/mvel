@@ -202,6 +202,22 @@ public class MassFunction<T extends Enum<T>> implements Comparable<MassFunction<
 
     // --- Conversion bridges ---
 
+
+    public double[] toPignisticDistribution(T[] frame) {
+        double[] betP = new double[frame.length];
+        for (var entry : masses.entrySet()) {
+            EnumSet<T> focal     = entry.getKey();
+            double     mass      = entry.getValue();
+            int        focalSize = focal.size();
+            for (int i = 0; i < frame.length; i++) {
+                if (focal.contains(frame[i])) {
+                    betP[i] += mass / focalSize;
+                }
+            }
+        }
+        return betP;
+    }
+
     public Belief toBelief() {
         if (frame.size() != 2) {
             throw new IllegalStateException(
