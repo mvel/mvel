@@ -34,8 +34,8 @@
 ### Task 1: bayes() methods on Probability + unit tests
 
 **Files:**
-- Modify: `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java`
-- Create: `mvel3-core/src/test/java/org/mvel3/imperfect/ProbabilityBayesTest.java`
+- Modify: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Probability.java`
+- Create: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/ProbabilityBayesTest.java`
 
 **Interfaces:**
 - Consumes: `Probability.value` (existing), `LogOdds.combine()` (existing), `Probability.toLogOdds()` (existing), `LogOdds.toProbability()` (existing)
@@ -228,7 +228,7 @@ Expected: compilation failure — `bayes` method does not exist on `Probability`
 
 - [ ] **Step 3: Implement bayes() methods on Probability**
 
-Add four methods to `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java`, before the `compareTo` method:
+Add four methods to `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Probability.java`, before the `compareTo` method:
 
 ```java
     // --- Bayesian updating (conditional probability) ---
@@ -289,8 +289,8 @@ git commit -m "feat: add bayes() methods to Probability for conditional updating
 ### Task 2: ProbabilityBayes infix operator + TCK tests
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/ProbabilityBayes.java`
-- Create: `mvel3-core/src/test/java/org/mvel3/tck/BayesOperatorTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/ProbabilityBayes.java`
+- Create: `../../mvel3-imperfect/src/test/java/org/mvel3/tck/BayesOperatorTest.java`
 
 **Registration note:** No global built-in operator list exists. Operators are registered per-expression via `MVELBuilder.addOperator()`. The TCK tests register `ProbabilityBayes.class` on the builder, following the `WeightedFuzzyOperatorTest` pattern.
 
@@ -300,7 +300,7 @@ git commit -m "feat: add bayes() methods to Probability for conditional updating
 
 - [ ] **Step 1: Write failing TCK tests**
 
-Create `mvel3-core/src/test/java/org/mvel3/tck/BayesOperatorTest.java`:
+Create `../../mvel3-imperfect/src/test/java/org/mvel3/tck/BayesOperatorTest.java`:
 
 ```java
 package org.mvel3.tck;
@@ -386,7 +386,7 @@ Expected: compilation failure — `ProbabilityBayes` class does not exist
 
 - [ ] **Step 3: Create ProbabilityBayes infix operator class**
 
-Create `mvel3-core/src/main/java/org/mvel3/imperfect/ProbabilityBayes.java`:
+Create `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/ProbabilityBayes.java`:
 
 ```java
 package org.mvel3.imperfect;
@@ -426,9 +426,9 @@ git commit -m "feat: add bayes infix operator for chainable Bayesian updating Re
 
 - `docs/specs/issue-656-conditional-bayesian/2026-12-15-conditional-bayesian-updating-design.md` — design spec
 - `docs/specs/issue-656-conditional-bayesian/decisions.md` — D1-D2
-- `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java` — type being extended
-- `mvel3-core/src/main/java/org/mvel3/imperfect/LogOdds.java` — log-space equivalent
-- `mvel3-core/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java` — @InfixOperator pattern
-- `mvel3-core/src/test/java/org/mvel3/imperfect/ProbabilityTest.java` — existing unit test pattern
-- `mvel3-core/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java` — TCK test pattern
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Probability.java` — type being extended
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/LogOdds.java` — log-space equivalent
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java` — @InfixOperator pattern
+- `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/ProbabilityTest.java` — existing unit test pattern
+- `../../mvel3-imperfect/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java` — TCK test pattern
 - GitHub #656, #611

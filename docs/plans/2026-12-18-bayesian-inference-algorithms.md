@@ -115,9 +115,9 @@ git commit -m "feat: create mvel3-imperfect module scaffold Refs #668"
 **Files:**
 - Modify: `mvel3-core/src/main/java/org/mvel3/shadow/Imperfect.java`
 - Modify: `mvel3-core/src/main/java/org/mvel3/shadow/ShadowSchema.java`
-- Modify: `mvel3-core/src/test/java/org/mvel3/shadow/ShadowSchemaTest.java`
-- Modify: `mvel3-core/src/test/java/org/mvel3/shadow/ShadowRegistryTest.java`
-- Modify: `mvel3-core/src/test/java/org/mvel3/tck/ShadowCompanionTest.java`
+- Modify: `../../mvel3-imperfect/src/test/java/org/mvel3/shadow/ShadowSchemaTest.java`
+- Modify: `../../mvel3-imperfect/src/test/java/org/mvel3/shadow/ShadowRegistryTest.java`
+- Modify: `../../mvel3-imperfect/src/test/java/org/mvel3/tck/ShadowCompanionTest.java`
 - Modify: any other test files using `@Imperfect(certainty = true)` or
   `@Imperfect(probability = true)`
 

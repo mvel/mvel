@@ -35,8 +35,8 @@ After this batch: `Probability`, `CertaintyFactor`, and `CertaintyFactorCombine`
 ### Task 1: Probability Value Type
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/ProbabilityTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Probability.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/ProbabilityTest.java`
 
 **Interfaces:**
 - Consumes: nothing
@@ -204,9 +204,9 @@ git commit -m "wip: Probability value type with unit tests Refs #611"
 ### Task 2: CertaintyFactor Value Type + InfixOperator
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/CertaintyFactor.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/CertaintyFactorTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/CertaintyFactor.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/CertaintyFactorTest.java`
 
 **Interfaces:**
 - Consumes: `@InfixOperator` annotation from `org.mvel3.operator`, `@Left`/`@Right` parameter annotations
@@ -421,7 +421,7 @@ git commit -m "wip: CertaintyFactor value type with combine operator Refs #611"
 - Modify: `mvel3-core/src/main/java/org/mvel3/units/Point.java` — implement `Comparable<Point<D>>`
 - Modify: `mvel3-core/src/main/java/org/mvel3/units/UncertainQuantity.java` — implement `Comparable<UncertainQuantity<D>>`
 - Modify: `mvel3-core/src/main/java/org/mvel3/units/Quantity.java` — add cross-type UncertainQuantity methods
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java` — add `toCrisp` test
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java` — add `toCrisp` test
 - Test: `mvel3-core/src/test/java/org/mvel3/units/TypeMigrationTest.java` — new test for Point compareTo, UQ compareTo, Quantity cross-type
 
 **Interfaces:**
@@ -430,7 +430,7 @@ git commit -m "wip: CertaintyFactor value type with combine operator Refs #611"
 
 - [ ] **Step 1: Write tests for type migrations**
 
-Add to `mvel3-core/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java`:
+Add to `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java`:
 
 ```java
 @Test
@@ -1323,7 +1323,7 @@ git commit -m "wip: interpreter convention dispatch with MethodHandle caching Re
 ### Task 6: End-to-End Imperfect Reasoning TCK Test
 
 **Files:**
-- Create: `mvel3-core/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java`
+- Create: `../../mvel3-imperfect/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java`
 
 **Interfaces:**
 - Consumes: `DualModeTest` interface, `ExecutionMode` enum, `Probability`, `CertaintyFactor`, `CertaintyFactorCombine`, `MVELBuilder.addOperator()`
@@ -1515,7 +1515,7 @@ git commit -m "wip: imperfect reasoning TCK tests — Probability and CertaintyF
 - `mvel3-core/src/main/java/org/mvel3/units/Quantity.java` — type migration target
 - `mvel3-core/src/main/java/org/mvel3/units/Point.java` — type migration target
 - `mvel3-core/src/main/java/org/mvel3/units/UncertainQuantity.java` — type migration target
-- `mvel3-core/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java` — unit test template
-- `mvel3-core/src/test/java/org/mvel3/tck/FuzzyTest.java` — TCK test template (DualModeTest pattern)
+- `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java` — unit test template
+- `../../mvel3-imperfect/src/test/java/org/mvel3/tck/FuzzyTest.java` — TCK test template (DualModeTest pattern)
 - `specs/issue-611-imperfect-reasoning/decisions.md` — D1-D13 decision records
 - GitHub #611 — imperfect reasoning operators

@@ -1,5 +1,6 @@
 package org.mvel3.tck;
 
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Type;
@@ -92,8 +93,8 @@ public class ImperfectReasoningTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("pFault", new Probability(0.8));
         vars.put("pSymptom", new Probability(0.9));
-        assertThat(eval(mode, "pFault < pSymptom", PROB_TYPES, vars)).isEqualTo(true);
-        assertThat(eval(mode, "pFault > pSymptom", PROB_TYPES, vars)).isEqualTo(false);
+        Assertions.assertThat(eval(mode, "pFault < pSymptom", PROB_TYPES, vars)).isEqualTo(true);
+        Assertions.assertThat(eval(mode, "pFault > pSymptom", PROB_TYPES, vars)).isEqualTo(false);
     }
 
     @ParameterizedTest
@@ -134,6 +135,6 @@ public class ImperfectReasoningTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>();
         vars.put("cf1", new CertaintyFactor(0.7));
         vars.put("cf2", new CertaintyFactor(0.5));
-        assertThat(eval(mode, "cf1 > cf2", CF_TYPES, vars)).isEqualTo(true);
+        Assertions.assertThat(eval(mode, "cf1 > cf2", CF_TYPES, vars)).isEqualTo(true);
     }
 }

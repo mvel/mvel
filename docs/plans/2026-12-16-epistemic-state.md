@@ -41,8 +41,8 @@ primary Drools integration pattern where `notKnown` drives goal-directed reasoni
 ### Task 1: EpistemicState record
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/EpistemicState.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/EpistemicStateTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/EpistemicState.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/EpistemicStateTest.java`
 
 **Interfaces:**
 - Produces: `EpistemicState` record with `of()`, `known()`, `ambiguous()`,
@@ -131,7 +131,7 @@ Expected: compilation failure — `EpistemicState` class does not exist.
 
 - [ ] **Step 3: Implement EpistemicState record**
 
-Create `mvel3-core/src/main/java/org/mvel3/imperfect/EpistemicState.java` with:
+Create `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/EpistemicState.java` with:
 - Record components: `known`, `ambiguous`, `notKnown`, `unknowable`
 - Compact constructor: validate each component in [0,1], validate sum=1.0 (1e-10 tolerance)
 - `@ShadowDimension("ep")` annotation
@@ -456,7 +456,7 @@ Refs #657"
 ### Task 2: Operator wiring — EpistemicStateCombine and ImperfectDiscount
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/EpistemicStateCombine.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/EpistemicStateCombine.java`
 - Modify: `mvel3-core/src/main/java/org/mvel3/imperfect/ImperfectDiscount.java:11-23`
 
 **Interfaces:**
@@ -534,7 +534,7 @@ Refs #657"
 ### Task 3: TCK tests — goal seeking integration
 
 **Files:**
-- Create: `mvel3-core/src/test/java/org/mvel3/tck/EpistemicStateTest.java`
+- Create: `../../mvel3-imperfect/src/test/java/org/mvel3/tck/EpistemicStateTest.java`
 
 **Interfaces:**
 - Consumes: `EpistemicState` record (Task 1), `EpistemicStateCombine` (Task 2),
@@ -740,7 +740,7 @@ Refs #657"
 ### Task 4: Shadow integration test
 
 **Files:**
-- Modify: `mvel3-core/src/test/java/org/mvel3/shadow/ShadowSchemaTest.java`
+- Modify: `../../mvel3-imperfect/src/test/java/org/mvel3/shadow/ShadowSchemaTest.java`
 
 **Interfaces:**
 - Consumes: `EpistemicState` with `@ShadowDimension("ep")` from Task 1,
@@ -819,12 +819,12 @@ Refs #657"
 - `docs/specs/issue-657-epistemic-state/2026-12-15-epistemic-state-design.md` — design spec
 - `docs/specs/issue-657-epistemic-state/decisions.md` — D1-D11 decisions
 - `docs/specs/issue-657-epistemic-state/explorations/D0-epistemic-frameworks.md` — framework survey
-- `mvel3-core/src/main/java/org/mvel3/imperfect/Belief.java` — existing multi-component type pattern
-- `mvel3-core/src/main/java/org/mvel3/imperfect/ImperfectDiscount.java` — merged handler pattern
-- `mvel3-core/src/test/java/org/mvel3/imperfect/BeliefTest.java` — unit test pattern
-- `mvel3-core/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java` — TCK test pattern
-- `mvel3-core/src/test/java/org/mvel3/tck/DempsterShaferTest.java` — operator wiring pattern
-- `mvel3-core/src/test/java/org/mvel3/shadow/ShadowSchemaTest.java` — shadow integration pattern
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Belief.java` — existing multi-component type pattern
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/ImperfectDiscount.java` — merged handler pattern
+- `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/BeliefTest.java` — unit test pattern
+- `../../mvel3-imperfect/src/test/java/org/mvel3/tck/ImperfectReasoningTest.java` — TCK test pattern
+- `../../mvel3-imperfect/src/test/java/org/mvel3/tck/DempsterShaferTest.java` — operator wiring pattern
+- `../../mvel3-imperfect/src/test/java/org/mvel3/shadow/ShadowSchemaTest.java` — shadow integration pattern
 - `mvel3-core/src/main/java/org/mvel3/shadow/ShadowDimension.java` — dimension annotation
 - `mvel3-core/src/main/java/org/mvel3/operator/OperatorRegistry.java` — operator registry
 - GitHub #657 — focal issue

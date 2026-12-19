@@ -42,7 +42,7 @@ ANTLR4 interpreter visitor, JUnit 5 + AssertJ
 
 **Files:**
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/FuzzyValue.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/FuzzyValueTest.java`
 
 **Interfaces:**
 - Produces: `FuzzyValue(double degree, String setName)`, `FuzzyValue.and(FuzzyValue, FuzzyValue)`, `FuzzyValue.or(FuzzyValue, FuzzyValue)`, `FuzzyValue.not(FuzzyValue)`, `FuzzyValue.compareTo(FuzzyValue)`
@@ -197,11 +197,11 @@ git commit -m "feat(#610): add FuzzyValue record with min/max/complement algebra
 **Files:**
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/MembershipFunction.java`
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/AbstractMembershipFunction.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/TriangularMembership.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/TrapezoidalMembership.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/GaussianMembership.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/SigmoidMembership.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/MembershipFunctionTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/TriangularMembership.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/TrapezoidalMembership.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/GaussianMembership.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/SigmoidMembership.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/MembershipFunctionTest.java`
 
 **Interfaces:**
 - Consumes: none
@@ -458,7 +458,7 @@ git commit -m "feat(#610): add MembershipFunction interface and four built-in sh
 **Files:**
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/FuzzySetProvider.java`
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/FuzzyOps.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/FuzzyOpsTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/FuzzyOpsTest.java`
 
 **Interfaces:**
 - Consumes: `FuzzyValue`, `MembershipFunction`, `Quantity.in(UnitType)`, `Quantity.siValue()`
@@ -944,7 +944,7 @@ git commit -m "feat(#610): add FuzzySetProvider and ExchangeRateProvider to Eval
 
 **Files:**
 - Modify: `mvel3-core/src/main/java/org/mvel3/interpreter/Mvel3InterpreterVisitor.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/InterpreterFuzzyHashTagTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/InterpreterFuzzyHashTagTest.java`
 
 **Interfaces:**
 - Consumes: `EvalContext.getFuzzySetProvider()`, `FuzzyOps.evaluate()`, `Quantity`, `AbstractCurrencyUnit`

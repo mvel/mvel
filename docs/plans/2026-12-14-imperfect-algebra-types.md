@@ -36,9 +36,9 @@ The convention resolver, Probability, CertaintyFactor, FuzzyValue (with blend/ca
 ### Task 1: LogOdds record + LogOddsCombine operator
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/LogOdds.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/LogOddsCombine.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/LogOddsTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/LogOdds.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/LogOddsCombine.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/LogOddsTest.java`
 
 **Interfaces:**
 - Consumes: `@InfixOperator` annotation from `org.mvel3.operator`; `Probability` for conversion
@@ -141,7 +141,7 @@ Expected: compilation failure — LogOdds class does not exist
 
 - [ ] **Step 3: Implement LogOdds record**
 
-Create `mvel3-core/src/main/java/org/mvel3/imperfect/LogOdds.java`:
+Create `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/LogOdds.java`:
 
 ```java
 package org.mvel3.imperfect;
@@ -200,7 +200,7 @@ public record LogOdds(double logOdds) implements Comparable<LogOdds> {
 
 - [ ] **Step 4: Create LogOddsCombine infix operator**
 
-Create `mvel3-core/src/main/java/org/mvel3/imperfect/LogOddsCombine.java`:
+Create `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/LogOddsCombine.java`:
 
 ```java
 package org.mvel3.imperfect;
@@ -234,8 +234,8 @@ git commit -m "feat: add LogOdds algebra type with combine operator Refs #660"
 ### Task 2: IntervalProbability record
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/IntervalProbability.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/IntervalProbabilityTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/IntervalProbability.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/IntervalProbabilityTest.java`
 
 **Interfaces:**
 - Consumes: `Probability` for conversion
@@ -341,7 +341,7 @@ Expected: compilation failure
 
 - [ ] **Step 3: Implement IntervalProbability**
 
-Create `mvel3-core/src/main/java/org/mvel3/imperfect/IntervalProbability.java` following the spec's code listing (Section: IntervalProbability D8). Include `of()`, `and()`, `or()` (with [0,1] clamping), `not()`, `toCrisp()`, `width()`, `beliefInterval(Belief)`, `toProseString()`, `toJsonString()`, `compareTo()`.
+Create `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/IntervalProbability.java` following the spec's code listing (Section: IntervalProbability D8). Include `of()`, `and()`, `or()` (with [0,1] clamping), `not()`, `toCrisp()`, `width()`, `beliefInterval(Belief)`, `toProseString()`, `toJsonString()`, `compareTo()`.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -360,7 +360,7 @@ git commit -m "feat: add IntervalProbability algebra type Refs #660"
 
 **Files:**
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/IntuitionisticFuzzy.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/IntuitionisticFuzzyTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/IntuitionisticFuzzyTest.java`
 
 **Interfaces:**
 - Consumes: `FuzzyValue` for conversion
@@ -482,9 +482,9 @@ git commit -m "feat: add IntuitionisticFuzzy algebra type Refs #660"
 ### Task 4: PossibilityMeasure + PossibilityDistribution
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/PossibilityMeasure.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/PossibilityDistribution.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/PossibilityTest.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/PossibilityMeasure.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/PossibilityDistribution.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/PossibilityTest.java`
 
 **Interfaces:**
 - Consumes: `FuzzyValue` for `fromFuzzy()` conversion
@@ -634,10 +634,10 @@ git commit -m "feat: add PossibilityMeasure and PossibilityDistribution types Re
 ### Task 5: Belief + BeliefCombine + BeliefDiscount operators
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/Belief.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/BeliefCombine.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Belief.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/BeliefCombine.java`
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/BeliefDiscount.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/BeliefTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/BeliefTest.java`
 
 **Interfaces:**
 - Consumes: `Probability` for `dogmatic()` conversion, `IntervalProbability` for `beliefInterval()`
@@ -778,10 +778,10 @@ git commit -m "feat: add Belief type with Dempster combine and discount Refs #66
 ### Task 6: SubjectiveOpinion + operators
 
 **Files:**
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/SubjectiveOpinion.java`
-- Create: `mvel3-core/src/main/java/org/mvel3/imperfect/SubjectiveOpinionFuse.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/SubjectiveOpinion.java`
+- Create: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/SubjectiveOpinionFuse.java`
 - Create: `mvel3-core/src/main/java/org/mvel3/imperfect/SubjectiveOpinionDiscount.java`
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/SubjectiveOpinionTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/SubjectiveOpinionTest.java`
 
 **Interfaces:**
 - Consumes: `Belief` (wraps it), `Probability` for conversion
@@ -891,10 +891,10 @@ git commit -m "feat: add SubjectiveOpinion with cumulative/averaging fusion Refs
 ### Task 7: Conversion methods on existing types + operator registration
 
 **Files:**
-- Modify: `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java`
+- Modify: `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Probability.java`
 - Modify: `mvel3-core/src/main/java/org/mvel3/imperfect/FuzzyValue.java`
 - Modify: `mvel3-core/src/main/java/org/mvel3/MVELCompiler.java` (or `MVELBuilder.java` — register new operators)
-- Test: `mvel3-core/src/test/java/org/mvel3/imperfect/ConversionGraphTest.java`
+- Test: `../../mvel3-imperfect/src/test/java/org/mvel3/imperfect/ConversionGraphTest.java`
 
 **Interfaces:**
 - Consumes: All types from Tasks 1-6
@@ -1070,7 +1070,7 @@ git commit -m "feat: add conversion graph and register new infix operators Refs 
 - `docs/specs/issue-611-imperfect-reasoning/2026-12-13-imperfect-reasoning-operators-design.md` — convention overloading spec
 - `mvel3-core/src/main/java/org/mvel3/transpiler/OverloadRewriter.java:220-326` — convention table + resolver
 - `mvel3-core/src/main/java/org/mvel3/interpreter/Mvel3InterpreterVisitor.java:23-88` — interpreter convention cache
-- `mvel3-core/src/main/java/org/mvel3/imperfect/Probability.java` — template for record types
-- `mvel3-core/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java` — template for @InfixOperator
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/Probability.java` — template for record types
+- `../../mvel3-imperfect/src/main/java/org/mvel3/imperfect/CertaintyFactorCombine.java` — template for @InfixOperator
 - `mvel3-core/src/main/java/org/mvel3/operator/OperatorRegistry.java` — operator registration
 - GitHub #660, #611, #648
