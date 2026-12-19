@@ -1,5 +1,46 @@
 # Work Notes — #668 Bayesian Inference Algorithms
 
+## Session 2026-12-19 (continued)
+
+### Completed
+
+- **Batch 4 complete**: NB classifier extracted + MassFunction bridge
+- **Batch 6 complete**: TCK integration tests for all inference APIs
+- **All MVEL3-side batches done**. Batch 5 (CaseHub consumer update) deferred to #692.
+
+### What was done
+
+**Batch 4, Task 6 — Naive Bayes classifier:**
+- Extracted core math from CaseHub `NaiveBayesGanglion` (log-space computation)
+- `NaiveBayesClassifier` with builder API — `classify()` → `Map<String, Probability>`
+- `FeatureLikelihood` record — likelihood tables with Laplace smoothing validation
+- `classifyWinner()` convenience method for most likely outcome
+- 20 tutorial tests (email spam classification theme) across 7 sections
+
+**Batch 4, Task 7 — MassFunction bridge:**
+- `MassFunction.toPignisticDistribution(T[])` — BetP transform for DS→Bayesian
+- `BayesInstance.setEvidence(String, MassFunction, T[])` — convenience bridge
+- 9 tutorial tests (medical sensor fusion theme) across 3 sections
+
+**Batch 6, Task 10 — TCK integration tests:**
+- 20 parameterized tests (10 scenarios × compiled + interpreted) in `BayesInferenceIntegrationTest`
+- Sections: junction tree posteriors, NB classification, causal intervention, MassFunction bridge
+- All pass in both COMPILED and INTERPRETED modes
+
+### Current state
+
+- Branch: `issue-668-bayesian-inference-algos`
+- Batches 1-4 and 6 of 6 done. Batch 5 deferred to #692.
+- `mvel3-imperfect` has 148 source files, 1165+ passing tests
+- 101 new tests added this session (20 NB + 9 bridge + 72 prior tutorials + 20 TCK)
+- Pre-existing test failures in core unchanged
+- Issue #668 is functionally complete on the MVEL3 side
+
+### What's next
+
+- Branch is ready for review/closure via work-end
+- Batch 5 (#692) is a CaseHub consumer update — requires published MVEL3 alpha
+
 ## Session 2026-12-19
 
 ### Completed
@@ -36,22 +77,6 @@
 - HypothesisTrackingTutorialTest (criminal investigation) — 14 tests
 - InfluenceDiagramTutorialTest (business decisions) — 9 tests
 - NetworkLearningTutorialTest (manufacturing QC) — 9 tests
-
-### Current state
-
-- Branch: `issue-668-bayesian-inference-algos`
-- Batches 1-3 of 6 done. Batch 4 (NB classifier + MassFunction bridge) is next.
-- Batch 5 deferred to #692 (needs published MVEL3 alpha)
-- `mvel3-imperfect` has 146 source files, 1115 passing tests
-- Pre-existing test failures in core unchanged
-
-### What's next
-
-**Batch 4, Task 6**: Extract Naive Bayes classifier from CaseHub RAS (`NaiveBayesGanglion.java`). Create `NaiveBayesClassifier`, `FeatureLikelihood`, `SignalMapping` in `org.mvel3.imperfect.bayes.naive`.
-
-**Batch 4, Task 7**: Add `MassFunction.toPignisticDistribution()` and `BayesInstance.setEvidence(String, MassFunction)` bridge.
-
-**Batch 6, Task 10**: TCK tests for BJT integration with MVEL expressions (compiled + interpreted modes).
 
 ## Session 2026-12-18
 
