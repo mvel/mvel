@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">mvel3-imperfect Module Architecture</text>
+
+  <!-- mvel3-core box -->
+  <rect x="40" y="50" width="280" height="200" rx="8" fill="#f0f4ff" stroke="#4a7ab5" stroke-width="2"/>
+  <text x="180" y="74" text-anchor="middle" font-weight="bold" fill="#2a5a8f" font-size="14">mvel3-core</text>
+
+  <!-- Core retained types -->
+  <rect x="60" y="90" width="240" height="30" rx="4" fill="#d4e4f7" stroke="#8aaccc"/>
+  <text x="180" y="110" text-anchor="middle" fill="#2a5a8f" font-size="11">FuzzySetProvider · FuzzyOps · FuzzyValue</text>
+
+  <rect x="60" y="128" width="240" height="30" rx="4" fill="#d4e4f7" stroke="#8aaccc"/>
+  <text x="180" y="148" text-anchor="middle" fill="#2a5a8f" font-size="11">MembershipFunction · AbstractMembership</text>
+
+  <rect x="60" y="166" width="240" height="30" rx="4" fill="#d4e4f7" stroke="#8aaccc"/>
+  <text x="180" y="186" text-anchor="middle" fill="#2a5a8f" font-size="11">BlendOperator · CompensatoryAnd · IFuzzy</text>
+
+  <text x="180" y="232" text-anchor="middle" fill="#888" font-size="11" font-style="italic">8 files — interpreter/transpiler deps</text>
+
+  <!-- mvel3-imperfect box -->
+  <rect x="400" y="50" width="280" height="410" rx="8" fill="#fff8f0" stroke="#c47a2a" stroke-width="2"/>
+  <text x="540" y="74" text-anchor="middle" font-weight="bold" fill="#8a5a1a" font-size="14">mvel3-imperfect</text>
+
+  <!-- Existing imperfect types -->
+  <rect x="420" y="90" width="240" height="50" rx="4" fill="#f5e6d0" stroke="#c9a86c"/>
+  <text x="540" y="108" text-anchor="middle" fill="#8a5a1a" font-size="11">Probability · CertaintyFactor · Belief</text>
+  <text x="540" y="124" text-anchor="middle" fill="#8a5a1a" font-size="11">MassFunction · EpistemicState · LogOdds …</text>
+
+  <text x="540" y="156" text-anchor="middle" fill="#888" font-size="11" font-style="italic">35 files moved from core</text>
+
+  <!-- BJT engine -->
+  <rect x="420" y="170" width="240" height="100" rx="4" fill="#ffe8cc" stroke="#d4943a" stroke-width="1.5"/>
+  <text x="540" y="190" text-anchor="middle" font-weight="bold" fill="#8a5a1a" font-size="12">BJT Inference Engine</text>
+  <text x="540" y="208" text-anchor="middle" fill="#8a5a1a" font-size="10">BayesNetworkBuilder · BayesInstance</text>
+  <text x="540" y="222" text-anchor="middle" fill="#8a5a1a" font-size="10">JunctionTree · CausalEngine</text>
+  <text x="540" y="236" text-anchor="middle" fill="#8a5a1a" font-size="10">HypothesisTracker · InfluenceDiagram</text>
+  <text x="540" y="254" text-anchor="middle" fill="#888" font-size="10" font-style="italic">111 files from CaseHub</text>
+
+  <!-- SPI layer -->
+  <rect x="420" y="280" width="240" height="50" rx="4" fill="#e8f5e8" stroke="#6a9a6a"/>
+  <text x="540" y="298" text-anchor="middle" fill="#3a6a3a" font-size="11">InferenceEngine · CausalReasoner</text>
+  <text x="540" y="314" text-anchor="middle" fill="#3a6a3a" font-size="11">ParameterLearnerSpi · StructureLearnerSpi</text>
+
+  <!-- Tests -->
+  <rect x="420" y="340" width="240" height="50" rx="4" fill="#f0e8f5" stroke="#8a6a9a"/>
+  <text x="540" y="358" text-anchor="middle" fill="#5a3a6a" font-size="11">1115 tests (498 moved + 541 BJT + 76 new)</text>
+  <text x="540" y="374" text-anchor="middle" fill="#5a3a6a" font-size="11">6 themed tutorial test classes</text>
+
+  <text x="540" y="440" text-anchor="middle" fill="#888" font-size="11" font-style="italic">org.mvel3.imperfect.bayes</text>
+
+  <!-- Dependency arrow -->
+  <line x1="400" y1="150" x2="325" y2="150" stroke="#666" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="6,3"/>
+  <text x="362" y="143" text-anchor="middle" fill="#666" font-size="10">depends on</text>
+
+  <!-- test-jar arrow -->
+  <line x1="400" y1="360" x2="325" y2="230" stroke="#999" stroke-width="1" marker-end="url(#arrow)" stroke-dasharray="4,4"/>
+  <text x="348" y="310" text-anchor="middle" fill="#999" font-size="9" transform="rotate(-30 348 310)">test-jar</text>
+</svg>
