@@ -5,35 +5,53 @@
 ### Completed
 
 - **Batch 2 complete**: Moved imperfect types from mvel3-core to mvel3-imperfect
+- **Batch 3 complete**: Extracted BJT engine from CaseHub + SPI interfaces + Probability wrappers
+- **Tutorial tests**: 6 themed test classes (72 tests) covering full BJT API
+- **CaseHub consumer update deferred**: Filed as #692, blocked on MVEL3 alpha release
+- **Review**: 2 Fix items (missing @Override, fully-qualified import) — fixed. 4 Notes acknowledged.
 
 ### What was done
 
-Moved 35 source files and 31 test files (23 unit + 6 TCK + 2 shadow) from mvel3-core to mvel3-imperfect using IntelliJ's ide_move_file refactoring.
+**Batch 2 — Module split (35 source + 31 test files moved):**
+- 8 files remain in core (plan said 5; added BlendOperator, CompensatoryAndOperator, IntuitionisticFuzzy due to FuzzyValue dependency)
+- test-jar plugin added to mvel3-core for cross-module test utilities
+- 6 TCK + 2 shadow tests moved (import moved types)
 
-**Discovery during move:** FuzzyValue (stays in core) references BlendOperator, CompensatoryAndOperator, and IntuitionisticFuzzy. Plan specified 5 files staying in core; we kept 8 to avoid a circular dependency. All 3 additional files only depend on core types (FuzzyValue, operator annotations).
+**Batch 3, Task 4 — BJT extraction (111 source + 61 test files copied):**
+- Python script for bulk package rename + spelling fix
+- Java 21→17 downgrades: Thread.ofVirtual() → new Thread(), pattern switch → instanceof
+- Jackson annotations stripped from CptSpec
+- JMH benchmarks and Jackson-only tests removed (CaseHub-specific)
 
-**8 files remain in mvel3-core:**
-- FuzzySetProvider, FuzzyOps, FuzzyValue, MembershipFunction, AbstractMembershipFunction (plan specified)
-- BlendOperator, CompensatoryAndOperator, IntuitionisticFuzzy (added — FuzzyValue depends on them)
+**Batch 3, Task 5 — SPI interfaces:**
+- InferenceEngine interface implemented by BayesInstance
+- posterior()/posteriors()/hypothesis() → returns Probability
+- ParameterLearnerSpi, StructureLearnerSpi, CausalReasoner interfaces
+- Static utility classes expose .SPI delegation fields (preserves backward compat)
 
-**POM changes:**
-- mvel3-core: added maven-jar-plugin test-jar goal (exports DualModeTest, ExecutionMode)
-- mvel3-imperfect: added test-jar dependency on mvel3-core, logback-classic, surefire config
-
-**Tests moved to mvel3-imperfect:**
-- 23 unit tests from org.mvel3.imperfect
-- 6 TCK tests: ImperfectReasoningTest, BayesOperatorTest, DempsterShaferTest, EpistemicStateTest, FuzzyTest, ShadowCompanionTest
-- 2 shadow tests: ShadowSchemaTest, ShadowRegistryTest (import CertaintyFactor/Probability)
-- WeightedFuzzyOperatorTest stays in core (only imports BlendOperator/CompensatoryAndOperator/FuzzyValue)
-
-**Result:** 498 tests pass in mvel3-imperfect (0 failures). Pre-existing failures in core unchanged.
+**Tutorial tests (72 tests across 6 classes):**
+- BayesInferenceTutorialTest (medical diagnosis) — 16 tests
+- CausalReasoningTutorialTest (epidemiology) — 12 tests
+- MultiAgentTutorialTest (intelligence analysis) — 12 tests
+- HypothesisTrackingTutorialTest (criminal investigation) — 14 tests
+- InfluenceDiagramTutorialTest (business decisions) — 9 tests
+- NetworkLearningTutorialTest (manufacturing QC) — 9 tests
 
 ### Current state
 
 - Branch: `issue-668-bayesian-inference-algos`
-- Batches 1-2 of 6 done. Batch 3 (BJT extraction from CaseHub) is next.
-- `mvel3-imperfect` has 35 source files, 498 passing tests
-- Pre-existing test failures in core unchanged (AssignmentTest, ControlFlowTest, etc.)
+- Batches 1-3 of 6 done. Batch 4 (NB classifier + MassFunction bridge) is next.
+- Batch 5 deferred to #692 (needs published MVEL3 alpha)
+- `mvel3-imperfect` has 146 source files, 1115 passing tests
+- Pre-existing test failures in core unchanged
+
+### What's next
+
+**Batch 4, Task 6**: Extract Naive Bayes classifier from CaseHub RAS (`NaiveBayesGanglion.java`). Create `NaiveBayesClassifier`, `FeatureLikelihood`, `SignalMapping` in `org.mvel3.imperfect.bayes.naive`.
+
+**Batch 4, Task 7**: Add `MassFunction.toPignisticDistribution()` and `BayesInstance.setEvidence(String, MassFunction)` bridge.
+
+**Batch 6, Task 10**: TCK tests for BJT integration with MVEL expressions (compiled + interpreted modes).
 
 ## Session 2026-12-18
 
