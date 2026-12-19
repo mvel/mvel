@@ -7,6 +7,25 @@ public final class StructureLearner {
 
     private StructureLearner() {}
 
+    public static final StructureLearnerSpi SPI = new StructureLearnerSpi() {
+        @Override
+        public StructureResult pc(List<Map<String, String>> data, double alpha) {
+            return StructureLearner.pc(data, alpha);
+        }
+        @Override
+        public StructureResult pc(List<Map<String, String>> data, IndependenceTest test, StructuralConstraints constraints) {
+            return StructureLearner.pc(data, test, constraints);
+        }
+        @Override
+        public StructureResult hillClimbing(List<Map<String, String>> data) {
+            return StructureLearner.hillClimbing(data);
+        }
+        @Override
+        public StructureResult hillClimbing(List<Map<String, String>> data, StructuralConstraints constraints, int restarts, long seed) {
+            return StructureLearner.hillClimbing(data, constraints, restarts, seed);
+        }
+    };
+
     public static StructureResult pc(List<Map<String, String>> data,
                                       IndependenceTest test,
                                       StructuralConstraints constraints) {

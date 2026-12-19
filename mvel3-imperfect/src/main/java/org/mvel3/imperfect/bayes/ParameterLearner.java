@@ -10,6 +10,17 @@ import java.util.Map;
 
 public class ParameterLearner {
 
+    public static final ParameterLearnerSpi SPI = new ParameterLearnerSpi() {
+        @Override
+        public BayesNetwork fit(BayesNetwork structure, List<Map<String, String>> observations) {
+            return ParameterLearner.fit(structure, observations);
+        }
+        @Override
+        public BayesNetwork fit(BayesNetwork structure, List<Map<String, String>> observations, double alpha) {
+            return ParameterLearner.fit(structure, observations, alpha);
+        }
+    };
+
     public static BayesNetwork fit(BayesNetwork structure,
                                    List<Map<String, String>> observations) {
         return fit(structure, observations, 1.0);

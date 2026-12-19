@@ -11,6 +11,21 @@ import java.util.Set;
 
 public class CausalEngine {
 
+    public static final CausalReasoner SPI = new CausalReasoner() {
+        @Override
+        public BayesInstance<?> intervene(BayesNetwork network, String varName, String state) {
+            return CausalEngine.intervene(network, varName, state);
+        }
+        @Override
+        public BayesInstance<?> intervene(BayesNetwork network, Map<String, String> interventions) {
+            return CausalEngine.intervene(network, interventions);
+        }
+        @Override
+        public CounterfactualResult counterfactual(BayesNetwork network, String varName, String state, String targetVar) {
+            return CausalEngine.counterfactual(network, varName, state, targetVar);
+        }
+    };
+
     public static BayesInstance<?> intervene(BayesNetwork network,
                                              String varName, String state) {
         return intervene(network, Map.of(varName, state));

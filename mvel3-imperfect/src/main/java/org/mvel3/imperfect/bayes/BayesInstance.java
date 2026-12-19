@@ -18,6 +18,7 @@
  */
 package org.mvel3.imperfect.bayes;
 
+import org.mvel3.imperfect.Probability;
 import org.mvel3.imperfect.bayes.bitmask.BitMask;
 import org.mvel3.imperfect.bayes.graph.Graph;
 import org.mvel3.imperfect.bayes.graph.GraphNode;
@@ -31,7 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-public class BayesInstance<T> {
+public class BayesInstance<T> implements InferenceEngine {
     private Graph<BayesVariable>       graph;
     private JunctionTree               tree;
     private Map<String, BayesVariable> variables;
@@ -832,6 +833,62 @@ public class BayesInstance<T> {
         new Marginalizer(jtNode.getValues().toArray(new BayesVariable[jtNode.getValues().size()]), cliqueState.getPotentials(), varState.getVariable(), varState.getDistribution());
         LogSpace.toProbSpace(varState.getDistribution());
     }
+
+    @Override
+    public Probability posterior(String variable, int stateIndex) {
+        BayesVariableState state = marginalize(variable);
+        double[]           dist  = state.getDistribution();
+        if (stateIndex < 0 || stateIndex >= dist.length) {
+            throw new IndexOutOfBoundsException(
+                    "State index " + stateIndex + " out of range for variable '" + variable
+                    + "' with " + dist.length + " states");
+        }
+        return new Probability(dist[stateIndex]);
+    }
+
+    @Override
+    public Map<String, Probability> posteriors(String variable) {
+        BayesVariableState       state    = marginalize(variable);
+        double[]                 dist     = state.getDistribution();
+        BayesVariable            var      = this.variables.get(variable);
+        Object[]                 outcomes = var.getOutcomes();
+        Map<String, Probability> result   = new LinkedHashMap<>();
+        for (int i = 0; i < dist.length; i++) {
+            result.put(String.valueOf(outcomes[i]), new Probability(dist[i]));
+        }
+        return result;
+    }
+
+    @Override
+    public String hypothesis(String variable) {
+        BayesVariableState state    = marginalize(variable);
+        double[]           dist     = state.getDistribution();
+        BayesVariable      var      = this.variables.get(variable);
+        Object[]           outcomes = var.getOutcomes();
+        int                maxIdx   = 0;
+        for (int i = 1; i < dist.length; i++) {
+            if (dist[i] > dist[maxIdx]) {
+                maxIdx = i;
+            }
+        }
+        return String.valueOf(outcomes[maxIdx]);
+    }
+
+    @Override
+    public void setEvidence(String variable, String state) {
+        setHardEvidence(variable, state);
+    }
+
+    @Override
+    public void setEvidence(String variable, double[] distribution) {
+        setLikelihood(variable, distribution);
+    }
+
+    @Override
+    public void update() {
+        globalUpdate();
+    }
+
 
     public SeparatorState[] getSeparatorStates() {
         return separatorStates;
