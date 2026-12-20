@@ -1,5 +1,26 @@
 # Work Notes — #647 upgrade TCK tests to themed tutorials
 
+## 2026-12-20 — Session 6: Fixture consolidation (Batch D / #695)
+
+### What was done
+
+**Batch D — Consolidate duplicate test fixtures (#695):**
+- Deleted 7 duplicate classes from `org.mvel3.test.res` (Foo, Bar, Base, Cheese, SampleBean, MyEnum, Thing)
+- Moved canonical copies from `org.mvel3` to `test.res` via IDE refactoring — imports updated across 42 files automatically
+- Converted 4 hardcoded FQCN expression strings to class literal concatenation (`Foo.class.getName()`)
+- Key insight: MVEL expression strings use map keys (`"foo"`) not class names (`Foo`) — only 4 of 590+ references needed manual attention
+
+### Test counts
+- mvel3-core: 3,634 tests (unchanged), 38 failures, 5 errors, 75 skipped — all pre-existing, zero regressions
+
+### Status
+#647 is complete. All planned work (11 tasks across 4 batches + Batch D) finished.
+
+### Remaining loose ends (not blocking)
+- CLAUDE.md references to moved classes (MVELTranspilerTest, TranspilerTest) — from Batch B, minor
+- 6 tests in root package need same-package access to MVELBuilder — pre-existing, not #647 scope
+- Non-duplicate fixtures (Person, Address, Order, etc.) still in `org.mvel3` root — could be moved to `test.res` as a future cleanup
+
 ## 2026-12-20 — Session 5: Test tree cleanup (Batches A-C)
 
 ### What was done
