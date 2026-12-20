@@ -179,7 +179,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void with2() {
+    void withCapturedVariableAssignment() {
         Map<String, Object> vars = fooVars();
         vars.put("value", "captured");
         runWith("with (foo) { aValue = value; } return null;", vars);
@@ -187,7 +187,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void with3() {
+    void withChainedCompoundAssignment() {
         Map<String, Object> vars = fooVars();
         assertThat(runWith("with (foo) { aValue = \"One\"; bValue = \"Two\"; } "
                        + "with (foo) { aValue += \"One\"; bValue += \"Two\"; } "
@@ -196,7 +196,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void with4() {
+    void withChainedArithmeticAssignment() {
         Map<String, Object> vars = fooVars();
         assertThat(runWith("with (foo) { countTest += 5; } with (foo) { countTest *= 2; } "
                        + "return foo.countTest;", vars))
@@ -204,7 +204,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void with5() {
+    void withMultiplePropertiesReturnObject() {
         Map<String, Object> vars = fooVars();
         Object result = runWith("with (foo) { countTest += 5; aValue = \"Hello\"; bValue = \"Goodbye\"; } "
                             + "with (foo) { countTest *= 2; } "
@@ -217,7 +217,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void inlineWith() {
+    void withSetterAndFieldAssignment() {
         Map<String, Object> vars = fooVars();
         runWith("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } return null;", vars);
         Foo f = (Foo) vars.get("foo");
@@ -226,7 +226,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void inlineWith2() {
+    void withChainedTargets() {
         Map<String, Object> vars = fooVars();
         runWith("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } "
             + "var fooBar = foo.bar; with (fooBar) { setName(\"foobie\"); } return null;", vars);
@@ -237,7 +237,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void inlineWith3() {
+    void withChainedTargetsAndMethodCall() {
         Map<String, Object> vars = fooVars();
         runWith("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } "
             + "var fooBar = foo.bar; with (fooBar) { setName(\"foobie\"); } "
@@ -250,7 +250,7 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void inlineWith3a() {
+    void withChainedTargetsAndMethodCallAlternate() {
         Map<String, Object> vars = fooVars();
         runWith("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } "
             + "var fooBar = foo.bar; with (fooBar) { setName(\"foobie\"); } "
@@ -263,13 +263,13 @@ public class MutationBlockTest implements DualModeTest {
     }
 
     @Test
-    void inlineWith4() {
+    void withNewObjectSetName() {
         assertThat(runWith("Foo f = new Foo(); with (f) { setName(\"bar\"); } return f.getName();"))
                 .isEqualTo("bar");
     }
 
     @Test
-    void inlineWith5() {
+    void withSetterAndFieldAssignmentRerun() {
         Map<String, Object> vars = fooVars();
         runWith("with (foo) { setName(\"poopy\"); aValue = \"bar\"; } return null;", vars);
         Foo f = (Foo) vars.get("foo");

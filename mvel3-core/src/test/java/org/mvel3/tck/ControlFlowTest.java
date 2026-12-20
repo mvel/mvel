@@ -664,7 +664,8 @@ void staticallyTypedItemInForEach(ExecutionMode mode) {
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
-void jira115ForEachContains(ExecutionMode mode) {
+void forEachFilterByValueMatch(ExecutionMode mode) {
+    // Regression: #115
     Map<String, Object> vars = new HashMap<>();
     vars.put("elements", new int[]{1, 32769, 32767});
     Object result = evalCF(mode, "List<Integer> results = new ArrayList<>(); for (int element : elements) { if (element == 1 || element == 32769 || element == 32767) { results.add(element); } } return results;", vars);
@@ -790,7 +791,8 @@ void noTrailingBlank(ExecutionMode mode) {
 
 
     @Test
-    void jIRA166() {
+    void ifWithRegexPatternMatch() {
+        // Regression: #166
         Evaluator<Map<String, Object>, Void, String> eval = new MVEL().compileMapBlock(
                 "if (java.util.regex.Pattern.compile(\"hoge\").matcher(\"hogehogehoge\").find()) { return \"foo\"; } else { return \"bar\"; }",
                 String.class, Set.of(), Map.of());
@@ -798,7 +800,8 @@ void noTrailingBlank(ExecutionMode mode) {
     }
 
     @Test
-    void mVEL222() {
+    void forLoopRepeatedArrayAssign() {
+        // Regression: MVEL-222
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
                 "for (int i = 0; i < 10; i++) { values[i] = 1.0; } return null;",
                 Object.class, Set.of(), Map.of("values", Type.type(double[].class)));
@@ -812,7 +815,7 @@ void noTrailingBlank(ExecutionMode mode) {
     }
 
     @Test
-    void parsingRegression() {
+    void ifElseWithPrintStatements() {
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
                 "if (false) { System.out.println(\" foo\"); } else { System.out.println(\" bar\"); } return null;",
                 Object.class, Set.of(), Map.of());
@@ -822,13 +825,13 @@ void noTrailingBlank(ExecutionMode mode) {
     // --- from FailureAdaptedTest ---
 
     @Test
-    void shouldFail8() {
+    void forEachOverMapThrows() {
         assertThatThrownBy(() -> new MVEL().compileMapExpression("for (String s : new java.util.HashMap()) { }", Object.class, Set.of(), java.util.Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 
     @Test
-    void shouldFail11() {
+    void forLoopDecrementConditionThrows() {
         assertThatThrownBy(() -> new MVEL().compileMapBlock("for (int i = 0; i--; i++) {}", Object.class, Set.of(), java.util.Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
