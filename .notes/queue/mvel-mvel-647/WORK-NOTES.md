@@ -1,5 +1,55 @@
 # Work Notes — #647 upgrade TCK tests to themed tutorials
 
+## 2026-12-20 — Session 3: Complete Batch 2 (Tasks 4-7)
+
+### What was done
+- **Task 4 complete:** Relocated all misplaced tests to correct TCK classes
+  - ControlFlowTest boolean/logical ops → ComparisonTest (13 tests, using new `evalOp`/`assertEvalOp` helpers)
+  - CollectionTest forEach → ControlFlowTest (3 tests, renamed: `forEachSumArray`, `forEachEarlyReturn`, `forEachWithIfElseChain`)
+  - PropertyAccessTest strings → StringTest (4 tests)
+  - PropertyAccessTest object instantiation → MethodInvocationTest (5 tests)
+  - PropertyAccessTest increment/decrement/deep assign → AssignmentTest (6 tests, promoted to DualModeTest)
+  - ComparisonTest regex matches → RegexTest (4 tests, promoted to DualModeTest)
+  - TypeCoercionTest property mutation → PropertyAccessTest (4 tests)
+  - Net +6 test runs from @Test → @ParameterizedTest promotions
+
+- **Task 5 complete:** Restructured ArithmeticTest and AssignmentTest
+  - ArithmeticTest: renamed 40+ `mathN` and 15+ `jiraNNN` tests to descriptive names, added `// Regression: #NNN` comments
+  - AssignmentTest: renamed 5 opaque tests (assignment5, shouldFail9/10, badParserConstruct, strictTypingCompilation3)
+  - Added 5 new compound assignment DualModeTests: `/=`, `%=`, `&=`, `|=`, `^=`
+  - Bitwise compound assignments (`&=`, `|=`, `^=`) error in interpreted mode — pre-existing gap
+
+- **Task 6 complete:** Restructured RegexTest, StringTest, TypeCoercionTest
+  - RegexTest: renamed 10 opaque tests (regExpOK, mvel231, parsingStability4, regExOR, etc.)
+  - StringTest: renamed 8 opaque tests (edson, randomExpression7/8, randomSomething, jira96/122/122b/183)
+  - TypeCoercionTest: renamed 12 opaque tests (jIRA93/100/100b, decl, jIRA151c/165, mVEL228/232/234/235/236, mVEL190a)
+  - ImportTest and CastAndConversionTest: already have adequate names, no changes needed
+
+- **Task 7 complete:** Deleted RangeIntegrationTest — all 12 tests already covered by RangeTest's DualModeTest versions
+
+### Test counts
+- Corrected baseline (via `mvn clean test`): 3,631 tests (previous sessions used `mvn test` without clean, inflating count with stale class files)
+- After Batch 2: 3,637 tests, 38 failures, 2 errors, 75 skipped
+- Net +6 from @Test → @ParameterizedTest promotions, -12 from RangeIntegrationTest deletion (already in RangeTest)
+- 3 new errors in interpreted mode from bitwise compound assignments (`&=`, `|=`, `^=`) — pre-existing interpreter limitation
+
+### Batch 2 (Relocations) complete
+All 4 tasks done. All misplaced tests relocated, all opaque names renamed to descriptive, RangeIntegrationTest merged.
+
+### What is next
+Resume at **Batch 3, Task 8: Split CollectionTest into ListTest, MapTest, ArrayTest**.
+CollectionTest has ~160 test methods across 1611 lines — largest remaining split task.
+
+### Key context for next session
+- The plan is at `docs/plans/2026-12-20-tck-restructuring.md` — read it before resuming
+- IntelliJ tools required for all code operations (hook blocks Edit on Java files)
+- ComparisonTest now has `evalOp`/`assertEvalOp` helpers using `getComparisonTestImports()` and `createComparisonTestMap()`
+- `createComparisonTestMap()` now includes `base` key (added for the relocated boolean tests)
+- CollectionTest has ~50 array tests, ~35 map tests, ~70 list/collection tests to split
+- Inner classes and helper methods need to go to the right target class based on usage
+- After Task 8: Tasks 9-10 (naming cleanup for ControlFlowTest, MutationBlockTest, LambdaTest, PropertyAccessTest, MethodInvocationTest)
+- After Batch 3: Task 11 (Imperfect module migration to DualModeTest)
+
 ## 2026-12-20 — Session 2: Complete Batch 1 (Task 3)
 
 ### What was done
