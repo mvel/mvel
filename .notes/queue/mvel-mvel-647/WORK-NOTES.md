@@ -1,5 +1,33 @@
 # Work Notes — #647 upgrade TCK tests to themed tutorials
 
+## 2026-12-20 — Session 5: Test tree cleanup (Batches A-C)
+
+### What was done
+
+**Batch A — Delete dead code:**
+- Deleted `APITest` (4 redundant tests covered by tck/) and `DSLTest` (1 test, zero assertions)
+- Checked all Drools-heritage fixtures — all still referenced by MethodInvocationTest/ImportTest, cannot delete yet
+
+**Batch B — Move misplaced test classes:**
+- 5 transpiler tests → `org.mvel3.transpiler` (MVELTranspilerTest, RangeTranspilerTest, TupleTranspilerTest, ConstraintTranspilerTest, CollectionTargetTypeTranspilerTest)
+- 1 compiler test → `org.mvel3.javacompiler` (MVELBatchCompilerTest)
+- 1 API test → `org.mvel3.api` (BuilderConvenienceTest)
+- 1 type test → `org.mvel3.util` (MvelTypesTest)
+- 2 fixtures → `test.res` (MiscTestClass, StaticTestMethods)
+- 6 tests stayed in root (need same-package access to MVELBuilder package-private methods)
+
+**Batch C — Rename misleading fixtures:**
+- 7 `Test*` operator fixtures renamed and moved to `test/res/operators/` (TestFuzzyContainsOperator → ImperfectContainsOperator, etc.)
+- Flattened `res2/` → ClassProvider, PrivateClass, PublicClass moved into `test/res/`
+- Renamed `MiscTestClass` → `ArgCollector`
+
+### Test counts
+- mvel3-core: 3,634 tests (down 5 from deleted redundant tests), 38 failures, 5 errors, 75 skipped — all pre-existing
+
+### What is next
+- **Batch D** — consolidate duplicate fixtures: Foo, Bar, Base, Cheese, SampleBean, MyEnum, Thing exist in both `org.mvel3` and `test.res`. Pick canonical home, update all references including MVEL expression strings.
+- CLAUDE.md references moved classes (MVELTranspilerTest, TranspilerTest) — needs update
+
 ## 2026-12-20 — Session 4: Complete Batches 3-4 (Tasks 8-11)
 
 ### What was done
