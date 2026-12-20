@@ -13,13 +13,13 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 import org.junit.jupiter.api.Test;
-import org.mvel3.Address;
+import org.mvel3.test.res.Address;
 import org.mvel3.ClassManager;
 import org.mvel3.CompilerParameters;
 import org.mvel3.ContentType;
 import org.mvel3.ContextType;
 import org.mvel3.MVELBuilder;
-import org.mvel3.Person;
+import org.mvel3.test.res.Person;
 import org.mvel3.Type;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
@@ -45,9 +45,9 @@ public class CompilationUnitTranspilerTest {
      */
     @Test
     void testFullClassWithMvelSyntax() {
-        String input = """
-                import org.mvel3.Person;
-                import org.mvel3.Address;
+        String input = ("""
+                import %s;
+                import %s;
                 import java.util.ArrayList;
                 import java.util.List;
 
@@ -80,11 +80,11 @@ public class CompilationUnitTranspilerTest {
                         return l#ArrayList#get(0);
                     }
                 }
-                """;
+                """).formatted(Person.class.getName(), Address.class.getName());
 
-        String expected = """
-                import org.mvel3.Person;
-                import org.mvel3.Address;
+        String expected = ("""
+                import %s;
+                import %s;
                 import java.util.ArrayList;
                 import java.util.List;
 
@@ -117,7 +117,7 @@ public class CompilationUnitTranspilerTest {
                         return ((ArrayList) l).get(0);
                     }
                 }
-                """;
+                """).formatted(Person.class.getName(), Address.class.getName());
 
         String actual = transpileCompilationUnit(input);
         assertThat(actual).isEqualToIgnoringWhitespace(expected);

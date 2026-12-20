@@ -7,8 +7,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
+import org.mvel3.test.res.Address;
 import org.mvel3.test.res.Base;
 import org.mvel3.test.res.Foo;
+import org.mvel3.test.res.Order;
+import org.mvel3.test.res.Person;
+import org.mvel3.test.res.TestInterface;
 import org.mvel3.test.res.operators.ContainsOperatorFixture;
 import org.mvel3.test.res.operators.ImperfectContainsOperator;
 import org.mvel3.test.res.operators.ImperfectEqualsOperator;
@@ -57,9 +61,9 @@ public class PluggableOperatorTest implements DualModeTest {
         imports.add("java.util.HashMap");
         imports.add("java.util.Map");
         imports.add("java.math.BigDecimal");
-        imports.add(org.mvel3.Address.class.getCanonicalName());
+        imports.add(Address.class.getCanonicalName());
         imports.add(Foo.class.getCanonicalName());
-        imports.add(org.mvel3.Person.class.getCanonicalName());
+        imports.add(Person.class.getCanonicalName());
         return imports;
     }
 
@@ -877,10 +881,10 @@ public class PluggableOperatorTest implements DualModeTest {
         map.put("hour", 60);
         map.put("zero", 0);
         map.put("array", new String[]{"", "blip"});
-        map.put("order", new org.mvel3.Order());
+        map.put("order", new Order());
         map.put("$id", 20);
         map.put("five", 5);
-        map.put("testImpl", new org.mvel3.TestInterface() {
+        map.put("testImpl", new TestInterface() {
             public String getName() {return "FOOBAR!";}
 
             public boolean isFoo()  {return true;}

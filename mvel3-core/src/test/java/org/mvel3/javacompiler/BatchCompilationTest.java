@@ -9,7 +9,7 @@ import org.mvel3.CompilerParameters;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.MVELCompiler;
-import org.mvel3.Person;
+import org.mvel3.test.res.Person;
 import org.mvel3.transpiler.context.Declaration;
 
 import static org.assertj.core.api.Assertions.assertThat;

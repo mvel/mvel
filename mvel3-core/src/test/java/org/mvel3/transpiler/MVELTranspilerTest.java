@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
-import org.mvel3.Person;
+import org.mvel3.test.res.Person;
 import org.mvel3.Type;
 import org.mvel3.test.res.Foo;
 

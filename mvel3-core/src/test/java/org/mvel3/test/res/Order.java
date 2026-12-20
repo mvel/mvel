@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.test.res;
 
 public class Order {
     private int number = 20;

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.mvel3;
+package org.mvel3.test.res;
 
 public enum Gender {
 

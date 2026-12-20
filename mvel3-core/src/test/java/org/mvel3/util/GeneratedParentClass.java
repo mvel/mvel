@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.util;
 
 public class GeneratedParentClass {
 

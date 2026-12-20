@@ -1,4 +1,6 @@
-package org.mvel3;
+package org.mvel3.util;
+
+import org.mvel3.Evaluator;
 
 import java.lang.reflect.Method;
 import java.util.Set;

@@ -16,14 +16,14 @@
 
 package org.mvel3.transpiler;
 
-import org.mvel3.Address;
+import org.mvel3.test.res.Address;
 import org.mvel3.ClassManager;
-import org.mvel3.Gender;
+import org.mvel3.test.res.Gender;
 import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
 import org.mvel3.MVELBuilder.ContentBuilder;
 import org.mvel3.MVELCompiler;
-import org.mvel3.Person;
+import org.mvel3.test.res.Person;
 import org.mvel3.Type;
 
 import java.math.BigDecimal;

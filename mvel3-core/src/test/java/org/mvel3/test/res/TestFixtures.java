@@ -1,8 +1,5 @@
 package org.mvel3.test.res;
 
-import org.mvel3.Order;
-import org.mvel3.TestInterface;
-
 import java.util.HashMap;
 import java.util.Map;
 

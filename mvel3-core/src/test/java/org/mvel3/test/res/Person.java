@@ -14,9 +14,7 @@
  * limitations under the License.
  */
 
-package org.mvel3;
-
-import org.mvel3.test.res.Foo;
+package org.mvel3.test.res;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -37,10 +35,10 @@ public class Person {
 
     public Person parentPublic;
 
-    private Address address;
+    private Address       address;
     private List<Address> addresses = new ArrayList<>();
-    private Gender gender;
-    public String nickName;
+    private Gender        gender;
+    public  String        nickName;
 
     private List<Foo>        footributes;
     private Map<String, Foo> maptributes;
