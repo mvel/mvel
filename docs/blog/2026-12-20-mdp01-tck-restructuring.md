@@ -55,12 +55,30 @@ Three more classes moved with package renames: **ReifiedTypeTest** from `units/`
 
 ![Test promotion — scattered origins to tck/](images/2026-12-20-tck-promotion-map.svg)
 
+## Putting tests where they belong
+
+With the structural foundation in place, the next problem was misplaced tests — tests that work correctly but live in the wrong class. Boolean operator tests (`&&`, `||`, short-circuit evaluation) sitting in ControlFlowTest. `forEach` iteration tests in CollectionTest. String concatenation, object instantiation, and increment operators scattered across PropertyAccessTest. Regex `matches()` calls in ComparisonTest.
+
+These aren't bugs. They're the residue of organic growth — someone wrote a test, picked the nearest class, and moved on. But a TCK that teaches needs each class to cover one concern. A developer reading ComparisonTest to understand how MVEL handles `==` and `!=` shouldn't have to wade through `String.matches()` calls to get there.
+
+The relocation order matters. Tests move *before* either the source or target class is restructured, because both will be restructured in later tasks. Moving tests into a class that's about to be renamed and reorganised is easier than moving them after, when section structure has been imposed and insertion points are more constrained.
+
+![Test relocations — Batch 2](images/2026-12-20-tck-relocation-flows.svg)
+
+The largest move was 13 boolean/logical operator tests from ControlFlowTest to ComparisonTest. These tests use variables like `foo.bar.name`, `pi`, and `hour` — context-dependent expressions that need a populated variable map and specific imports. ComparisonTest already had its own variable map (`createComparisonTestMap`) from the OperatorTest split, but it was missing `base` as a named variable. Adding it, plus a set of `evalOp`/`assertEvalOp` helpers that parallel ControlFlowTest's `evalCF` pattern, made the tests portable without changing what they assert.
+
+## Naming as documentation
+
+After relocation came the Category A restructuring — renaming every opaque test name to describe what it verifies.
+
+`math3` became `mulDivIntChainWithParens`. `jira208` became `subtractChainConsistency` with a `// Regression: #208` comment. `shouldFail9` became `emptyAssignmentThrows`. ArithmeticTest alone had 40+ `mathN` and 15 `jiraNNN` tests. The same treatment applied to RegexTest (`regExpOK` → `basicPatternMatching`), StringTest (`edson` → `stringConcatWithEscapedApostrophe`), and TypeCoercionTest (`jIRA93` → `intAutoBoxedToMethodParam`).
+
+The renames are individually trivial. Collectively, they transform the TCK's searchability. `grep -r "subtractChain" src/test/` now finds exactly the tests that verify subtraction chaining. A developer investigating a precedence bug can scan ArithmeticTest's method list and immediately see `mulSubAddPrecedenceNoParens`, `addMulPowerPrecedence`, `chainedPowerThenMultiply` — the test name tells them whether it's relevant before they read a line of code.
+
+The naming also exposed a gap. Adding compound assignment tests for `&=`, `|=`, and `^=` — straightforward tests that should have existed from the start — revealed that the interpreter doesn't support bitwise compound operators at all. The compiled transpiler handles them correctly. The tests document the gap precisely: they pass in compiled mode and error in interpreted mode. When someone fixes the interpreter, the tests are already there waiting.
+
 ## What comes next
 
-Batch 1 (Foundation) is complete. Eight tasks remain across three batches:
-
-1. **Relocations + Category A** — move all misplaced tests to their correct classes (boolean tests out of ControlFlowTest, forEach tests out of CollectionTest), then rename and organise the structured-permutation classes
-2. **Category B** — split CollectionTest into ListTest/MapTest/ArrayTest, clean ControlFlowTest and PropertyAccessTest, add themes
-3. **Imperfect module** — migrate BayesOperatorTest, DempsterShaferTest, and ShadowCompanionTest to DualModeTest
+Two batches remain. The larger one is CollectionTest — 160 tests across 1,600 lines that need splitting into ListTest, MapTest, and ArrayTest. After that, ControlFlowTest and PropertyAccessTest get their naming cleanup, and the imperfect reasoning module's TCK classes migrate to DualModeTest.
 
 The end state: a TCK that serves simultaneously as compatibility test kit, tutorial, and reference — readable by humans and machines, organised by design rather than accident.

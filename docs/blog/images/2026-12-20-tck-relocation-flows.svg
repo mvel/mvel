@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <style>
+    .title { font-size: 16px; font-weight: 600; fill: #1e293b; }
+    .subtitle { font-size: 11px; fill: #64748b; }
+    .source { font-size: 12px; font-weight: 500; fill: #dc2626; }
+    .target { font-size: 12px; font-weight: 500; fill: #059669; }
+    .label { font-size: 10px; fill: #475569; }
+    .count { font-size: 10px; fill: #94a3b8; font-style: italic; }
+  </style>
+
+  <text x="360" y="28" text-anchor="middle" class="title">Test Relocations — Batch 2</text>
+  <text x="360" y="46" text-anchor="middle" class="subtitle">39 tests moved to their semantically correct class</text>
+
+  <!-- Source classes (left) -->
+  <rect x="20" y="70" width="200" height="32" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="120" y="90" text-anchor="middle" class="source">ControlFlowTest</text>
+
+  <rect x="20" y="120" width="200" height="32" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="120" y="140" text-anchor="middle" class="source">CollectionTest</text>
+
+  <rect x="20" y="170" width="200" height="32" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="120" y="190" text-anchor="middle" class="source">PropertyAccessTest</text>
+
+  <rect x="20" y="260" width="200" height="32" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="120" y="280" text-anchor="middle" class="source">ComparisonTest</text>
+
+  <rect x="20" y="310" width="200" height="32" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="120" y="330" text-anchor="middle" class="source">TypeCoercionTest</text>
+
+  <!-- Target classes (right) -->
+  <rect x="500" y="70" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="90" text-anchor="middle" class="target">ComparisonTest</text>
+
+  <rect x="500" y="120" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="140" text-anchor="middle" class="target">ControlFlowTest</text>
+
+  <rect x="500" y="170" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="190" text-anchor="middle" class="target">StringTest</text>
+
+  <rect x="500" y="210" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="230" text-anchor="middle" class="target">MethodInvocationTest</text>
+
+  <rect x="500" y="250" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="270" text-anchor="middle" class="target">AssignmentTest</text>
+
+  <rect x="500" y="300" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="320" text-anchor="middle" class="target">RegexTest</text>
+
+  <rect x="500" y="350" width="200" height="32" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="600" y="370" text-anchor="middle" class="target">PropertyAccessTest</text>
+
+  <!-- Arrows with labels -->
+  <line x1="220" y1="86" x2="498" y2="86" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="360" y="80" text-anchor="middle" class="label">13 boolean/logical ops</text>
+
+  <line x1="220" y1="136" x2="498" y2="136" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="360" y="130" text-anchor="middle" class="label">3 forEach tests</text>
+
+  <line x1="220" y1="180" x2="498" y2="180" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="360" y="174" text-anchor="middle" class="label">4 string tests</text>
+
+  <line x1="220" y1="190" x2="498" y2="220" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="340" y="212" text-anchor="middle" class="label">5 object instantiation</text>
+
+  <line x1="220" y1="195" x2="498" y2="260" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="320" y="240" text-anchor="middle" class="label">6 inc/dec + deep assign</text>
+
+  <line x1="220" y1="276" x2="498" y2="310" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="360" y="296" text-anchor="middle" class="label">4 regex matches</text>
+
+  <line x1="220" y1="326" x2="498" y2="360" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="360" y="348" text-anchor="middle" class="label">4 property mutation</text>
+
+  <!-- Summary -->
+  <rect x="160" y="410" width="400" height="50" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="360" y="432" text-anchor="middle" class="label">Dependency ordering: relocate before restructure.</text>
+  <text x="360" y="448" text-anchor="middle" class="count">Source and target classes are both restructured in later tasks.</text>
+</svg>
