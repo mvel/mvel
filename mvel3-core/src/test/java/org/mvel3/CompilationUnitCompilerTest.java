@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.javacompiler.KieMemoryCompiler;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
+import org.mvel3.CompilationUnitTranspilerTest;
 import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
@@ -62,7 +63,7 @@ class CompilationUnitCompilerTest {
         Class<?> clazz = compilePersonService();
         Object service = newInstance(clazz);
 
-        Person p = new Person("Bob");
+        Person  p    = new Person("Bob");
         Address addr = new Address();
         addr.setCity("NYC");
         p.setAddress(addr);

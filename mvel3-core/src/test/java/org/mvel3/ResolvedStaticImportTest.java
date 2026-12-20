@@ -34,12 +34,12 @@ class ResolvedStaticImportTest {
     public <T, R> CompilerParameters<Map<String, T>, Void, R> compileMapEvaluator(final String content, final Class<R> outClass, final Set<String> imports, Set<String> staticImports, final Map<String, Type<?>> types) {
 
         MVELBuilder<Map<String, T>, Void, R> eval = MVEL.<T>map(Declaration.from(types))
-            .<R>out(outClass)
-            .expression(content)
-            .classManager(new TestClassManager())
-            .classLoader(ClassLoader.getSystemClassLoader())
-            .imports(imports)
-            .staticImports(staticImports);
+                                                        .<R>out(outClass)
+                                                        .expression(content)
+                                                        .classManager(new TestClassManager())
+                                                        .classLoader(ClassLoader.getSystemClassLoader())
+                                                        .imports(imports)
+                                                        .staticImports(staticImports);
 
         eval.generatedSuperName(GeneratedParentClass.class.getCanonicalName());
 
@@ -85,7 +85,7 @@ class ResolvedStaticImportTest {
         staticImports.add(Person.class.getCanonicalName() + ".isEven");
         CompilerParameters<Map<String, Object>, Void, String> eval = compileMapEvaluator("foo.getName() + bar.getName() + isEven(1)", String.class, getImports(), staticImports, types);
 
-        MVELCompiler compiler= new MVELCompiler();
+        MVELCompiler                                 compiler  = new MVELCompiler();
         Evaluator<Map<String, Object>, Void, String> evaluator = compiler.compile(eval);
         assertThat(evaluator.eval(vars)).isEqualTo("xxxyyytrue");
     }

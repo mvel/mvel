@@ -18,7 +18,6 @@ package org.mvel3;
 
 import org.mvel3.MVELBuilder.ContentBuilder;
 import org.mvel3.transpiler.TranspiledResult;
-import org.mvel3.transpiler.context.Declaration;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;

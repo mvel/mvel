@@ -14,13 +14,19 @@
  * limitations under the License.
  */
 
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.type.PrimitiveType.Primitive;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.mvel3.transpiler.CoerceRewriter;
+import org.mvel3.Evaluator;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
+import org.mvel3.MVELBuilder;
+import org.mvel3.Person;
+import org.mvel3.TranspilerTest;
+import org.mvel3.Type;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -1847,8 +1853,8 @@ class MVELTranspilerTest implements TranspilerTest {
         imports.add(Person.class.getCanonicalName());
         Evaluator<Map<String, Object>, Void, String> evaluator =
                 new MVEL().compileMapBlock("$p{name = \"Luca\", age = 35};\n return null;",
-                        String.class, imports,
-                        Map.of("$p", Type.type(Person.class)));
+                                           String.class, imports,
+                                           Map.of("$p", Type.type(Person.class)));
         Map<String, Object> vars = new java.util.HashMap<>();
         vars.put("$p", person);
         evaluator.eval(vars);

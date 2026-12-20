@@ -11,7 +11,7 @@ import org.mvel3.Cheese;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
-import org.mvel3.MiscTestClass;
+import org.mvel3.test.res.MiscTestClass;
 import org.mvel3.Order;
 import org.mvel3.TestInterface;
 import org.mvel3.Type;

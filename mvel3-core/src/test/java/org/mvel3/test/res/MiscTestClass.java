@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.test.res;
 
 import java.util.ArrayList;
 import java.util.List;

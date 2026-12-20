@@ -1,6 +1,7 @@
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.TranspilerTest;
 
 class CollectionTargetTypeTranspilerTest implements TranspilerTest {
 

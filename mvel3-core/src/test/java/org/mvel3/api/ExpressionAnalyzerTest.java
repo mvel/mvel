@@ -12,10 +12,9 @@ import org.mvel3.MVEL;
 import org.mvel3.Order;
 import org.mvel3.Person;
 import org.mvel3.SampleBean;
-import org.mvel3.StaticTestMethods;
+import org.mvel3.test.res.StaticTestMethods;
 import org.mvel3.Type;
 import org.mvel3.Base;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.HashMap;

@@ -21,18 +21,18 @@ class BatchCompilationTest {
 
     @Test
     void testBatchCompilePojoExpressions() {
-        MVELCompiler compiler = new MVELCompiler();
+        MVELCompiler compiler     = new MVELCompiler();
         ClassManager classManager = new ClassManager();
 
         // Transpile three POJO expressions to Java source without compiling
         CompilerParameters<Person, Void, Boolean> ageCheck = MVEL.pojo(Person.class,
-                        Declaration.of("age", int.class),
-                        Declaration.of("name", String.class))
-                .<Boolean>out(Boolean.class)
-                .expression("age > 18")
-                .classManager(classManager)
-                .generatedClassName("BatchEval__0")
-                .build();
+                                                                       Declaration.of("age", int.class),
+                                                                       Declaration.of("name", String.class))
+                                                                 .<Boolean>out(Boolean.class)
+                                                                 .expression("age > 18")
+                                                                 .classManager(classManager)
+                                                                 .generatedClassName("BatchEval__0")
+                                                                 .build();
         MVELCompiler.TranspiledSource src0 = compiler.transpileToSource(ageCheck);
 
         CompilerParameters<Person, Void, Boolean> nameCheck = MVEL.pojo(Person.class,
@@ -69,7 +69,7 @@ class BatchCompilationTest {
         KieMemoryCompiler.compile(classManager, sources, Thread.currentThread().getContextClassLoader());
 
         // Resolve evaluators from the shared ClassManager
-        Evaluator<Object, Void, Boolean> ageEval = MVELCompiler.resolveEvaluator(classManager, src0.fqn());
+        Evaluator<Object, Void, Boolean> ageEval  = MVELCompiler.resolveEvaluator(classManager, src0.fqn());
         Evaluator<Object, Void, Boolean> nameEval = MVELCompiler.resolveEvaluator(classManager, src1.fqn());
         Evaluator<Object, Void, Boolean> combinedEval = MVELCompiler.resolveEvaluator(classManager, src2.fqn());
 

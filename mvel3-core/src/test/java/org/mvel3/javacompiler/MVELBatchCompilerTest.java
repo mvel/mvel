@@ -1,8 +1,17 @@
-package org.mvel3;
+package org.mvel3.javacompiler;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mvel3.parser.MvelParser;
+import org.mvel3.Address;
+import org.mvel3.Bar;
+import org.mvel3.ClassManager;
+import org.mvel3.CompilerParameters;
+import org.mvel3.Evaluator;
+import org.mvel3.Foo;
+import org.mvel3.MVEL;
+import org.mvel3.MVELBatchCompiler;
+import org.mvel3.Person;
+import org.mvel3.Type;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.HashMap;
@@ -21,7 +30,7 @@ class MVELBatchCompilerTest {
 
     @Test
     void testBatchCompileSingleExpression() {
-        ClassManager classManager = new ClassManager();
+        ClassManager      classManager  = new ClassManager();
         MVELBatchCompiler batchCompiler = new MVELBatchCompiler(classManager);
 
         Map<String, Type<?>> types = new HashMap<>();
@@ -29,11 +38,11 @@ class MVELBatchCompilerTest {
         types.put("bar", Type.type(Bar.class));
 
         CompilerParameters<Map<String, Object>, Void, String> params = MVEL.<Object>map(Declaration.from(types))
-                .<String>out(String.class)
-                .expression("foo.getName() + bar.getName()")
-                .imports(getImports())
-                .classManager(classManager)
-                .build();
+                                                                           .<String>out(String.class)
+                                                                           .expression("foo.getName() + bar.getName()")
+                                                                           .imports(getImports())
+                                                                           .classManager(classManager)
+                                                                           .build();
 
         MVELBatchCompiler.LambdaHandle handle = batchCompiler.add(params);
         batchCompiler.compile(ClassLoader.getSystemClassLoader());

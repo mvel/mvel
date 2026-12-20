@@ -1,7 +1,8 @@
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mvel3.TranspilerTest;
 import org.mvel3.parser.antlr4.mveltojavaparser.VariableConverter;
 
 import static org.assertj.core.api.Assertions.assertThat;

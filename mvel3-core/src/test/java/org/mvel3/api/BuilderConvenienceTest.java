@@ -1,7 +1,8 @@
-package org.mvel3;
+package org.mvel3.api;
 
 import org.junit.jupiter.api.Test;
-import org.mvel3.transpiler.context.Declaration;
+import org.mvel3.MVEL;
+import org.mvel3.Type;
 
 import java.util.List;
 import java.util.Map;
@@ -45,11 +46,11 @@ class BuilderConvenienceTest {
     @Test
     void varConvenienceOnWithBuilder() {
         var evaluator = MVEL.<Object>map()
-                .var("x", Integer.class)
-                .var("y", String.class)
-                .<Object>out(Object.class)
-                .expression("x")
-                .compile();
+                            .var("x", Integer.class)
+                            .var("y", String.class)
+                            .<Object>out(Object.class)
+                            .expression("x")
+                            .compile();
         Map<String, Object> vars = Map.of("x", 42, "y", "hello");
         assertThat(evaluator.eval(vars)).isEqualTo(42);
     }

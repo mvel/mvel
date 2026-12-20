@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
-import org.mvel3.parser.MvelParser;
-import org.mvel3.transpiler.TranspiledResult;
+import org.mvel3.MVELBuilder;
+import org.mvel3.Person;
+import org.mvel3.TranspilerTest;
 import org.mvel3.transpiler.context.Declaration;
 import org.junit.jupiter.api.Test;
 
