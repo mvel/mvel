@@ -177,6 +177,19 @@ class AssignmentTest implements DualModeTest {
         assertEval(mode, "var x = 2; x--; return x;", 1);
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void preIncrementLocalVarReturn(ExecutionMode mode) {
+        assertEval(mode, "var x = 1; return ++x;", 2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void preDecrementLocalVarReturn(ExecutionMode mode) {
+        assertEval(mode, "var x = 2; return --x;", 1);
+    }
+
+
 // --- Deep assignment (from PropertyAccessTest) ---
 
     @ParameterizedTest
