@@ -38,7 +38,7 @@ Every TCK class follows one of two patterns:
 
 **Category A — Structured permutation.** Systematic coverage of a feature's
 input space. Tests are grouped by dimension (operator × type, cast direction,
-escape sequence type) using `@Nested` classes. Names are descriptive but
+escape sequence type) into comment-delimited sections. Names are descriptive but
 functional (`intPlusDoubleWidensToDouble`). No story needed — the structure
 is the documentation.
 
@@ -49,7 +49,7 @@ FuzzyTest (climate control) and TraitTest (veterinary clinic) are the
 exemplars.
 
 Category assignment happens after cleanup for borderline classes — once
-misplaced tests are removed, the remaining tests reveal whether the class
+misplaced tests are relocated, the remaining tests reveal whether the class
 has thematic coherence (B) or is a permutation matrix (A).
 
 ### Pre-step: shared test fixtures
@@ -72,17 +72,17 @@ Before any restructuring, extract duplicated helpers into a shared location:
 | **ArithmeticTest** | ~90 | literals, unary, binary (by op), precedence, BigDecimal, type promotion | Rename `mathN`/`jiraNNN` to descriptive names. Organize into comment-delimited sections |
 | **AssignmentTest** | ~40 | simple, compound (`+=` through `^=`), increment/decrement, destructuring | Organize into sections. Add missing `%=`, `&=`, `\|=`, `^=` |
 | **CastAndConversionTest** | 7→40+ | widening (each pair), narrowing, autoboxing, String casts, array element | Expand. Currently only int↔double |
-| **TypeCoercionTest** | ~70 | numeric promotion rules, BigDecimal/BigInteger, null handling, collection coercion | Remove legacy grab-bag. Deduplicate with ArithmeticTest |
+| **TypeCoercionTest** | ~70 | numeric promotion rules, BigDecimal/BigInteger, null handling, collection coercion | Relocate misplaced tests from legacy grab-bag to correct classes. Deduplicate with ArithmeticTest |
 | **RegexTest** | 10→20 | match operator, negation, combined boolean, pattern reuse | Rename `regExpOK`/`mvel231`. Absorb misplaced regex from OperatorTest |
 | **ImportTest** | ~30 | FQN, package, static, wildcard, nested class, enum | Minor cleanup. Already decent |
-| **StringTest** | 45→37 | literals, concatenation, escapes (octal/unicode/special), i18n | Remove 8 misplaced comment-parsing tests |
+| **StringTest** | 45→37 | literals, concatenation, escapes (octal/unicode/special), i18n | Move 8 misplaced comment-parsing tests → CommentTest |
 
 ### Category B — Coherent themed
 
 | Class | Tests | Work |
 |---|---|---|
 | **CollectionTest → ListTest, MapTest, ArrayTest** | ~100 | Split by collection type. Move `forEach` to ControlFlowTest. Each split class gets a theme |
-| **ControlFlowTest** | ~80 | Remove misplaced boolean/operator tests (→ OperatorTest). Good DualMode structure stays |
+| **ControlFlowTest** | ~80 | Move misplaced boolean/operator tests → ComparisonTest. Good DualMode structure stays |
 | **LambdaTest** | ~35 | Minor naming polish. Already well-organized |
 | **OperatorTest → ComparisonTest, BitwiseTest, PluggableOperatorTest** | ~180 | Major split. Boolean logic + equality + relational → ComparisonTest (Category A). Bitwise → BitwiseTest (Category A). Pluggable ops (contains, strsim, temporal, matches, in, startsWith, endsWith) → PluggableOperatorTest (Category B, themed) |
 | **MutationBlockTest** | ~35 | Rename `with2`/`inlineWith3a`. Good DualMode section stays |
@@ -95,7 +95,7 @@ Before any restructuring, extract duplicated helpers into a shared location:
 
 | Class | Tests | Decision point |
 |---|---|---|
-| **PropertyAccessTest** | ~100→80 | After removing 20+ misplaced tests, assess: if remaining tests form a coherent domain (POJO/Map/List navigation with null-safe chains), theme it. If it's a permutation matrix of access patterns, make it Category A |
+| **PropertyAccessTest** | ~100→80 | After moving 20+ misplaced tests to their correct classes, assess: if remaining tests form a coherent domain (POJO/Map/List navigation with null-safe chains), theme it. If it's a permutation matrix of access patterns, make it Category A |
 | **MethodInvocationTest** | ~90 | After consolidating 40+ inner classes, assess: if tests form a coherent domain (dispatch resolution), theme it. If it's just method-call permutations, Category A |
 
 ### New TCK classes (Category C)
@@ -115,7 +115,7 @@ Before any restructuring, extract duplicated helpers into a shared location:
 |---|---|
 | **BayesOperatorTest** (20) | Migrate to DualModeTest. Remove manual compiled/interpreted pairs |
 | **DempsterShaferTest** (20) | Migrate to DualModeTest. Absorb MassFunctionHashTagTest (3 tests) |
-| **ShadowCompanionTest** (18) | Migrate to DualModeTest. Remove misplaced compound assignment tests (→ AssignmentTest) |
+| **ShadowCompanionTest** (18) | Migrate to DualModeTest. Move misplaced compound assignment tests → AssignmentTest |
 | **ImperfectReasoningTest** (10) | Rename to scenario-driven names. Already DualModeTest |
 | **FuzzyTest** (18) | Absorb InterpreterFuzzyHashTagTest (10 tests). Already exemplary |
 
@@ -173,9 +173,9 @@ tests).
 
 ### Phase 2 — Themed classes (higher risk)
 
-1. Clean PropertyAccessTest and MethodInvocationTest — remove misplaced tests, consolidate helpers, then decide A or B
+1. Clean PropertyAccessTest and MethodInvocationTest — move misplaced tests to correct classes, consolidate helpers, then decide A or B
 2. Split CollectionTest → ListTest, MapTest, ArrayTest
-3. Clean ControlFlowTest — remove misplaced boolean tests
+3. Clean ControlFlowTest — move misplaced boolean tests → ComparisonTest
 4. Rename MutationBlockTest legacy names
 5. Move all remaining misplaced tests per the relocation table
 6. Add themes to Category B classes that need them
