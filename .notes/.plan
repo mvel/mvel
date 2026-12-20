@@ -16,9 +16,7 @@ covers: mvel/mvel#669
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
-- [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials ← done on issue-647-upgrade-tck-themed-tutorials
-  - [ ] Batch 1: Batch 2
-    - [ ] Task 1: Relocations>Task 7: Merge RangeIntegrationTest:done
+- [x] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [ ] mvel/mvel#669 — runtime-schema-version-validation ← active
 - [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)

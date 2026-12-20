@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import java.util.Collections;
 import java.util.Map;
@@ -13,9 +13,16 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 import org.junit.jupiter.api.Test;
+import org.mvel3.Address;
+import org.mvel3.ClassManager;
+import org.mvel3.CompilerParameters;
+import org.mvel3.ContentType;
+import org.mvel3.ContextType;
+import org.mvel3.MVELBuilder;
+import org.mvel3.Person;
+import org.mvel3.Type;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
-import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
 
@@ -27,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Parses a complete class, applies the MVEL-to-Java rewriter on each method body,
  * and asserts the resulting source.
  */
-class CompilationUnitTranspilerTest {
+public class CompilationUnitTranspilerTest {
 
     /**
      * This test contains the following MVEL syntax:

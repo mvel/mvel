@@ -1,10 +1,15 @@
-package org.mvel3;
+package org.mvel3.javacompiler;
 
 import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.mvel3.javacompiler.KieMemoryCompiler;
+import org.mvel3.ClassManager;
+import org.mvel3.CompilerParameters;
+import org.mvel3.Evaluator;
+import org.mvel3.MVEL;
+import org.mvel3.MVELCompiler;
+import org.mvel3.Person;
 import org.mvel3.transpiler.context.Declaration;
 
 import static org.assertj.core.api.Assertions.assertThat;

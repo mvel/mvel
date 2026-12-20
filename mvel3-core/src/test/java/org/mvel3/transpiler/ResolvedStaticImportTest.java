@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.CompilationUnit;
@@ -7,8 +7,16 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mvel3.Address;
+import org.mvel3.CompilerParameters;
+import org.mvel3.Evaluator;
+import org.mvel3.GeneratedParentClass;
+import org.mvel3.MVEL;
+import org.mvel3.MVELBuilder;
+import org.mvel3.MVELCompiler;
+import org.mvel3.Person;
+import org.mvel3.Type;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.test.TestClassManager;
 import org.mvel3.test.res.Bar;
@@ -27,11 +35,6 @@ import static org.assertj.core.api.Assertions.assertThatException;
 
 
 class ResolvedStaticImportTest {
-
-    // To switch between JavaParser and ANTLR4 parsers. This will be removed once ANTLR4 is the only parser.
-    @BeforeAll
-    static void enableAntlrParser() {
-    }
 
     public <T, R> CompilerParameters<Map<String, T>, Void, R> compileMapEvaluator(final String content, final Class<R> outClass, final Set<String> imports, Set<String> staticImports, final Map<String, Type<?>> types) {
 

@@ -1,4 +1,4 @@
-package org.mvel3;
+package org.mvel3.javacompiler;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -16,10 +16,17 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 import org.junit.jupiter.api.Test;
-import org.mvel3.javacompiler.KieMemoryCompiler;
+import org.mvel3.Address;
+import org.mvel3.ClassManager;
+import org.mvel3.CompilerParameters;
+import org.mvel3.ContentType;
+import org.mvel3.ContextType;
+import org.mvel3.MVELBuilder;
+import org.mvel3.Person;
+import org.mvel3.Type;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
-import org.mvel3.CompilationUnitTranspilerTest;
+import org.mvel3.transpiler.CompilationUnitTranspilerTest;
 import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
@@ -35,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Note that this test demonstrates compilation capability by low-level classes like KieMemoryCompiler.
  * We may enhance MVELCompiler to cover this full compilation-unit use case.
  */
-class CompilationUnitCompilerTest {
+public class CompilationUnitCompilerTest {
 
     @Test
     void testGetName() {

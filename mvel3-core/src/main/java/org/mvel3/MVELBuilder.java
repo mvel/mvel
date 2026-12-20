@@ -340,17 +340,17 @@ public class MVELBuilder<C, W, O> {
         variableDeclarations.add(declaration);
     }
 
-    MVELBuilder<C, W, O> generatedClassName(String generatedClassName) {
+    public MVELBuilder<C, W, O> generatedClassName(String generatedClassName) {
         this.generatedClassName = generatedClassName;
         return this;
     }
 
-    MVELBuilder<C, W, O> generatedMethodName(String generatedMethodName) {
+    public MVELBuilder<C, W, O> generatedMethodName(String generatedMethodName) {
         this.generatedMethodName = generatedMethodName;
         return this;
     }
 
-    MVELBuilder<C, W, O> generatedSuperName(String generatedSuperName) {
+    public MVELBuilder<C, W, O> generatedSuperName(String generatedSuperName) {
         this.generatedSuperName = generatedSuperName;
         return this;
     }

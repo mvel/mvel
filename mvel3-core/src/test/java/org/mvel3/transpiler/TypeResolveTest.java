@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.mvel3;
+package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.expr.CastExpr;
@@ -27,13 +27,19 @@ import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.mvel3.Address;
+import org.mvel3.ClassManager;
+import org.mvel3.Gender;
+import org.mvel3.MVEL;
+import org.mvel3.MVELBuilder;
+import org.mvel3.MVELCompiler;
+import org.mvel3.Person;
 import org.mvel3.TranspilerTest.BaseExecutorClass;
+import org.mvel3.Type;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
-import org.mvel3.parser.ast.expr.HalfBinaryExpr;
 import org.mvel3.parser.ast.expr.InlineCastExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpressionElement;
@@ -44,8 +50,6 @@ import org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr;
 import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
 import org.mvel3.parser.ast.expr.WithStatement;
 import org.mvel3.parser.ast.visitor.MvelExpressions;
-import org.mvel3.transpiler.MVELTranspiler;
-import org.mvel3.transpiler.TranspiledResult;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -62,11 +66,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Note: DrlxExpression specific nodes (PointFreeExpr, HalfPointFreeExpr) are tested in TypeResolveTestDrlxExpression
  */
 class TypeResolveTest {
-
-    // At the moment, I want to test legacy JavaParser first to check how type resolution works with custom AST nodes.
-    @BeforeAll
-    public static void chooseParser() {
-    }
 
     @BeforeAll
     public static void disableRewrite() {
@@ -158,25 +157,6 @@ class TypeResolveTest {
 
         ResolvedType resolvedType = inlineCastExpr.calculateResolvedType();
         assertThat(resolvedType.describe()).isEqualTo("java.util.ArrayList");
-    }
-
-    @Test
-    void testFullyQualifiedInlineCast() {
-        // FullyQualifiedInlineCast is not actually created. We will eventually remove the class
-    }
-
-    @Disabled("future:drl — HalfBinaryExpr may not be feasible without grammar ambiguity")
-    @Test
-    void testHalfBinaryExpr() {
-        CompilationUnit unit = transpileWithoutRewrite(ctx -> ctx.addDeclaration("value", Integer.class),
-                                                       "{ return value > 1 && < 5; }");
-        BlockStmt body = getFirstMethodBody(unit);
-
-        HalfBinaryExpr halfBinaryExpr = body.findFirst(HalfBinaryExpr.class)
-                .orElseThrow(() -> new AssertionError("Missing HalfBinaryExpr"));
-
-        ResolvedType resolvedType = halfBinaryExpr.calculateResolvedType();
-        assertThat(resolvedType.describe()).isEqualTo("boolean");
     }
 
     @Test
