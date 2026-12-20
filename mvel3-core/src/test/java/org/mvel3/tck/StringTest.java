@@ -176,7 +176,7 @@ public class StringTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void edson(ExecutionMode mode) {
+    void stringConcatWithEscapedApostrophe(ExecutionMode mode) {
         assertThat(mode.eval("ArrayList<String> strings = new ArrayList<String>(); "
                 + "strings.add(new String(\"foo\")); return strings.get(0);",
                 Set.of("java.util.ArrayList"), new HashMap<>())).isEqualTo("foo");
@@ -256,19 +256,19 @@ public class StringTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void randomExpression7(ExecutionMode mode) {
+    void toUpperCaseOnLiteral(ExecutionMode mode) {
         assertThat(mode.eval("\"foobar\".toUpperCase()", Set.of(), new HashMap<>())).isEqualTo("FOOBAR");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void randomExpression8(ExecutionMode mode) {
+    void internedStringHashCodeEquality(ExecutionMode mode) {
         assertThat(mode.eval("\"someString\".intern(); return \"someString\".hashCode() == \"someString\".hashCode();", Set.of(), new HashMap<>()))
                 .isEqualTo(true);
     }
 
     @Test
-    void randomSomething() {
+    void toUpperCaseOnPropertyReusesCompiled() {
         Foo foo = new Foo();
         foo.setName("foo1");
         Foo foo2 = new Foo();
@@ -281,7 +281,8 @@ public class StringTest implements DualModeTest {
     }
 
     @Test
-    void jira96() {
+    // Regression: #96
+    void arrayElementToUpperCase() {
         Evaluator<Map<String, Object>, Void, Object> evaluator =
                 new MVEL().compileMapExpression("fooString[0].toUpperCase()", Object.class, Set.of(),
                         Map.of("fooString", Type.type(String[].class)));
@@ -290,7 +291,8 @@ public class StringTest implements DualModeTest {
 
 
     @Test
-    void jira122() {
+    // Regression: #122
+    void charAtToLowerCaseComparison() {
         Evaluator<Map<String, Object>, Void, Object> evaluator = new MVEL().compileMapBlock(
                 "System.out.println(\">\"+java.lang.Character.toLowerCase(name.charAt(0))); "
                         + "return java.lang.Character.toLowerCase(name.charAt(0)) == 'a';",
@@ -301,7 +303,8 @@ public class StringTest implements DualModeTest {
 
 
     @Test
-    void jira122b() {
+    // Regression: #122
+    void charAtToLowerCaseComparisonRecompiled() {
         Evaluator<Map<String, Object>, Void, Object> evaluator = new MVEL().compileMapBlock(
                 "System.out.println(\">\"+java.lang.Character.toLowerCase(name.charAt(0))); "
                         + "return java.lang.Character.toLowerCase(name.charAt(0)) == 'a';",
@@ -312,7 +315,8 @@ public class StringTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void jira183(ExecutionMode mode) {
+    // Regression: #183
+    void substringToEndWhenNoDelimiter(ExecutionMode mode) {
         String exp1 = "int end = \"attribute\".indexOf(\"@\");  if(end == -1)"
                 + " { end = \"attribute\".length(); } return \"attribute\".substring(0, end);";
         assertThat(mode.eval(exp1, Set.of(), new HashMap<>())).isEqualTo("attribute");

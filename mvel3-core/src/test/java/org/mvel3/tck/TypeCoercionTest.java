@@ -264,7 +264,8 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void jIRA93() {
+    // Regression: #93
+    void intAutoBoxedToMethodParam() {
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
                 "testClass2.addEqualAuthorizationConstraint(foo, foo.bar, 5); return null;",
                 Object.class, Set.of(), Map.of("testClass2", Type.type(TestClass2.class), "foo", Type.type(Foo.class)));
@@ -297,7 +298,8 @@ public class TypeCoercionTest implements DualModeTest {
 
 
     @Test
-    void jIRA100() {
+    // Regression: #100
+    void bigDecimalAddition() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapBlock(
                 "BigDecimal axx = new BigDecimal(10.0); BigDecimal bxx = new BigDecimal(10.0); BigDecimal cxx = axx + bxx; return cxx;",
                 BigDecimal.class, Set.of("java.math.BigDecimal"), Map.of());
@@ -306,7 +308,8 @@ public class TypeCoercionTest implements DualModeTest {
 
 
     @Test
-    void jIRA100b() {
+    // Regression: #100
+    void bigDecimalAdditionRecompiled() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapBlock(
                 "BigDecimal axx = new BigDecimal(10.0); BigDecimal bxx = new BigDecimal(10.0); BigDecimal cxx = axx + bxx; return cxx;",
                 BigDecimal.class, Set.of("java.math.BigDecimal"), Map.of());
@@ -321,7 +324,7 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void decl() {
+    void charDeclarationAndIntAssignment() {
         Evaluator<Map<String, Object>, Void, Character> eval = new MVEL().compileMapBlock(
                 "char chr; chr = 100; return chr;",
                 Character.class, Set.of(), Map.of());
@@ -690,7 +693,8 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void jIRA151c() {
+    // Regression: #151
+    void polymorphicMethodDispatch() {
         final Evaluator<Map<String, Object>, Void, Object> compiled =
                 compileTypesInference("a.foo(value); return null;", types("a", TypesA.class, "value", String.class));
 
@@ -705,7 +709,8 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void jIRA165() {
+    // Regression: #165
+    void overloadedMethodWithDifferentParamTypes() {
         final Evaluator<Map<String, Object>, Void, Object> forB =
                 compileTypesInference("a.bar(value); return null;", types("a", TypesB.class, "value", Integer.class));
         final Evaluator<Map<String, Object>, Void, Object> forA =
@@ -770,21 +775,24 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void mVEL228() {
+    // Regression: MVEL-228
+    void undefinedMethodDetected() {
         assertThatThrownBy(() -> compileTypesInference("helper.methodB(2);\nperson.getName2();",
                 types("helper", ScriptHelper228.class, "person", Person228.class)))
                 .isInstanceOf(Exception.class);
     }
 
     @Test
-    void mVEL232() {
+    // Regression: MVEL-232
+    void forLoopWithIntConcatToString() {
         final String script = "for(int i=0;i<2;i++) { System.out.println(i+\"\"); } return true;";
         assertThat(runTypesInference(script, new HashMap<>())).isEqualTo(true);
     }
 
 
     @Test
-    void mVEL234() {
+    // Regression: MVEL-234
+    void regexAndDateFormatInIfElse() {
         final String script = "if (java.util.regex.Pattern.compile(\"^[0-9]$\").matcher(\"test\").find()) {"
                 + "  return false;"
                 + "} else {"
@@ -795,13 +803,15 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void mVEL235() {
+    // Regression: MVEL-235
+    void interfaceEqualsCompilation() {
         final String script = "if(var1.equals(var2)) { return true; } return false;";
         compileTypesInference(script, types("var1", MyInterface2.class, "var2", MyInterface2.class));
     }
 
     @Test
-    void mVEL236() {
+    // Regression: MVEL-236
+    void interfaceCastCompilation() {
         compileTypesInference("MyInterface2 var2 = (MyInterface2)var1; return null;", types("var1", MyInterface3.class));
     }
 
@@ -819,7 +829,8 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void mVEL190a() {
+    // Regression: MVEL-190
+    void toStringOnTypedVar() {
         compileTypesInference("a.toString()", types("a", String.class));
     }
 

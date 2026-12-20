@@ -27,42 +27,43 @@ public class RegexTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void regExpOK(ExecutionMode mode) {
+    void basicPatternMatching(ExecutionMode mode) {
         assertEval(mode, "\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\")", true);
         assertEval(mode, "1 == 0 || (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", true);
         assertEval(mode, "\"Hello\".matches(\"[a-zA-Z]{0,5}\")", true);
     }
 
     @Test
-    void regExpPreCompiledBug() {
+    void preCompiledPatternMatch() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "\"Hello\".toUpperCase().matches(\"[a-zA-Z]{0,5}\")", Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    void regExpOrBug() {
+    void matchWithOrOperator() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "1 == 0 || (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    void regExpAndBug() {
+    void matchWithAndOperator() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "1 == 1 && (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    void regExSurroundedByBrackets() {
+    void matchWithVariableInput() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "x.matches(\"f.*\")", Boolean.class, Set.of(), Map.of("x", Type.type(String.class)));
         assertThat(eval.eval(Map.of("x", "foobie"))).isTrue();
     }
 
     @Test
-    void mvel231() {
+    // Regression: #231
+    void matchAfterNullCheck() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
                 "var Q8152405 = \"1\"; return Q8152405 != null && Q8152405.matches(\"^[0-9]$\");",
                 Boolean.class, Set.of(), Map.of());
@@ -70,7 +71,7 @@ public class RegexTest implements DualModeTest {
     }
 
     @Test
-    void parsingStability4() {
+    void negatedMatchResult() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
                 "var vv = \"Edson\"; return !(vv.matches(\"Mark\"));",
                 Boolean.class, Set.of(), Map.of());
@@ -78,21 +79,21 @@ public class RegexTest implements DualModeTest {
     }
 
     @Test
-    void regExOR() {
+    void patternAlternationWithVariable() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "os.matches(\"windows|unix\")", Boolean.class, Set.of(), Map.of("os", Type.type(String.class)));
         assertThat(eval.eval(Map.of("os", "windows"))).isTrue();
     }
 
     @Test
-    void regExOR2() {
+    void patternAlternationWithLiteral() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "\"windows\".matches(\"windows|unix\")", Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
     }
 
     @Test
-    void regExMatch() {
+    void matchWithVariablePattern() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
                 "var test = \"foo\"; var ex = \"f.*\"; return test.matches(ex);",
                 Boolean.class, Set.of(), Map.of());
