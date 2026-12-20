@@ -69,8 +69,8 @@ Before any restructuring, extract duplicated helpers into a shared location:
 
 | Class | Tests | Grouping | Work |
 |---|---|---|---|
-| **ArithmeticTest** | ~90 | literals, unary, binary (by op), precedence, BigDecimal, type promotion | Rename `mathN`/`jiraNNN`. Add `@Nested` groups |
-| **AssignmentTest** | ~40 | simple, compound (`+=` through `^=`), increment/decrement, destructuring | Group with `@Nested`. Add missing `%=`, `&=`, `\|=`, `^=` |
+| **ArithmeticTest** | ~90 | literals, unary, binary (by op), precedence, BigDecimal, type promotion | Rename `mathN`/`jiraNNN` to descriptive names. Organize into comment-delimited sections |
+| **AssignmentTest** | ~40 | simple, compound (`+=` through `^=`), increment/decrement, destructuring | Organize into sections. Add missing `%=`, `&=`, `\|=`, `^=` |
 | **CastAndConversionTest** | 7→40+ | widening (each pair), narrowing, autoboxing, String casts, array element | Expand. Currently only int↔double |
 | **TypeCoercionTest** | ~70 | numeric promotion rules, BigDecimal/BigInteger, null handling, collection coercion | Remove legacy grab-bag. Deduplicate with ArithmeticTest |
 | **RegexTest** | 10→20 | match operator, negation, combined boolean, pattern reuse | Rename `regExpOK`/`mvel231`. Absorb misplaced regex from OperatorTest |
