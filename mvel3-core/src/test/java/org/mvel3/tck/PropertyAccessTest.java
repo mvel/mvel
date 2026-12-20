@@ -672,7 +672,8 @@ public class PropertyAccessTest implements DualModeTest {
     }
 
     @Test
-    void mvel226NullMapTernary() {
+    void ternaryWithNullMapField() {
+        // Regression: MVEL-226
         A226                a    = new A226();
         Map<String, Object> vars = new HashMap<>();
         vars.put("a", a);
@@ -702,7 +703,8 @@ public class PropertyAccessTest implements DualModeTest {
     }
 
     @Test
-    void mvel308MapEntryIteration() {
+    void mapEntrySetIterationRepeated() {
+        // Regression: MVEL-308
         Map<String, Object> target = new HashMap<>();
         target.put("value", "notnull");
         Map<String, Object> ctx = new HashMap<>();
@@ -764,7 +766,7 @@ public class PropertyAccessTest implements DualModeTest {
     }
 
     @Test
-    void genericInference2() {
+    void genericMapInference() {
         Map<String, Object> vars = new HashMap<>();
         Person              p    = new Person("test");
         p.setMaptributes(new HashMap<>());
@@ -776,7 +778,7 @@ public class PropertyAccessTest implements DualModeTest {
     }
 
     @Test
-    void egressTypeCorrect2() {
+    void mapValueTypeInference() {
         Map<String, Object> vars = new HashMap<>();
         SampleBean          s    = new SampleBean();
         s.getMap2().put("yyy", 1);
@@ -862,7 +864,7 @@ public class PropertyAccessTest implements DualModeTest {
     }
 
     @Test
-    void generics1() {
+    void genericListPropertyAccess() {
         PersonAddresses ctx  = new PersonAddresses();
         Address         addr = new Address();
         addr.setCity("s1");
@@ -1114,7 +1116,7 @@ public class PropertyAccessTest implements DualModeTest {
     // --- from TypesAndInferenceAdaptedTest (property access) ---
 
     @Test
-    void typeCast3() {
+    void castPropertyAccessNonNull() {
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", new Foo());
         assertThat(executeExpression("((org.mvel3.Bar) foo.getBar()).name != null", vars)).isEqualTo(true);
@@ -1228,7 +1230,7 @@ void deepProperty() {
 }
 
 @Test
-void deepProperty2() {
+void deepPropertyRepeatedCompile() {
     MiscMyBean bean = new MiscMyBean();
     bean.setVar(4);
     Map<String, Object> innerMap = new HashMap<>();
@@ -1262,7 +1264,7 @@ void nullSafe() {
 }
 
 @Test
-void nullSafe2() {
+void nullSafeBarNameNull() {
     Foo foo = new Foo();
     Bar bar = new Bar();
     foo.setBar(bar);
@@ -1305,7 +1307,8 @@ void fieldNameWithUnderscore() {
 // --- from CoreRegressionAdaptedTest ---
 
 @Test
-void mvel221NullSafe() {
+void ternaryNullSafeNestedProperty() {
+    // Regression: MVEL-221
     RegressionA221 a1 = new RegressionA221();
     a1.setB(new RegressionB221());
     RegressionA221 a2 = new RegressionA221();

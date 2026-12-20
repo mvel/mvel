@@ -572,7 +572,7 @@ void setAccessorOverloadedEqualsStrictMode(ExecutionMode mode) {
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
-void issue286CharacterMethod(ExecutionMode mode) {
+void characterLiteralMethodCall(ExecutionMode mode) {
     assertEval(mode, "java.lang.Character.toLowerCase(name.charAt(0)) == 'a'", new HashMap<>(Map.of("name", "Adam")), true);
 }
 
@@ -1029,7 +1029,8 @@ void arrayMethodParameters2() {
 // --- from CoreRegressionAdaptedTest ---
 
 @Test
-void jira103bOverloadedSetter() {
+void overloadedSetterStringToArray() {
+    // Regression: #103
     RegressionMvelContext mvelContext = new RegressionMvelContext();
     Map<String, Object> map = new HashMap<>();
     map.put("ctx", mvelContext);
@@ -1044,7 +1045,8 @@ void jira103bOverloadedSetter() {
 
 
 @Test
-void jira113StaticMethodByFqn() {
+void staticMethodByFullyQualifiedName() {
+    // Regression: #113
     Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
             "org.mvel3.tck.MethodInvocationTest.minim(new double[] {456.2, 2.3}) == 2.3",
             Boolean.class, Set.of(), Map.of());
@@ -1052,7 +1054,8 @@ void jira113StaticMethodByFqn() {
 }
 
 @Test
-void jira151MethodOnSupertype() {
+void inheritedMethodCallRepeated() {
+    // Regression: #151
     RegressionBz b = new RegressionBz();
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
             "a.foo(value); return null;",
@@ -1067,7 +1070,8 @@ void jira151MethodOnSupertype() {
 }
 
 @Test
-void jira151bMethodOnSupertype() {
+void inheritedMethodCallRepeatedAlternate() {
+    // Regression: #151
     RegressionBz b = new RegressionBz();
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
             "a.foo(value); return null;",
@@ -1082,7 +1086,8 @@ void jira151bMethodOnSupertype() {
 }
 
 @Test
-void jira156PackagePrivateClass() {
+void packagePrivateClassMethodCall() {
+    // Regression: #156
     ClassProvider provider = new ClassProvider();
 
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
@@ -1094,7 +1099,8 @@ void jira156PackagePrivateClass() {
 }
 
 @Test
-void jira156bPackagePrivateClass() {
+void packagePrivateClassMethodCallRepeated() {
+    // Regression: #156
     ClassProvider provider = new ClassProvider();
 
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
@@ -1107,7 +1113,8 @@ void jira156bPackagePrivateClass() {
 }
 
 @Test
-void jira156cPublicClass() {
+void publicClassMethodCallRepeated() {
+    // Regression: #156
     ClassProvider provider = new ClassProvider();
 
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapBlock(
