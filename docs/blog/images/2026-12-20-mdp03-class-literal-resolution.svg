@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    .title { font-size: 13px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #4a4a6a; }
+    .code { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 10.5px; fill: #2d2d2d; }
+    .arrow { stroke: #6b7280; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .box { rx: 6; ry: 6; }
+    .highlight { font-weight: 600; fill: #059669; }
+    .dim { fill: #9ca3af; }
+    .strike { text-decoration: line-through; fill: #9ca3af; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- Left side: MVEL expression -->
+  <text x="20" y="28" class="title">MVEL expression string</text>
+  <rect x="20" y="40" width="300" height="36" fill="#f0fdf4" stroke="#86efac" class="box"/>
+  <text x="30" y="63" class="code">"foo.bar.name"</text>
+
+  <!-- Arrow down to map key -->
+  <line x1="170" y1="76" x2="170" y2="108" class="arrow"/>
+
+  <!-- Map key box -->
+  <rect x="20" y="110" width="300" height="36" fill="#eff6ff" stroke="#93c5fd" class="box"/>
+  <text x="30" y="128" class="code">map.put(<tspan class="highlight">"foo"</tspan>, new Foo())</text>
+  <text x="230" y="128" class="label">← map key</text>
+
+  <!-- Arrow down showing independence -->
+  <text x="20" y="175" class="title">Class moves: org.mvel3 → test.res</text>
+  <rect x="20" y="185" width="300" height="36" fill="#eff6ff" stroke="#93c5fd" class="box"/>
+  <text x="30" y="208" class="code">map.put(<tspan class="highlight">"foo"</tspan>, new Foo())</text>
+  <text x="230" y="208" class="label">← unchanged</text>
+
+  <rect x="20" y="230" width="300" height="36" fill="#f0fdf4" stroke="#86efac" class="box"/>
+  <text x="30" y="253" class="code">"foo.bar.name"</text>
+  <text x="210" y="253" class="label">← unchanged</text>
+
+  <!-- Right side: The 4 exceptions -->
+  <text x="380" y="28" class="title">4 exceptions: class name in expression</text>
+
+  <!-- Before -->
+  <text x="380" y="52" class="label">Before (hardcoded):</text>
+  <rect x="380" y="60" width="320" height="32" fill="#fef2f2" stroke="#fca5a5" class="box"/>
+  <text x="390" y="81" class="code">"foo instanceof <tspan fill="#dc2626">org.mvel3.Foo</tspan>"</text>
+
+  <!-- Arrow -->
+  <line x1="540" y1="92" x2="540" y2="118" class="arrow"/>
+
+  <!-- After -->
+  <text x="380" y="132" class="label">After (class literal):</text>
+  <rect x="380" y="140" width="320" height="32" fill="#f0fdf4" stroke="#86efac" class="box"/>
+  <text x="390" y="161" class="code">"foo instanceof "+<tspan class="highlight">Foo.class.getName()</tspan></text>
+
+  <!-- Summary boxes -->
+  <rect x="380" y="200" width="150" height="50" fill="#fef2f2" stroke="#fca5a5" class="box"/>
+  <text x="395" y="222" class="title" style="fill: #dc2626">Hardcoded FQCNs</text>
+  <text x="438" y="240" class="code" style="font-size: 18px; fill: #dc2626">4</text>
+
+  <rect x="550" y="200" width="150" height="50" fill="#f0fdf4" stroke="#86efac" class="box"/>
+  <text x="575" y="222" class="title" style="fill: #059669">Map key refs</text>
+  <text x="607" y="240" class="code" style="font-size: 18px; fill: #059669">590+</text>
+
+  <!-- Bottom note -->
+  <text x="380" y="285" class="label">Map keys are independent of class names.</text>
+  <text x="380" y="302" class="label">Only FQCNs in expressions need class literals.</text>
+  <text x="380" y="319" class="label">IDE handles the 590+ Java import updates.</text>
+</svg>

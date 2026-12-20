@@ -64,3 +64,4 @@
 | [2026-12-19-mdp01-extracting-the-inference-engine.md](2026-12-19-mdp01-extracting-the-inference-engine.md) | 2026-12-19 | Extracting the BJT inference engine from CaseHub into mvel3-imperfect — module split, SPI interfaces, and 72 tutorial tests |
 | [2026-12-20-mdp01-tck-restructuring.md](2026-12-20-mdp01-tck-restructuring.md) | 2026-12-20 | TCK restructuring — design decisions, OperatorTest split, promoting scattered tests to tck/ |
 | [2026-12-20-mdp02-test-tree-cleanup.md](2026-12-20-mdp02-test-tree-cleanup.md) | 2026-12-20 | Polishing test methods without fixing the tree structure is cosmetic — moved misplaced classes, renamed misleading fixtures, deleted dead code |
+| [2026-12-20-mdp03-question-killed-task.md](2026-12-20-mdp03-question-killed-task.md) | 2026-12-20 | Class literal approach collapsed L/High fixture consolidation to one mechanical commit |
