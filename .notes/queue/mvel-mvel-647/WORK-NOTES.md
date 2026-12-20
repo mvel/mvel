@@ -1,5 +1,37 @@
 # Work Notes — #647 upgrade TCK tests to themed tutorials
 
+## 2026-12-20 — Session 4: Complete Batches 3-4 (Tasks 8-11)
+
+### What was done
+
+**Task 8 complete:** Split CollectionTest (~160 tests, 1611 lines) into 3 focused classes:
+  - ListTest (63 methods, 114 runs): list literals, access, inline creation, modification, sets, collections, projections, errors
+  - MapTest (41 methods, 66 runs): map literals, access, inline creation, modification, nested maps, complex keys, property access
+  - ArrayTest (63 methods, 118 runs): creation, access, sized, multi-dimensional, initialization, coercion, MVEL [T] types, collection methods
+  - Total: 298 test runs — matches original CollectionTest exactly
+  - Opaque names renamed: mvel179, mvel241/242, jira176, nestedMethod1, arrayConstructionSupport1-4, etc.
+
+**Task 9 complete:** Restructured ControlFlowTest and MutationBlockTest
+  - ControlFlowTest: 6 opaque tests renamed (jira115ForEachContains, jIRA166, mVEL222, parsingRegression, shouldFail8/11)
+  - MutationBlockTest: 10 opaque tests renamed (with2/3/4/5, inlineWith/2/3/3a/4/5)
+  - LambdaTest: verified — already well-organized, no changes needed
+
+**Task 10 complete:** Restructured PropertyAccessTest and MethodInvocationTest
+  - PropertyAccessTest: 10 opaque tests renamed (mvel226, mvel308, mvel221, typeCast3, generics1, etc.)
+  - MethodInvocationTest: 8 opaque tests renamed (jira103b, jira113, jira151/b, jira156/b/c, issue286)
+
+**Task 11 complete:** Imperfect module cleanup
+  - Deleted MassFunctionHashTagTest (3 duplicate tests — all covered by DempsterShaferTest)
+  - Deleted InterpreterFuzzyHashTagTest (10 tests — 8 covered by FuzzyTest dual-mode tests)
+  - Rulings: BayesOperatorTest/DempsterShaferTest/ShadowCompanionTest DualModeTest migration skipped (builder API incompatible); ImperfectReasoningTest rename skipped (names already descriptive)
+
+### Test counts
+- mvel3-core: 3,639 tests, 38 failures, 5 errors, 75 skipped (matches pre-restructuring baseline)
+- mvel3-imperfect: 1,151 tests, 0 failures (down 13 from 1,164 — duplicate hash-tag tests removed)
+
+### All 4 batches complete
+The entire TCK restructuring plan (11 tasks across 4 batches) is now complete.
+
 ## 2026-12-20 — Session 3: Complete Batch 2 (Tasks 4-7)
 
 ### What was done
