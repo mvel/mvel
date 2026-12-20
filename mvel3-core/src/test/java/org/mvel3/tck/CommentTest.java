@@ -1,7 +1,9 @@
 package org.mvel3.tck;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.MVEL;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
@@ -29,16 +31,18 @@ class CommentTest implements DualModeTest {
         assertEquals(20, eval(mode, "10 + 10 // This is a comment\n"));
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void lineCommentContainingSingleQuote() {
-        new org.mvel3.MVEL().compileMapBlock("// ' this is OK!\nreturn 0;", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
-        new org.mvel3.MVEL().compileMapBlock("// ' this is OK!\nif(1==1) { return 1; } else { return 0; }", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
+        new MVEL().compileMapBlock("// ' this is OK!\nreturn 0;", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
+        new MVEL().compileMapBlock("// ' this is OK!\nreturn 0;\n", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
+        new MVEL().compileMapBlock("// ' this is OK!\nif(1==1) { return 1; } else { return 0; }", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void lineCommentContainingDoubleQuote() {
-        new org.mvel3.MVEL().compileMapBlock("// \" this is OK!\nreturn 0;", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
-        new org.mvel3.MVEL().compileMapBlock("// \" this is OK!\nif(1==1) { return 1; } else { return 0; }", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
+        new MVEL().compileMapBlock("// \" this is OK!\nreturn 0;", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
+        new MVEL().compileMapBlock("// \" this is OK!\nreturn 0;\n", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
+        new MVEL().compileMapBlock("// \" this is OK!\nif(1==1) { return 1; } else { return 0; }", Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
     }
 
     // --- Block comments ---
@@ -115,27 +119,27 @@ class CommentTest implements DualModeTest {
                 "  return 1;\n} else { return 0; }", 1);
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void lineCommentWithQuoteInsideIfBlock() {
-        new org.mvel3.MVEL().compileMapBlock("if(1 == 1) {\n" + "  // ' seems to break this expression\n" + "  return 1;\n} else { return 0; }",
+        new MVEL().compileMapBlock("if(1 == 1) {\n" + "  // ' seems to break this expression\n" + "  return 1;\n} else { return 0; }",
                                              Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void lineCommentWithDoubleQuoteInsideIfBlock() {
-        new org.mvel3.MVEL().compileMapBlock("if(1 == 1) {\n" + "  // \" seems to break this expression\n" + "  return 1;\n} else { return 0; }",
+        new MVEL().compileMapBlock("if(1 == 1) {\n" + "  // \" seems to break this expression\n" + "  return 1;\n} else { return 0; }",
                                              Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void lineCommentWithQuoteInsideForLoop() {
-        new org.mvel3.MVEL().compileMapBlock("for (int item = 0; item < 10; item++) {\n" + "  // The ' character causes issues\n" + "}\nreturn null;",
+        new MVEL().compileMapBlock("for (int item = 0; item < 10; item++) {\n" + "  // The ' character causes issues\n" + "}\nreturn null;",
                                              Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void lineCommentWithDoubleQuoteInsideForLoop() {
-        new org.mvel3.MVEL().compileMapBlock("for (int item = 0; item < 10; item++) {\n" + "  // The \" character causes issues\n" + "}\nreturn null;",
+        new MVEL().compileMapBlock("for (int item = 0; item < 10; item++) {\n" + "  // The \" character causes issues\n" + "}\nreturn null;",
                                              Object.class, new HashSet<>(), new java.util.LinkedHashMap<>());
     }
 
