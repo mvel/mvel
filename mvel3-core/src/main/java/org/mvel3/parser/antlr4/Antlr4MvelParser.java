@@ -178,6 +178,10 @@ public class Antlr4MvelParser implements MvelParser {
             Node result = visitor.visit(tree);
             logger.trace("Visitor result type: {}, value: {}", result != null ? result.getClass().getSimpleName() : "null", result);
 
+            if (result != null) {
+                CommentAttacher.attachComments(result, tokens);
+            }
+
             return new ParseResult<>(result, Collections.emptyList(), new CommentsCollection());
 
         } catch (MVELParseException e) {
