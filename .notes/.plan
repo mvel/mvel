@@ -147,6 +147,7 @@ branch: issue-647-upgrade-tck-themed-tutorials
 - [ ] mvel/mvel#688 — oopath-additional-test-coverage (S/Low)
 - [ ] mvel/mvel#689 — oopath-recursive-descent (M/Med)
 - [ ] mvel/mvel#693 — bitwise-compound-assignment-interpreter
+- [ ] mvel/mvel#695 — consolidate-duplicate-test-fixtures
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
