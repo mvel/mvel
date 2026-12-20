@@ -1,7 +1,6 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -12,13 +11,9 @@ import org.mvel3.Cheese;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
-import org.mvel3.MiscTestClass;
-import org.mvel3.Order;
 import org.mvel3.Person;
 import org.mvel3.SampleBean;
-import org.mvel3.TestInterface;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 import org.mvel3.transpiler.context.Declaration;
@@ -346,28 +341,7 @@ public class ArithmeticTest implements DualModeTest {
     // --- from ArithmeticAdaptedTest ---
 
     static Map<String, Object> createTestMap() {
-        Map<String, Object> map = new HashMap<>();
-        map.put("foo", new Foo());
-        map.put("a", null);
-        map.put("b", null);
-        map.put("c", "cat");
-        map.put("BWAH", "");
-        map.put("misc", new MiscTestClass());
-        map.put("pi", "3.14");
-        map.put("hour", 60);
-        map.put("zero", 0);
-        map.put("array", new String[]{"", "blip"});
-        map.put("order", new Order());
-        map.put("$id", 20);
-        map.put("five", 5);
-        map.put("testImpl", new TestInterface() {
-            public String getName() { return "FOOBAR!"; }
-            public boolean isFoo() { return true; }
-        });
-        map.put("ipaddr", "10.1.1.2");
-        map.put("dt1", new java.util.Date(System.currentTimeMillis() - 100000));
-        map.put("dt2", new java.util.Date(System.currentTimeMillis()));
-        return map;
+        return org.mvel3.test.res.TestFixtures.createTestMap();
     }
 
     @ParameterizedTest

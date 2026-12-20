@@ -11,8 +11,6 @@ import org.mvel3.Cheese;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
-import org.mvel3.MiscTestClass;
-import org.mvel3.Order;
 import org.mvel3.Person;
 import org.mvel3.SampleBean;
 import org.mvel3.TestInterface;
@@ -24,7 +22,6 @@ import org.mvel3.transpiler.context.Declaration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
@@ -33,7 +30,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static java.lang.System.currentTimeMillis;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -294,25 +290,7 @@ public class PropertyAccessTest implements DualModeTest {
     }
 
     private static Map<String, Object> createTestMap() {
-        Map<String, Object> map = new HashMap<>();
-        map.put("foo", new Foo());
-        map.put("a", null);
-        map.put("b", null);
-        map.put("c", "cat");
-        map.put("BWAH", "");
-        map.put("misc", new MiscTestClass());
-        map.put("pi", "3.14");
-        map.put("hour", 60);
-        map.put("zero", 0);
-        map.put("array", new String[]{"", "blip"});
-        map.put("order", new Order());
-        map.put("$id", 20);
-        map.put("five", 5);
-        map.put("testImpl", new TestImpl());
-        map.put("ipaddr", "10.1.1.2");
-        map.put("dt1", new Date(currentTimeMillis() - 100000));
-        map.put("dt2", new Date(currentTimeMillis()));
-        return map;
+        return org.mvel3.test.res.TestFixtures.createTestMap();
     }
 
     public static class MapWrapper {

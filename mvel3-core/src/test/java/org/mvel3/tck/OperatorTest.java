@@ -24,6 +24,16 @@ import org.mvel3.internal.TestMultiArgStrsimOperator;
 import org.mvel3.internal.TestStrsimOperator;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.operators.AfterOperator;
+import org.mvel3.test.res.operators.AfterTemporalOperator;
+import org.mvel3.test.res.operators.BeforeOperator;
+import org.mvel3.test.res.operators.ContainsOperator;
+import org.mvel3.test.res.operators.EndsWithOperator;
+import org.mvel3.test.res.operators.IncludesOperator;
+import org.mvel3.test.res.operators.MatchesOperator;
+import org.mvel3.test.res.operators.StartsWithOperator;
+import org.mvel3.test.res.operators.StrLengthOperator;
+import org.mvel3.test.res.operators.StrOperator;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.math.BigDecimal;
@@ -375,7 +385,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("a after b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .addOperator(AfterOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isTrue();
@@ -394,7 +404,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("a before b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.BeforeOperator.class)
+                    .addOperator(BeforeOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isTrue();
@@ -413,7 +423,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("(a after b) || (a after c)")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .addOperator(AfterOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L, "c", 20L))).isTrue();
@@ -431,7 +441,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("a after(3L, 10L) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .addOperator(AfterOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isTrue();
@@ -449,7 +459,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name matches \"[a-z]+\"")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.MatchesOperator.class)
+                    .addOperator(MatchesOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "hello"))).isTrue();
@@ -467,7 +477,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("item in items")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.ContainsOperator.class)
+                    .addOperator(ContainsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("item", "b", "items", List.of("a", "b", "c")))).isTrue();
@@ -484,7 +494,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name in [\"alice\", \"bob\", \"charlie\"]")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.ContainsOperator.class)
+                    .addOperator(ContainsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "bob"))).isTrue();
@@ -501,7 +511,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name startsWith \"M\"")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.StartsWithOperator.class)
+                    .addOperator(StartsWithOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
@@ -518,7 +528,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name endsWith \"K\"")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.EndsWithOperator.class)
+                    .addOperator(EndsWithOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "MarK"))).isTrue();
@@ -535,7 +545,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name strLength 4")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.StrLengthOperator.class)
+                    .addOperator(StrLengthOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
@@ -552,7 +562,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name str(\"startsWith\") \"M\"")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.StrOperator.class)
+                    .addOperator(StrOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
@@ -569,7 +579,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name str(\"endsWith\") \"rk\"")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.StrOperator.class)
+                    .addOperator(StrOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
@@ -586,7 +596,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("name str(\"length\") 4")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.StrOperator.class)
+                    .addOperator(StrOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
@@ -604,7 +614,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("a includes(5L) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.IncludesOperator.class)
+                    .addOperator(IncludesOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 12L))).isTrue();
@@ -622,7 +632,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("!(name startsWith \"M\")")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.StartsWithOperator.class)
+                    .addOperator(StartsWithOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isFalse();
@@ -640,7 +650,7 @@ public class OperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("!(a after b)")
                     .imports(getOperatorTestImports())
-                    .addOperator(org.mvel3.tck.operators.AfterOperator.class)
+                    .addOperator(AfterOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isFalse();
@@ -671,7 +681,7 @@ public class OperatorTest implements DualModeTest {
                     .expression("a after(5s, 10s) b")
                     .imports(imports)
                     .staticImports(staticImports)
-                    .addOperator(org.mvel3.tck.operators.AfterTemporalOperator.class)
+                    .addOperator(AfterTemporalOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", 10000L, "b", 3000L))).isTrue();
@@ -1500,28 +1510,7 @@ public class OperatorTest implements DualModeTest {
     // --- shared test map for adapted tests ---
 
     static Map<String, Object> createTestMap() {
-        Map<String, Object> map = new HashMap<>();
-        map.put("foo", new Foo());
-        map.put("a", null);
-        map.put("b", null);
-        map.put("c", "cat");
-        map.put("BWAH", "");
-        map.put("misc", new org.mvel3.MiscTestClass());
-        map.put("pi", "3.14");
-        map.put("hour", 60);
-        map.put("zero", 0);
-        map.put("array", new String[]{"", "blip"});
-        map.put("order", new org.mvel3.Order());
-        map.put("$id", 20);
-        map.put("five", 5);
-        map.put("testImpl", new org.mvel3.TestInterface() {
-            public String getName() { return "FOOBAR!"; }
-            public boolean isFoo() { return true; }
-        });
-        map.put("ipaddr", "10.1.1.2");
-        map.put("dt1", new java.util.Date(System.currentTimeMillis() - 100000));
-        map.put("dt2", new java.util.Date(System.currentTimeMillis()));
-        return map;
+        return org.mvel3.test.res.TestFixtures.createTestMap();
     }
 
 

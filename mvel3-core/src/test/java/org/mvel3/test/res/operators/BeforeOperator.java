@@ -1,4 +1,4 @@
-package org.mvel3.tck.operators;
+package org.mvel3.test.res.operators;
 
 import org.mvel3.operator.InfixOperator;
 import org.mvel3.operator.Left;
