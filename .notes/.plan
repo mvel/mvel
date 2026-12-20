@@ -17,7 +17,7 @@ branch: issue-647-upgrade-tck-themed-tutorials
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials ← active
   - [ ] Batch 1: Batch 2
-    - [ ] Task 1: Relocations>Task 6: Restructure TypeCoercion Regex String Import Cast:done
+    - [ ] Task 1: Relocations>Task 7: Merge RangeIntegrationTest:done
 - [ ] mvel/mvel#669 — runtime-schema-version-validation
 - [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
