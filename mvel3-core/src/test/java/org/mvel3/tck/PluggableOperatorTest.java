@@ -7,16 +7,16 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.internal.TestContainsOperator;
-import org.mvel3.internal.TestFuzzyContainsOperator;
-import org.mvel3.internal.TestFuzzyEqualsOperator;
-import org.mvel3.internal.TestInstanceStrsimOperator;
-import org.mvel3.internal.TestManagedStrsimOperator;
-import org.mvel3.internal.TestMultiArgStrsimOperator;
-import org.mvel3.internal.TestStrsimOperator;
+import org.mvel3.test.res.operators.ContainsOperatorFixture;
+import org.mvel3.test.res.operators.ImperfectContainsOperator;
+import org.mvel3.test.res.operators.ImperfectEqualsOperator;
+import org.mvel3.test.res.operators.InstanceStrsimOperator;
+import org.mvel3.test.res.operators.ManagedStrsimOperator;
+import org.mvel3.test.res.operators.MultiArgStrsimOperator;
+import org.mvel3.test.res.operators.StaticStrsimOperator;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
-import org.mvel3.test.res.MiscTestClass;
+import org.mvel3.test.res.ArgCollector;
 import org.mvel3.test.res.operators.AfterOperator;
 import org.mvel3.test.res.operators.AfterTemporalOperator;
 import org.mvel3.test.res.operators.BeforeOperator;
@@ -73,7 +73,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Boolean>out(Boolean.class)
                     .expression("list contains item")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestContainsOperator.class)
+                    .addOperator(ContainsOperatorFixture.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isTrue();
@@ -111,7 +111,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a strsim(0.5) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestStrsimOperator.class)
+                    .addOperator(StaticStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
@@ -131,7 +131,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a multisim(0.5, \"exact\") b")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestMultiArgStrsimOperator.class)
+                    .addOperator(MultiArgStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
@@ -150,7 +150,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a isim(0.5) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestInstanceStrsimOperator.class)
+                    .addOperator(InstanceStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
@@ -171,7 +171,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a isim(threshold) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestInstanceStrsimOperator.class)
+                    .addOperator(InstanceStrsimOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO", "threshold", 0.5))).isEqualTo(1.0);
@@ -190,8 +190,8 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("list ~contains item")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestContainsOperator.class)
-                    .addOperator(TestFuzzyContainsOperator.class)
+                    .addOperator(ContainsOperatorFixture.class)
+                    .addOperator(ImperfectContainsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isEqualTo(1.0);
@@ -211,7 +211,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .<Double>out(Double.class)
                     .expression("a ~==(0.5) b")
                     .imports(getOperatorTestImports())
-                    .addOperator(TestFuzzyEqualsOperator.class)
+                    .addOperator(ImperfectEqualsOperator.class)
                     .compile();
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(1.0);
@@ -226,8 +226,8 @@ public class PluggableOperatorTest implements DualModeTest {
         types.put("b", Type.type(String.class));
 
         org.mvel3.operator.OperatorRegistry registry = new org.mvel3.operator.OperatorRegistry();
-        registry.register(TestManagedStrsimOperator.class);
-        registry.registerInstance("msim", new TestManagedStrsimOperator("exact"));
+        registry.register(ManagedStrsimOperator.class);
+        registry.registerInstance("msim", new ManagedStrsimOperator("exact"));
 
         Evaluator<Map<String, Object>, Void, Double> evaluator =
                 MVEL.<Object>map(Declaration.from(types))
@@ -870,7 +870,7 @@ public class PluggableOperatorTest implements DualModeTest {
         map.put("b", null);
         map.put("c", "cat");
         map.put("BWAH", "");
-        map.put("misc", new MiscTestClass());
+        map.put("misc", new ArgCollector());
         map.put("pi", "3.14");
         map.put("hour", 60);
         map.put("zero", 0);

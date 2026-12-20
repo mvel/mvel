@@ -1,4 +1,4 @@
-package org.mvel3.test.res.res2;
+package org.mvel3.test.res;
 
 import java.io.Serializable;
 

@@ -1,4 +1,4 @@
-package org.mvel3.internal;
+package org.mvel3.test.res.operators;
 
 import org.mvel3.operator.Arg;
 import org.mvel3.operator.InfixOperator;
@@ -6,11 +6,11 @@ import org.mvel3.operator.Left;
 import org.mvel3.operator.Right;
 
 @InfixOperator("isim")
-public class TestInstanceStrsimOperator {
+public class InstanceStrsimOperator {
 
     private final double threshold;
 
-    public TestInstanceStrsimOperator(@Arg double threshold) {
+    public InstanceStrsimOperator(@Arg double threshold) {
         this.threshold = threshold;
     }
 

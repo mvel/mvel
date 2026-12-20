@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class MiscTestClass {
+public class ArgCollector {
     int exec = 0;
 
     @SuppressWarnings({"unchecked", "UnnecessaryBoxing"})

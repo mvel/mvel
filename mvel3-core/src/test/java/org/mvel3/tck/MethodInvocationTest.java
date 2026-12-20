@@ -20,7 +20,7 @@ import org.mvel3.test.res.DefaultKnowledgeHelper;
 import org.mvel3.test.res.KnowledgeHelper;
 import org.mvel3.test.res.RuleBaseImpl;
 import org.mvel3.test.res.WorkingMemoryImpl;
-import org.mvel3.test.res.res2.ClassProvider;
+import org.mvel3.test.res.ClassProvider;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -8,6 +8,7 @@ import org.mvel3.operator.Lifecycle;
 import org.mvel3.operator.OperatorDescriptor;
 import org.mvel3.operator.OperatorRegistry;
 import org.mvel3.operator.Right;
+import org.mvel3.test.res.operators.InstanceStrsimOperator;
 
 import java.util.Collection;
 
@@ -128,7 +129,7 @@ class OperatorRegistryTest {
     @Test
     void testRegisterInstanceOperator() {
         OperatorRegistry registry = new OperatorRegistry();
-        registry.register(TestInstanceStrsimOperator.class);
+        registry.register(InstanceStrsimOperator.class);
         OperatorDescriptor desc = registry.get("isim");
         assertThat(desc).isNotNull();
         assertThat(desc.isStatic()).isFalse();

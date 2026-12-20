@@ -10,7 +10,7 @@ import org.mvel3.Cheese;
 import org.mvel3.Evaluator;
 import org.mvel3.Foo;
 import org.mvel3.MVEL;
-import org.mvel3.test.res.MiscTestClass;
+import org.mvel3.test.res.ArgCollector;
 import org.mvel3.Thing;
 import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;
@@ -268,9 +268,9 @@ public class ListTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void toList(ExecutionMode mode) {
-        Set<String> imports = collectionImports(MiscTestClass.class.getCanonicalName());
+        Set<String> imports = collectionImports(ArgCollector.class.getCanonicalName());
         Map<String, Object> vars = new HashMap<>();
-        vars.put("misc", new MiscTestClass());
+        vars.put("misc", new ArgCollector());
         vars.put("foo", new Foo());
         vars.put("c", "cat");
         String expr = "List<Object> inner = new ArrayList<>(); inner.add(foo.bar.age); inner.add(\"car\"); inner.add(42); "

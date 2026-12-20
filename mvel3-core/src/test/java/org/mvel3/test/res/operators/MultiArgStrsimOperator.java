@@ -1,4 +1,4 @@
-package org.mvel3.internal;
+package org.mvel3.test.res.operators;
 
 import org.mvel3.operator.Arg;
 import org.mvel3.operator.InfixOperator;
@@ -6,7 +6,7 @@ import org.mvel3.operator.Left;
 import org.mvel3.operator.Right;
 
 @InfixOperator("multisim")
-public class TestMultiArgStrsimOperator {
+public class MultiArgStrsimOperator {
     public static double multisim(@Left String a, @Right String b, @Arg double threshold, @Arg String algorithm) {
         double similarity;
         if ("exact".equals(algorithm)) {

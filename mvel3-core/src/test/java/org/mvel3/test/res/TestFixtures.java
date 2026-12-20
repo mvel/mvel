@@ -16,7 +16,7 @@ public class TestFixtures {
         map.put("b", null);
         map.put("c", "cat");
         map.put("BWAH", "");
-        map.put("misc", new MiscTestClass());
+        map.put("misc", new ArgCollector());
         map.put("pi", "3.14");
         map.put("hour", 60);
         map.put("zero", 0);

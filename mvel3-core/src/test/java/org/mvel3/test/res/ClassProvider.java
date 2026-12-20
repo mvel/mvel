@@ -1,6 +1,5 @@
-package org.mvel3.test.res.res2;
+package org.mvel3.test.res;
 
-import org.mvel3.test.res.res2.PrivateClass;
 
 public class ClassProvider {
   public PublicClass getPrivate() {
