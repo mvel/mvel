@@ -93,6 +93,42 @@ class AssignmentTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello"));
         assertThat(eval(mode, "{ s += \" world\"; s; }", vars)).isEqualTo("hello world");
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundDivideAssignment(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 20));
+        assertThat(eval(mode, "{ x /= 4; x; }", vars)).isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundModuloAssignment(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
+        assertThat(eval(mode, "{ x %= 3; x; }", vars)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundBitwiseAndAssignment(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0xFF));
+        assertThat(eval(mode, "{ x &= 0x0F; x; }", vars)).isEqualTo(0x0F);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundBitwiseOrAssignment(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0x0F));
+        assertThat(eval(mode, "{ x |= 0xF0; x; }", vars)).isEqualTo(0xFF);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundBitwiseXorAssignment(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0xFF));
+        assertThat(eval(mode, "{ x ^= 0x0F; x; }", vars)).isEqualTo(0xF0);
+    }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void preIncrement(ExecutionMode mode) {
@@ -184,7 +220,7 @@ class AssignmentTest implements DualModeTest {
     }
 
     @Test
-    void strictTypingCompilation3() {
+    void multiVarDeclarationWithReturn() {
         String expr = "var message = \"Hello\"; int b = 7; return b;";
         assertThat(executeExpression(expr, Collections.emptyMap())).isEqualTo(7);
     }
@@ -418,7 +454,7 @@ class AssignmentTest implements DualModeTest {
     }
 
     @Test
-    void assignment5() {
+    void assignExpressionWithParens() {
         Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapBlock(
                 "var x = (10) + (5); return x;",
                 Integer.class, Set.of(), Map.of());
@@ -436,19 +472,19 @@ class AssignmentTest implements DualModeTest {
 // --- from FailureAdaptedTest ---
 
     @Test
-    void badParserConstruct() {
+    void invalidCompoundOperatorThrows() {
         assertThatThrownBy(() -> new MVEL().compileMapBlock("a = 0; a =+++ 5;", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 
     @Test
-    void shouldFail9() {
+    void emptyAssignmentThrows() {
         assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = ", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 
     @Test
-    void shouldFail10() {
+    void undefinedVarsInListLiteralThrows() {
         assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = [1,1,qq,zz]", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
