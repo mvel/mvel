@@ -25,8 +25,9 @@
 - mvel3-core: 3,634 tests (down 5 from deleted redundant tests), 38 failures, 5 errors, 75 skipped — all pre-existing
 
 ### What is next
-- **Batch D** — consolidate duplicate fixtures: Foo, Bar, Base, Cheese, SampleBean, MyEnum, Thing exist in both `org.mvel3` and `test.res`. Pick canonical home, update all references including MVEL expression strings.
+- **Batch D** — consolidate duplicate fixtures (#695): Foo, Bar, Base, Cheese, SampleBean, MyEnum, Thing exist in both `org.mvel3` and `test.res`. Pick canonical home, update all references including MVEL expression strings. L/High — hundreds of expression strings reference these variable names.
 - CLAUDE.md references moved classes (MVELTranspilerTest, TranspilerTest) — needs update
+- 6 tests in root package need same-package access to MVELBuilder — consider making `generatedSuperName()`/`generatedClassName()` public to allow moving them
 
 ## 2026-12-20 — Session 4: Complete Batches 3-4 (Tasks 8-11)
 
