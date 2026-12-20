@@ -165,4 +165,36 @@ class TupleTest implements DualModeTest {
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "var pair = (\"Alice\", 42); pair;");
         assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
     }
+
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tuple3InfersSignatureKey(ExecutionMode mode) {
+        Tuple3<?, ?, ?> result = (Tuple3<?, ?, ?>) eval(mode, "(\"Alice\", 42, true)");
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer, Boolean)");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tupleWithVariablesInfersSignatureKey(ExecutionMode mode) {
+        Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(name, age)", Map.of("name", "Alice", "age", 42));
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void signatureKeyDeduplication(ExecutionMode mode) {
+        Tuple2<?, ?> r1 = (Tuple2<?, ?>) eval(mode, "(\"Alice\", 42)");
+        Tuple2<?, ?> r2 = (Tuple2<?, ?>) eval(mode, "(\"Bob\", 99)");
+        assertThat(r1.signatureKey()).isEqualTo(r2.signatureKey());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tupleIsReifiable(ExecutionMode mode) {
+        Object result = eval(mode, "(\"a\", 1)");
+        assertThat(result).isInstanceOf(org.mvel3.units.Reifiable.class);
+        assertThat(((org.mvel3.units.Reifiable) result).signatureKey()).isEqualTo("(String, Integer)");
+    }
+
 }
