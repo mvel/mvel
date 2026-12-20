@@ -128,6 +128,28 @@ Before any restructuring, extract duplicated helpers into a shared location:
 - BayesInferenceIntegrationTest — well-themed (hospital diagnostics)
 - EpistemicStateTest — well-themed (emergency triage)
 
+### Test directory cleanup
+
+The `tck/` package currently contains non-test classes that break the
+"everything in tck/ is a test" principle:
+
+| Path | Contents | Action |
+|---|---|---|
+| `tck/operators/` | 10 operator implementation fixtures (AfterOperator, BeforeOperator, ContainsOperator, etc.) | Move to `test.res.operators` — these are test fixtures, not TCK tests |
+
+Additionally, shared test domain objects are scattered across the root
+test package (`org.mvel3.Foo`, `org.mvel3.Bar`, `org.mvel3.Base`, etc.)
+and duplicated in `org.mvel3.test.res`. The pre-step helper consolidation
+should also inventory and deduplicate these domain objects.
+
+### Relationship to prior spec
+
+The `test-tck-reorg` spec (2026-12-06) designed the original TCK
+architecture: extracting DualModeTest, creating the `tck/` package,
+absorbing compat tests. That work is complete. This spec is the sequel
+— upgrading the classes that work created into a coherent, well-organized
+test suite.
+
 ### Cross-cutting rules
 
 **Renaming opaque tests.** When a test named `jiraNNN` or `mvelNNN` is renamed,
