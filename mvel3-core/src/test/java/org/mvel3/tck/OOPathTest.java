@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.mvel3.interpreter;
+package org.mvel3.tck;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.Address;
 import org.mvel3.Person;
+import org.mvel3.interpreter.InterpretedEvaluator;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +26,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class InterpreterOOPathTest {
+class OOPathTest {
 
     @SuppressWarnings("unchecked")
     private <T> T eval(String expression, Map<String, Object> vars) {

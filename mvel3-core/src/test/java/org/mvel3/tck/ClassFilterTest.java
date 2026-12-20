@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.mvel3.api;
+package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,6 @@ import org.mvel3.ClassManager;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
-import org.mvel3.parser.MvelParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -1,7 +1,14 @@
-package org.mvel3.units;
+package org.mvel3.tck;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.interpreter.InterpretedEvaluator;
+import org.mvel3.units.ReifiableArrayList;
+import org.mvel3.units.ReifiableHashMap;
+import org.mvel3.units.ReifiableHashSet;
+import org.mvel3.units.ReifiedType;
+import org.mvel3.units.Tuple2;
+import org.mvel3.units.Tuple3;
+import org.mvel3.units.TupleTypeRegistry;
 
 import java.util.List;
 import java.util.Map;
@@ -13,10 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * End-to-end: MVEL expression → Reifiable result → TupleTypeRegistry.reify() → ReifiedType.
  * Verifies the full bridge from runtime values to structured type introspection.
  */
-class ReifiedTypeTCKTest {
+class ReifiedTypeTest {
 
     private final TupleTypeRegistry registry = new TupleTypeRegistry();
-    private final ClassLoader cl = getClass().getClassLoader();
+    private final ClassLoader       cl       = getClass().getClassLoader();
 
     @SuppressWarnings("unchecked")
     private <T> T eval(String expression) {
@@ -35,7 +42,7 @@ class ReifiedTypeTCKTest {
     @Test
     void employeeRecordTupleReifiesNameAndAge() {
         Tuple2<?, ?> employee = eval("(\"Alice\", 30)");
-        ReifiedType type = registry.reify(employee.signatureKey(), cl);
+        ReifiedType  type     = registry.reify(employee.signatureKey(), cl);
 
         assertThat(type.isTuple()).isTrue();
         assertThat(type.arity()).isEqualTo(2);
@@ -46,7 +53,7 @@ class ReifiedTypeTCKTest {
     @Test
     void employeeRecordTuple3ReifiesNameAgeDepartment() {
         Tuple3<?, ?, ?> employee = eval("(\"Bob\", 42, \"Engineering\")");
-        ReifiedType type = registry.reify(employee.signatureKey(), cl);
+        ReifiedType     type     = registry.reify(employee.signatureKey(), cl);
 
         assertThat(type.isTuple()).isTrue();
         assertThat(type.arity()).isEqualTo(3);
