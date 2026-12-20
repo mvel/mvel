@@ -21,11 +21,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
-import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
 import org.mvel3.Person;
 import org.mvel3.Type;
+import org.mvel3.test.res.Foo;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -2490,4 +2490,94 @@ class MVELTranspilerTest implements TranspilerTest {
         test("Iterable<String> names = [\"a\", \"b\"];",
              "Iterable<String> names = new org.mvel3.units.ReifiableArrayList(\"Iterable<String>\", java.util.Arrays.asList(\"a\", \"b\"));");
     }
+
+
+// === List and map creation literals ===
+
+    @Test
+    void testListCreationLiteral() {
+        test("var list = [1, 2, 3];",
+             "var list = new java.util.ArrayList(java.util.Arrays.asList(1, 2, 3));");
+    }
+
+    @Test
+    void testListCreationLiteralEmpty() {
+        test("var list = [];",
+             "var list = java.util.Collections.emptyList();");
+    }
+
+    @Test
+    void testMapCreationLiteral() {
+        test("var map = [\"a\": 1, \"b\": 2];",
+             "var map = java.util.Map.of(\"a\", 1, \"b\", 2);");
+    }
+
+    @Test
+    void testMapCreationLiteralEmpty() {
+        test("var map = [:];",
+             "var map = java.util.Collections.emptyMap();");
+    }
+
+// === Null-safe operator (?.) ===
+
+    @Test
+    void testNullSafeFieldAccess() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p?.name;",
+             "return $p != null ? $p.getName() : null;");
+    }
+
+    @Test
+    void testNullSafeMethodCall() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p?.getName();",
+             "return $p != null ? $p.getName() : null;");
+    }
+
+    @Test
+    void testNullSafeChainedMethodCall() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p?.getAddresses()?.get(0);",
+             "return $p != null ? $p.getAddresses() != null ? $p.getAddresses().get(0) : null : null;");
+    }
+
+    @Test
+    void testNullSafeChainedMix() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p?.addresses?.get(0);",
+             "return $p != null ? $p.getAddresses() != null ? $p.getAddresses().get(0) : null : null;");
+    }
+
+// === Elvis operator (?:) ===
+
+    @Test
+    void testElvisOperator() {
+        test(ctx -> ctx.addDeclaration("name", String.class),
+             "return name ?: \"unknown\";",
+             "return name != null ? name : \"unknown\";");
+    }
+
+    @Test
+    void testElvisWithNullSafe() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p?.name ?: \"default\";",
+             "return ($p != null ? $p.getName() : null) != null ? ($p != null ? $p.getName() : null) : \"default\";");
+    }
+
+// === Null-assert operator (!.) ===
+
+    @Test
+    void testNullAssertFieldAccess() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p!.name;",
+             "return java.util.Objects.requireNonNull($p, \"$p\").getName();");
+    }
+
+    @Test
+    void testNullAssertMethodCall() {
+        test(ctx -> ctx.addDeclaration("$p", Person.class),
+             "return $p!.getName();",
+             "return java.util.Objects.requireNonNull($p, \"$p\").getName();");
+    }
+
 }
