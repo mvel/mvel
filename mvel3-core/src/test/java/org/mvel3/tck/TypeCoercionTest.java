@@ -813,47 +813,6 @@ public class TypeCoercionTest implements DualModeTest {
     }
 
     @Test
-    void setCoercion() {
-        final Foo foo = new Foo();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", "12");
-        runTypesInference("foo.name = setValue; return null;", vars);
-        assertThat(foo.getName()).isEqualTo("12");
-    }
-
-    @Test
-    void setCoercion2() {
-        final Foo foo = new Foo();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", "12");
-        runTypesInference("foo.sampleBean.map2[\"bleh\"] = Integer.valueOf(setValue); return null;", vars);
-        assertThat(foo.getSampleBean().getMap2().get("bleh").intValue()).isEqualTo(12);
-    }
-
-    @Test
-    void listCoercion() {
-        final Foo foo = new Foo();
-        foo.getBar().getTestList().add(Integer.valueOf(-1));
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", "13");
-        runTypesInference("foo.bar.testList.set(0, Integer.valueOf(setValue)); return null;", vars);
-        assertThat(foo.getBar().getTestList().get(0).intValue()).isEqualTo(13);
-    }
-
-    @Test
-    void fieldCoercion1() {
-        final Foo foo = new Foo();
-        final Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("setValue", 12);
-        runTypesInference("foo.bar.assignTest = String.valueOf(setValue); return null;", vars);
-        assertThat(foo.getBar().getAssignTest()).isEqualTo("12");
-    }
-
-    @Test
     void staticTyping2() {
         final int[] res = (int[]) runTypesInference("int x = 5; int y = 2; return new int[] { x, y };", new HashMap<>());
         assertThat(res).containsExactly(5, 2);

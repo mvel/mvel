@@ -17,7 +17,6 @@ import org.mvel3.TestInterface;
 import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
-import org.mvel3.test.res.TestFixtures;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.math.BigDecimal;
@@ -35,7 +34,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.fail;
 
 public class ComparisonTest implements DualModeTest {
 
@@ -252,6 +250,85 @@ public class ComparisonTest implements DualModeTest {
     void literalUnionWithComparison(ExecutionMode mode) {
         assertEval(mode, "1 == 1 && (\"Hello\".toUpperCase().matches(\"[A-Z]{0,5}\"))", true);
     }
+// --- Logical operators with variables ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void andOperator(ExecutionMode mode) {
+        assertEvalOp(mode, "c != null && foo.bar.name == \"dog\" && foo.bar.woof", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void andOperatorNoSpaces(ExecutionMode mode) {
+        assertEvalOp(mode, "c!=null&&foo.bar.name==\"dog\"&&foo.bar.woof", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void complexAnd(ExecutionMode mode) {
+        assertEvalOp(mode, "(pi#double# * hour) > 0 && foo.happy() == \"happyBar\"", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void shortPathOrTrue(ExecutionMode mode) {
+        assertEvalOp(mode, "4 > 3 || foo.toUC(\"test\").isEmpty()", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void shortPathOrTrueNoSpaces(ExecutionMode mode) {
+        assertEvalOp(mode, "4>3||foo.toUC(\"test\").isEmpty()", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void orOperator(ExecutionMode mode) {
+        assertEvalOp(mode, "fun || true", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void orOperatorBothTrue(ExecutionMode mode) {
+        assertEvalOp(mode, "true||true", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void orOperatorComparison(ExecutionMode mode) {
+        assertEvalOp(mode, "2 > 3 || 3 > 2", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void orOperatorMultiple(ExecutionMode mode) {
+        assertEvalOp(mode, "pi#double# > 5 || pi#double# > 6 || pi#double# > 3", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void precedenceOrder(ExecutionMode mode) {
+        assertEvalOp(mode, "50 > 60 && 20 < 10 || 100 > 90", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void shortPathAndFalse(ExecutionMode mode) {
+        assertThat(evalOp(mode, "var r = 3 > 4 && foo.toUC(\"test\").isEmpty(); return foo.register;")).isNull();
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void shortPathNullCheck(ExecutionMode mode) {
+        assertEvalOp(mode, "String defnull = null; return defnull != null && defnull.length() > 0;", false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void multiStatement(ExecutionMode mode) {
+        assertEvalOp(mode, "base.populate(); return base.barfoo == \"sarah\";", true);
+    }
 
 
     // --- from ComparisonAdaptedTest ---
@@ -296,6 +373,7 @@ public class ComparisonTest implements DualModeTest {
         map.put("list", new ArrayList<>(List.of("Happy!")));
         map.put("sentence", "The quick brown fox jumps over the lazy dog");
         Base base = new Base();
+        map.put("base", base);
         map.put("fun", base.fun);
         map.put("funMap", base.funMap);
         map.put("fooMap", base.fooMap);
@@ -309,6 +387,23 @@ public class ComparisonTest implements DualModeTest {
 
     private static Object evalWithComparisonTestMap(String expression) {
         return new MVEL().executeExpression(expression, getComparisonTestImports(), createComparisonTestMap());
+    }
+
+    private Object evalOp(ExecutionMode mode, String expr, Map<String, Object> vars) {
+        return mode.eval(expr, getComparisonTestImports(), vars);
+    }
+
+    private Object evalOp(ExecutionMode mode, String expr) {
+        return evalOp(mode, expr, createComparisonTestMap());
+    }
+
+    private void assertEvalOp(ExecutionMode mode, String expr, Map<String, Object> vars, Object expected) {
+        Object result = evalOp(mode, expr, vars);
+        assertThat(result).as("[%s] %s", mode, expr).isEqualTo(expected);
+    }
+
+    private void assertEvalOp(ExecutionMode mode, String expr, Object expected) {
+        assertEvalOp(mode, expr, createComparisonTestMap(), expected);
     }
 
 
@@ -402,30 +497,6 @@ public class ComparisonTest implements DualModeTest {
     @Test
     void negationBlockSyntax() {
         assertThat(evalWithComparisonTestMap("var s = false; var t = !s; return t;")).isEqualTo(true);
-    }
-
-
-    @Test
-    void regEx() {
-        assertThat(evalWithComparisonTestMap("foo.bar.name.matches(\"[a-z].+\")")).isEqualTo(true);
-    }
-
-
-    @Test
-    void regExNegate() {
-        assertThat(evalWithComparisonTestMap("!(foo.bar.name.matches(\"[a-z].+\"))")).isEqualTo(false);
-    }
-
-
-    @Test
-    void regExWithAnd() {
-        assertThat(evalWithComparisonTestMap("foo.bar.name.matches(\"[a-z].+\") && foo.bar.name != null")).isEqualTo(true);
-    }
-
-
-    @Test
-    void regExWithAndNoSpaces() {
-        assertThat(evalWithComparisonTestMap("foo.bar.name.matches(\"[a-z].+\")&&foo.bar.name!=null")).isEqualTo(true);
     }
 
 

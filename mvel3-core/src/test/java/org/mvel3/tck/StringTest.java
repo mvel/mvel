@@ -1,28 +1,24 @@
 package org.mvel3.tck;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.test.res.Base;
-import org.mvel3.test.res.Cheese;
-import org.mvel3.test.res.KnowledgeHelperFixer;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.Base;
+import org.mvel3.test.res.Cheese;
 import org.mvel3.test.res.Foo;
+import org.mvel3.test.res.KnowledgeHelperFixer;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -132,6 +128,32 @@ public class StringTest implements DualModeTest {
     void booleanStrAppend(ExecutionMode mode) {
         assertEval(mode, "\"foo\" + true", "footrue");
     }
+// --- String concatenation and escaping (from PropertyAccessTest) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void strAppend(ExecutionMode mode) {
+        assertEval(mode, "\"foo\" + \"bar\" + \"car\"", "foobarcar");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void strAppendMixed(ExecutionMode mode) {
+        assertEval(mode, "\"foobar\" + \"car\" + 1", "foobarcar1");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringEscapingQuotes(ExecutionMode mode) {
+        assertEval(mode, "\"\\\"Mike Brock\\\"\"", "\"Mike Brock\"");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void stringEscapingApostrophe(ExecutionMode mode) {
+        assertEval(mode, "\"MVEL's Parser is Fast\"", "MVEL's Parser is Fast");
+    }
+
 
     // --- from CoreStringAdaptedTest ---
 

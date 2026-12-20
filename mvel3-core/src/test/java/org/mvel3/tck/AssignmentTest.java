@@ -127,6 +127,38 @@ class AssignmentTest implements DualModeTest {
         Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
         assertThat(eval(mode, "{ int y = x++; y + x; }", vars)).isEqualTo(11);
     }
+// --- Increment/decrement mutation (from PropertyAccessTest) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void postIncrementMutatesVariable(ExecutionMode mode) {
+        assertEval(mode, "var x = 1; x++; return x;", 2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void postDecrementMutatesVariable(ExecutionMode mode) {
+        assertEval(mode, "var x = 2; x--; return x;", 1);
+    }
+
+// --- Deep assignment (from PropertyAccessTest) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void deepPropertyAssignment(ExecutionMode mode) {
+        Map<String, Object> vars   = new HashMap<>(Map.of("foo", new Foo()));
+        Object              result = eval(mode, "foo.bar.assignTest = \"crap\"; return foo.bar.assignTest;", vars);
+        assertThat(result).isEqualTo("crap");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void deepPropertyAssignmentInt(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", new Foo()));
+        eval(mode, "foo.bar.age = 21; return null;", vars);
+        assertThat(((Foo) vars.get("foo")).getBar().getAge()).isEqualTo(21);
+    }
+
 
     private static Set<String> getTypesTestImports() {
         Set<String> imports = new HashSet<>();

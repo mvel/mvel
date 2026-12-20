@@ -1,7 +1,6 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -249,6 +248,29 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
                 "{ for (int x : arr) { sum += x; } }", vars);
         assertThat(vars.get("sum")).isEqualTo(60);
     }
+// --- forEach from CollectionTest ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forEachSumArray(ExecutionMode mode) {
+        assertEval(mode, "var total = 0; var a = new int[] {1,2,3}; for (var item : a) { total += item; } return total;", 6);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forEachEarlyReturn(ExecutionMode mode) {
+        assertEval(mode, "var a = new int[] {1,2,3}; for (var i : a) { if (i == 1) { return true; } } return false;", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forEachWithIfElseChain(ExecutionMode mode) {
+        assertEval(mode, "var a = new int[] {1,2,3,4}; var builder = \"\"; for (var i : a) {"
+                         + " if (i == 1) { builder += \"One\"; } else if (i == 2) { builder += \"Two\"; } "
+                         + "else if (i == 3) { builder += \"Three\"; } else { builder += \"Four\"; }"
+                         + "} return builder;", "OneTwoThreeFour");
+    }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedForLoops(ExecutionMode mode) {
@@ -467,63 +489,8 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
                 new HashMap<>()))
                 .isEqualTo(42);
     }
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void andOperator(ExecutionMode mode) {
-    assertEvalCF(mode, "c != null && foo.bar.name == \"dog\" && foo.bar.woof", true);
-}
 
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void andOperatorNoSpaces(ExecutionMode mode) {
-    assertEvalCF(mode, "c!=null&&foo.bar.name==\"dog\"&&foo.bar.woof", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void complexAnd(ExecutionMode mode) {
-
-    assertEvalCF(mode, "(pi#double# * hour) > 0 && foo.happy() == \"happyBar\"", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void shortPathOrTrue(ExecutionMode mode) {
-    assertEvalCF(mode, "4 > 3 || foo.toUC(\"test\").isEmpty()", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void shortPathOrTrueNoSpaces(ExecutionMode mode) {
-    assertEvalCF(mode, "4>3||foo.toUC(\"test\").isEmpty()", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void orOperator(ExecutionMode mode) {
-    assertEvalCF(mode, "fun || true", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void orOperatorBothTrue(ExecutionMode mode) {
-    assertEvalCF(mode, "true||true", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void orOperatorComparison(ExecutionMode mode) {
-    assertEvalCF(mode, "2 > 3 || 3 > 2", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void orOperatorMultiple(ExecutionMode mode) {
-
-    assertEvalCF(mode, "pi#double# > 5 || pi#double# > 6 || pi#double# > 3", true);
-}
-
-@ParameterizedTest
+    @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void ternaryMatchZero(ExecutionMode mode) {
     assertEvalCF(mode, "zero==0?\"foobie\":zero", "foobie");
@@ -553,13 +520,7 @@ void ternaryHtmlEntities(ExecutionMode mode) {
     assertEvalCF(mode, "true ? \"<test>\" : \"<poo>\"", "<test>");
 }
 
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void precedenceOrder(ExecutionMode mode) {
-    assertEvalCF(mode, "50 > 60 && 20 < 10 || 100 > 90", true);
-}
-
-@ParameterizedTest
+    @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void subEvaluation(ExecutionMode mode) {
     Map<String, Object> vars = new HashMap<>();
@@ -593,25 +554,7 @@ void simpleIfStatement(ExecutionMode mode) {
     assertThat(evalCF(mode, "if (true) { System.out.println(\"test!\"); } return null;")).isNull();
 }
 
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void shortPathAndFalse(ExecutionMode mode) {
-    assertThat(evalCF(mode, "var r = 3 > 4 && foo.toUC(\"test\").isEmpty(); return foo.register;")).isNull();
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void shortPathNullCheck(ExecutionMode mode) {
-    assertEvalCF(mode, "String defnull = null; return defnull != null && defnull.length() > 0;", false);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void multiStatement(ExecutionMode mode) {
-    assertEvalCF(mode, "base.populate(); return base.barfoo == \"sarah\";", true);
-}
-
-@ParameterizedTest
+    @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void emptyIfBlock(ExecutionMode mode) {
     assertEvalCF(mode, "var a = 5; if (a == 5) { } return a;", 5);

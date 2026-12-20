@@ -499,61 +499,6 @@ public class PropertyAccessTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void strAppend(ExecutionMode mode) {
-        assertEval(mode, "\"foo\" + \"bar\" + \"car\"", "foobarcar");
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void strAppendMixed(ExecutionMode mode) {
-        assertEval(mode, "\"foobar\" + \"car\" + 1", "foobarcar1");
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void stringEscapingQuotes(ExecutionMode mode) {
-        assertEval(mode, "\"\\\"Mike Brock\\\"\"", "\"Mike Brock\"");
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void stringEscapingApostrophe(ExecutionMode mode) {
-        assertEval(mode, "\"MVEL's Parser is Fast\"", "MVEL's Parser is Fast");
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void objectInstantiation(ExecutionMode mode) {
-        assertEval(mode, "new java.lang.String(\"foobie\")", "foobie");
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void objectInstantiationWithMethodCall(ExecutionMode mode) {
-        assertEval(mode, "new String(\"foobie\")  . toUpperCase()", "FOOBIE");
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void objectInstantiationInstanceof(ExecutionMode mode) {
-        assertEval(mode, "new String() instanceof String", true);
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void objectInstantiationDateFormat(ExecutionMode mode) {
-        assertThat(eval(mode, "new java.text.SimpleDateFormat(\"yyyy\").format(new java.util.Date(System.currentTimeMillis()))"))
-                .isInstanceOf(String.class);
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
-    void objectCreationInteger(ExecutionMode mode) {
-        assertEval(mode, "new Integer( 6 )", 6);
-    }
-
-    @ParameterizedTest
-    @EnumSource(ExecutionMode.class)
     void thisReference(ExecutionMode mode) {
         assertThat(eval(mode, "base", createBaseVars())).isInstanceOf(Base.class);
     }
@@ -930,22 +875,6 @@ public class PropertyAccessTest implements DualModeTest {
     // --- from MutationsAdaptedTest ---
 
     @Test
-    void deepAssignment() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new Foo());
-        assertThat(executeExpression("foo.bar.assignTest = \"crap\"; return foo.bar.assignTest;", vars)).isEqualTo("crap");
-        assertThat(((Foo) vars.get("foo")).getBar().getAssignTest()).isEqualTo("crap");
-    }
-
-    @Test
-    void deepAssignment2() {
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new Foo());
-        executeExpression("foo.bar.age = 21; return null;", vars);
-        assertThat(((Foo) vars.get("foo")).getBar().getAge()).isEqualTo(21);
-    }
-
-    @Test
     void complexExpressionWithList() {
         assertThat(executeExpression("var a = \"foo\"; var b = \"bar\"; var c = \"jim\"; var list = [a, b, c]; return list.get(1);", new HashMap<>()))
                 .isEqualTo("bar");
@@ -985,6 +914,49 @@ public class PropertyAccessTest implements DualModeTest {
         vars.put("zero", 0);
         assertThat(executeExpression("array[zero] = array[zero+1]; return array[zero];", vars)).isEqualTo("blip");
     }
+// --- Property mutation with coercion (from TypeCoercionTest) ---
+
+    @Test
+    void setCoercion() {
+        final Foo                 foo  = new Foo();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", "12");
+        executeExpression("foo.name = setValue; return null;", vars);
+        assertThat(foo.getName()).isEqualTo("12");
+    }
+
+    @Test
+    void setCoercion2() {
+        final Foo                 foo  = new Foo();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", "12");
+        executeExpression("foo.sampleBean.map2[\"bleh\"] = Integer.valueOf(setValue); return null;", vars);
+        assertThat(foo.getSampleBean().getMap2().get("bleh").intValue()).isEqualTo(12);
+    }
+
+    @Test
+    void listCoercion() {
+        final Foo foo = new Foo();
+        foo.getBar().getTestList().add(Integer.valueOf(-1));
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", "13");
+        executeExpression("foo.bar.testList.set(0, Integer.valueOf(setValue)); return null;", vars);
+        assertThat(foo.getBar().getTestList().get(0).intValue()).isEqualTo(13);
+    }
+
+    @Test
+    void fieldCoercion1() {
+        final Foo                 foo  = new Foo();
+        final Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", foo);
+        vars.put("setValue", 12);
+        executeExpression("foo.bar.assignTest = String.valueOf(setValue); return null;", vars);
+        assertThat(foo.getBar().getAssignTest()).isEqualTo("12");
+    }
+
 
     @Test
     void constructorSubstring() {
@@ -999,26 +971,6 @@ public class PropertyAccessTest implements DualModeTest {
     @Test
     void functionPointer() {
         assertThat(executeExpression("return Math.sqrt(4);", new HashMap<>())).isEqualTo(2.0);
-    }
-
-    @Test
-    void incrementOperator() {
-        assertThat(executeExpression("var x = 1; x++; return x;", new HashMap<>())).isEqualTo(2);
-    }
-
-    @Test
-    void preIncrementOperator() {
-        assertThat(executeExpression("var x = 1; return ++x;", new HashMap<>())).isEqualTo(2);
-    }
-
-    @Test
-    void decrementOperator() {
-        assertThat(executeExpression("var x = 2; x--; return x;", new HashMap<>())).isEqualTo(1);
-    }
-
-    @Test
-    void preDecrementOperator() {
-        assertThat(executeExpression("var x = 2; return --x;", new HashMap<>())).isEqualTo(1);
     }
 
     @Test

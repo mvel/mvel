@@ -5,12 +5,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
+import org.mvel3.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -96,5 +97,35 @@ public class RegexTest implements DualModeTest {
                 "var test = \"foo\"; var ex = \"f.*\"; return test.matches(ex);",
                 Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
+    }
+
+// --- Java String.matches() (from ComparisonTest) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javaMatchesMethod(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", new Foo()));
+        assertEval(mode, "foo.bar.name.matches(\"[a-z].+\")", vars, true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javaMatchesNegated(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", new Foo()));
+        assertEval(mode, "!(foo.bar.name.matches(\"[a-z].+\"))", vars, false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javaMatchesWithAnd(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", new Foo()));
+        assertEval(mode, "foo.bar.name.matches(\"[a-z].+\") && foo.bar.name != null", vars, true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javaMatchesWithAndNoSpaces(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("foo", new Foo()));
+        assertEval(mode, "foo.bar.name.matches(\"[a-z].+\")&&foo.bar.name!=null", vars, true);
     }
 }

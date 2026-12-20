@@ -539,28 +539,7 @@ void subListInMap(ExecutionMode mode) {
             + "return ((List) map.get(\"foo\")).get(1);", imports, vars)).isEqualTo("pear");
 }
 
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void forEach2(ExecutionMode mode) {
-    assertEval(mode, "var total = 0; var a = new int[] {1,2,3}; for (var item : a) { total += item; } return total;", 6);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void forEach3(ExecutionMode mode) {
-    assertEval(mode, "var a = new int[] {1,2,3}; for (var i : a) { if (i == 1) { return true; } } return false;", true);
-}
-
-@ParameterizedTest
-@EnumSource(ExecutionMode.class)
-void forEach4(ExecutionMode mode) {
-    assertEval(mode, "var a = new int[] {1,2,3,4}; var builder = \"\"; for (var i : a) {"
-            + " if (i == 1) { builder += \"One\"; } else if (i == 2) { builder += \"Two\"; } "
-            + "else if (i == 3) { builder += \"Three\"; } else { builder += \"Four\"; }"
-            + "} return builder;", "OneTwoThreeFour");
-}
-
-@ParameterizedTest
+    @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void inlineCollectionNestedObjectCreation(ExecutionMode mode) {
     Set<String> imports = collectionImports();

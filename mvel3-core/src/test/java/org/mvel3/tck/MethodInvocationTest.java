@@ -101,6 +101,39 @@ public class MethodInvocationTest implements DualModeTest {
         assertThat(eval(mode, "new String(\"hello\")", vars))
                 .isEqualTo("hello");
     }
+// --- Object instantiation (from PropertyAccessTest) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void objectInstantiation(ExecutionMode mode) {
+        assertEval(mode, "new java.lang.String(\"foobie\")", "foobie");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void objectInstantiationWithMethodCall(ExecutionMode mode) {
+        assertEval(mode, "new String(\"foobie\")  . toUpperCase()", "FOOBIE");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void objectInstantiationInstanceof(ExecutionMode mode) {
+        assertEval(mode, "new String() instanceof String", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void objectInstantiationDateFormat(ExecutionMode mode) {
+        assertThat(eval(mode, "new java.text.SimpleDateFormat(\"yyyy\").format(new java.util.Date(System.currentTimeMillis()))"))
+                .isInstanceOf(String.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void objectCreationInteger(ExecutionMode mode) {
+        assertEval(mode, "new Integer( 6 )", 6);
+    }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticMethodCallListOf(ExecutionMode mode) {
