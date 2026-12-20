@@ -1,7 +1,7 @@
 package org.mvel3.units.rates;
 
 import org.junit.jupiter.api.Test;
-import org.mvel3.TranspilerTest;
+import org.mvel3.transpiler.TranspilerTest;
 import org.mvel3.units.DimensionVector;
 import org.mvel3.units.Quantity;
 import org.mvel3.units.Time;

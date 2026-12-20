@@ -35,7 +35,7 @@ import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
 import org.mvel3.MVELCompiler;
 import org.mvel3.Person;
-import org.mvel3.TranspilerTest.BaseExecutorClass;
+import org.mvel3.transpiler.TranspilerTest.BaseExecutorClass;
 import org.mvel3.Type;
 import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;

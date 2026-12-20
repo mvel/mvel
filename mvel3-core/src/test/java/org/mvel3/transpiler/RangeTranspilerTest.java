@@ -2,7 +2,6 @@ package org.mvel3.transpiler;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mvel3.TranspilerTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

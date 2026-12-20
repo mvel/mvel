@@ -19,7 +19,7 @@ package org.mvel3.parser.antlr4;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mvel3.Person;
-import org.mvel3.TranspilerTest;
+import org.mvel3.transpiler.TranspilerTest;
 
 class Antlr4AdditionalMVELTranspilerTest implements TranspilerTest {
 

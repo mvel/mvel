@@ -19,7 +19,6 @@ package org.mvel3.transpiler;
 import org.junit.jupiter.api.BeforeAll;
 import org.mvel3.MVELBuilder;
 import org.mvel3.Person;
-import org.mvel3.TranspilerTest;
 import org.mvel3.transpiler.context.Declaration;
 import org.junit.jupiter.api.Test;
 

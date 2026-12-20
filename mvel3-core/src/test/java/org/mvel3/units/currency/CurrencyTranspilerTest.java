@@ -1,7 +1,7 @@
 package org.mvel3.units.currency;
 
 import org.junit.jupiter.api.Test;
-import org.mvel3.TranspilerTest;
+import org.mvel3.transpiler.TranspilerTest;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

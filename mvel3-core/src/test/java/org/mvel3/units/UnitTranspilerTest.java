@@ -1,7 +1,7 @@
 package org.mvel3.units;
 
 import org.junit.jupiter.api.Test;
-import org.mvel3.TranspilerTest;
+import org.mvel3.transpiler.TranspilerTest;
 import org.mvel3.units.temporal.TemporalUnits;
 
 class UnitTranspilerTest implements TranspilerTest {
