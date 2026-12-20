@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 16px; font-weight: 600; fill: #1a1a2e; }
+      .subtitle { font-size: 11px; fill: #6b7280; }
+      .box-before { fill: #fef3c7; stroke: #f59e0b; stroke-width: 1.5; rx: 6; }
+      .box-after { fill: #d1fae5; stroke: #10b981; stroke-width: 1.5; rx: 6; }
+      .box-shared { fill: #e0e7ff; stroke: #6366f1; stroke-width: 1.5; rx: 6; }
+      .box-fixtures { fill: #fce7f3; stroke: #ec4899; stroke-width: 1.5; rx: 6; }
+      .label { font-size: 11px; font-weight: 500; fill: #1f2937; }
+      .count { font-size: 9px; fill: #6b7280; }
+      .arrow { stroke: #9ca3af; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+      .divider { stroke: #d1d5db; stroke-width: 1; stroke-dasharray: 4,4; }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="400" y="28" text-anchor="middle" class="title">TCK Restructuring — OperatorTest Split</text>
+
+  <!-- Divider -->
+  <line x1="400" y1="40" x2="400" y2="460" class="divider"/>
+  <text x="200" y="58" text-anchor="middle" class="subtitle">BEFORE</text>
+  <text x="600" y="58" text-anchor="middle" class="subtitle">AFTER</text>
+
+  <!-- BEFORE: OperatorTest monolith -->
+  <rect x="40" y="70" width="300" height="260" class="box-before"/>
+  <text x="190" y="92" text-anchor="middle" class="label">OperatorTest.java</text>
+  <text x="190" y="108" text-anchor="middle" class="count">2,200 lines • 180+ tests • grab-bag</text>
+
+  <!-- Sections inside -->
+  <rect x="55" y="118" width="130" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="120" y="137" text-anchor="middle" class="count">Boolean/Equality/Relational</text>
+
+  <rect x="195" y="118" width="130" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="260" y="137" text-anchor="middle" class="count">Bitwise &amp; Shifts</text>
+
+  <rect x="55" y="158" width="130" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="120" y="177" text-anchor="middle" class="count">Custom Operators</text>
+
+  <rect x="195" y="158" width="130" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="260" y="177" text-anchor="middle" class="count">Temporal</text>
+
+  <rect x="55" y="198" width="130" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="120" y="217" text-anchor="middle" class="count">Contains/Soundex</text>
+
+  <rect x="195" y="198" width="130" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="260" y="217" text-anchor="middle" class="count">Instanceof</text>
+
+  <rect x="55" y="238" width="270" height="30" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+  <text x="190" y="257" text-anchor="middle" class="count">Precedence • Empty • Regex • isdef • 40+ legacy tests</text>
+
+  <rect x="55" y="278" width="270" height="40" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="190" y="295" text-anchor="middle" class="count">createTestMap() duplicated inline</text>
+  <text x="190" y="310" text-anchor="middle" class="count">operator fixtures in tck/operators/</text>
+
+  <!-- BEFORE: duplicates indicator -->
+  <rect x="40" y="345" width="300" height="45" class="box-before" opacity="0.6"/>
+  <text x="190" y="365" text-anchor="middle" class="count">createTestMap() copied in 5 classes</text>
+  <text x="190" y="380" text-anchor="middle" class="count">10 operator fixtures in wrong package</text>
+
+  <!-- AFTER: Three focused classes -->
+  <rect x="440" y="70" width="160" height="90" class="box-after"/>
+  <text x="520" y="92" text-anchor="middle" class="label">ComparisonTest</text>
+  <text x="520" y="108" text-anchor="middle" class="count">288 tests</text>
+  <text x="520" y="122" text-anchor="middle" class="count">Boolean • Equality • Relational</text>
+  <text x="520" y="136" text-anchor="middle" class="count">Logical • Instanceof • Precedence</text>
+  <text x="520" y="150" text-anchor="middle" class="count">Category A — structured</text>
+
+  <rect x="620" y="70" width="160" height="90" class="box-after"/>
+  <text x="700" y="92" text-anchor="middle" class="label">BitwiseTest</text>
+  <text x="700" y="108" text-anchor="middle" class="count">43 tests</text>
+  <text x="700" y="122" text-anchor="middle" class="count">AND • OR • XOR</text>
+  <text x="700" y="136" text-anchor="middle" class="count">Shifts • Invert</text>
+  <text x="700" y="150" text-anchor="middle" class="count">Category A — structured</text>
+
+  <rect x="440" y="175" width="340" height="80" class="box-after"/>
+  <text x="610" y="197" text-anchor="middle" class="label">PluggableOperatorTest</text>
+  <text x="610" y="213" text-anchor="middle" class="count">64 tests</text>
+  <text x="610" y="227" text-anchor="middle" class="count">Custom Operators • Temporal • Contains • Strsim • Matches</text>
+  <text x="610" y="241" text-anchor="middle" class="count">In • Empty • Isdef — Category B — will be themed</text>
+
+  <!-- AFTER: Shared fixtures -->
+  <rect x="440" y="275" width="340" height="50" class="box-fixtures"/>
+  <text x="610" y="297" text-anchor="middle" class="label">TestFixtures.createTestMap()</text>
+  <text x="610" y="313" text-anchor="middle" class="count">Shared helper • 5 classes delegate to it</text>
+
+  <rect x="440" y="340" width="340" height="50" class="box-shared"/>
+  <text x="610" y="362" text-anchor="middle" class="label">test.res.operators/</text>
+  <text x="610" y="378" text-anchor="middle" class="count">10 operator fixtures • correct package</text>
+
+  <!-- Arrows -->
+  <path d="M 340 180 C 380 180, 400 130, 440 130" class="arrow"/>
+  <path d="M 340 200 C 380 200, 400 215, 440 215" class="arrow"/>
+  <path d="M 340 290 C 380 290, 400 300, 440 300" class="arrow"/>
+  <path d="M 340 370 C 380 370, 400 365, 440 365" class="arrow"/>
+
+  <!-- Totals -->
+  <rect x="440" y="410" width="340" height="40" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="610" y="432" text-anchor="middle" class="label">Total: 395 tests • 3,614 suite total preserved</text>
+  <text x="610" y="445" text-anchor="middle" class="count">Zero regressions • Zero coverage loss</text>
+</svg>
