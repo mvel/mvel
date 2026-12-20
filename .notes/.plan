@@ -16,21 +16,8 @@ branch: issue-647-upgrade-tck-themed-tutorials
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [ ] mvel/mvel#647 — upgrade-tck-themed-tutorials ← active
-  - [x] Batch 1: Foundation
-    - [x] Task 1: Extract shared fixtures
-    - [x] Task 2: Split OperatorTest
-    - [x] Task 3: Create new TCK classes
-  - [ ] Batch 2: Relocations
-    - [ ] Task 4: Relocate misplaced tests
-    - [ ] Task 5: Restructure ArithmeticTest AssignmentTest
-    - [ ] Task 6: Restructure TypeCoercion Regex String Import Cast
-    - [ ] Task 7: Merge RangeIntegrationTest
-  - [ ] Batch 3: CategoryB
-    - [ ] Task 8: Split CollectionTest
-    - [ ] Task 9: Clean ControlFlow MutationBlock Lambda
-    - [ ] Task 10: Clean PropertyAccess MethodInvocation
-  - [ ] Batch 4: Imperfect
-    - [ ] Task 11: Migrate to DualModeTest and absorb
+  - [ ] Batch 1: Batch 2
+    - [ ] Task 1: Relocations>Task 4: Relocate misplaced tests:done
 - [ ] mvel/mvel#669 — runtime-schema-version-validation
 - [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
