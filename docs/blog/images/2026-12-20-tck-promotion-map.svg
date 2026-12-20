@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 15px; font-weight: 600; fill: #1a1a2e; }
+      .subtitle { font-size: 11px; fill: #6b7280; }
+      .box-src { fill: #fef3c7; stroke: #f59e0b; stroke-width: 1.5; rx: 6; }
+      .box-tck { fill: #d1fae5; stroke: #10b981; stroke-width: 1.5; rx: 6; }
+      .box-skip { fill: #fee2e2; stroke: #ef4444; stroke-width: 1; rx: 6; }
+      .label { font-size: 11px; font-weight: 500; fill: #1f2937; }
+      .count { font-size: 9px; fill: #6b7280; }
+      .tag { font-size: 8px; font-weight: 600; }
+      .arrow { stroke: #9ca3af; stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+      .divider { stroke: #d1d5db; stroke-width: 1; stroke-dasharray: 4,4; }
+    </style>
+    <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="24" text-anchor="middle" class="title">Test Promotion — scattered origins to tck/</text>
+
+  <!-- Divider -->
+  <line x1="370" y1="36" x2="370" y2="400" class="divider"/>
+  <text x="185" y="52" text-anchor="middle" class="subtitle">SOURCE LOCATIONS</text>
+  <text x="585" y="52" text-anchor="middle" class="subtitle">tck/ PACKAGE</text>
+
+  <!-- Source: TupleIntegrationTest -->
+  <rect x="20" y="65" width="180" height="38" class="box-src"/>
+  <text x="110" y="82" text-anchor="middle" class="label">TupleIntegrationTest</text>
+  <text x="110" y="95" text-anchor="middle" class="count">org.mvel3 — 16 compiled-only</text>
+
+  <!-- Source: InterpreterTupleTest -->
+  <rect x="20" y="110" width="180" height="38" class="box-src"/>
+  <text x="110" y="127" text-anchor="middle" class="label">InterpreterTupleTest</text>
+  <text x="110" y="140" text-anchor="middle" class="count">interpreter/ — 8 interpreted-only</text>
+
+  <!-- Target: TupleTest -->
+  <rect x="410" y="75" width="180" height="55" class="box-tck"/>
+  <text x="500" y="93" text-anchor="middle" class="label">TupleTest</text>
+  <text x="500" y="107" text-anchor="middle" class="count">19 methods × 2 modes = 38 runs</text>
+  <rect x="425" y="115" width="50" height="12" rx="3" fill="#10b981"/>
+  <text x="450" y="124" text-anchor="middle" class="tag" fill="white">DualMode</text>
+
+  <!-- Source: StringTest comments section -->
+  <rect x="20" y="165" width="180" height="38" class="box-src"/>
+  <text x="110" y="182" text-anchor="middle" class="label">StringTest (comments)</text>
+  <text x="110" y="195" text-anchor="middle" class="count">tck/ — 21 tests mixed in</text>
+
+  <!-- Target: CommentTest -->
+  <rect x="410" y="155" width="180" height="55" class="box-tck"/>
+  <text x="500" y="173" text-anchor="middle" class="label">CommentTest</text>
+  <text x="500" y="187" text-anchor="middle" class="count">12 dual-mode + 6 compile-only</text>
+  <rect x="425" y="195" width="50" height="12" rx="3" fill="#10b981"/>
+  <text x="450" y="204" text-anchor="middle" class="tag" fill="white">DualMode</text>
+
+  <!-- Source: ReifiedTypeTCKTest -->
+  <rect x="205" y="225" width="155" height="30" class="box-src"/>
+  <text x="282" y="244" text-anchor="middle" class="label">ReifiedTypeTCKTest</text>
+
+  <!-- Target: ReifiedTypeTest -->
+  <rect x="410" y="225" width="180" height="30" class="box-tck"/>
+  <text x="500" y="244" text-anchor="middle" class="label">ReifiedTypeTest — 8 tests</text>
+
+  <!-- Source: ClassFilterTest -->
+  <rect x="205" y="265" width="155" height="30" class="box-src"/>
+  <text x="282" y="284" text-anchor="middle" class="label">api/ClassFilterTest</text>
+
+  <!-- Target: ClassFilterTest -->
+  <rect x="410" y="265" width="180" height="30" class="box-tck"/>
+  <text x="500" y="284" text-anchor="middle" class="label">ClassFilterTest — 22 tests</text>
+
+  <!-- Source: InterpreterOOPathTest -->
+  <rect x="205" y="305" width="155" height="30" class="box-src"/>
+  <text x="282" y="324" text-anchor="middle" class="label">InterpreterOOPathTest</text>
+
+  <!-- Target: OOPathTest -->
+  <rect x="410" y="305" width="180" height="30" class="box-tck"/>
+  <text x="500" y="324" text-anchor="middle" class="label">OOPathTest — 12 tests</text>
+
+  <!-- Skip: SimilarityOpsTest -->
+  <rect x="205" y="355" width="155" height="38" class="box-skip"/>
+  <text x="282" y="372" text-anchor="middle" class="label">SimilarityOpsTest</text>
+  <text x="282" y="385" text-anchor="middle" class="count">mvel3-imperfect — wrong module</text>
+
+  <text x="500" y="375" text-anchor="middle" class="count" fill="#ef4444">Skipped — pure Java API,</text>
+  <text x="500" y="388" text-anchor="middle" class="count" fill="#ef4444">no MVEL expression equivalent</text>
+
+  <!-- Arrows -->
+  <path d="M 200 85 C 300 85, 350 95, 410 95" class="arrow"/>
+  <path d="M 200 130 C 300 130, 350 105, 410 105" class="arrow"/>
+  <path d="M 200 183 C 300 183, 350 180, 410 180" class="arrow"/>
+  <path d="M 360 240 L 410 240" class="arrow"/>
+  <path d="M 360 280 L 410 280" class="arrow"/>
+  <path d="M 360 320 L 410 320" class="arrow"/>
+</svg>

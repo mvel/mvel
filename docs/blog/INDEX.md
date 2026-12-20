@@ -62,3 +62,4 @@
 | [2026-12-18-mdp01-oopath-dot-slash.md](2026-12-18-mdp01-oopath-dot-slash.md) | 2026-12-18 | Every single-char punctuation mark is taken — systematic syntax analysis for OOPath, settling on ./ as a lexer token |
 | [2026-12-18-mdp01-uncertainty-as-expression.md](2026-12-18-mdp01-uncertainty-as-expression.md) | 2026-12-18 | Designing BJT extraction — how Bayesian inference integrates with the shadow architecture to make uncertainty a first-class expression-level concern |
 | [2026-12-19-mdp01-extracting-the-inference-engine.md](2026-12-19-mdp01-extracting-the-inference-engine.md) | 2026-12-19 | Extracting the BJT inference engine from CaseHub into mvel3-imperfect — module split, SPI interfaces, and 72 tutorial tests |
+| [2026-12-20-mdp01-tck-restructuring.md](2026-12-20-mdp01-tck-restructuring.md) | 2026-12-20 | TCK restructuring — design decisions, OperatorTest split, promoting scattered tests to tck/ |
