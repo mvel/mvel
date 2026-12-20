@@ -88,6 +88,27 @@ class AssignmentTest implements DualModeTest {
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
+    void compoundBitwiseAndAssignment(ExecutionMode mode) {
+
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0xFF));
+        assertThat(eval(mode, "{ x &= 0x0F; x; }", vars)).isEqualTo(0x0F);
+    }
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundBitwiseOrAssignment(ExecutionMode mode) {
+
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0x0F));
+        assertThat(eval(mode, "{ x |= 0xF0; x; }", vars)).isEqualTo(0xFF);
+    }
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void compoundBitwiseXorAssignment(ExecutionMode mode) {
+
+        Map<String, Object> vars = new HashMap<>(Map.of("x", 0xFF));
+        assertThat(eval(mode, "{ x ^= 0x0F; x; }", vars)).isEqualTo(0xF0);
+    }
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
     void compoundStringConcatAssignment(ExecutionMode mode) {
 
         Map<String, Object> vars = new HashMap<>(Map.of("s", "hello"));

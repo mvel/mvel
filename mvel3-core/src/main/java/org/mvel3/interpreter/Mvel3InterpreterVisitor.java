@@ -901,6 +901,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             case "*=" -> ArithmeticOps.multiply(left, right);
             case "/=" -> ArithmeticOps.divide(left, right);
             case "%=" -> ArithmeticOps.modulo(left, right);
+            case "&=" -> bitwiseAnd(left, right);
+            case "|=" -> bitwiseOr(left, right);
+            case "^=" -> bitwiseXor(left, right);
             default -> throw createException("Unsupported compound operator: " + op, ctx);
         };
     }
