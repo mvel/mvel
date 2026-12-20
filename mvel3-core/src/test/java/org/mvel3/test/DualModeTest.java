@@ -1,7 +1,7 @@
 package org.mvel3.test;
 
-import org.mvel3.Bar;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Bar;
+import org.mvel3.test.res.Foo;
 
 import java.util.HashMap;
 import java.util.HashSet;

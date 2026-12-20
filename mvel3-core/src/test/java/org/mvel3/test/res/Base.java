@@ -1,3 +1,22 @@
+/*
+ * Copyright 2021 Red Hat, Inc. and/or its affiliates.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * 
+ * Borrowed from MVEL, under the ASL2.0 license.
+ * 
+ */
+
 package org.mvel3.test.res;
 
 import java.util.ArrayList;
@@ -11,9 +30,9 @@ public class Base {
   public List<String> list;
   public String[]    array;
   public List<Thing> things;
-  public Boolean     fun      = false;
-  public String      sentence = "The quick brown fox jumps over the lazy dog!";
-  public Foo         foo      = new Foo();
+  public Boolean     fun = false;
+  public String sentence = "The quick brown fox jumps over the lazy dog!";
+  public Foo    foo      = new Foo();
 
   public boolean ackbar = false;
 
@@ -39,7 +58,7 @@ public class Base {
     list.add("Joy");
     list.add("Joy!");
 
-    this.array = (String[]) this.list.toArray(new String[this.list.size()]);
+    this.array = this.list.toArray(new String[this.list.size()]);
 
     things = new ArrayList<Thing>();
     things.add(new Thing("Bob"));

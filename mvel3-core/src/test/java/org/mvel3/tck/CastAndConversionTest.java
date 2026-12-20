@@ -4,12 +4,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mvel3.Bar;
-import org.mvel3.Base;
-import org.mvel3.Cheese;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Bar;
+import org.mvel3.test.res.Base;
+import org.mvel3.test.res.Cheese;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 

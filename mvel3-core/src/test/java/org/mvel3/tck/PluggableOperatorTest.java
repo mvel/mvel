@@ -7,6 +7,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
+import org.mvel3.test.res.Base;
+import org.mvel3.test.res.Foo;
 import org.mvel3.test.res.operators.ContainsOperatorFixture;
 import org.mvel3.test.res.operators.ImperfectContainsOperator;
 import org.mvel3.test.res.operators.ImperfectEqualsOperator;
@@ -56,7 +58,7 @@ public class PluggableOperatorTest implements DualModeTest {
         imports.add("java.util.Map");
         imports.add("java.math.BigDecimal");
         imports.add(org.mvel3.Address.class.getCanonicalName());
-        imports.add(org.mvel3.Foo.class.getCanonicalName());
+        imports.add(Foo.class.getCanonicalName());
         imports.add(org.mvel3.Person.class.getCanonicalName());
         return imports;
     }
@@ -857,15 +859,15 @@ public class PluggableOperatorTest implements DualModeTest {
         imports.add("java.util.HashMap");
         imports.add("java.util.Map");
         imports.add("java.math.BigDecimal");
-        imports.add(org.mvel3.Foo.class.getCanonicalName());
-        imports.add(org.mvel3.Base.class.getCanonicalName());
+        imports.add(Foo.class.getCanonicalName());
+        imports.add(Base.class.getCanonicalName());
         imports.add(org.mvel3.operators.Operators.class.getCanonicalName());
         return imports;
     }
 
     private static Map<String, Object> createComparisonTestMap() {
         Map<String, Object> map = new HashMap<>();
-        map.put("foo", new org.mvel3.Foo());
+        map.put("foo", new Foo());
         map.put("a", null);
         map.put("b", null);
         map.put("c", "cat");
@@ -888,7 +890,7 @@ public class PluggableOperatorTest implements DualModeTest {
         map.put("dt2", new java.util.Date(System.currentTimeMillis()));
         map.put("list", new java.util.ArrayList<>(java.util.List.of("Happy!")));
         map.put("sentence", "The quick brown fox jumps over the lazy dog");
-        org.mvel3.Base base = new org.mvel3.Base();
+        Base base = new Base();
         map.put("fun", base.fun);
         map.put("funMap", base.funMap);
         map.put("fooMap", base.fooMap);

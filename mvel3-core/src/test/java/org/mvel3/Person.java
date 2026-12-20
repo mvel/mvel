@@ -16,14 +16,14 @@
 
 package org.mvel3;
 
+import org.mvel3.test.res.Foo;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class Person {
@@ -42,7 +42,7 @@ public class Person {
     private Gender gender;
     public String nickName;
 
-    private List<Foo> footributes;
+    private List<Foo>        footributes;
     private Map<String, Foo> maptributes;
 
     private Map<String, String> items = new HashMap<>();

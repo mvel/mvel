@@ -1,97 +1,63 @@
 package org.mvel3.test.res;
 
-import java.io.Serializable;
 import java.util.Date;
+import java.util.Objects;
 
-/*
- * Copyright 2005 JBoss Inc
- * 
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- * 
- *      http://www.apache.org/licenses/LICENSE-2.0
- * 
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+public class Cheese {
 
-public class Cheese
-    implements
-    Serializable {
+    public static final String STILTON = "stilton";
 
-  public static final String STILTON = "stilton";
+    private String type;
+    private int price;
+    private Date useBy;
 
-  /**
-   *
-   */
-  private static final long serialVersionUID = -1187540653710115339L;
-  private String type;
-  private int price;
-  private Date useBy;
-
-  public Cheese() {
-
-  }
-
-  public Cheese(final String type,
-                final int price) {
-    super();
-    this.type = type;
-    this.price = price;
-  }
-
-  public int getPrice() {
-    return this.price;
-  }
-
-  public String getType() {
-    return this.type;
-  }
-
-  public void setType(final String type) {
-    this.type = type;
-  }
-
-  public void setPrice(final int price) {
-    this.price = price;
-  }
-
-  public Date getUseBy() {
-    return useBy;
-  }
-
-  public void setUseBy(Date useBy) {
-    this.useBy = useBy;
-  }
-
-  public String toString() {
-    return "Cheese( type='" + this.type + "', price=" + this.price + " )";
-  }
-
-  public int hashCode() {
-    final int PRIME = 31;
-    int result = 1;
-    result = PRIME * result + price;
-    result = PRIME * result + ((type == null) ? 0 : type.hashCode());
-    return result;
-  }
-
-  public boolean equals(Object obj) {
-    if (this == obj) return true;
-    if (obj == null) return false;
-    if (getClass() != obj.getClass()) return false;
-    final Cheese other = (Cheese) obj;
-    if (price != other.price) return false;
-    if (type == null) {
-      if (other.type != null) return false;
+    public Cheese() {
     }
-    else if (!type.equals(other.type)) return false;
-    return true;
-  }
 
+    public Cheese(String type, int price) {
+        this.type = type;
+        this.price = price;
+    }
 
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public int getPrice() {
+        return price;
+    }
+
+    public void setPrice(int price) {
+        this.price = price;
+    }
+
+    public Date getUseBy() {
+        return useBy;
+    }
+
+    public void setUseBy(Date useBy) {
+        this.useBy = useBy;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Cheese cheese = (Cheese) o;
+        return price == cheese.price && Objects.equals(type, cheese.type);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(type, price);
+    }
+
+    @Override
+    public String toString() {
+        return "Cheese{type='" + type + "', price=" + price + "}";
+    }
 }

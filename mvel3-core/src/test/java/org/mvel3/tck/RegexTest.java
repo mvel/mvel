@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;

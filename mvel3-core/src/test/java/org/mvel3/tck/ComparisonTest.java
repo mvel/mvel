@@ -5,11 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mvel3.Bar;
-import org.mvel3.Base;
-import org.mvel3.Cheese;
+import org.mvel3.test.res.Bar;
+import org.mvel3.test.res.Base;
+import org.mvel3.test.res.Cheese;
 import org.mvel3.Evaluator;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.test.res.ArgCollector;
 import org.mvel3.Order;
@@ -514,7 +514,7 @@ public class ComparisonTest implements DualModeTest {
 
     @Test
     void instanceCheckFoo() {
-        assertThat(evalWithComparisonTestMap("foo instanceof org.mvel3.Foo")).isEqualTo(true);
+        assertThat(evalWithComparisonTestMap("foo instanceof " + Foo.class.getName())).isEqualTo(true);
     }
 
 

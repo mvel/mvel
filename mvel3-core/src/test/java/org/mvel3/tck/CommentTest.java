@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.MVEL;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
+import org.mvel3.test.res.Foo;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -70,7 +71,7 @@ class CommentTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void blockCommentInListLiteral(ExecutionMode mode) {
         Set<String> imports = new HashSet<>();
-        imports.add(org.mvel3.Foo.class.getCanonicalName());
+        imports.add(Foo.class.getCanonicalName());
         assertEquals(Arrays.asList(new Integer[]{10, 20}),
                 mode.eval("[ 10, 20 /* ... */ ]", imports, new HashMap<>()));
     }
@@ -98,7 +99,7 @@ class CommentTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void blockCommentInPropertyChain(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new org.mvel3.Foo());
+        vars.put("foo", new Foo());
         assertEquals("dog", eval(mode, "foo./*Hey!*/name", vars));
     }
 

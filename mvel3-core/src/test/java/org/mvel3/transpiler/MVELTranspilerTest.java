@@ -21,7 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
 import org.mvel3.Person;

@@ -2,14 +2,13 @@ package org.mvel3.api;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mvel3.Bar;
+import org.mvel3.test.res.Bar;
 import org.mvel3.ClassManager;
 import org.mvel3.CompilerParameters;
 import org.mvel3.Evaluator;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.parser.MvelParser;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.ArrayList;

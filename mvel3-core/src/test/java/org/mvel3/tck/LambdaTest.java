@@ -1,11 +1,9 @@
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mvel3.Foo;
-import org.mvel3.parser.MvelParser;
+import org.mvel3.test.res.Foo;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 

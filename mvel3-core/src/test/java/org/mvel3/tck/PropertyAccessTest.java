@@ -5,14 +5,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Address;
-import org.mvel3.Bar;
-import org.mvel3.Base;
-import org.mvel3.Cheese;
+import org.mvel3.test.res.Bar;
+import org.mvel3.test.res.Base;
+import org.mvel3.test.res.Cheese;
 import org.mvel3.Evaluator;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Person;
-import org.mvel3.SampleBean;
+import org.mvel3.test.res.SampleBean;
 import org.mvel3.TestInterface;
 import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;
@@ -618,7 +618,7 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void publicStaticField(ExecutionMode mode) {
-        assertEval(mode, "org.mvel3.Foo.STATIC_BAR", new Foo().STATIC_BAR);
+        assertEval(mode, Foo.class.getName() + ".STATIC_BAR", new Foo().STATIC_BAR);
     }
 
     @ParameterizedTest
@@ -1119,7 +1119,7 @@ public class PropertyAccessTest implements DualModeTest {
     void castPropertyAccessNonNull() {
         Map<String, Object> vars = new HashMap<>();
         vars.put("foo", new Foo());
-        assertThat(executeExpression("((org.mvel3.Bar) foo.getBar()).name != null", vars)).isEqualTo(true);
+        assertThat(executeExpression("((" + Bar.class.getName() + ") foo.getBar()).name != null", vars)).isEqualTo(true);
     }
 
     @Test

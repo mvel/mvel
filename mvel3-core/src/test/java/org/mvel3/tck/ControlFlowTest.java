@@ -4,9 +4,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mvel3.Base;
+import org.mvel3.test.res.Base;
 import org.mvel3.Evaluator;
-import org.mvel3.Foo;
+import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;
@@ -717,7 +717,7 @@ void qualifiedForLoop() {
     Map<String, Object> vars = new HashMap<>();
     vars.put("l", l);
     Evaluator<Map<String, Object>, Void, Object> evaluator = MVEL
-            .map(new Declaration<>("l", Type.type(List.class, "<org.mvel3.Foo>")))
+            .map(new Declaration<>("l", Type.type(List.class, "<" + Foo.class.getName() + ">")))
             .out(Type.OBJECT)
             .block("String s = \"\"; for (Foo f : l) { s += f.name; } return s;")
             .imports(CF_IMPORTS)
