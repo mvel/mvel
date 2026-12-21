@@ -5,6 +5,8 @@ import org.mvel3.imperfect.CertaintyFactor;
 import org.mvel3.imperfect.EpistemicState;
 import org.mvel3.imperfect.Probability;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -258,4 +260,77 @@ class ShadowSchemaTest {
         assertThat(schema.hasDimension("cf")).isTrue();
         assertThat(schema.hasDimension("ep")).isTrue();
     }
+
+
+    // --- Schema fingerprint and validation (#669) ---
+
+    public static class UnannotatedPojo {
+        private String name;
+
+        public String getName() {return name;}
+    }
+
+    @Test
+    void fingerprint_producesCanonicalString() {
+        ShadowSchema schema = ShadowSchema.fromClass(PatientRecord.class);
+        assertThat(schema.fingerprint()).isEqualTo("age,name|cf,prob");
+    }
+
+    @Test
+    void fingerprint_singleDimension() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        assertThat(schema.fingerprint()).isEqualTo("name,severity|cf");
+    }
+
+    @Test
+    void fingerprint_stableAcrossCalls() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        String       first  = schema.fingerprint();
+        String       second = schema.fingerprint();
+        assertThat(first).isEqualTo(second);
+    }
+
+    @Test
+    void validateFingerprints_matchingSchema_noException() {
+        ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
+        Map<String, String> expected = Map.of(
+                MedicalDiagnosis.class.getName(), schema.fingerprint());
+        ShadowSchema.validateFingerprints(expected, null);
+    }
+
+    @Test
+    void validateFingerprints_mismatchedSchema_throwsWithDiagnostic() {
+        String wrongFingerprint = "name,severity,notes|cf";
+        Map<String, String> expected = Map.of(
+                MedicalDiagnosis.class.getName(), wrongFingerprint);
+        assertThatThrownBy(() -> ShadowSchema.validateFingerprints(expected, null))
+                .isInstanceOf(SchemaVersionMismatchException.class)
+                .hasMessageContaining("compiled with [name,severity,notes|cf]")
+                .hasMessageContaining("current schema is [name,severity|cf]");
+    }
+
+    @Test
+    void validateFingerprints_classNotFound_throwsWithMessage() {
+        Map<String, String> expected = Map.of(
+                "com.nonexistent.Gone", "a,b|cf");
+        assertThatThrownBy(() -> ShadowSchema.validateFingerprints(expected, null))
+                .isInstanceOf(SchemaVersionMismatchException.class)
+                .hasMessageContaining("class not found")
+                .hasMessageContaining("com.nonexistent.Gone");
+    }
+
+    @Test
+    void validateFingerprints_withRegistry_usesRegistrySchema() {
+        ShadowRegistry registry = new ShadowRegistry();
+        ShadowSchema schema = ShadowSchema.builder(UnannotatedPojo.class)
+                                          .property("name")
+                                          .dimension("cf", CertaintyFactor.class)
+                                          .build();
+        registry.register(schema);
+
+        Map<String, String> expected = Map.of(
+                UnannotatedPojo.class.getName(), schema.fingerprint());
+        ShadowSchema.validateFingerprints(expected, registry);
+    }
+
 }

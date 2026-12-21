@@ -5,7 +5,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +64,48 @@ public class ShadowSchema {
     public boolean hasProperty(String name) { return propertyIndex.containsKey(name); }
     public Class<?> dimensionType(int index) { return dimensionTypes[index]; }
     public String dimensionTag(int index) { return dimensionTags[index]; }
+
+    public String fingerprint() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < propertyNames.length; i++) {
+            if (i > 0) {sb.append(',');}
+            sb.append(propertyNames[i]);
+        }
+        sb.append('|');
+        for (int i = 0; i < dimensionTags.length; i++) {
+            if (i > 0) {sb.append(',');}
+            sb.append(dimensionTags[i]);
+        }
+        return sb.toString();
+    }
+
+    public static void validateFingerprints(java.util.Map<String, String> expected, ShadowRegistry registry) {
+        for (java.util.Map.Entry<String, String> entry : expected.entrySet()) {
+            String   className           = entry.getKey();
+            String   expectedFingerprint = entry.getValue();
+            Class<?> clazz;
+            try {
+                clazz = Class.forName(className);
+            } catch (ClassNotFoundException e) {
+                throw new SchemaVersionMismatchException(
+                        "Shadow schema class not found: " + className +
+                        " — the POJO class may have been removed or renamed since this expression was compiled");
+            }
+            ShadowSchema liveSchema = (registry != null) ? registry.schemaFor(clazz) : null;
+            if (liveSchema == null) {
+                liveSchema = fromClass(clazz);
+            }
+            String liveFingerprint = liveSchema.fingerprint();
+            if (!expectedFingerprint.equals(liveFingerprint)) {
+                throw new SchemaVersionMismatchException(
+                        "Shadow schema mismatch for " + className +
+                        ": compiled with [" + expectedFingerprint +
+                        "] but current schema is [" + liveFingerprint +
+                        "]. Recompile the MVEL expression against the updated POJO.");
+            }
+        }
+    }
+
 
     public static ShadowSchema fromClass(Class<?> clazz) {
         return CACHE.computeIfAbsent(clazz, ShadowSchema::buildFromClass);
