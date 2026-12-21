@@ -31,7 +31,7 @@ class ShadowRegistryTest {
         ShadowSchema schema = ShadowSchema.fromClass(Diagnosis.class);
         registry.register(schema);
         Diagnosis d = new Diagnosis("flu");
-        Shadow shadow = new Shadow(schema);
+        Shadow shadow = Shadow.create(schema);
         shadow.set(0, 0, new CertaintyFactor(0.7));
         registry.attach(d, shadow);
         assertThat(registry.get(d).get(0, 0)).isEqualTo(new CertaintyFactor(0.7));
@@ -52,7 +52,7 @@ class ShadowRegistryTest {
         ShadowSchema schema = ShadowSchema.fromClass(Diagnosis.class);
         Diagnosis d1 = new Diagnosis("flu");
         Diagnosis d2 = new Diagnosis("flu");
-        Shadow s1 = new Shadow(schema);
+        Shadow s1 = Shadow.create(schema);
         s1.set(0, 0, new CertaintyFactor(0.7));
         registry.attach(d1, s1);
         assertThatThrownBy(() -> registry.get(d2))
@@ -77,7 +77,7 @@ class ShadowRegistryTest {
                     latch.await();
                     for (int i = 0; i < itemsPerThread; i++) {
                         Diagnosis d      = new Diagnosis("d-" + i);
-                        Shadow    shadow = new Shadow(schema);
+                        Shadow    shadow = Shadow.create(schema);
                         shadow.set(0, 0, new CertaintyFactor(0.5));
                         registry.attach(d, shadow);
                         Shadow retrieved = registry.get(d);

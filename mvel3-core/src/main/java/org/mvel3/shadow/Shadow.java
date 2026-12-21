@@ -1,23 +1,26 @@
 package org.mvel3.shadow;
 
-public class Shadow {
-    private final ShadowSchema schema;
-    private final Object[][] values;
+public interface Shadow {
 
-    public Shadow(ShadowSchema schema) {
-        this.schema = schema;
-        this.values = new Object[schema.dimensionCount()][schema.propertyCount()];
-    }
+    ShadowSchema schema();
 
-    public Object get(int dimensionIndex, int propertyIndex) {
-        return values[dimensionIndex][propertyIndex];
-    }
+    Object get(int dimIdx, int propIdx);
+    void set(int dimIdx, int propIdx, Object value);
 
-    public void set(int dimensionIndex, int propertyIndex, Object value) {
-        values[dimensionIndex][propertyIndex] = value;
-    }
+    double getScalarDouble(int dimIdx, int propIdx);
+    void setScalarDouble(int dimIdx, int propIdx, double value);
 
-    public ShadowSchema schema() {
-        return schema;
+    long getScalarLong(int dimIdx, int propIdx);
+    void setScalarLong(int dimIdx, int propIdx, long value);
+
+    boolean getScalarBoolean(int dimIdx, int propIdx);
+    void setScalarBoolean(int dimIdx, int propIdx, boolean value);
+
+    boolean isSet(int dimIdx, int propIdx);
+
+    static Shadow create(ShadowSchema schema) {
+        return schema.dimensionCount() == 1
+                ? new SingleDimShadow(schema)
+                : new MultiDimShadow(schema);
     }
 }

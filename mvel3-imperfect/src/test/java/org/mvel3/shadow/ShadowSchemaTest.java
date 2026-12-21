@@ -126,7 +126,7 @@ class ShadowSchemaTest {
     @Test
     void shadow_getSet_roundTrips() {
         ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
-        Shadow shadow = new Shadow(schema);
+        Shadow shadow = Shadow.create(schema);
         CertaintyFactor cf = new CertaintyFactor(0.7);
         shadow.set(0, 0, cf);
         assertThat(shadow.get(0, 0)).isEqualTo(cf);
@@ -135,14 +135,14 @@ class ShadowSchemaTest {
     @Test
     void shadow_unsetProperty_returnsNull() {
         ShadowSchema schema = ShadowSchema.fromClass(MedicalDiagnosis.class);
-        Shadow shadow = new Shadow(schema);
+        Shadow shadow = Shadow.create(schema);
         assertThat(shadow.get(0, 0)).isNull();
     }
 
     @Test
     void shadow_multipleDimensions() {
         ShadowSchema schema = ShadowSchema.fromClass(PatientRecord.class);
-        Shadow shadow = new Shadow(schema);
+        Shadow shadow = Shadow.create(schema);
         CertaintyFactor cf = new CertaintyFactor(0.7);
         Probability prob = new Probability(0.9);
         int nameIdx = schema.propertyIndex("name");
@@ -158,7 +158,7 @@ class ShadowSchemaTest {
         private final Shadow shadow;
         public ShadowedDiagnosis(String name) {
             this.name = name;
-            this.shadow = new Shadow(ShadowSchema.fromClass(ShadowedDiagnosis.class));
+            this.shadow = Shadow.create(ShadowSchema.fromClass(ShadowedDiagnosis.class));
         }
         public String getName() { return name; }
         @Override public Shadow shadow() { return shadow; }
@@ -237,7 +237,7 @@ class ShadowSchemaTest {
     @Test
     void epistemicState_shadowGetSet() {
         ShadowSchema schema = ShadowSchema.fromClass(TriagePatient.class);
-        Shadow shadow = new Shadow(schema);
+        Shadow shadow = Shadow.create(schema);
 
         EpistemicState ep = EpistemicState.known(0.7);
         int nameIdx = schema.propertyIndex("name");

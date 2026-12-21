@@ -31,7 +31,7 @@ public class ShadowCompanionTest {
         public Diagnosis(String name, int severity) {
             this.name = name;
             this.severity = severity;
-            this.shadow = new Shadow(ShadowSchema.fromClass(Diagnosis.class));
+            this.shadow = Shadow.create(ShadowSchema.fromClass(Diagnosis.class));
         }
 
         public String getName() { return name; }
@@ -72,7 +72,7 @@ public class ShadowCompanionTest {
         registry.register(schema);
 
         ExternalDiagnosis d = new ExternalDiagnosis("flu");
-        Shadow shadow = new Shadow(schema);
+        Shadow shadow = Shadow.create(schema);
         shadow.set(0, 0, new CertaintyFactor(0.8));
         registry.attach(d, shadow);
 
@@ -154,7 +154,7 @@ public class ShadowCompanionTest {
         registry.register(schema);
 
         ExternalDiagnosis d      = new ExternalDiagnosis("flu");
-        Shadow            shadow = new Shadow(schema);
+        Shadow            shadow = Shadow.create(schema);
         shadow.set(0, 0, new CertaintyFactor(0.8));
         registry.attach(d, shadow);
 
@@ -227,7 +227,7 @@ public class ShadowCompanionTest {
         registry.register(schema);
 
         ExternalDiagnosis d      = new ExternalDiagnosis("flu");
-        Shadow            shadow = new Shadow(schema);
+        Shadow            shadow = Shadow.create(schema);
         registry.attach(d, shadow);
 
         MVEL.pojo(ExternalDiagnosis.class)
@@ -340,7 +340,7 @@ public class ShadowCompanionTest {
         registry.register(schema);
 
         ExternalDiagnosis d      = new ExternalDiagnosis("flu");
-        Shadow            shadow = new Shadow(schema);
+        Shadow            shadow = Shadow.create(schema);
         registry.attach(d, shadow);
 
         java.util.Map<String, Object> vars = new java.util.HashMap<>();

@@ -1,5 +1,7 @@
 package org.mvel3.shadow;
 
+import org.mvel3.util.ScalarTypeInfo;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -25,15 +27,18 @@ public class ShadowSchema {
     private final String[] dimensionTags;
     private final Map<String, Integer> dimensionIndex;
     private final Class<?>[] dimensionTypes;
+    private final ScalarTypeInfo[] scalarInfos;
 
     private ShadowSchema(Class<?> pojoClass, String[] propertyNames, Map<String, Integer> propertyIndex,
-                          String[] dimensionTags, Map<String, Integer> dimensionIndex, Class<?>[] dimensionTypes) {
+                          String[] dimensionTags, Map<String, Integer> dimensionIndex,
+                          Class<?>[] dimensionTypes, ScalarTypeInfo[] scalarInfos) {
         this.pojoClass = pojoClass;
         this.propertyNames = propertyNames;
         this.propertyIndex = propertyIndex;
         this.dimensionTags = dimensionTags;
         this.dimensionIndex = dimensionIndex;
         this.dimensionTypes = dimensionTypes;
+        this.scalarInfos = scalarInfos;
     }
 
     public Class<?> pojoClass() { return pojoClass; }
@@ -64,6 +69,9 @@ public class ShadowSchema {
     public boolean hasProperty(String name) { return propertyIndex.containsKey(name); }
     public Class<?> dimensionType(int index) { return dimensionTypes[index]; }
     public String dimensionTag(int index) { return dimensionTags[index]; }
+    public String propertyName(int index) { return propertyNames[index]; }
+    public ScalarTypeInfo scalarInfo(int dimIdx) { return scalarInfos[dimIdx]; }
+    public boolean isScalar(int dimIdx) { return scalarInfos[dimIdx] != null; }
 
     public String fingerprint() {
         StringBuilder sb = new StringBuilder();
@@ -214,7 +222,12 @@ public class ShadowSchema {
             dimTypes[i] = dims.get(i).type;
         }
 
-        return new ShadowSchema(clazz, propNames, propIndex, dimTags, dimIndex, dimTypes);
+        ScalarTypeInfo[] scalarInfos = new ScalarTypeInfo[dims.size()];
+        for (int i = 0; i < dims.size(); i++) {
+            scalarInfos[i] = ScalarTypeInfo.of(dimTypes[i]);
+        }
+
+        return new ShadowSchema(clazz, propNames, propIndex, dimTags, dimIndex, dimTypes, scalarInfos);
     }
 
     private record DimEntry(String tag, Class<?> type) {}
