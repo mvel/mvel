@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, sans-serif">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- ScalarTypeInfo box (center) -->
+  <rect x="240" y="20" width="240" height="90" rx="8" fill="#e8f0fe" stroke="#4285f4" stroke-width="2"/>
+  <text x="360" y="52" text-anchor="middle" font-size="15" font-weight="bold" fill="#1a1a1a">ScalarTypeInfo</text>
+  <text x="360" y="72" text-anchor="middle" font-size="11" fill="#555">"This record wraps a single primitive"</text>
+  <text x="360" y="88" text-anchor="middle" font-size="11" fill="#555">lane · extract · reconstruct</text>
+
+  <!-- Three lanes -->
+  <rect x="30" y="150" width="130" height="45" rx="6" fill="#e6f4ea" stroke="#34a853" stroke-width="1.5"/>
+  <text x="95" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="#1a1a1a">DOUBLE</text>
+  <text x="95" y="185" text-anchor="middle" font-size="10" fill="#555">double, float</text>
+
+  <rect x="295" y="150" width="130" height="45" rx="6" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="360" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="#1a1a1a">LONG</text>
+  <text x="360" y="185" text-anchor="middle" font-size="10" fill="#555">long, int, short, byte, char</text>
+
+  <rect x="560" y="150" width="130" height="45" rx="6" fill="#fce8e6" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="625" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="#1a1a1a">BOOLEAN</text>
+  <text x="625" y="185" text-anchor="middle" font-size="10" fill="#555">boolean</text>
+
+  <!-- Arrows from ScalarTypeInfo to lanes -->
+  <line x1="300" y1="110" x2="140" y2="150" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="360" y1="110" x2="360" y2="150" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="420" y1="110" x2="580" y2="150" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <!-- Consumer boxes -->
+  <rect x="30" y="260" width="200" height="70" rx="8" fill="#f3e8fd" stroke="#9334e6" stroke-width="1.5"/>
+  <text x="130" y="285" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a1a1a">Shadow Storage</text>
+  <text x="130" y="302" text-anchor="middle" font-size="10" fill="#555">double[] / long[] / boolean[]</text>
+  <text x="130" y="316" text-anchor="middle" font-size="10" fill="#555">instead of Object[]</text>
+
+  <rect x="260" y="260" width="200" height="70" rx="8" fill="#f3e8fd" stroke="#9334e6" stroke-width="1.5"/>
+  <text x="360" y="285" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a1a1a">Transpiler</text>
+  <text x="360" y="302" text-anchor="middle" font-size="10" fill="#555">isSet() + getScalarDouble()</text>
+  <text x="360" y="316" text-anchor="middle" font-size="10" fill="#555">zero-alloc comparisons</text>
+
+  <rect x="490" y="260" width="200" height="70" rx="8" fill="#f3e8fd" stroke="#9334e6" stroke-width="1.5"/>
+  <text x="590" y="285" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a1a1a">Interpreter</text>
+  <text x="590" y="302" text-anchor="middle" font-size="10" fill="#555">cached MethodHandle</text>
+  <text x="590" y="316" text-anchor="middle" font-size="10" fill="#555">replaces reflective toCrisp()</text>
+
+  <!-- Arrows from center down to consumers -->
+  <line x1="300" y1="195" x2="130" y2="260" stroke="#9334e6" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrowhead)"/>
+  <line x1="360" y1="195" x2="360" y2="260" stroke="#9334e6" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrowhead)"/>
+  <line x1="420" y1="195" x2="590" y2="260" stroke="#9334e6" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrowhead)"/>
+
+  <!-- Before/After labels -->
+  <text x="130" y="370" text-anchor="middle" font-size="11" fill="#888">Before: Object[][] values</text>
+  <text x="360" y="370" text-anchor="middle" font-size="11" fill="#888">Before: (CF) shadow.get()</text>
+  <text x="590" y="370" text-anchor="middle" font-size="11" fill="#888">Before: getMethod("toCrisp")</text>
+  <text x="130" y="388" text-anchor="middle" font-size="11" font-weight="bold" fill="#34a853">After: double[] flat storage</text>
+  <text x="360" y="388" text-anchor="middle" font-size="11" font-weight="bold" fill="#34a853">After: getScalarDouble()</text>
+  <text x="590" y="388" text-anchor="middle" font-size="11" font-weight="bold" fill="#34a853">After: extractDouble(mh)</text>
+</svg>
