@@ -70,6 +70,7 @@ public class TranspilerContext<T, K, R> {
     private String                              fuzzySetProviderVar;
     private boolean                             fuzzySetProviderScanned;
     private Set<String>                         modifiedContextVars = java.util.Collections.emptySet();
+    private final Map<String, String>           shadowFingerprints  = new java.util.LinkedHashMap<>();
 
 
     public TranspilerContext(MvelParser parser, TypeSolver typeSolver, CompilerParameters<T, K, R> evaluatorInfo) {
@@ -201,6 +202,18 @@ public class TranspilerContext<T, K, R> {
 
     public org.mvel3.shadow.ShadowRegistry getShadowRegistry() {
         return evaluatorInfo.shadowRegistry();
+    }
+
+    public void recordShadowFingerprint(String className, String fingerprint) {
+        shadowFingerprints.put(className, fingerprint);
+    }
+
+    public Map<String, String> getShadowFingerprints() {
+        return shadowFingerprints;
+    }
+
+    public boolean hasShadowFingerprints() {
+        return !shadowFingerprints.isEmpty();
     }
 
 
