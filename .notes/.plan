@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#545
-branch: 
+branch: issue-670-double-scalar-shadow-storage
 covers: mvel/mvel#670
 
 ## Queue
@@ -17,13 +17,19 @@ covers: mvel/mvel#670
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [x] mvel/mvel#647 — upgrade-tck-themed-tutorials
-- [ ] mvel/mvel#669 — runtime-schema-version-validation ← done on issue-669-runtime-schema-validation
-  - [x] Batch 1: Foundation
-    - [x] Task 1: ShadowSchema fingerprint and validation
-  - [x] Batch 2: Transpiler wiring
-    - [x] Task 2: TranspilerContext fingerprint collection
-    - [x] Task 3: MVELTranspiler constructor generation
+- [x] mvel/mvel#669 — runtime-schema-version-validation
 - [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High) ← active
+  - [ ] Batch 1: Foundation
+    - [ ] Task 1: ScalarTypeInfo detection+lanes+MethodHandles
+  - [ ] Batch 2: Shadow
+    - [ ] Task 2: Convert Shadow to interface+SingleDimShadow+MultiDimShadow
+  - [ ] Batch 3: toCrisp
+    - [ ] Task 3: Replace reflective toCrisp in ArithmeticOps
+  - [ ] Batch 4: Transpiler
+    - [ ] Task 4: tryShadowAccess scalar code generation
+    - [ ] Task 5: OverloadRewriter tier-3 ScalarTypeInfo
+  - [ ] Batch 5: Integration
+    - [ ] Task 6: End-to-end TCK verification
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
 - [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
 - [ ] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
