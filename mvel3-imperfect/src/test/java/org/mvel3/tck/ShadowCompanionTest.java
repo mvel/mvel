@@ -106,6 +106,37 @@ public class ShadowCompanionTest {
     }
 
     @Test
+    void scalarShadowComparisonWithNumeric_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                new CertaintyFactor(0.8));
+
+        Boolean result = (Boolean) MVEL.pojo(Diagnosis.class)
+                .out(Boolean.class)
+                .expression("name#cf > 0.5")
+                .imports(CF_IMPORTS)
+                .compile()
+                .eval(d);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    void scalarShadowComparisonUnset_returnsFalse_compiledMode() {
+        Diagnosis d = new Diagnosis("flu", 3);
+
+        Boolean result = (Boolean) MVEL.pojo(Diagnosis.class)
+                .out(Boolean.class)
+                .expression("name#cf > 0.5")
+                .imports(CF_IMPORTS)
+                .compile()
+                .eval(d);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
     void shadowUnsetProperty_returnsNull_compiledMode() {
         Diagnosis d = new Diagnosis("flu", 3);
 

@@ -1075,21 +1075,56 @@ public class MVELToJavaRewriter {
                     " or a ShadowRegistry via .shadowRegistry()");
         }
 
-        Expression shadowGet;
+        Expression shadowExpr;
         if (isShadowed) {
-            MethodCallExpr shadowCall = new MethodCallExpr(receiverExpr.clone(), "shadow");
-            shadowGet = new MethodCallExpr(shadowCall, "get",
-                                           NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)),
-                                                             new IntegerLiteralExpr(String.valueOf(propIdx))));
+            shadowExpr = new MethodCallExpr(receiverExpr.clone(), "shadow");
         } else {
             context.getUnit().addImport(org.mvel3.shadow.ShadowRegistry.class.getCanonicalName());
-            MethodCallExpr registryGet = new MethodCallExpr(new NameExpr("__shadowRegistry"), "get",
-                                                            NodeList.nodeList(receiverExpr.clone()));
-            shadowGet = new MethodCallExpr(registryGet, "get",
-                                           NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)),
-                                                             new IntegerLiteralExpr(String.valueOf(propIdx))));
+            shadowExpr = new MethodCallExpr(new NameExpr("__shadowRegistry"), "get",
+                                            NodeList.nodeList(receiverExpr.clone()));
         }
 
+        NodeList<Expression> dimPropArgs = NodeList.nodeList(
+                new IntegerLiteralExpr(String.valueOf(dimIdx)),
+                new IntegerLiteralExpr(String.valueOf(propIdx)));
+
+        boolean isScalar = schema.isScalar(dimIdx);
+        org.mvel3.util.ScalarTypeInfo scalarInfo = isScalar ? schema.scalarInfo(dimIdx) : null;
+
+        if (isScalar && scalarInfo.lane() == org.mvel3.util.ScalarTypeInfo.PrimitiveLane.DOUBLE) {
+            java.util.Optional<com.github.javaparser.ast.Node> parentOpt = node.getParentNode();
+            if (parentOpt.isPresent() && parentOpt.get() instanceof BinaryExpr parentBinary) {
+                BinaryExpr.Operator parentOp = parentBinary.getOperator();
+                boolean isComparison = parentOp == BinaryExpr.Operator.LESS
+                        || parentOp == BinaryExpr.Operator.GREATER
+                        || parentOp == BinaryExpr.Operator.LESS_EQUALS
+                        || parentOp == BinaryExpr.Operator.GREATER_EQUALS
+                        || parentOp == BinaryExpr.Operator.EQUALS
+                        || parentOp == BinaryExpr.Operator.NOT_EQUALS;
+
+                if (isComparison && parentBinary.getLeft() == node) {
+                    rewriteNode(parentBinary.getRight());
+                    boolean rhsIsNumeric = false;
+                    try {
+                        ResolvedType rhsType = parentBinary.getRight().calculateResolvedType();
+                        String rhsDesc = rhsType.describe();
+                        rhsIsNumeric = rhsType.isPrimitive() || java.util.Set.of("java.lang.Double", "java.lang.Float", "java.lang.Integer", "java.lang.Long", "java.lang.Short", "java.lang.Byte").contains(rhsDesc);
+                    } catch (Exception ignored) {}
+                    if (rhsIsNumeric) {
+                        NodeList<Expression> isSetArgs = NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)), new IntegerLiteralExpr(String.valueOf(propIdx)));
+                        NodeList<Expression> getScalarArgs = NodeList.nodeList(new IntegerLiteralExpr(String.valueOf(dimIdx)), new IntegerLiteralExpr(String.valueOf(propIdx)));
+                        MethodCallExpr isSetCall = new MethodCallExpr(shadowExpr.clone(), "isSet", isSetArgs);
+                        MethodCallExpr getScalarCall = new MethodCallExpr(shadowExpr.clone(), "getScalarDouble", getScalarArgs);
+                        BinaryExpr scalarComparison = new BinaryExpr(getScalarCall, parentBinary.getRight().clone(), parentOp);
+                        BinaryExpr guarded = new BinaryExpr(isSetCall, new EnclosedExpr(scalarComparison), BinaryExpr.Operator.AND);
+                        parentBinary.replace(new EnclosedExpr(guarded));
+                        return true;
+                    }
+                }
+            }
+        }
+
+        MethodCallExpr shadowGet = new MethodCallExpr(shadowExpr, "get", dimPropArgs);
         CastExpr cast = new CastExpr(
                 new ClassOrInterfaceType(null, dimType.getSimpleName()), shadowGet);
         EnclosedExpr enclosed = new EnclosedExpr(cast);
