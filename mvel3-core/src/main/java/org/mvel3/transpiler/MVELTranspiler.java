@@ -25,8 +25,6 @@ import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.CastExpr;
 import com.github.javaparser.ast.expr.Expression;
-import com.github.javaparser.ast.expr.NameExpr;
-import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
@@ -251,6 +249,10 @@ public class MVELTranspiler {
         emitStringArrayMethod(classDeclaration, "getDeclaredVariables", declaredVars);
         emitGetReturnTypeOverride(classDeclaration, evalInfo.outType());
 
+        if (context.hasShadowFingerprints()) {
+            emitShadowFingerprintValidation(classDeclaration, context, unit, hasShadows);
+        }
+
         logger.debug("Generated compilation unit:\n{}", PrintUtil.printNode(unit));
 
         return new TranspiledBlockResult(unit, classDeclaration, method, context);
@@ -325,4 +327,56 @@ public class MVELTranspiler {
         m.setBody(new com.github.javaparser.ast.stmt.BlockStmt()
                 .addStatement("return " + className + ".class;"));
     }
+
+    private static <T, K, R> void emitShadowFingerprintValidation(
+            com.github.javaparser.ast.body.ClassOrInterfaceDeclaration classDeclaration,
+            TranspilerContext<T, K, R> context,
+            com.github.javaparser.ast.CompilationUnit unit,
+            boolean hasShadows) {
+
+        unit.addImport(org.mvel3.shadow.ShadowSchema.class.getCanonicalName());
+
+        java.util.Map<String, String> fps     = context.getShadowFingerprints();
+        StringBuilder                 mapInit = new StringBuilder("java.util.Map.of(");
+        int                           i       = 0;
+        for (java.util.Map.Entry<String, String> e : fps.entrySet()) {
+            if (i > 0) {mapInit.append(", ");}
+            mapInit.append("\"").append(e.getKey()).append("\", \"").append(e.getValue()).append("\"");
+            i++;
+        }
+        mapInit.append(")");
+
+        classDeclaration.addFieldWithInitializer(
+                "java.util.Map<String, String>",
+                "__shadowFingerprints",
+                com.github.javaparser.StaticJavaParser.parseExpression(mapInit.toString()),
+                com.github.javaparser.ast.Modifier.Keyword.PRIVATE,
+                com.github.javaparser.ast.Modifier.Keyword.STATIC,
+                com.github.javaparser.ast.Modifier.Keyword.FINAL);
+
+        com.github.javaparser.ast.expr.Expression registryArg = hasShadows
+                                                                ? new com.github.javaparser.ast.expr.NameExpr("__shadowRegistry")
+                                                                : new com.github.javaparser.ast.expr.NullLiteralExpr();
+
+        com.github.javaparser.ast.stmt.ExpressionStmt validateStmt = new com.github.javaparser.ast.stmt.ExpressionStmt(
+                new com.github.javaparser.ast.expr.MethodCallExpr(
+                        new com.github.javaparser.ast.expr.NameExpr("ShadowSchema"),
+                        "validateFingerprints",
+                        com.github.javaparser.ast.NodeList.nodeList(
+                                new com.github.javaparser.ast.expr.NameExpr("__shadowFingerprints"),
+                                registryArg)));
+
+        java.util.Optional<com.github.javaparser.ast.body.ConstructorDeclaration> existingCtor =
+                classDeclaration.findFirst(com.github.javaparser.ast.body.ConstructorDeclaration.class);
+
+        if (existingCtor.isPresent()) {
+            existingCtor.get().getBody().addStatement(validateStmt);
+        } else {
+            com.github.javaparser.ast.body.ConstructorDeclaration ctor =
+                    classDeclaration.addConstructor(com.github.javaparser.ast.Modifier.Keyword.PUBLIC);
+            ctor.getBody().addStatement(validateStmt);
+        }
+    }
+
+
 }

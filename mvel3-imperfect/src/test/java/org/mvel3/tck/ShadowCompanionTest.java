@@ -9,9 +9,11 @@ import org.mvel3.shadow.ShadowRegistry;
 import org.mvel3.shadow.ShadowSchema;
 import org.mvel3.shadow.Shadowed;
 
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ShadowCompanionTest {
 
@@ -456,6 +458,55 @@ public class ShadowCompanionTest {
                             .eval(vars);
 
         assertThat(result).isEqualTo(15);
+    }
+
+
+    // --- Schema version validation (#669) ---
+
+
+    @Test
+    void schemaValidation_matchingSchema_evaluatesSuccessfully() {
+        Diagnosis    d      = new Diagnosis("flu", 3);
+        ShadowSchema schema = d.shadow().schema();
+        d.shadow().set(schema.dimensionIndex("cf"), schema.propertyIndex("name"),
+                       CertaintyFactor.certainty("0.8"));
+
+        CertaintyFactor result = (CertaintyFactor) MVEL.pojo(Diagnosis.class)
+                                                       .out(CertaintyFactor.class)
+                                                       .expression("name#cf")
+                                                       .imports(CF_IMPORTS)
+                                                       .staticImports(CF_STATIC_IMPORTS)
+                                                       .compile()
+                                                       .eval(d);
+
+        assertThat(result).isEqualTo(CertaintyFactor.certainty("0.8"));
+    }
+
+
+    @Test
+    void schemaValidation_mismatchedFingerprint_throwsAtInstantiation() {
+        Map<String, String> staleFingerprints = Map.of(
+                Diagnosis.class.getName(), "name,notes,severity|cf");
+
+        assertThatThrownBy(() ->
+                                   ShadowSchema.validateFingerprints(staleFingerprints, null))
+                .isInstanceOf(org.mvel3.shadow.SchemaVersionMismatchException.class)
+                .hasMessageContaining("compiled with [name,notes,severity|cf]")
+                .hasMessageContaining("current schema is [name,severity|cf]");
+    }
+
+
+    @Test
+    void schemaValidation_dimensionChanged_throwsDiagnostic() {
+        // Fingerprint baked at compile-time had two dimensions; live schema only has one
+        Map<String, String> staleFingerprints = Map.of(
+                Diagnosis.class.getName(), "name,severity|cf,prob");
+
+        assertThatThrownBy(() ->
+                                   ShadowSchema.validateFingerprints(staleFingerprints, null))
+                .isInstanceOf(org.mvel3.shadow.SchemaVersionMismatchException.class)
+                .hasMessageContaining("compiled with [name,severity|cf,prob]")
+                .hasMessageContaining("current schema is [name,severity|cf]");
     }
 
 

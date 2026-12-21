@@ -1063,7 +1063,7 @@ public class MVELToJavaRewriter {
         int      propIdx = schema.propertyIndex(propertyName);
         Class<?> dimType = schema.dimensionType(dimIdx);
 
-        context.recordShadowFingerprint(receiverClass.getCanonicalName(), schema.fingerprint());
+        context.recordShadowFingerprint(receiverClass.getName(), schema.fingerprint());
         context.getUnit().addImport(dimType.getCanonicalName());
 
         boolean isShadowed = org.mvel3.shadow.Shadowed.class.isAssignableFrom(receiverClass);
@@ -2181,7 +2181,7 @@ public class MVELToJavaRewriter {
         int propIdx = schema.propertyIndex(propertyName);
         Class<?> dimType = schema.dimensionType(dimIdx);
 
-        context.recordShadowFingerprint(receiverClass.getCanonicalName(), schema.fingerprint());
+        context.recordShadowFingerprint(receiverClass.getName(), schema.fingerprint());
         rewriteNode(receiverExpr);
 
         boolean isShadowed = org.mvel3.shadow.Shadowed.class.isAssignableFrom(receiverClass);
