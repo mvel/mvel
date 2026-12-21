@@ -115,6 +115,13 @@ public class ArithmeticOps {
             }
         }
         if (right instanceof Number nr) {
+            org.mvel3.util.ScalarTypeInfo info = org.mvel3.util.ScalarTypeInfo.of(left.getClass());
+            if (info != null && info.lane() == org.mvel3.util.ScalarTypeInfo.PrimitiveLane.DOUBLE) {
+                return Double.compare(info.extractDouble(left), nr.doubleValue());
+            }
+            if (info != null && info.lane() == org.mvel3.util.ScalarTypeInfo.PrimitiveLane.LONG) {
+                return Long.compare(info.extractLong(left), nr.longValue());
+            }
             try {
                 java.lang.reflect.Method toCrisp    = left.getClass().getMethod("toCrisp");
                 Object                   crispValue = toCrisp.invoke(left);
@@ -124,6 +131,13 @@ public class ArithmeticOps {
             } catch (ReflectiveOperationException ignored) {}
         }
         if (left instanceof Number nl) {
+            org.mvel3.util.ScalarTypeInfo info = org.mvel3.util.ScalarTypeInfo.of(right.getClass());
+            if (info != null && info.lane() == org.mvel3.util.ScalarTypeInfo.PrimitiveLane.DOUBLE) {
+                return Double.compare(nl.doubleValue(), info.extractDouble(right));
+            }
+            if (info != null && info.lane() == org.mvel3.util.ScalarTypeInfo.PrimitiveLane.LONG) {
+                return Long.compare(nl.longValue(), info.extractLong(right));
+            }
             try {
                 java.lang.reflect.Method toCrisp    = right.getClass().getMethod("toCrisp");
                 Object                   crispValue = toCrisp.invoke(right);
