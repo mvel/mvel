@@ -86,7 +86,13 @@ public class ScalarTypeInfo {
             Class<?> prim = rc.getType();
             PrimitiveLane lane = laneFor(prim);
 
-            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
+            MethodHandles.Lookup lookup;
+            try {
+                lookup = MethodHandles.publicLookup();
+                lookup.unreflect(rc.getAccessor());
+            } catch (IllegalAccessException e) {
+                lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
+            }
             MethodHandle extractor = lookup.unreflect(rc.getAccessor());
             extractor = widenExtractor(extractor, prim, lane);
 
