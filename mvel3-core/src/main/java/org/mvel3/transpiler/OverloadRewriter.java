@@ -294,6 +294,15 @@ public class OverloadRewriter {
         }
 
         if (COMPARISON_OPS.contains(op) && rightType != null && isNumericType(rightType)) {
+            try {
+                Class<?> leftClass = Class.forName(leftRawName, false, context.getEvaluatorInfo().classLoader());
+                org.mvel3.util.ScalarTypeInfo scalarInfo = org.mvel3.util.ScalarTypeInfo.of(leftClass);
+                if (scalarInfo != null) {
+                    MethodCallExpr accessorCall = new MethodCallExpr(scalarInfo.componentName());
+                    accessorCall.setScope(left.clone());
+                    return new BinaryExpr(accessorCall, right.clone(), op);
+                }
+            } catch (ClassNotFoundException ignored) {}
             for (com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration m : allMethods) {
                 if (m.getName().equals("toCrisp") && !m.isStatic() && m.getNumberOfParams() == 0) {
                     MethodCallExpr crispCall = new MethodCallExpr("toCrisp");
