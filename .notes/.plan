@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#545
-branch: 
+branch: issue-669-runtime-schema-validation
 covers: mvel/mvel#669
 
 ## Queue
@@ -18,6 +18,11 @@ covers: mvel/mvel#669
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [x] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [ ] mvel/mvel#669 — runtime-schema-version-validation ← active
+  - [x] Batch 1: Foundation
+    - [x] Task 1: ShadowSchema fingerprint and validation
+  - [x] Batch 2: Transpiler wiring
+    - [x] Task 2: TranspilerContext fingerprint collection
+    - [x] Task 3: MVELTranspiler constructor generation
 - [ ] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
 - [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
