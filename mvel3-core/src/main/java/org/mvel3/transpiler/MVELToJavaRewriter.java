@@ -1208,7 +1208,7 @@ public class MVELToJavaRewriter {
                     Map.entry("List", "org.mvel3.units.ReifiableArrayList"),
                     Map.entry("ArrayList", "org.mvel3.units.ReifiableArrayList"),
                     Map.entry("LinkedList", "org.mvel3.units.ReifiableLinkedList"),
-                    Map.entry("Set", "java.util.LinkedHashSet"),
+                    Map.entry("Set", "org.mvel3.units.ReifiableHashSet"),
                     Map.entry("HashSet", "org.mvel3.units.ReifiableHashSet"),
                     Map.entry("SortedSet", "org.mvel3.units.ReifiableTreeSet"),
                     Map.entry("NavigableSet", "org.mvel3.units.ReifiableTreeSet"),

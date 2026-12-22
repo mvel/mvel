@@ -2070,7 +2070,7 @@ class MVELTranspilerTest implements TranspilerTest {
     @Test
     void testSetLiteralConversion() {
         test("Set<String> x = [\"a\", \"b\"];",
-             "Set<String> x = new java.util.LinkedHashSet(java.util.Arrays.asList(\"a\", \"b\"));");
+             "org.mvel3.units.ReifiableHashSet<String> x = new org.mvel3.units.ReifiableHashSet(\"Set<String>\", java.util.Arrays.asList(\"a\", \"b\"));");
     }
 
 
@@ -2087,7 +2087,7 @@ class MVELTranspilerTest implements TranspilerTest {
     @Test
     void testInlineCastToSetConversion() {
         test("var x = [\"a\", \"b\"]#Set#;",
-             "var x = new java.util.LinkedHashSet(java.util.Arrays.asList(\"a\", \"b\"));");
+             "var x = new org.mvel3.units.ReifiableHashSet(\"Set\", java.util.Arrays.asList(\"a\", \"b\"));");
     }
 
 
@@ -2483,16 +2483,28 @@ class MVELTranspilerTest implements TranspilerTest {
     }
 
     @Test
-    void testMvelIterablePreservesIterableMapping() {
+    void testIterableMapsToReifiableArrayList() {
         test("Iterable<String> names = [\"a\", \"b\"];",
-             "Iterable<String> names = new org.mvel3.units.ReifiableArrayList(\"Iterable<String>\", java.util.Arrays.asList(\"a\", \"b\"));");
+             "org.mvel3.units.ReifiableArrayList<String> names = new org.mvel3.units.ReifiableArrayList(\"Iterable<String>\", java.util.Arrays.asList(\"a\", \"b\"));");
     }
-// === #674 spike: collection operations on List ===
+// === #674 Collection operations via MvelIterable ===
 
     @Test
-    void spikeListFilterTranspilation() {
-        test("List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; names.filter(n -> n.length() > 3).toList();",
-             "org.mvel3.units.ReifiableArrayList<String> names = new org.mvel3.units.ReifiableArrayList(\"List<String>\", java.util.Arrays.asList(\"Alice\", \"Bob\", \"Charlie\")); names.filter(n -> n.length() > 3).toList();");
+    void testListFilterTranspilation() {
+        test("List<String> names = [\"Alice\", \"Bob\"]; names.filter(n -> n.length() > 3).toList();",
+             "org.mvel3.units.ReifiableArrayList<String> names = new org.mvel3.units.ReifiableArrayList(\"List<String>\", java.util.Arrays.asList(\"Alice\", \"Bob\")); names.filter(n -> n.length() > 3).toList();");
+    }
+
+    @Test
+    void testSetFilterTranspilation() {
+        test("Set<String> tags = [\"java\", \"kotlin\", \"go\"]; tags.filter(t -> t.length() > 2).toList();",
+             "org.mvel3.units.ReifiableHashSet<String> tags = new org.mvel3.units.ReifiableHashSet(\"Set<String>\", java.util.Arrays.asList(\"java\", \"kotlin\", \"go\")); tags.filter(t -> t.length() > 2).toList();");
+    }
+
+    @Test
+    void testListMapTranspilation() {
+        test("List<String> names = [\"Alice\", \"Bob\"]; names.map(n -> n.length());",
+             "org.mvel3.units.ReifiableArrayList<String> names = new org.mvel3.units.ReifiableArrayList(\"List<String>\", java.util.Arrays.asList(\"Alice\", \"Bob\")); names.map(n -> n.length());");
     }
 
 

@@ -228,13 +228,71 @@ public class IterableTest implements DualModeTest {
         assertThat(result).isEqualTo(false);
     }
 
-// === #674 spike: collection operations on List ===
+// === #674 Collection operations on List/Set ===
 
     @Test
-    void spikeListFilterE2E() {
+    void listFilterE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                             "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
-                             "names.filter(n -> n.length() > 3).toList();");
+                "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
+                "names.filter(n -> n.length() > 3).toList();");
         assertThat(result).isEqualTo(List.of("Alice", "Charlie"));
+    }
+
+    @Test
+    void listMapE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "List<String> names = [\"Alice\", \"Bob\"]; " +
+                "names.map(n -> n.toUpperCase()).toList();");
+        assertThat(result).isEqualTo(List.of("ALICE", "BOB"));
+    }
+
+    @Test
+    void listChainedOpsE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "List<String> names = [\"Alice\", \"Bob\", \"Charlie\", \"Dave\", \"Eve\"]; " +
+                "names.filter(n -> n.length() > 3).map(n -> n.toUpperCase()).take(2).toList();");
+        assertThat(result).isEqualTo(List.of("ALICE", "CHARLIE"));
+    }
+
+    @Test
+    void listCountE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "List<Integer> nums = [1, 2, 3, 4, 5]; " +
+                "nums.filter(n -> n > 2).count();");
+        assertThat(result).isEqualTo(3L);
+    }
+
+    @Test
+    void setFilterE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "Set<String> tags = [\"java\", \"kotlin\", \"go\"]; " +
+                "tags.filter(t -> t.length() > 2).toList();");
+        @SuppressWarnings("unchecked")
+        List<String> list = (List<String>) result;
+        assertThat(list).containsExactlyInAnyOrder("java", "kotlin");
+    }
+
+    @Test
+    void listDistinctE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "List<String> names = [\"a\", \"b\", \"a\", \"c\"]; " +
+                "names.distinct().toList();");
+        assertThat(result).isEqualTo(List.of("a", "b", "c"));
+    }
+
+    @Test
+    void listFindFirstE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "List<String> names = [\"Alice\", \"Bob\"]; " +
+                "names.filter(n -> n.length() > 3).findFirst().get();");
+        assertThat(result).isEqualTo("Alice");
+    }
+
+    @Test
+    void listAnyE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                "List<Integer> ages = [18, 25, 30]; " +
+                "ages.any(a -> a >= 21);");
+        assertThat(result).isEqualTo(true);
     }
 }
