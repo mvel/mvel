@@ -261,10 +261,20 @@ all non-terminal properties within the reachability-inferred set. A
 Department is traversed (its properties are explored) but not emitted when
 searching for Employee. Only Employee instances pass the emission filter.
 
-**MAP-cardinality properties:** When traversal encounters a property with
-`Cardinality.MAP`, it traverses the **values only** (not keys). The map's
-key set (which may contain `String` — a terminal type anyway) is ignored.
-Map values are treated identically to collection elements.
+**Map handling:** During traversal, when a property value is a `Map`
+instance, Finder iterates `map.values()` and treats each value as a child
+node — identically to how `List`/`Set`/array elements are treated. Keys
+are ignored. This applies in two contexts:
+
+- For MetaModel-registered types with `Cardinality.MAP` properties, the
+  `PropertyDescriptor` signals Map cardinality and the traversal iterates
+  values.
+- For unregistered types (ReflectiveDataAccessor fallback), the runtime
+  `instanceof Map` check catches Map property values directly.
+  `java.util.Map` does NOT implement `Iterable`, so without this explicit
+  check, Map values are silently lost — `ReflectiveDataAccessor.propertyNames()`
+  on a `HashMap` discovers only `getClass()` (terminal), making all
+  contained objects invisible to the traversal.
 
 ### Runtime: `Finder<T>` class
 
@@ -345,6 +355,9 @@ SETTLED: Reachability map computed once on initial find() call, shared by refere
 SETTLED: paths() is a terminal operation returning List<PathStep<T>>, not Finder<PathStep<T>>.
 SETTLED: Real methods on the target take precedence over Finder construction; find() is a fallback.
 SETTLED: Property access exceptions during traversal are skipped (resilient); traversal continues.
+SETTLED: Map values traversed via runtime instanceof Map check for unregistered types.
+SETTLED: OOPath Iterable expansion applies to all Iterables, not just Finder.
+SETTLED: Non-find generic method calls propagate errors when no matching method exists.
 
 ### Interpreter Implementation
 
@@ -365,8 +378,12 @@ In `Mvel3InterpreterVisitor`, the updated `dispatchInstance()` handles
    If the target type has a matching method with compatible arity, dispatch
    to it — standard Java semantics. This prevents `find()` from shadowing
    real generic `find()` methods (e.g., JPA's `EntityManager.<T>find(Class<T>, Object)`).
-4. **Finder fallback:** only when no matching method exists on the target
-   type AND the method name is `"find"`, route to Finder construction:
+4. **Finder fallback:** only when `MethodInvoker.invoke()` finds no
+   matching method AND the method name is `"find"`, route to Finder
+   construction. If the method name is NOT `"find"` and no matching
+   method exists, propagate the error from `MethodInvoker.invoke()` —
+   generic method calls on non-existent methods are errors, not Finder
+   triggers. Route to Finder construction:
    a. Resolve the type witness `<Type>` from the parse tree's `typeArguments`
    b. Create a `Finder<T>` with the root object, target type, and MetaModel
       from `evalContext.getMetaModel()` (may be null — Finder handles null MetaModel
@@ -380,7 +397,20 @@ In `Mvel3InterpreterVisitor`, the updated `dispatchInstance()` handles
 
 ### Transpiler Implementation
 
-The transpiler recognizes `.<Type>find(predicates...)` and generates:
+The transpiler applies the same method-first precedence as the
+interpreter. The existing `handleExplicitGenericInvocation` path in
+`MemberReferenceExpressionConverter` (line 248) emits a plain
+`MethodCallExpr` for all generic method calls via `createGenericMethodCall`
+(line 268). The Finder interception is added in this converter:
+
+1. Use the type solver to resolve the scope type of the
+   `explicitGenericInvocation`.
+2. Check whether the scope type has a matching method named `find` with
+   compatible arity. If yes, emit a standard `MethodCallExpr` as today
+   (the generated Java calls the real method — e.g., JPA's
+   `em.<Employee>find(Employee.class, id)`).
+3. If no matching method exists AND the method name is `"find"`, rewrite
+   to `Finder` construction:
 
 ```java
 new Finder<Employee>(root, Employee.class, __metaModel)
@@ -429,10 +459,14 @@ root — it adds the root as a single opaque object to `current` and calls
 
 This requires new code in `visitOoPathNavigationExpression`: before
 calling `getProperty(element, fieldName)` on each element in `current`,
-detect if `element` is itself an `Iterable` (or more specifically, a
-`Finder`) and expand it inline — flatMapping over its elements before
-applying the property access. After expansion, the `current` list contains
-`Employee` instances, and `/address/city` proceeds normally.
+detect if `element` implements `Iterable` and expand it inline —
+flatMapping over its elements before applying the property access. The
+check is `Iterable`, not `Finder` specifically — this also fixes the
+pre-existing limitation where a `List` root with a named field segment
+fails (e.g., `people./name` where `people` is `List<Person>` currently
+calls `getProperty(List, "name")` and throws). After expansion, the
+`current` list contains the actual domain objects (`Employee`, `Person`,
+etc.), and property access proceeds normally.
 
 The type solver knows the element type is `Employee` (via `Finder<T>`'s
 type parameter), so `/address/city` is verified against
@@ -478,6 +512,7 @@ Themed examples — organizational hierarchy:
 - Empty collections mid-graph — traversal continues through other paths
 - Mixed backing stores — POJO + Map in same graph
 - MAP-cardinality properties — only values traversed, not keys
+- Map properties on unregistered POJOs — values discovered via `instanceof Map` check
 
 *OOPath composition:*
 - `org.<Employee>find(e -> e.active)./address/city` — find then navigate (Iterable root expansion)
