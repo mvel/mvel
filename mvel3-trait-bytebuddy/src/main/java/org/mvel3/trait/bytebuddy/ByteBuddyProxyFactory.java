@@ -16,6 +16,7 @@ import org.mvel3.trait.PropertyDescriptor;
 import org.mvel3.trait.RoutingTable;
 import org.mvel3.trait.TraitProxied;
 import org.mvel3.trait.TraitProxy;
+import org.mvel3.trait.TraitValues;
 import org.mvel3.trait.TypeDescriptor;
 
 import java.beans.Introspector;
@@ -236,7 +237,7 @@ public class ByteBuddyProxyFactory implements AbstractClassProxyFactory {
                         throw new org.mvel3.trait.TraitPropertyException(propertyName, type.name(), core);
                     }
                 }
-                return value;
+                return TraitValues.coerceOrProxy(metaModel, type, value, returnType, propertyName);
             } else {
                 DataAccessor dynamicAccessor = (DataAccessor) self.getClass().getField("__dynamicAccessor").get(self);
                 Object dynamicStore = self.getClass().getField("__dynamicStore").get(self);
@@ -248,7 +249,8 @@ public class ByteBuddyProxyFactory implements AbstractClassProxyFactory {
                     }
                     return defaultValue(returnType);
                 }
-                return dynamicAccessor.get(dynamicStore, propertyName);
+                return TraitValues.coerceOrProxy(metaModel, type, dynamicAccessor.get(dynamicStore, propertyName),
+                        returnType, propertyName);
             }
         }
 
