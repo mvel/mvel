@@ -104,9 +104,9 @@ public class IterableTest implements DualModeTest {
     }
 
     @Test
-    void firstReturnsFirstBook() {
+    void findFirstReturnsFirstBook() {
         Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"Dune\", \"It\"}; books.first().get();");
+                "{String} books = {\"Dune\", \"It\"}; books.findFirst().get();");
         assertThat(result).isEqualTo("Dune");
     }
 
@@ -187,9 +187,9 @@ public class IterableTest implements DualModeTest {
     }
 
     @Test
-    void lastReturnsLastBook() {
+    void findLastReturnsLastBook() {
         Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"Dune\", \"Foundation\", \"1984\"}; books.last().get();");
+                "{String} books = {\"Dune\", \"Foundation\", \"1984\"}; books.findLast().get();");
         assertThat(result).isEqualTo("1984");
     }
 

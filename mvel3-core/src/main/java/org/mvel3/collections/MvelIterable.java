@@ -80,12 +80,12 @@ public interface MvelIterable<T> extends Iterable<T> {
         return set;
     }
 
-    default Optional<T> first() {
+    default Optional<T> findFirst() {
         Iterator<T> it = iterator();
         return it.hasNext() ? Optional.ofNullable(it.next()) : Optional.empty();
     }
 
-    default Optional<T> last() {
+    default Optional<T> findLast() {
         T last = null;
         boolean found = false;
         for (T t : this) { last = t; found = true; }

@@ -147,30 +147,30 @@ public class MvelIterableTest {
     // === Terminal: first/last ===
 
     @Test
-    void firstReturnsFirstElement() {
-        assertThat(MvelIterable.of(10, 20, 30).first()).contains(10);
+    void findFirstReturnsFirstElement() {
+        assertThat(MvelIterable.of(10, 20, 30).findFirst()).contains(10);
     }
 
     @Test
-    void lastReturnsLastElement() {
-        assertThat(MvelIterable.of(10, 20, 30).last()).contains(30);
+    void findLastReturnsLastElement() {
+        assertThat(MvelIterable.of(10, 20, 30).findLast()).contains(30);
     }
 
     @Test
-    void firstOnEmptyReturnsEmpty() {
-        assertThat(MvelIterable.<Integer>empty().first()).isEmpty();
+    void findFirstOnEmptyReturnsEmpty() {
+        assertThat(MvelIterable.<Integer>empty().findFirst()).isEmpty();
     }
 
     @Test
-    void firstWithNullElementReturnsEmptyOptional() {
+    void findFirstWithNullElementReturnsEmptyOptional() {
         MvelIterable<String> withNull = MvelIterable.of(null, "a");
-        assertThat(withNull.first()).isEmpty();
+        assertThat(withNull.findFirst()).isEmpty();
     }
 
     @Test
-    void lastWithNullElementReturnsEmptyOptional() {
+    void findLastWithNullElementReturnsEmptyOptional() {
         MvelIterable<String> withNull = MvelIterable.of("a", null);
-        assertThat(withNull.last()).isEmpty();
+        assertThat(withNull.findLast()).isEmpty();
     }
 
     // === Terminal: count ===

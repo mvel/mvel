@@ -161,4 +161,55 @@ class ReifiableCollectionsTest {
         assertThat(result).containsExactly("ALICE", "CHARLIE");
     }
 
+
+// === #674 MvelIterable on HashSet, LinkedList, TreeSet ===
+
+    @Test
+    void hashSetFilterReturnsReifiableArrayList() {
+        ReifiableHashSet<String> set = ReifiableHashSet.of("Set<String>",
+                                                           List.of("Alice", "Bob", "Charlie"));
+        ReifiableArrayList<String> filtered = set.filter(n -> n.length() > 3);
+        assertThat(filtered).contains("Alice", "Charlie");
+        assertThat(filtered).isInstanceOf(ReifiableArrayList.class);
+    }
+
+    @Test
+    void hashSetMapReturnsReifiableArrayList() {
+        ReifiableHashSet<String> set = ReifiableHashSet.of("Set<String>",
+                                                           List.of("Alice", "Bob"));
+        ReifiableArrayList<Integer> lengths = set.map(String::length);
+        assertThat(lengths).containsExactlyInAnyOrder(5, 3);
+    }
+
+    @Test
+    void linkedListFilterReturnsReifiableArrayList() {
+        ReifiableLinkedList<String> list = ReifiableLinkedList.of("LinkedList<String>",
+                                                                  List.of("Alice", "Bob", "Charlie"));
+        ReifiableArrayList<String> filtered = list.filter(n -> n.length() > 3);
+        assertThat(filtered).containsExactly("Alice", "Charlie");
+    }
+
+    @Test
+    void linkedListChainingWorks() {
+        ReifiableLinkedList<Integer> list = ReifiableLinkedList.of("LinkedList<Integer>",
+                                                                   List.of(1, 2, 3, 4, 5));
+        List<Integer> result = list.filter(n -> n > 2).map(n -> n * 10).toList();
+        assertThat(result).containsExactly(30, 40, 50);
+    }
+
+    @Test
+    void treeSetFilterReturnsReifiableArrayList() {
+        ReifiableTreeSet<String> set = ReifiableTreeSet.of("TreeSet<String>",
+                                                           List.of("Charlie", "Alice", "Bob"));
+        ReifiableArrayList<String> filtered = set.filter(n -> n.length() > 3);
+        assertThat(filtered).contains("Alice", "Charlie");
+    }
+
+    @Test
+    void treeSetDistinctIsNoOp() {
+        ReifiableTreeSet<String> set = ReifiableTreeSet.of("TreeSet<String>",
+                                                           List.of("a", "b", "c"));
+        ReifiableArrayList<String> unique = set.distinct();
+        assertThat(unique).containsExactlyInAnyOrder("a", "b", "c");
+    }
 }
