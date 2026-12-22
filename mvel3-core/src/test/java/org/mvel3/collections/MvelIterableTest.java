@@ -276,4 +276,54 @@ public class MvelIterableTest {
         assertThat(nums.toList()).containsExactly(1, 2);
         assertThat(nums.toList()).containsExactly(1, 2);
     }
+
+    // --- Memoization ---
+
+    @Test
+    void memoizeCachesElements() {
+        int[] evalCount = {0};
+        MvelIterable<Integer> source = MvelIterable.of(1, 2, 3)
+                .map(n -> { evalCount[0]++; return n * 10; });
+        MvelIterable<Integer> memo = source.memoize();
+        assertThat(memo.toList()).containsExactly(10, 20, 30);
+        assertThat(evalCount[0]).isEqualTo(3);
+        assertThat(memo.toList()).containsExactly(10, 20, 30);
+        assertThat(evalCount[0]).isEqualTo(3);
+    }
+
+    @Test
+    void memoizeIsIdempotent() {
+        MvelIterable<String> memo = MvelIterable.of("a", "b").memoize();
+        assertThat(memo.memoize()).isSameAs(memo);
+    }
+
+    @Test
+    void memoizePreservesOrder() {
+        MvelIterable<Integer> memo = MvelIterable.of(3, 1, 4, 1, 5).memoize();
+        assertThat(memo.toList()).containsExactly(3, 1, 4, 1, 5);
+    }
+
+    @Test
+    void memoizeOfEmptyIsEmpty() {
+        MvelIterable<String> memo = MvelIterable.<String>empty().memoize();
+        assertThat(memo.isEmpty()).isTrue();
+        assertThat(memo.toList()).isEmpty();
+    }
+
+    @Test
+    void memoizePartialThenFullIteration() {
+        MvelIterable<Integer> memo = MvelIterable.of(1, 2, 3, 4, 5).memoize();
+        assertThat(memo.take(2).toList()).containsExactly(1, 2);
+        assertThat(memo.toList()).containsExactly(1, 2, 3, 4, 5);
+    }
+
+    @Test
+    void memoizeChainsWithFilterAndMap() {
+        MvelIterable<String> memo = MvelIterable.of(1, 2, 3, 4, 5)
+                .filter(n -> n % 2 != 0)
+                .map(n -> "v" + n)
+                .memoize();
+        assertThat(memo.toList()).containsExactly("v1", "v3", "v5");
+        assertThat(memo.toList()).containsExactly("v1", "v3", "v5");
+    }
 }

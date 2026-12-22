@@ -135,6 +135,10 @@ public interface MvelIterable<T> extends Iterable<T> {
         return !iterator().hasNext();
     }
 
+    default MvelIterable<T> memoize() {
+        return new MemoizingIterable<>(this);
+    }
+
     default Stream<T> stream() {
         return StreamSupport.stream(spliterator(), false);
     }

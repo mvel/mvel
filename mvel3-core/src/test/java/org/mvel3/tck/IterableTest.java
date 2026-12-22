@@ -324,4 +324,49 @@ public class IterableTest implements DualModeTest {
                              "ages.any(a -> a >= 21);");
         assertThat(result).isEqualTo(true);
     }
+
+    // --- Memoization tests ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void memoizeReturnsSameElementsOnRepeatedIteration(ExecutionMode mode) {
+        Object result = eval(mode,
+                "{String} catalog = {\"fiction\", \"history\", \"science\"}.memoize(); " +
+                "List first = catalog.toList(); List second = catalog.toList(); first == second;");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void memoizePreservesFilterChain(ExecutionMode mode) {
+        Object result = eval(mode,
+                "{String} genres = {\"fiction\", \"history\", \"science\", \"sci-fi\"}" +
+                ".filter(g -> g.length() > 6).memoize(); genres.toList();");
+        assertThat(result).isEqualTo(List.of("fiction", "history", "science"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void memoizeOnEmptyIterable(ExecutionMode mode) {
+        Object result = eval(mode,
+                "{String} books = {\"Dune\"}.filter(b -> b.length() > 100).memoize(); books.isEmpty();");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void memoizeThenTakeReturnsPrefix(ExecutionMode mode) {
+        Object result = eval(mode,
+                "{String} books = {\"Dune\", \"Foundation\", \"Neuromancer\"}.memoize(); " +
+                "books.take(2).toList();");
+        assertThat(result).isEqualTo(List.of("Dune", "Foundation"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void memoizeIdempotent(ExecutionMode mode) {
+        Object result = eval(mode,
+                "{String} books = {\"Dune\", \"Foundation\"}.memoize().memoize(); books.toList();");
+        assertThat(result).isEqualTo(List.of("Dune", "Foundation"));
+    }
 }
