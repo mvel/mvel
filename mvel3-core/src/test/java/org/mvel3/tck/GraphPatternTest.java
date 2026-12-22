@@ -289,5 +289,108 @@ class GraphPatternTest {
         assertThat(names).containsExactly("Dr. Smith", "Dr. Wilson");
     }
 
+    // --- Nested group tests: sub-sub-sequences to verify arbitrary depth ---
+
+    // Extended model: Company has both Departments and Divisions, each containing Teams
+    public static class Division {
+        private final String     name;
+        private final List<Team> teams;
+
+        public Division(String name, List<Team> teams) {this.name  = name;
+                                                        this.teams = teams;
+                                                       }
+
+        public String getName()                        {return name;}
+
+        public List<Team> getTeams()                   {return teams;}
+    }
+
+    public static class Company {
+        private final String           name;
+        private final List<Department> departments;
+        private final List<Division>   divisions;
+
+        public Company(String name, List<Department> departments, List<Division> divisions) {this.name        = name;
+                                                                                             this.departments = departments;
+                                                                                             this.divisions   = divisions;
+                                                                                            }
+
+        public String getName()                                                             {return name;}
+
+        public List<Department> getDepartments()                                            {return departments;}
+
+        public List<Division> getDivisions()                                                {return divisions;}
+    }
+
+    private static final java.util.Set<String> COMPANY_IMPORTS = java.util.Set.of(
+            "org.mvel3.tck.GraphPatternTest.Company",
+            "org.mvel3.tck.GraphPatternTest.Department",
+            "org.mvel3.tck.GraphPatternTest.Division",
+            "org.mvel3.tck.GraphPatternTest.Team",
+            "org.mvel3.tck.GraphPatternTest.Doctor"
+                                                                                 );
+
+    @SuppressWarnings("unchecked")
+    private <T> T evalCompany(String expr, Map<String, Object> vars) {
+        return (T) new InterpretedEvaluator<>(expr, COMPANY_IMPORTS).eval(vars);
+    }
+
+    private Company sampleCompany() {
+        return new Company("Acme", List.of(
+                new Department("Engineering", 500000, List.of(
+                        new Team("Backend", List.of(
+                                new Doctor("Dr. Smith", 150000, true)
+                                                   ))
+                                                             )),
+                new Department("Research", 300000, List.of(
+                        new Team("ML", List.of(
+                                new Doctor("Dr. Jones", 120000, false)
+                                              ))
+                                                          ))
+                                          ), List.of(
+                new Division("West Coast", List.of(
+                        new Team("Sales", List.of(
+                                new Doctor("Dr. Wilson", 180000, true)
+                                                 ))
+                                                  ))
+                                                    ));
+    }
+
+    @Test
+    void nestedGroupAlternationInsideSequence() {
+        // ((Department | Division) / Team)+ / <Doctor> — either type followed by Team, repeated
+        var     vars    = Map.of("company", (Object) sampleCompany());
+        List<?> doctors = evalCompany("company./((Department|Division)/Team)+/<Doctor>", vars);
+        assertThat(doctors).hasSize(3);
+    }
+
+    @Test
+    void nestedGroupWithPredicate() {
+        // ((Department | Division) / Team)+ / <Doctor>[active]
+        var     vars    = Map.of("company", (Object) sampleCompany());
+        List<?> doctors = evalCompany("company./((Department|Division)/Team)+/<Doctor>[active]", vars);
+        assertThat(doctors).hasSize(2);
+        assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
+    @Test
+    void nestedGroupWithPropertyContinuation() {
+        // ((Department | Division) / Team)+ / <Doctor>[active] / name
+        var          vars  = Map.of("company", (Object) sampleCompany());
+        List<String> names = evalCompany("company./((Department|Division)/Team)+/<Doctor>[active]/name", vars);
+        assertThat(names).containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
+    @Test
+    void nestedGroupPredicateOnInnerTraversalStep() {
+        // ((Department[budget > 400000] | Division) / Team)+ / <Doctor>
+        // Only Engineering (500k) passes, Research (300k) filtered, Division always passes
+        var     vars    = Map.of("company", (Object) sampleCompany());
+        List<?> doctors = evalCompany("company./((Department[budget > 400000]|Division)/Team)+/<Doctor>", vars);
+        // Dr. Smith (Eng 500k) and Dr. Wilson (Division) pass; Dr. Jones (Research 300k) filtered
+        assertThat(doctors).hasSize(2);
+        assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
 
 }

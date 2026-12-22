@@ -319,9 +319,10 @@ graphPatternStep
     ;
 
 graphPatternAtom
-    : LT identifier GT     // selection (emit)
-    | identifier            // type name
-    | MUL                   // wildcard
+    : LT identifier GT                     // selection (emit)
+    | '(' graphPatternAlternation ')'      // nested group
+    | identifier                           // type name
+    | MUL                                  // wildcard
     ;
 
 graphPatternQuantifier

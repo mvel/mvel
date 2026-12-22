@@ -358,5 +358,22 @@ class Antlr4MvelParserTest {
         assertThat(tree).isNotNull();
     }
 
+    @Test
+    void graphPatternNestedGroupParses() {
+        // ((Department | Division) / Team)+ — nested group: alternation inside a sequence inside a group
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./((Department|Division)/Team)+/<Employee>");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Department");
+        assertThat(tree.getText()).contains("Division");
+        assertThat(tree.getText()).contains("Team");
+    }
+
+    @Test
+    void graphPatternDeeplyNestedGroupParses() {
+        // (((A | B) / C) / D)+ — three levels of nesting
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(((Department|Division)/Team)/Doctor)+/<Employee>");
+        assertThat(tree).isNotNull();
+    }
+
 
 }

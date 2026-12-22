@@ -439,5 +439,88 @@ class PatternNFATest {
         assertThat(anyAccept(current)).as("2 pairs — exact match").isTrue();
     }
 
+    // --- Nested group tests: groups within groups to arbitrary depth ---
+
+    @Test
+    void nestedGroupAlternationInsideSequence() {
+        // Pattern: ((Department | Division) / Team)+ / <Employee>
+        // Inner group: (Department | Division) — alternation
+        // Outer group: (inner / Team)+ — sequence with the inner alternation
+        var innerGroup = PatternStep.group(
+                List.of(PatternStep.type(Department.class)),
+                List.of(PatternStep.type(Division.class))
+                                          );
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.group(
+                        List.of(innerGroup, PatternStep.type(Team.class))
+                                 ).plus(),
+                PatternStep.select(Employee.class)
+                                            ));
+
+        // Department→Team→Employee
+        Set<NFAState> current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("Eng"));
+        current = advance(current, new Team("Alpha"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("Dept→Team→Employee").isTrue();
+
+        // Division→Team→Employee (inner alternation picks Division)
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Division("West"));
+        current = advance(current, new Team("Alpha"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("Division→Team→Employee").isTrue();
+
+        // Two repetitions: Dept→Team→Division→Team→Employee
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("Eng"));
+        current = advance(current, new Team("Alpha"));
+        current = advance(current, new Division("West"));
+        current = advance(current, new Team("Beta"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("Two nested pairs").isTrue();
+
+        // Department without Team — inner group matches but sequence incomplete
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("Eng"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("Dept without Team — incomplete sequence").isFalse();
+    }
+
+    @Test
+    void tripleNestedGroup() {
+        // Pattern: (((Department | Division) / Team) / Employee){2}
+        // Three levels of nesting with exact cardinality
+        var innermost = PatternStep.group(
+                List.of(PatternStep.type(Department.class)),
+                List.of(PatternStep.type(Division.class))
+                                         );
+        var middle = PatternStep.group(
+                List.of(innermost, PatternStep.type(Team.class))
+                                      );
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.group(
+                        List.of(middle, PatternStep.type(Employee.class))
+                                 ).times(2)
+                                            ));
+
+        // One repetition: Dept→Team→Employee — not enough for {2}
+        Set<NFAState> current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Team("Alpha"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("One triple — below {2}").isFalse();
+
+        // Two repetitions: Dept→Team→Employee→Division→Team→Employee
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Team("Alpha"));
+        current = advance(current, new Employee("Alice", 80000));
+        current = advance(current, new Division("West"));
+        current = advance(current, new Team("Beta"));
+        current = advance(current, new Employee("Bob", 60000));
+        assertThat(anyAccept(current)).as("Two triples — matches {2}").isTrue();
+    }
+
 
 }

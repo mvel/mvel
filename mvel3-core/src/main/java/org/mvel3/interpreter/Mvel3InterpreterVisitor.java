@@ -1989,6 +1989,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             Class<?> type = resolveGraphPatternType(atomCtx.identifier().getText());
             return org.mvel3.oopath.PatternStep.select(type);
         }
+        if (atomCtx.graphPatternAlternation() != null) {
+            return buildGroupStep(atomCtx.graphPatternAlternation());
+        }
         Class<?> type = resolveGraphPatternType(atomCtx.identifier().getText());
         return org.mvel3.oopath.PatternStep.type(type);
     }
