@@ -31,15 +31,48 @@ public class ReifiableArrayList<T> extends ArrayList<T> implements MvelIterable<
     }
 
     @Override
-    public ReifiableArrayList<T> filter(Predicate<T> predicate) {
-        ReifiableArrayList<T> result = new ReifiableArrayList<>(signatureKey);
-        for (T t : this) {
-            if (predicate.test(t)) {
-                result.add(t);
-            }
-        }
-        return result;
+    public ReifiableArrayList<T> filter(Predicate<T> predicate) {return EagerCollectionOps.filter(this, signatureKey, predicate);}
+
+    @Override
+    public <R> ReifiableArrayList<R> map(java.util.function.Function<T, R> mapper) {
+        return EagerCollectionOps.map(this, mapper);
     }
+
+    @Override
+    public <R> ReifiableArrayList<R> flatMap(java.util.function.Function<T, Iterable<R>> mapper) {
+        return EagerCollectionOps.flatMap(this, mapper);
+    }
+
+    @Override
+    public ReifiableArrayList<T> take(int n) {
+        return EagerCollectionOps.take(this, signatureKey, n);
+    }
+
+    @Override
+    public ReifiableArrayList<T> drop(int n) {
+        return EagerCollectionOps.drop(this, signatureKey, n);
+    }
+
+    @Override
+    public ReifiableArrayList<T> takeWhile(Predicate<T> predicate) {
+        return EagerCollectionOps.takeWhile(this, signatureKey, predicate);
+    }
+
+    @Override
+    public ReifiableArrayList<T> dropWhile(Predicate<T> predicate) {
+        return EagerCollectionOps.dropWhile(this, signatureKey, predicate);
+    }
+
+    @Override
+    public ReifiableArrayList<T> distinct() {
+        return EagerCollectionOps.distinct(this, signatureKey);
+    }
+
+    @Override
+    public ReifiableArrayList<T> peek(java.util.function.Consumer<T> action) {
+        return EagerCollectionOps.peek(this, signatureKey, action);
+    }
+
 
     @Override
     public java.util.stream.Stream<T> stream() {

@@ -71,4 +71,94 @@ class ReifiableCollectionsTest {
         assertThat(list).containsExactly("a");
         assertThat(list.signatureKey()).isEqualTo("List<String>");
     }
+// === #674 MvelIterable eager operations ===
+
+    @Test
+    void filterReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<String> list = ReifiableArrayList.of("List<String>",
+                                                                List.of("Alice", "Bob", "Charlie"));
+        ReifiableArrayList<String> filtered = list.filter(n -> n.length() > 3);
+        assertThat(filtered).containsExactly("Alice", "Charlie");
+        assertThat(filtered).isInstanceOf(ReifiableArrayList.class);
+        assertThat(filtered.signatureKey()).isEqualTo("List<String>");
+    }
+
+    @Test
+    void mapReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<String> list = ReifiableArrayList.of("List<String>",
+                                                                List.of("Alice", "Bob"));
+        ReifiableArrayList<Integer> lengths = list.map(String::length);
+        assertThat(lengths).containsExactly(5, 3);
+        assertThat(lengths).isInstanceOf(ReifiableArrayList.class);
+    }
+
+    @Test
+    void flatMapReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<String> list = ReifiableArrayList.of("List<String>",
+                                                                List.of("hello world", "foo bar"));
+        ReifiableArrayList<String> words = list.flatMap(s -> List.of(s.split(" ")));
+        assertThat(words).containsExactly("hello", "world", "foo", "bar");
+    }
+
+    @Test
+    void takeReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<Integer> list = ReifiableArrayList.of("List<Integer>",
+                                                                 List.of(10, 20, 30, 40, 50));
+        ReifiableArrayList<Integer> first3 = list.take(3);
+        assertThat(first3).containsExactly(10, 20, 30);
+    }
+
+    @Test
+    void dropReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<Integer> list = ReifiableArrayList.of("List<Integer>",
+                                                                 List.of(10, 20, 30, 40, 50));
+        ReifiableArrayList<Integer> after2 = list.drop(2);
+        assertThat(after2).containsExactly(30, 40, 50);
+    }
+
+    @Test
+    void takeWhileReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<Integer> list = ReifiableArrayList.of("List<Integer>",
+                                                                 List.of(1, 2, 3, 5, 4, 6));
+        ReifiableArrayList<Integer> result = list.takeWhile(n -> n < 5);
+        assertThat(result).containsExactly(1, 2, 3);
+    }
+
+    @Test
+    void dropWhileReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<Integer> list = ReifiableArrayList.of("List<Integer>",
+                                                                 List.of(1, 2, 3, 5, 4, 6));
+        ReifiableArrayList<Integer> result = list.dropWhile(n -> n < 5);
+        assertThat(result).containsExactly(5, 4, 6);
+    }
+
+    @Test
+    void distinctReturnsEagerReifiableArrayList() {
+        ReifiableArrayList<String> list = ReifiableArrayList.of("List<String>",
+                                                                List.of("a", "b", "a", "c", "b"));
+        ReifiableArrayList<String> unique = list.distinct();
+        assertThat(unique).containsExactly("a", "b", "c");
+    }
+
+    @Test
+    void peekReturnsEagerReifiableArrayList() {
+        java.util.List<String> observed = new java.util.ArrayList<>();
+        ReifiableArrayList<String> list = ReifiableArrayList.of("List<String>",
+                                                                List.of("x", "y"));
+        ReifiableArrayList<String> result = list.peek(observed::add);
+        assertThat(result).containsExactly("x", "y");
+        assertThat(observed).containsExactly("x", "y");
+    }
+
+    @Test
+    void chainingEagerOpsWorks() {
+        ReifiableArrayList<String> list = ReifiableArrayList.of("List<String>",
+                                                                List.of("Alice", "Bob", "Charlie", "Dave", "Eve"));
+        List<String> result = list.filter(n -> n.length() > 3)
+                                  .map(String::toUpperCase)
+                                  .take(2)
+                                  .toList();
+        assertThat(result).containsExactly("ALICE", "CHARLIE");
+    }
+
 }
