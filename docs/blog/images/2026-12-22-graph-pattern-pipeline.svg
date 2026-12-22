@@ -14,7 +14,7 @@
   <!-- MVEL Expression -->
   <rect x="40" y="50" width="640" height="44" rx="6" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
   <text x="360" y="68" text-anchor="middle" font-size="11" fill="#64748b">MVEL expression</text>
-  <text x="360" y="84" text-anchor="middle" font-size="13" font-weight="500" fill="#1e40af" font-family="monospace">hospital./..<Doctor>[active]/name</text>
+  <text x="360" y="84" text-anchor="middle" font-size="13" font-weight="500" fill="#1e40af" font-family="monospace">hospital./..&lt;Doctor&gt;[active]/name</text>
 
   <!-- Arrow -->
   <line x1="360" y1="94" x2="360" y2="118" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
