@@ -30,19 +30,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.lang.invoke.MethodHandle SENTINEL;
-    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.beans.PropertyDescriptor[]> ooPathPropertyCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private static final org.mvel3.trait.ReflectiveDataAccessor                                            REFLECTIVE_ACCESSOR = new org.mvel3.trait.ReflectiveDataAccessor();
-
-
-    private static java.beans.PropertyDescriptor[] introspectProperties(Class<?> clazz) {
-        try {
-            java.beans.PropertyDescriptor[] all = java.beans.Introspector.getBeanInfo(clazz, Object.class).getPropertyDescriptors();
-            return java.util.Arrays.stream(all).filter(pd -> pd.getReadMethod() != null).toArray(java.beans.PropertyDescriptor[]::new);
-        } catch (java.beans.IntrospectionException e) {
-            return new java.beans.PropertyDescriptor[0];
-        }
-    }
+    private static final org.mvel3.trait.ReflectiveDataAccessor REFLECTIVE_ACCESSOR = new org.mvel3.trait.ReflectiveDataAccessor();
 
 
     static {
