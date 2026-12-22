@@ -297,8 +297,37 @@ qualifiedHashTag
     ;
 
 ooPathSegment
-    : identifier ('[' expression ']')?
-    | '[' expression ']'
+    : identifier graphPatternQuantifier ('[' expression ']')?   // type step with quantifier
+    | LT identifier GT ('[' expression ']')?                    // selection step <Type>
+    | MUL graphPatternQuantifier? ('[' expression ']')?         // wildcard step
+    | '(' graphPatternAlternation ')' graphPatternQuantifier? ('[' expression ']')?  // group
+    | RANGE_EXCL identifier GT ('[' expression ']')?             // .. sugar: ..<Type>[pred]
+    | identifier ('[' expression ']')?                          // property access (existing)
+    | '[' expression ']'                                        // predicate only (existing)
+    ;
+
+graphPatternAlternation
+    : graphPatternSequence (BITOR graphPatternSequence)*
+    ;
+
+graphPatternSequence
+    : graphPatternStep ('/' graphPatternStep)*
+    ;
+
+graphPatternStep
+    : graphPatternAtom graphPatternQuantifier? ('[' expression ']')?
+    ;
+
+graphPatternAtom
+    : LT identifier GT     // selection (emit)
+    | identifier            // type name
+    | MUL                   // wildcard
+    ;
+
+graphPatternQuantifier
+    : MUL | ADD | QUESTION
+    | LBRACE DECIMAL_LITERAL RBRACE
+    | LBRACE DECIMAL_LITERAL ',' DECIMAL_LITERAL RBRACE
     ;
 
 mvelCompilationUnit

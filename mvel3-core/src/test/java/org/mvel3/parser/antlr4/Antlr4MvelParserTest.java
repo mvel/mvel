@@ -268,4 +268,52 @@ class Antlr4MvelParserTest {
         ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("person./[age>25]/children");
         assertThat(tree).isNotNull();
     }
+
+    @Test
+    void graphPatternSelectionStepParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./<Employee>[salary > 50000]");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Employee");
+    }
+
+    @Test
+    void graphPatternTypeWithQuantifierParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./Department*/Team/<Employee>[active]");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Department");
+    }
+
+    @Test
+    void graphPatternAlternationParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(Department|Division)*/<Employee>");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Department");
+        assertThat(tree.getText()).contains("Division");
+    }
+
+    @Test
+    void graphPatternRecursiveDescentSugarParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./..<Employee>[salary > 50000]");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Employee");
+    }
+
+    @Test
+    void graphPatternExactCardinalityParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./Department{2}/<Employee>");
+        assertThat(tree).isNotNull();
+    }
+
+    @Test
+    void graphPatternRangeCardinalityParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./Department{1,3}/<Employee>");
+        assertThat(tree).isNotNull();
+    }
+
+    @Test
+    void graphPatternWildcardStarParses() {
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./*/*/<Employee>");
+        assertThat(tree).isNotNull();
+    }
+
 }
