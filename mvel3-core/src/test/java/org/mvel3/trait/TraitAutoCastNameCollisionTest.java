@@ -26,6 +26,10 @@ class TraitAutoCastNameCollisionTest {
         public interface Meeting {
             Event getEvent();
         }
+
+        public interface Agenda {
+            java.util.List<Event> getEvents();
+        }
     }
 
     @Test
@@ -48,5 +52,13 @@ class TraitAutoCastNameCollisionTest {
 
         assertThat(((Billing.Invoice) invoice).getEvent().getInvoiceNumber()).isEqualTo("INV-7");
         assertThat(((Calendar.Meeting) meeting).getEvent().getVenue()).isEqualTo("Boardroom");
+    }
+
+    @Test
+    void sameSimpleNameElementTypesInListsResolveToTheirOwnDeclaration() {
+        Object agenda = TraitProxy.autoCast(Calendar.Agenda.class,
+            Map.of("events", java.util.List.of(Map.of("venue", "Hall A"))));
+
+        assertThat(((Calendar.Agenda) agenda).getEvents().get(0).getVenue()).isEqualTo("Hall A");
     }
 }

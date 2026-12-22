@@ -11,6 +11,22 @@ import java.util.Set;
 
 public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
 
+    private final boolean qualifiedNames;
+
+    /** Names types and property types by simple name. */
+    public InterfaceSchemaAdapter() {
+        this(false);
+    }
+
+    /**
+     * @param qualifiedNames when true, the type and its property type references are named by
+     *                       class name instead of simple name, so same-named interfaces in
+     *                       different packages stay distinct in a {@link MetaModel}.
+     */
+    public InterfaceSchemaAdapter(boolean qualifiedNames) {
+        this.qualifiedNames = qualifiedNames;
+    }
+
     @Override
     public TypeDescriptor fromSource(Class<?> source) {
         if (!source.isInterface()) {
@@ -58,7 +74,11 @@ public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
         }
 
         List<String> supertypes = List.of();
-        return new TypeDescriptor(source.getSimpleName(), source, properties, supertypes);
+        return new TypeDescriptor(nameOf(source), source, properties, supertypes);
+    }
+
+    private String nameOf(Class<?> c) {
+        return qualifiedNames ? c.getName() : c.getSimpleName();
     }
 
     private String resolveTypeName(Type type) {
@@ -67,15 +87,15 @@ public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
             if (raw == List.class || raw == Set.class || raw == Iterable.class) {
                 Type[] args = pt.getActualTypeArguments();
                 if (args.length == 1 && args[0] instanceof Class<?> c) {
-                    return c.getSimpleName();
+                    return nameOf(c);
                 }
             }
             if (raw instanceof Class<?> c) {
-                return c.getSimpleName();
+                return nameOf(c);
             }
         }
         if (type instanceof Class<?> c) {
-            return c.getSimpleName();
+            return nameOf(c);
         }
         return type.getTypeName();
     }
