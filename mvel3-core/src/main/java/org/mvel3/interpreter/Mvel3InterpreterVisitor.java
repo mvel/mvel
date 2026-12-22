@@ -1846,36 +1846,180 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         boolean collectionEncountered = false;
 
         java.util.List<Mvel3Parser.OoPathSegmentContext> segments = ctx.ooPathSegment();
-        for (Mvel3Parser.OoPathSegmentContext segment : segments) {
-            java.util.List<Object> next          = new java.util.ArrayList<>();
-            String                 fieldName     = segment.identifier() != null ? segment.identifier().getText() : null;
-            boolean                hasExpression = segment.expression() != null;
-
-            for (Object element : current) {
-                if (element == null) {continue;}
-
-                Object value = fieldName != null ? getPropertyViaAccessor(element, fieldName, segment) : element;
-                if (value == null) {continue;}
-
-                if (isCollectionOrArray(value)) {
-                    collectionEncountered = true;
-                    for (Object item : toIterable(value)) {
-                        if (item == null) {continue;}
-                        if (hasExpression && !evaluateOoPathPredicate(item, segment)) {continue;}
-                        next.add(item);
-                    }
-                } else {
-                    if (hasExpression && !evaluateOoPathPredicate(value, segment)) {continue;}
-                    next.add(value);
+        int                                              i        = 0;
+        while (i < segments.size()) {
+            Mvel3Parser.OoPathSegmentContext segment = segments.get(i);
+            if (isGraphPatternSegment(segment)) {
+                java.util.List<org.mvel3.oopath.PatternStep> patternSteps = new java.util.ArrayList<>();
+                while (i < segments.size() && isGraphPatternSegment(segments.get(i))) {
+                    collectPatternSteps(segments.get(i), patternSteps);
+                    i++;
                 }
+                org.mvel3.oopath.PatternNFA nfa        = org.mvel3.oopath.PatternNFA.compile(patternSteps);
+                Class<?>                    selectType = findSelectionType(patternSteps);
+                if (selectType == null) {selectType = Object.class;}
+                java.util.List<Object> next = new java.util.ArrayList<>();
+                for (Object element : current) {
+                    if (element == null) {continue;}
+                    var                   engine  = new org.mvel3.oopath.GraphPatternEngine<>(nfa, selectType, evalContext.getMetaModel());
+                    java.util.Iterator<?> matches = engine.match(element);
+                    while (matches.hasNext()) {
+                        next.add(matches.next());
+                    }
+                }
+                current               = next;
+                collectionEncountered = true;
+            } else {
+                java.util.List<Object> next = new java.util.ArrayList<>();
+                String fieldName = segment.identifier() != null && segment.graphPatternQuantifier() == null
+                                   ? segment.identifier().getText() : null;
+                boolean hasExpression = segment.expression() != null;
+
+                for (Object element : current) {
+                    if (element == null) {continue;}
+                    Object value = fieldName != null ? getPropertyViaAccessor(element, fieldName, segment) : element;
+                    if (value == null) {continue;}
+
+                    if (isCollectionOrArray(value)) {
+                        collectionEncountered = true;
+                        for (Object item : toIterable(value)) {
+                            if (item == null) {continue;}
+                            if (hasExpression && !evaluateOoPathPredicate(item, segment)) {continue;}
+                            next.add(item);
+                        }
+                    } else {
+                        if (hasExpression && !evaluateOoPathPredicate(value, segment)) {continue;}
+                        next.add(value);
+                    }
+                }
+                current = next;
+                i++;
             }
-            current = next;
         }
 
         if (!collectionEncountered) {
             return current.isEmpty() ? null : current.get(0);
         }
         return current;
+    }
+
+    private boolean isGraphPatternSegment(Mvel3Parser.OoPathSegmentContext segment) {
+        if (segment.LT() != null && segment.GT() != null) {return true;}
+        if (segment.RANGE_EXCL() != null) {return true;}
+        if (segment.MUL() != null && segment.identifier() == null) {return true;}
+        if (segment.graphPatternAlternation() != null) {return true;}
+        if (segment.graphPatternQuantifier() != null) {return true;}
+        return false;
+    }
+
+    private void collectPatternSteps(Mvel3Parser.OoPathSegmentContext segment, java.util.List<org.mvel3.oopath.PatternStep> steps) {
+        if (segment.RANGE_EXCL() != null) {
+            steps.add(org.mvel3.oopath.PatternStep.wildcard().star());
+            Class<?>                     type    = resolveGraphPatternType(segment.identifier().getText());
+            org.mvel3.oopath.PatternStep selStep = org.mvel3.oopath.PatternStep.select(type);
+            if (segment.expression() != null) {
+                Mvel3Parser.OoPathSegmentContext capturedSegment = segment;
+                selStep = selStep.where(o -> evaluateOoPathPredicate(o, capturedSegment));
+            }
+            steps.add(selStep);
+            return;
+        }
+        if (segment.LT() != null && segment.GT() != null && segment.graphPatternAlternation() == null) {
+            Class<?>                     type    = resolveGraphPatternType(segment.identifier().getText());
+            org.mvel3.oopath.PatternStep selStep = org.mvel3.oopath.PatternStep.select(type);
+            if (segment.expression() != null) {
+                Mvel3Parser.OoPathSegmentContext capturedSegment = segment;
+                selStep = selStep.where(o -> evaluateOoPathPredicate(o, capturedSegment));
+            }
+            steps.add(selStep);
+            return;
+        }
+        if (segment.MUL() != null && segment.identifier() == null) {
+            org.mvel3.oopath.PatternStep step = org.mvel3.oopath.PatternStep.wildcard();
+            step = applyGraphPatternQuantifier(step, segment.graphPatternQuantifier());
+            steps.add(step);
+            return;
+        }
+        if (segment.graphPatternAlternation() != null) {
+            org.mvel3.oopath.PatternStep step = buildGroupStep(segment.graphPatternAlternation());
+            step = applyGraphPatternQuantifier(step, segment.graphPatternQuantifier());
+            steps.add(step);
+            return;
+        }
+        if (segment.graphPatternQuantifier() != null && segment.identifier() != null) {
+            Class<?>                     type = resolveGraphPatternType(segment.identifier().getText());
+            org.mvel3.oopath.PatternStep step = org.mvel3.oopath.PatternStep.type(type);
+            step = applyGraphPatternQuantifier(step, segment.graphPatternQuantifier());
+            if (segment.expression() != null) {
+                Mvel3Parser.OoPathSegmentContext capturedSegment = segment;
+                step = step.where(o -> evaluateOoPathPredicate(o, capturedSegment));
+            }
+            steps.add(step);
+        }
+    }
+
+    private org.mvel3.oopath.PatternStep applyGraphPatternQuantifier(org.mvel3.oopath.PatternStep step, Mvel3Parser.GraphPatternQuantifierContext qCtx) {
+        if (qCtx == null) {return step;}
+        if (qCtx.MUL() != null) {return step.star();}
+        if (qCtx.ADD() != null) {return step.plus();}
+        if (qCtx.QUESTION() != null) {return step.optional();}
+        java.util.List<org.antlr.v4.runtime.tree.TerminalNode> literals = qCtx.DECIMAL_LITERAL();
+        if (literals.size() == 1) {
+            return step.times(Integer.parseInt(literals.get(0).getText()));
+        }
+        if (literals.size() == 2) {
+            return step.range(Integer.parseInt(literals.get(0).getText()), Integer.parseInt(literals.get(1).getText()));
+        }
+        return step;
+    }
+
+    private org.mvel3.oopath.PatternStep buildGroupStep(Mvel3Parser.GraphPatternAlternationContext altCtx) {
+        java.util.List<java.util.List<org.mvel3.oopath.PatternStep>> alternatives = new java.util.ArrayList<>();
+        for (Mvel3Parser.GraphPatternSequenceContext seqCtx : altCtx.graphPatternSequence()) {
+            java.util.List<org.mvel3.oopath.PatternStep> seq = new java.util.ArrayList<>();
+            for (Mvel3Parser.GraphPatternStepContext stepCtx : seqCtx.graphPatternStep()) {
+                org.mvel3.oopath.PatternStep step = buildAtomStep(stepCtx.graphPatternAtom());
+                step = applyGraphPatternQuantifier(step, stepCtx.graphPatternQuantifier());
+                if (stepCtx.expression() != null) {
+                    Mvel3Parser.ExpressionContext predExpr = stepCtx.expression();
+                    step = step.where(o -> evaluateOoPathPredicate(o, predExpr));
+                }
+                seq.add(step);
+            }
+            alternatives.add(seq);
+        }
+        @SuppressWarnings("unchecked")
+        java.util.List<org.mvel3.oopath.PatternStep>[] altArray = alternatives.toArray(new java.util.List[0]);
+        return org.mvel3.oopath.PatternStep.group(altArray);
+    }
+
+    private org.mvel3.oopath.PatternStep buildAtomStep(Mvel3Parser.GraphPatternAtomContext atomCtx) {
+        if (atomCtx.MUL() != null) {
+            return org.mvel3.oopath.PatternStep.wildcard();
+        }
+        if (atomCtx.LT() != null) {
+            Class<?> type = resolveGraphPatternType(atomCtx.identifier().getText());
+            return org.mvel3.oopath.PatternStep.select(type);
+        }
+        Class<?> type = resolveGraphPatternType(atomCtx.identifier().getText());
+        return org.mvel3.oopath.PatternStep.type(type);
+    }
+
+    private Class<?> resolveGraphPatternType(String typeName) {
+        try {
+            return evalContext.resolveClass(typeName);
+        } catch (Exception e) {
+            throw new InterpreterException("Cannot resolve type '" + typeName + "' in graph pattern", 0, 0, expression, typeName, e);
+        }
+    }
+
+    private Class<?> findSelectionType(java.util.List<org.mvel3.oopath.PatternStep> steps) {
+        for (org.mvel3.oopath.PatternStep step : steps) {
+            if (step instanceof org.mvel3.oopath.PatternStep.SelectionStep sel) {
+                return sel.targetType();
+            }
+        }
+        return null;
     }
 
 
@@ -1910,14 +2054,27 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
     }
 
+    private boolean evaluateOoPathPredicate(Object element, Mvel3Parser.ExpressionContext predExpr) {
+        EvalContext scopedCtx = new EvalContext(evalContext);
+        populateOoPathScope(scopedCtx, element, null);
+        EvalContext saved = this.evalContext;
+        this.evalContext = scopedCtx;
+        try {
+            Object result = visit(predExpr);
+            return toBoolean(result);
+        } finally {
+            this.evalContext = saved;
+        }
+    }
+
     private void populateOoPathScope(EvalContext ctx, Object element, Mvel3Parser.OoPathSegmentContext segment) {
         org.mvel3.trait.DataAccessor accessor = findAccessorWithFallback(element);
         for (String propName : accessor.propertyNames(element)) {
             try {
                 ctx.declareVariable(propName, accessor.get(element, propName));
             } catch (Exception e) {
-                int line   = segment.getStart().getLine();
-                int column = segment.getStart().getCharPositionInLine();
+                int line   = segment != null ? segment.getStart().getLine() : 0;
+                int column = segment != null ? segment.getStart().getCharPositionInLine() : 0;
                 throw new InterpreterException("Failed to read property '" + propName + "' on " + element.getClass().getName(), line, column, expression, propName, e);
             }
         }
