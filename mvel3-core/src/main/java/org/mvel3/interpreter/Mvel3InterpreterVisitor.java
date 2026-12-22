@@ -32,6 +32,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     private static final java.lang.invoke.MethodHandle SENTINEL;
     private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.beans.PropertyDescriptor[]> ooPathPropertyCache =
             new java.util.concurrent.ConcurrentHashMap<>();
+    private static final org.mvel3.trait.ReflectiveDataAccessor                                            REFLECTIVE_ACCESSOR = new org.mvel3.trait.ReflectiveDataAccessor();
+
 
     private static java.beans.PropertyDescriptor[] introspectProperties(Class<?> clazz) {
         try {
@@ -1852,7 +1854,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             for (Object element : current) {
                 if (element == null) {continue;}
 
-                Object value = fieldName != null ? getProperty(element, fieldName, segment) : element;
+                Object value = fieldName != null ? getPropertyViaAccessor(element, fieldName, segment) : element;
                 if (value == null) {continue;}
 
                 if (isCollectionOrArray(value)) {
@@ -1876,6 +1878,25 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return current;
     }
 
+
+    private Object getPropertyViaAccessor(Object element, String fieldName, org.antlr.v4.runtime.ParserRuleContext ctx) {
+        if (element == null) {return null;}
+        org.mvel3.trait.DataAccessor accessor = findAccessorWithFallback(element);
+        if (accessor != null && accessor.has(element, fieldName)) {
+            return accessor.get(element, fieldName);
+        }
+        return getProperty(element, fieldName, ctx);
+    }
+
+    private org.mvel3.trait.DataAccessor findAccessorWithFallback(Object target) {
+        org.mvel3.trait.MetaModel metaModel = evalContext.getMetaModel();
+        if (metaModel != null) {
+            org.mvel3.trait.DataAccessor accessor = metaModel.findAccessor(target);
+            if (accessor != null) {return accessor;}
+        }
+        return REFLECTIVE_ACCESSOR;
+    }
+
     private boolean evaluateOoPathPredicate(Object element, Mvel3Parser.OoPathSegmentContext segment) {
         EvalContext scopedCtx = new EvalContext(evalContext);
         populateOoPathScope(scopedCtx, element, segment);
@@ -1890,23 +1911,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private void populateOoPathScope(EvalContext ctx, Object element, Mvel3Parser.OoPathSegmentContext segment) {
-        if (element instanceof java.util.Map<?, ?> map) {
-            for (java.util.Map.Entry<?, ?> entry : map.entrySet()) {
-                if (entry.getKey() instanceof String key) {
-                    ctx.declareVariable(key, entry.getValue());
-                }
-            }
-            return;
-        }
-        java.beans.PropertyDescriptor[] descriptors = ooPathPropertyCache.computeIfAbsent(
-                element.getClass(), Mvel3InterpreterVisitor::introspectProperties);
-        for (java.beans.PropertyDescriptor pd : descriptors) {
+        org.mvel3.trait.DataAccessor accessor = findAccessorWithFallback(element);
+        for (String propName : accessor.propertyNames(element)) {
             try {
-                ctx.declareVariable(pd.getName(), pd.getReadMethod().invoke(element));
+                ctx.declareVariable(propName, accessor.get(element, propName));
             } catch (Exception e) {
                 int line   = segment.getStart().getLine();
                 int column = segment.getStart().getCharPositionInLine();
-                throw new InterpreterException("Failed to read property '" + pd.getName() + "' on " + element.getClass().getName(), line, column, expression, pd.getName(), e);
+                throw new InterpreterException("Failed to read property '" + propName + "' on " + element.getClass().getName(), line, column, expression, propName, e);
             }
         }
     }
