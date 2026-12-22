@@ -121,6 +121,70 @@ class PatternNFATest {
     }
 
     @Test
+    void groupWithExactCardinality() {
+        // Pattern: (Department | Division){2} / <Employee>
+        // Must match exactly 2 of either type, then Employee
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.group(
+                        List.of(PatternStep.type(Department.class)),
+                        List.of(PatternStep.type(Division.class))
+                                 ).times(2),
+                PatternStep.select(Employee.class)
+                                            ));
+
+        // 1 group match — not enough
+        Set<NFAState> current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("1 group match — below exact count").isFalse();
+
+        // 2 group matches — exactly right
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Division("West"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("2 group matches (mixed types)").isTrue();
+
+        // 2 of same type
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Department("B"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("2 departments").isTrue();
+    }
+
+    @Test
+    void groupWithRangeCardinality() {
+        // Pattern: (Department | Division){1,2} / <Employee>
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.group(
+                        List.of(PatternStep.type(Department.class)),
+                        List.of(PatternStep.type(Division.class))
+                                 ).range(1, 2),
+                PatternStep.select(Employee.class)
+                                            ));
+
+        // 0 matches — below minimum
+        Set<NFAState> current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("0 group matches — below min").isFalse();
+
+        // 1 match — within range
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("1 group match — within range").isTrue();
+
+        // 2 matches — at max
+        current = epsilonClosure(Set.of(nfa.startState()));
+        current = advance(current, new Division("West"));
+        current = advance(current, new Department("A"));
+        current = advance(current, new Employee("Alice", 80000));
+        assertThat(anyAccept(current)).as("2 group matches — at max").isTrue();
+    }
+
+
+    @Test
     void exactCardinality() {
         var nfa = PatternNFA.compile(List.of(
                 PatternStep.type(Department.class).times(2),

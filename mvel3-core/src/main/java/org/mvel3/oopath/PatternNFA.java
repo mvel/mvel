@@ -206,13 +206,28 @@ public class PatternNFA {
     }
 
     private static Fragment copyFragment(Fragment original) {
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
-        for (NFAState.Transition t : original.start().transitions()) {
-            start.addTransition(t.guard(), accept);
-        }
-        accept.setSelectionType(original.accept().selectionType());
-        accept.setSelectionPredicate(original.accept().selectionPredicate());
-        return new Fragment(start, accept);
+        java.util.Map<NFAState, NFAState> stateMap = new java.util.IdentityHashMap<>();
+        deepCopyState(original.start(), stateMap);
+        return new Fragment(stateMap.get(original.start()), stateMap.get(original.accept()));
     }
+
+    private static NFAState deepCopyState(NFAState original, java.util.Map<NFAState, NFAState> stateMap) {
+        NFAState existing = stateMap.get(original);
+        if (existing != null) {return existing;}
+        NFAState copy = new NFAState();
+        stateMap.put(original, copy);
+        copy.setAccept(original.isAccept());
+        copy.setSelectionType(original.selectionType());
+        copy.setSelectionPredicate(original.selectionPredicate());
+        for (NFAState.Transition t : original.transitions()) {
+            NFAState targetCopy = deepCopyState(t.target(), stateMap);
+            copy.addTransition(t.guard(), targetCopy);
+        }
+        for (NFAState eps : original.epsilonTransitions()) {
+            NFAState epsCopy = deepCopyState(eps, stateMap);
+            copy.addEpsilon(epsCopy);
+        }
+        return copy;
+    }
+
 }
