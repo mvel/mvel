@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="480" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">Pluggable Accessor Architecture</text>
+
+  <!-- Left column: Before -->
+  <text x="180" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#94a3b8">Before</text>
+
+  <rect x="60" y="75" width="240" height="36" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="180" y="98" text-anchor="middle" fill="#991b1b">autoCast: instanceof Map</text>
+
+  <line x1="180" y1="111" x2="180" y2="130" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="135" width="240" height="36" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="180" y="158" text-anchor="middle" fill="#991b1b">coerceOrProxy: instanceof Map</text>
+
+  <line x1="180" y1="171" x2="180" y2="190" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="90" y="195" width="180" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="180" y="218" text-anchor="middle" fill="#475569">Only Maps proxied</text>
+
+  <!-- Right column: After -->
+  <text x="540" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#475569">After</text>
+
+  <rect x="420" y="75" width="240" height="36" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="540" y="98" text-anchor="middle" fill="#166534">autoCast: findAccessor(value)</text>
+
+  <line x1="540" y1="111" x2="540" y2="130" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="420" y="135" width="240" height="36" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="540" y="158" text-anchor="middle" fill="#166534">coerceOrProxy: findAccessor()</text>
+
+  <line x1="540" y1="171" x2="540" y2="190" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="420" y="195" width="240" height="36" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="540" y="218" text-anchor="middle" fill="#166534">ServiceLoader discovery</text>
+
+  <line x1="540" y1="231" x2="540" y2="250" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <!-- Bottom: Flow diagram -->
+  <rect x="60" y="270" width="600" height="190" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4"/>
+  <text x="360" y="290" text-anchor="middle" font-size="13" font-weight="bold" fill="#475569">Type Coercion Flow (any format)</text>
+
+  <!-- Flow boxes -->
+  <rect x="80" y="305" width="130" height="44" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="145" y="323" text-anchor="middle" font-size="11" fill="#1e40af">JSON / YAML string</text>
+  <text x="145" y="339" text-anchor="middle" font-size="11" fill="#1e40af">parse → in-memory</text>
+
+  <line x1="210" y1="327" x2="230" y2="327" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="235" y="305" width="130" height="44" rx="6" fill="#e0e7ff" stroke="#a5b4fc"/>
+  <text x="300" y="323" text-anchor="middle" font-size="11" fill="#3730a3">DataAccessor.get()</text>
+  <text x="300" y="339" text-anchor="middle" font-size="11" fill="#3730a3">unwrap primitives</text>
+
+  <line x1="365" y1="327" x2="385" y2="327" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="390" y="305" width="130" height="44" rx="6" fill="#fae8ff" stroke="#d8b4fe"/>
+  <text x="455" y="323" text-anchor="middle" font-size="11" fill="#6b21a8">coerceOrProxy()</text>
+  <text x="455" y="339" text-anchor="middle" font-size="11" fill="#6b21a8">accessor → proxy</text>
+
+  <line x1="520" y1="327" x2="540" y2="327" stroke="#475569" marker-end="url(#arrow)"/>
+
+  <rect x="545" y="305" width="100" height="44" rx="6" fill="#dcfce7" stroke="#86efac"/>
+  <text x="595" y="323" text-anchor="middle" font-size="11" fill="#166534">Java interface</text>
+  <text x="595" y="339" text-anchor="middle" font-size="11" fill="#166534">proxy</text>
+
+  <!-- Bottom labels -->
+  <text x="145" y="375" text-anchor="middle" font-size="10" fill="#64748b">Format-specific</text>
+  <text x="300" y="375" text-anchor="middle" font-size="10" fill="#64748b">Format-specific</text>
+  <text x="455" y="375" text-anchor="middle" font-size="10" fill="#64748b">Format-independent</text>
+  <text x="595" y="375" text-anchor="middle" font-size="10" fill="#64748b">Format-independent</text>
+
+  <!-- Implementations row -->
+  <rect x="80" y="390" width="285" height="55" rx="6" fill="white" stroke="#e2e8f0"/>
+  <text x="222" y="410" text-anchor="middle" font-size="11" font-weight="bold" fill="#475569">Implementations</text>
+  <text x="145" y="430" text-anchor="middle" font-size="10" fill="#0369a1">Jackson: JsonNode</text>
+  <text x="300" y="430" text-anchor="middle" font-size="10" fill="#7c3aed">JSON-P: JsonObject</text>
+</svg>
