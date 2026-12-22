@@ -5,7 +5,6 @@ import org.mvel3.Evaluator;
 import org.mvel3.imperfect.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -56,7 +55,8 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
     @Override
     @SuppressWarnings("unchecked")
     public O eval(C context) {
-        Map<String, Object> vars = new java.util.HashMap<>((Map<String, Object>) context);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> vars = (Map<String, Object>) context;
         if (variableDeclarations != null) {
             for (org.mvel3.transpiler.context.Declaration<?> decl : variableDeclarations) {
                 Class<?> declaredType = decl.type().getClazz();
@@ -72,7 +72,7 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
             }
         }
         EvalContext evalCtx = new EvalContext(vars,
-                                              List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), imports);
+                                              java.util.List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), imports);
         if (fuzzySetProvider != null) {
             evalCtx.withFuzzySetProvider(fuzzySetProvider);
         }
