@@ -18,8 +18,9 @@ This issue delivers two things in one coherent design:
    `Finder<T>` with a richer sub-DSL competitive with Gremlin's
    `repeat/until/emit`.
 
-The bottom-up strategy (D9) means the type fix lands first, then
-`find()` builds on the typed foundation.
+The bottom-up strategy means the type fix lands first (Part 1), then
+`find()` builds on the typed foundation (Part 2). Both parts share the
+DataAccessor SPI as the uniform property-access layer.
 
 ## Part 1: OOPath Type System Fix
 
@@ -49,6 +50,16 @@ Replace `getProperty()` calls in `visitOoPathNavigationExpression` with
 `populateOoPathScope()` introspection with `DataAccessor.propertyNames()`
 + `DataAccessor.get()`.
 
+**Fallback for unregistered types:** When `MetaModel.findAccessor()`
+returns `null` (no accessor registered for the type — including all plain
+POJOs that have no MetaModel registration), fall back to
+`ReflectiveDataAccessor` — which provides JavaBeans-style property access
+via reflection, matching the previous `getProperty()` behaviour. The same
+fallback applies in `populateOoPathScope()`: use
+`ReflectiveDataAccessor.propertyNames()` + `get()` when no DataAccessor
+is found. This preserves compatibility with existing OOPath tests that use
+plain POJOs without any MetaModel configuration.
+
 This makes OOPath work uniformly over POJOs, Maps, JSON-P, Jackson, and
 any future DataAccessor implementation.
 
@@ -62,7 +73,11 @@ at each segment from the type solver:
 - The final segment's type is the OOPath expression's resolved type
 - This enables the transpiler to generate typed stream operations
 
-### Fix: Typed code generation
+### New: Typed code generation (transpiler)
+
+The transpiler currently has zero OOPath support — `MVELToJavaRewriter`
+contains no OOPath visitor and `MvelTypeExtractor.visit(OOPathExpr)`
+returns a stub. Part 1 adds OOPath support to the transpiler from scratch.
 
 The transpiler should generate typed Java for OOPath expressions. For
 `person./addresses[city == "London"]/zipCode`:
@@ -76,6 +91,12 @@ person.getAddresses().stream()
 
 Not the current untyped approach. The type solver provides `Address` and
 `String` at transpile time.
+
+**Note:** The existing `@TODO` at `MVELToJavaRewriter.java:1461`
+("does not work for method calls without scopes") affects method coercion
+for `find()` calls. This TODO is in scope for Part 2's transpiler work
+and must be resolved before the generated `Finder<T>` construction is
+correct.
 
 ## Part 2: Recursive Descent via `find()`
 
@@ -95,7 +116,7 @@ org.<Employee>find(e -> e.active, e -> e.salary > 50000)
 
 // With sub-DSL modifiers
 org.<Employee>find(e -> e.salary > 50000)
-    .traverse(departments, teams)
+    .traverse("departments", "teams")
     .depth(5)
     .breadthFirst()
 
@@ -110,10 +131,12 @@ var count = org.<Employee>find(e -> e.salary > 100000).count();
 ```
 
 The `<Employee>` type witness:
-- Declares what type to search for (and subtypes via `MetaModel.isSubtype()`)
+- Declares what type to search for (and subtypes — see §Traversal Mechanics)
 - Flows through `Finder<Employee>` to type all lambda parameters
 - Standard Java syntax — parser already handles `typeArguments` on method calls
 - Transpiler emits as valid Java — no special code generation
+- No marker interface on the root object is needed; any object can be the
+  root of a `find()` traversal
 
 ### Sub-DSL — Orthogonal Steps
 
@@ -122,10 +145,18 @@ Five independent concerns, each a chained method on `Finder<T>`:
 | Concern | Method | Default | Gremlin equivalent |
 |---------|--------|---------|--------------------|
 | What to follow | `.traverse(prop1, prop2)` | MetaModel-inferred | `out("edge")` in `repeat()` |
-| When to stop descending | `.prune(pred)` | No pruning | `until(cond)` |
+| When to stop descending | `.prune(Predicate<Object>)` | No pruning | `until(cond)` |
 | What to include | `.where(pred)` | Vararg predicates from `find()` | `emit(cond)` + `has()` |
 | How deep | `.depth(n)` | Unlimited | `times(n)` |
-| Traversal order | `.breadthFirst()` / `.depthFirst()` | DFS pre-order (D12) | Implicit |
+| Traversal order | `.breadthFirst()` / `.depthFirst()` | DFS pre-order | Implicit |
+
+**On `.prune(Predicate<Object>)`**: Pruning is a traversal gate — it
+determines whether to recurse into a node's children. That node may be
+any type in the graph (e.g., `Department`, `Team`), not just the target
+type `T`. A `Predicate<T>` would only fire on nodes that are already
+instances of `T`, making it impossible to prune non-target-type subtrees.
+The signature is `Predicate<Object>` so callers can inspect any node with
+an `instanceof` check. Example: `.prune(n -> n instanceof Department d && d.isLocked())`.
 
 Terminal operations on `Finder<T>`:
 
@@ -134,63 +165,147 @@ Terminal operations on `Finder<T>`:
 | (iterate) | `Iterable<T>` | Lazy — traverses on consumption |
 | `.toList()` | `List<T>` | Eager materialization |
 | `.first()` | `T` (nullable) | Short-circuit — stops at first match |
-| `.count()` | `int` | Count without materializing |
+| `.count()` | `long` | Count without materializing |
 | `.dedup()` | `Finder<T>` | Identity-based deduplication |
 | `.limit(n)` | `Finder<T>` | Take first N results |
-| `.paths()` | `Finder<List<Object>>` | Include path to each result |
+| `.paths()` | `List<PathStep<T>>` | Include path to each result |
+
+**On `.paths()`**: Terminal operation (like `toList()`). Returns a list
+of `PathStep<T>` values. Each `PathStep<T>` holds the matched node and
+the sequence of `(propertyName, node)` pairs traversed to reach it,
+giving callers enough to reconstruct the navigation. See `PathStep`
+inner class below.
 
 ### Traversal Mechanics
 
-**MetaModel-inferred traversal (D3):** Given `org.<Employee>find()`,
-the system builds a reachability map from the type graph. For each type
-encountered during traversal, it checks which properties could lead to
-the target type (directly or transitively). Only those properties are
-descended into.
+**MetaModel-inferred traversal:** Given `org.<Employee>find()`, Finder
+must decide which properties of each encountered node to descend into.
+The algorithm:
 
-**Terminal types (D11):** Traversal never descends into: primitives and
-wrappers, `String`, `Number` subclasses, `Enum`, `java.time.*`, `UUID`,
-`Class`, `URI`, `URL`. These are leaf values in domain models.
+1. On initial `Finder` creation (the `find()` call), if a MetaModel is
+   available, Finder pre-computes a reachability map: for each type
+   registered in MetaModel, which of its properties could transitively
+   reach the target type? The reachability map is shared by reference
+   across all copies created by DSL methods (it depends only on root
+   type, target type, and MetaModel — none of which change). This
+   requires a new MetaModel API:
 
-**Cycle detection (D7):** Ancestry-path tracking via IdentityHashSet
-with push-on-enter, pop-on-exit. A node is a cycle if it appears in its
-own ancestry path. This correctly distinguishes cycles from DAG
-convergence — the same object reached via independent paths is emitted
-multiple times (D10), but an object that is its own ancestor is skipped.
+   ```java
+   // Returns the set of property names on fromType that could transitively
+   // reach targetType (or any of its subtypes). Used by Finder to prune
+   // the traversal to only productive branches.
+   public Set<String> getReachableProperties(Class<?> fromType, Class<?> targetType);
+   ```
 
-**Duplicate results (D10):** Permitted. If a Manager is referenced by
-both DeptA and DeptB, `find(Manager)` returns them once per path. Users
-can `.dedup()` explicitly.
+   Implementation: BFS over the type graph starting from `fromType`,
+   following property types. A property is reachable if its type is the
+   target type, a subtype, or itself has reachable properties. Uses
+   `typesByClass` and `TypeDescriptor.properties()`.
 
-**Traversal order (D12):** Depth-first pre-order. A matching node is
-emitted before recursing into its children. `.breadthFirst()` switches
-to BFS.
+2. During traversal, for each node of class `C`:
+   - If `C` is registered in MetaModel: descend only into properties
+     returned by `getReachableProperties(C, targetType)`.
+   - If `C` is NOT registered in MetaModel: fall back to full-width
+     exploration — descend into all non-terminal properties discovered
+     via `ReflectiveDataAccessor.propertyNames()`. The reachability
+     constraint is relaxed because the type graph is unknown.
 
-**Type filter gates emission, not recursion (D3, D11):** The target type
-filter determines what gets EMITTED, not what gets TRAVERSED. Traversal
-follows all non-terminal properties. A Department is traversed (its
-properties are explored) but not emitted when searching for Employee.
-Only Employee instances pass the emission filter.
+3. Null properties and empty collections are skipped silently during
+   traversal. Property access exceptions (`TraitPropertyException`,
+   `ReflectiveOperationException`) are also skipped — the failing
+   property is treated like a null and traversal continues through
+   other paths. A single broken property should not abort a deep
+   graph search.
+
+**Subtype matching:** A candidate node passes the type gate when:
+- For MetaModel-registered types: `MetaModel.isSubtype(typeName, targetTypeName)`
+  where `typeName` is derived from `MetaModel.getTypeForClass(candidate.getClass())`
+- For Java-only types (not registered in MetaModel): `targetType.isAssignableFrom(candidate.getClass())`
+
+Both checks are applied: registered-type check first (for semantic
+subtyping defined in MetaModel), falling back to Java subtyping for
+unregistered types. Example: `find(Manager.class)` where
+`Manager extends Employee` but neither is in MetaModel correctly matches
+Manager instances via Java's `isAssignableFrom`.
+
+**Terminal types:** Traversal never descends into nodes of these types
+(they are leaf values in domain models): Java primitives and their
+wrappers, `String`, `Number` and all subclasses, `Enum`, any type in
+`java.time.*`, `UUID`, `Class`, `URI`, `URL`.
+
+**Terminal type extension:** Users can register additional terminal types
+via `MetaModel.markTerminal(Class<?>)`. This lets users declare their own
+value objects (e.g., `Money`, `PhoneNumber`, `EmailAddress`) as opaque
+leaves. Without this, immutable value objects get traversed internally,
+wasting traversal time and potentially causing unexpected finds inside them.
+
+**Cycle detection:** Ancestry-path tracking via `IdentityHashSet` with
+push-on-enter, pop-on-exit (maintained per Iterator, not per Finder). A
+node is a cycle if it appears in its own ancestry path. This correctly
+distinguishes cycles from DAG convergence — the same object reached via
+independent paths is emitted multiple times (permitted by default;
+suppress with `.dedup()`), but an object that is its own ancestor is
+skipped.
+
+**Duplicate results:** Permitted by default. If a Manager is referenced by
+both DeptA and DeptB, `find(Manager)` returns them once per path. Use
+`.dedup()` explicitly to suppress duplicates.
+
+**Traversal order:** Depth-first pre-order by default. A matching node is
+emitted before recursing into its children. `.breadthFirst()` switches to
+BFS.
+
+**Type filter gates emission, not recursion:** The target type filter
+determines what gets EMITTED, not what gets TRAVERSED. Traversal follows
+all non-terminal properties within the reachability-inferred set. A
+Department is traversed (its properties are explored) but not emitted when
+searching for Employee. Only Employee instances pass the emission filter.
+
+**MAP-cardinality properties:** When traversal encounters a property with
+`Cardinality.MAP`, it traverses the **values only** (not keys). The map's
+key set (which may contain `String` — a terminal type anyway) is ignored.
+Map values are treated identically to collection elements.
 
 ### Runtime: `Finder<T>` class
 
+`Finder<T>` is a configuration object: DSL methods return a new `Finder`
+snapshot with updated state (copy-on-write / immutable builder pattern).
+This makes composition order unambiguous, supports independent iterators
+from the same Finder instance, and is safe to share across threads for
+configuration purposes.
+
+Each call to `iterator()` creates an independent traversal with its own
+cycle-detection set and dedup set. Calling `iterator()` twice on the same
+Finder produces two fully independent traversals with no shared mutable state.
+
+`Finder<T>` is NOT thread-safe for concurrent traversal from the same
+iterator — use independent iterators for parallel traversal.
+
 ```java
 package org.mvel3.oopath;
+
+import java.util.*;
+import java.util.function.Predicate;
 
 public class Finder<T> implements Iterable<T> {
 
     private final Object root;
     private final Class<T> targetType;
-    private final MetaModel metaModel;
+    private final MetaModel metaModel;             // may be null for plain interpretations
     private final List<Predicate<T>> predicates;
+    private final Map<Class<?>, Set<String>> reachabilityMap;  // computed once, shared across copies
 
-    // Sub-DSL state
-    private Set<String> traverseProperties;  // null = MetaModel-inferred
-    private Predicate<Object> prunePredicate;
-    private int maxDepth = Integer.MAX_VALUE;
-    private boolean breadthFirst = false;
+    // Sub-DSL state (frozen — DSL methods return new Finder snapshots)
+    private final Set<String> traverseProperties;  // null = MetaModel-inferred
+    private final Predicate<Object> prunePredicate;
+    private final int maxDepth;                    // Integer.MAX_VALUE = unlimited
+    private final boolean breadthFirst;
+    private final boolean dedup;
+    private final int limit;                       // Integer.MAX_VALUE = unlimited
 
+    // DSL configuration methods — each returns a new Finder with updated state
     public Finder<T> traverse(String... properties);
-    public Finder<T> prune(Predicate<T> predicate);
+    public Finder<T> prune(Predicate<Object> predicate);
     public Finder<T> where(Predicate<T> predicate);
     public Finder<T> depth(int maxDepth);
     public Finder<T> breadthFirst();
@@ -198,12 +313,24 @@ public class Finder<T> implements Iterable<T> {
     public Finder<T> limit(int n);
     public Finder<T> dedup();
 
+    // Terminal operations
     public List<T> toList();
     public T first();
-    public int count();
+    public long count();
+    public List<PathStep<T>> paths();
 
     @Override
     public Iterator<T> iterator();
+
+    public static class PathStep<T> {
+        private final T node;
+        private final List<Step> path;   // ordered list from root to node
+
+        public record Step(String propertyName, Object node) {}
+
+        public T getNode() { return node; }
+        public List<Step> getPath() { return path; }
+    }
 }
 ```
 
@@ -211,17 +338,45 @@ The `iterator()` method implements the actual traversal — lazy,
 cycle-safe, using the DataAccessor SPI for property access and the
 MetaModel for type-guided descent.
 
+SETTLED: Finder DSL methods are immutable (copy-on-write); each call returns a new Finder.
+SETTLED: iterator() calls are independent; each creates its own traversal state.
+SETTLED: count() returns long for correctness over large graphs.
+SETTLED: Reachability map computed once on initial find() call, shared by reference across DSL copies.
+SETTLED: paths() is a terminal operation returning List<PathStep<T>>, not Finder<PathStep<T>>.
+SETTLED: Real methods on the target take precedence over Finder construction; find() is a fallback.
+SETTLED: Property access exceptions during traversal are skipped (resilient); traversal continues.
+
 ### Interpreter Implementation
 
-In `Mvel3InterpreterVisitor`, recognize `.<Type>find(predicates...)`
-method calls:
+`org.<Employee>find(...)` parses as `MemberReferenceExpression` with an
+`explicitGenericInvocation` child (`Mvel3Parser.g4:93-100`). The current
+`dispatchInstance()` at `Mvel3InterpreterVisitor.java:1591` throws
+`"Unsupported member reference"` for this case — it only handles
+`methodCall` and `identifier`. An explicit `explicitGenericInvocation`
+branch must be added to `dispatchInstance()` before any `find()`
+handling can work.
 
-1. Resolve the type witness `<Type>` from the parse tree's `typeArguments`
-2. Create a `Finder<T>` with the root object, target type, and MetaModel
-3. Apply vararg predicate lambdas
-4. If further chained methods (`.traverse()`, `.depth()`, etc.), apply them
-5. If consumed as `Iterable` (for-each) or coerced to `List`, trigger
-   traversal
+In `Mvel3InterpreterVisitor`, the updated `dispatchInstance()` handles
+`explicitGenericInvocation` as follows:
+
+1. Detect `ctx.explicitGenericInvocation() != null`
+2. Extract the method name from `explicitGenericInvocationSuffix.identifier()`
+3. **Method-first resolution:** attempt `MethodInvoker.invoke(target, methodName, args)`.
+   If the target type has a matching method with compatible arity, dispatch
+   to it — standard Java semantics. This prevents `find()` from shadowing
+   real generic `find()` methods (e.g., JPA's `EntityManager.<T>find(Class<T>, Object)`).
+4. **Finder fallback:** only when no matching method exists on the target
+   type AND the method name is `"find"`, route to Finder construction:
+   a. Resolve the type witness `<Type>` from the parse tree's `typeArguments`
+   b. Create a `Finder<T>` with the root object, target type, and MetaModel
+      from `evalContext.getMetaModel()` (may be null — Finder handles null MetaModel
+      by falling back to full-width ReflectiveDataAccessor exploration)
+   c. Convert each `InterpretedLambda` argument to `Predicate<T>` via
+      `MethodInvoker.createSAMProxy(Predicate.class, lambda)` and pass
+      to `Finder.where()`
+   d. If further chained methods (`.traverse()`, `.depth()`, etc.), apply them
+   e. If consumed as `Iterable` (for-each) or coerced to `List`, trigger
+      traversal
 
 ### Transpiler Implementation
 
@@ -237,25 +392,26 @@ new Finder<Employee>(root, Employee.class, __metaModel)
 The type witness flows through Java generics — lambda parameters are
 typed automatically. The generated code is valid, compilable Java.
 
+The `@TODO` at `MVELToJavaRewriter.java:1461` ("does not work for method
+calls without scopes") must be resolved as part of this work: `find()` is
+a method call with a scope (the root expression), so the existing path
+applies, but the coercion logic needs to handle the `Finder<T>` return
+type correctly.
+
 ### Grammar Integration
 
-`find()` is a regular method call with a type witness — no grammar
-changes needed. The existing ANTLR4 rule for method calls:
+`find()` with a type witness parses as `MemberReferenceExpression`
+(Mvel3Parser.g4:93-100) with an `explicitGenericInvocation` child — not
+as a plain `methodCall`. The `explicitGenericInvocation` rule is:
+`nonWildcardTypeArguments explicitGenericInvocationSuffix`. No grammar
+changes are needed: the existing rule already handles
+`org.<Employee>find(e -> e.salary > 50000)`.
 
-```
-expression '.' typeArguments? identifier '(' expressionList? ')'
-```
-
-...already parses `org.<Employee>find(e -> e.salary > 50000)`. The
-`<Employee>` between `.` and `find` is unambiguous — it's flanked by
-`.` and an identifier, so it cannot be a comparison.
-
-The transpiler/interpreter recognizes `find` as a special method name
-when a type witness is present and routes to `Finder<T>` construction.
-This is the same pattern as `with` statement recognition — a known
-method name with syntactic context that triggers special handling. No
-marker interface on the root object is needed; any object can be the
-root of a `find()` traversal.
+The interpreter recognizes `find` as a special method name when invoked
+through `explicitGenericInvocation` — but only as a fallback when no
+matching method exists on the target type. Real methods always take
+precedence (see §Interpreter Implementation for the full dispatch
+sequence).
 
 ### OOPath Continuation
 
@@ -265,10 +421,21 @@ After `find()`, results can be further navigated with `./`:
 org.<Employee>find(e -> e.active)./address/city
 ```
 
-The `Finder<Employee>` is `Iterable<Employee>`. When OOPath encounters
-an `Iterable` as a segment root, it flatMaps over the elements — this
-already works in the existing OOPath interpreter. The type solver knows
-the element type is `Employee`, so `/address/city` is verified against
+The `Finder<Employee>` is `Iterable<Employee>`. The existing OOPath
+interpreter does NOT automatically handle an `Iterable` as the segment
+root — it adds the root as a single opaque object to `current` and calls
+`getProperty(element, fieldName)` on it directly, which would call
+`getProperty(Finder, "address")` and fail.
+
+This requires new code in `visitOoPathNavigationExpression`: before
+calling `getProperty(element, fieldName)` on each element in `current`,
+detect if `element` is itself an `Iterable` (or more specifically, a
+`Finder`) and expand it inline — flatMapping over its elements before
+applying the property access. After expansion, the `current` list contains
+`Employee` instances, and `/address/city` proceeds normally.
+
+The type solver knows the element type is `Employee` (via `Finder<T>`'s
+type parameter), so `/address/city` is verified against
 Employee → Address → String.
 
 ## Test Plan
@@ -302,6 +469,7 @@ Themed examples — organizational hierarchy:
 - `.breadthFirst()` — BFS order
 - `.dedup()` — identity-based deduplication
 - `.limit(3)` — take first N
+- `.prune(n -> n instanceof Department d && d.isLocked())` — subtree pruning at non-target type
 
 *Graph semantics:*
 - Cycle detection — circular references don't infinite-loop
@@ -309,9 +477,10 @@ Themed examples — organizational hierarchy:
 - Null properties mid-graph — skipped, no NPE
 - Empty collections mid-graph — traversal continues through other paths
 - Mixed backing stores — POJO + Map in same graph
+- MAP-cardinality properties — only values traversed, not keys
 
 *OOPath composition:*
-- `org.<Employee>find(e -> e.active)./address/city` — find then navigate
+- `org.<Employee>find(e -> e.active)./address/city` — find then navigate (Iterable root expansion)
 - `org./departments.<Employee>find()` — navigate then find
 - Lazy for-each consumption
 
@@ -330,15 +499,18 @@ Verify generated Java code structure for:
 
 ## Design Constraints
 
-**Future consideration: Generic graph APIs.** The `find()` traversal
-must not assume POJO-only backing. It works through `DataAccessor`,
-which could be implemented for generic Node/Edge graph APIs in the
-future. The design does not preclude this but does not explicitly
-target it.
+**Future consideration: Generic graph APIs** (tracked as GitHub issue — to
+be filed; mvel repository issues are currently disabled). The `find()`
+traversal must not assume POJO-only backing. It works through
+`DataAccessor`, which could be implemented for generic Node/Edge graph APIs
+in the future (e.g., TinkerPop Gremlin, JGraphT). The design does not
+preclude this but does not explicitly target it. When issues are
+re-enabled, file: "Finder traversal via generic Node/Edge graph API
+(DataAccessor-backed)."
 
 **No union return types.** `find()` returns exactly one type `T`.
-Subtypes are found via `MetaModel.isSubtype()`. Unrelated types
-require separate `find()` calls.
+Subtypes are found via the dual subtype check (MetaModel + Java
+`isAssignableFrom`). Unrelated types require separate `find()` calls.
 
 ## References
 
@@ -353,4 +525,5 @@ require separate `find()` calls.
 - `MvelTypeExtractor.java:186-191` — stubbed type extraction
 - `MetaModel.java` — type registry and subtype/property resolution
 - `DataAccessor.java` — pluggable property access SPI
+- `ReflectiveDataAccessor.java` — JavaBeans fallback accessor
 - `TraitProxy.java` — trait proxying with autoCast
