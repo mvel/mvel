@@ -66,13 +66,23 @@ public class ReflectiveDataAccessor implements DataAccessor {
 
     private Map<String, Method> buildGetterMap(Class<?> clazz) {
         Map<String, Method> getters = new LinkedHashMap<>();
+        if (clazz.isRecord()) {
+            for (java.lang.reflect.RecordComponent rc : clazz.getRecordComponents()) {
+                Method accessor = rc.getAccessor();
+                accessor.trySetAccessible();
+                getters.put(rc.getName(), accessor);
+            }
+            return getters;
+        }
         for (Method m : clazz.getMethods()) {
-            if (m.getParameterCount() != 0 || m.getReturnType() == void.class) continue;
+            if (m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
             String name = m.getName();
             if (name.startsWith("get") && name.length() > 3) {
+                m.trySetAccessible();
                 getters.put(Introspector.decapitalize(name.substring(3)), m);
             } else if (name.startsWith("is") && name.length() > 2
-                    && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
+                       && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
+                m.trySetAccessible();
                 getters.put(Introspector.decapitalize(name.substring(2)), m);
             }
         }

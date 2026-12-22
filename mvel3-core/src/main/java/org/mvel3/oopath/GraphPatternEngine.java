@@ -1,0 +1,185 @@
+/*
+ * Copyright 2026 Red Hat, Inc. and/or its affiliates.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.mvel3.oopath;
+
+import org.mvel3.trait.DataAccessor;
+import org.mvel3.trait.MetaModel;
+import org.mvel3.trait.ReflectiveDataAccessor;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Queue;
+import java.util.Set;
+
+public class GraphPatternEngine<T> {
+
+    private final PatternNFA nfa;
+    private final Class<T> selectType;
+    private final TerminalTypes terminalTypes;
+    private final MetaModel metaModel;
+    private final ReflectiveDataAccessor reflectiveAccessor;
+
+    public GraphPatternEngine(PatternNFA nfa, Class<T> selectType) {
+        this(nfa, selectType, null);
+    }
+
+    public GraphPatternEngine(PatternNFA nfa, Class<T> selectType, MetaModel metaModel) {
+        this.nfa = nfa;
+        this.selectType = selectType;
+        this.terminalTypes = new TerminalTypes();
+        this.metaModel = metaModel;
+        this.reflectiveAccessor = new ReflectiveDataAccessor();
+    }
+
+    public Iterator<T> match(Object root) {
+        return new MatchIterator(root);
+    }
+
+    private DataAccessor findAccessor(Object target) {
+        if (metaModel != null) {
+            DataAccessor accessor = metaModel.findAccessor(target);
+            if (accessor != null) return accessor;
+        }
+        return reflectiveAccessor;
+    }
+
+    private Set<NFAState> epsilonClosure(Set<NFAState> states) {
+        Set<NFAState> closure = new HashSet<>(states);
+        Queue<NFAState> queue = new LinkedList<>(states);
+        while (!queue.isEmpty()) {
+            NFAState current = queue.poll();
+            for (NFAState eps : current.epsilonTransitions()) {
+                if (closure.add(eps)) {
+                    queue.add(eps);
+                }
+            }
+        }
+        return closure;
+    }
+
+    private Set<NFAState> advance(Set<NFAState> states, Object input) {
+        Set<NFAState> next = new HashSet<>();
+        for (NFAState state : states) {
+            for (NFAState.Transition t : state.transitions()) {
+                if (t.guard().test(input)) {
+                    next.add(t.target());
+                }
+            }
+        }
+        return epsilonClosure(next);
+    }
+
+    private List<Object> getChildren(Object node) {
+        if (node == null || terminalTypes.isTerminal(node)) {
+            return List.of();
+        }
+        if (node instanceof Iterable<?> iter) {
+            List<Object> children = new ArrayList<>();
+            for (Object item : iter) {
+                if (item != null) children.add(item);
+            }
+            return children;
+        }
+        if (node.getClass().isArray()) {
+            List<Object> children = new ArrayList<>();
+            int len = java.lang.reflect.Array.getLength(node);
+            for (int i = 0; i < len; i++) {
+                Object item = java.lang.reflect.Array.get(node, i);
+                if (item != null) children.add(item);
+            }
+            return children;
+        }
+        DataAccessor accessor = findAccessor(node);
+        List<Object> children = new ArrayList<>();
+        for (String prop : accessor.propertyNames(node)) {
+            try {
+                Object value = accessor.get(node, prop);
+                if (value != null) children.add(value);
+            } catch (Exception e) {
+                // skip inaccessible properties
+            }
+        }
+        return children;
+    }
+
+    private record TraversalFrame(Object node, Set<NFAState> activeStates, int depth) {}
+
+    private class MatchIterator implements Iterator<T> {
+        private final Deque<TraversalFrame> stack = new ArrayDeque<>();
+        private final Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Deque<T> buffer = new ArrayDeque<>();
+
+        MatchIterator(Object root) {
+            Set<NFAState> startStates = epsilonClosure(Set.of(nfa.startState()));
+            enqueueNode(root, startStates, 0);
+        }
+
+        private void enqueueNode(Object node, Set<NFAState> states, int depth) {
+            if (node == null || states.isEmpty()) return;
+            stack.push(new TraversalFrame(node, states, depth));
+        }
+
+        @Override
+        public boolean hasNext() {
+            while (buffer.isEmpty() && !stack.isEmpty()) {
+                processNext();
+            }
+            return !buffer.isEmpty();
+        }
+
+        @Override
+        public T next() {
+            if (!hasNext()) throw new NoSuchElementException();
+            return buffer.poll();
+        }
+
+        private void processNext() {
+            TraversalFrame frame = stack.pop();
+            Object node = frame.node();
+            Set<NFAState> activeStates = frame.activeStates();
+
+            if (!visited.add(node)) return;
+
+            Set<NFAState> advanced = advance(activeStates, node);
+            for (NFAState state : advanced) {
+                if (state.isAccept() && selectType.isInstance(node)) {
+                    buffer.add(selectType.cast(node));
+                    break;
+                }
+            }
+
+            Set<NFAState> childStates = new HashSet<>(activeStates);
+            childStates.addAll(advanced);
+            if (childStates.isEmpty()) return;
+
+            List<Object> children = getChildren(node);
+            for (int i = children.size() - 1; i >= 0; i--) {
+                Object child = children.get(i);
+                if (!visited.contains(child)) {
+                    enqueueNode(child, childStates, frame.depth() + 1);
+                }
+            }
+        }
+    }
+}
