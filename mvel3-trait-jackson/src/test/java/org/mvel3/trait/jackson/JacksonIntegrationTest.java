@@ -102,4 +102,32 @@ class JacksonIntegrationTest {
         assertThat(d.getManager().getName()).isEqualTo("Dr. Smith");
         assertThat(d.getLocation().getCity()).isEqualTo("Boston");
     }
+
+    @Test
+    void schemaRegisteredThenCastViaMetaModel() throws Exception {
+        com.fasterxml.jackson.databind.JsonNode schema = MAPPER.readTree("""
+                                                                         {
+                                                                           "title": "Patient",
+                                                                           "type": "object",
+                                                                           "properties": {
+                                                                             "name": {"type": "string"},
+                                                                             "age": {"type": "integer"}
+                                                                           },
+                                                                           "required": ["name"]
+                                                                         }
+                                                                         """);
+
+        org.mvel3.trait.MetaModel metaModel = new org.mvel3.trait.MetaModel();
+        metaModel.registerAccessor(com.fasterxml.jackson.databind.JsonNode.class, new JacksonDataAccessor());
+        org.mvel3.trait.TypeDescriptor td = new JacksonSchemaAdapter().fromSource(schema);
+        metaModel.register(td);
+
+        ObjectNode data  = MAPPER.createObjectNode().put("name", "Dr. Jones").put("age", 45);
+        Object     proxy = org.mvel3.trait.TraitProxy.create(metaModel, "Patient", data);
+        assertThat(proxy).isNotNull();
+        assertThat(proxy).isInstanceOf(org.mvel3.trait.TraitView.class);
+        org.mvel3.trait.TraitView view = (org.mvel3.trait.TraitView) proxy;
+        assertThat(view.get("name")).isEqualTo("Dr. Jones");
+        assertThat(view.get("age")).isEqualTo(45);
+    }
 }

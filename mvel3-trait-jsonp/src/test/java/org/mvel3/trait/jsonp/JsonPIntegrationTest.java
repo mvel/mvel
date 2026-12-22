@@ -102,4 +102,34 @@ class JsonPIntegrationTest {
         assertThat(d.getManager().getName()).isEqualTo("Jane");
         assertThat(d.getLocation().getZip()).isEqualTo("100-0001");
     }
+
+    @Test
+    void schemaRegisteredThenCastViaMetaModel() {
+        jakarta.json.JsonObject schema = parse("""
+                                               {
+                                                 "title": "Patient",
+                                                 "type": "object",
+                                                 "properties": {
+                                                   "name": {"type": "string"},
+                                                   "age": {"type": "integer"}
+                                                 },
+                                                 "required": ["name"]
+                                               }
+                                               """);
+
+        org.mvel3.trait.MetaModel metaModel = new org.mvel3.trait.MetaModel();
+        metaModel.registerAccessor(jakarta.json.JsonObject.class, new JsonPDataAccessor());
+        org.mvel3.trait.TypeDescriptor td = new JsonPSchemaAdapter().fromSource(schema);
+        metaModel.register(td);
+
+        jakarta.json.JsonObject data = parse("""
+                                             {"name": "Dr. Jones", "age": 45}
+                                             """);
+        Object proxy = org.mvel3.trait.TraitProxy.create(metaModel, "Patient", data);
+        assertThat(proxy).isNotNull();
+        assertThat(proxy).isInstanceOf(org.mvel3.trait.TraitView.class);
+        org.mvel3.trait.TraitView view = (org.mvel3.trait.TraitView) proxy;
+        assertThat(view.get("name")).isEqualTo("Dr. Jones");
+        assertThat(view.get("age")).isEqualTo(45);
+    }
 }

@@ -131,14 +131,17 @@ abstract class AbstractTraitInvocationHandler implements InvocationHandler {
         if (pd != null) {
             TypeDescriptor nestedType = metaModel.getType(pd.typeName());
             if (nestedType != null) {
-                if (pd.cardinality() == Cardinality.LIST && value instanceof java.util.List<?> list) {
-                    java.util.List<Object> proxied = new java.util.ArrayList<>(list.size());
-                    for (Object element : list) {
+                if ((pd.cardinality() == Cardinality.LIST || pd.cardinality() == Cardinality.SET) && value instanceof Iterable<?> iterable) {
+                    java.util.List<Object> proxied = new java.util.ArrayList<>();
+                    for (Object element : iterable) {
                         if (metaModel.findAccessor(element) != null) {
                             proxied.add(TraitProxy.create(metaModel, pd.typeName(), element));
                         } else {
                             proxied.add(element);
                         }
+                    }
+                    if (pd.cardinality() == Cardinality.SET) {
+                        return java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(proxied));
                     }
                     return java.util.Collections.unmodifiableList(proxied);
                 }
