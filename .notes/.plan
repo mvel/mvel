@@ -9,7 +9,8 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#545
-branch: issue-677-pluggable-data-accessors
+branch: 
+covers: mvel/mvel#678
 
 ## Queue
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
@@ -20,7 +21,7 @@ branch: issue-677-pluggable-data-accessors
 - [x] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 - [x] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
 - [x] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
-- [ ] mvel/mvel#677 — json-backing-store (M/Med) ← active
+- [ ] mvel/mvel#677 — json-backing-store (M/Med) ← done on issue-677-pluggable-data-accessors
   - [x] Batch 1: Core SPI
     - [x] Task 1: DataAccessorProvider SPI and generalized proxying
   - [x] Batch 2: Jackson module
@@ -29,8 +30,8 @@ branch: issue-677-pluggable-data-accessors
   - [x] Batch 3: JSON-P module
     - [x] Task 4: JsonPDataAccessor
     - [x] Task 5: JsonPSchemaAdapter + ServiceLoader + integration
-- [ ] mvel/mvel#678 — yaml-backing-store (S/Low)
-- [ ] mvel/mvel#679 — declaration-time-trait-proxying (M/High)
+- [x] mvel/mvel#678 — yaml-backing-store (S/Low)
+- [ ] mvel/mvel#679 — declaration-time-trait-proxying (M/High) ← active
 - [ ] mvel/mvel#680 — pure-metamodel-compiled-mode (M/High)
 - [ ] mvel/mvel#681 — interface-intersection-casts (S/Med)
 - [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
