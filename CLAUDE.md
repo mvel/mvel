@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MVEL3 (MVFLEX Expression Language v3) is a complete rewrite of MVEL. Instead of interpreting expressions at runtime (MVEL2), MVEL3 **transpiles** MVEL expressions into Java source code, compiles them in-memory via javac, and executes the resulting bytecode.
+MVEL3 (MVFLEX Expression Language v3) is a **general-purpose** expression language and a complete rewrite of MVEL. Instead of interpreting expressions at runtime (MVEL2), MVEL3 **transpiles** MVEL expressions into Java source code, compiles them in-memory via javac, and executes the resulting bytecode. Drools is one consumer of MVEL3, not its purpose — never frame MVEL3 as "primarily for rules engines."
 
 **Status**: Alpha (v3.0.0-alpha1). APIs may change.
 
