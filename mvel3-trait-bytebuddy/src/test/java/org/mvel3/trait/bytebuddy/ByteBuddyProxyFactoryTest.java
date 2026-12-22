@@ -110,4 +110,36 @@ class ByteBuddyProxyFactoryTest {
         assertThat(((CoreDynamicProxied) proxy).traitCore()).isSameAs(core);
         assertThat(((CoreDynamicProxied) proxy).traitDynamicStore()).isSameAs(store);
     }
+
+    public static abstract class AbstractManager {
+        public abstract int getAge();
+        public abstract Vehicle getCompanyCar();
+    }
+
+    @Test
+    void coreDynamicProxyCoercesNumbersAndProxiesNestedMaps() {
+        MetaModel model = new MetaModel();
+        model.register(new TypeDescriptor("Vehicle", Vehicle.class, Map.of(
+                "make", new PropertyDescriptor("make", "String", Cardinality.SINGLE, false, false),
+                "year", new PropertyDescriptor("year", "int", Cardinality.SINGLE, false, false)
+        ), List.of()));
+        model.register(new TypeDescriptor("AbstractManager", AbstractManager.class, Map.of(
+                "age", new PropertyDescriptor("age", "int", Cardinality.SINGLE, false, false),
+                "companyCar", new PropertyDescriptor("companyCar", "Vehicle", Cardinality.SINGLE, false, false)
+        ), List.of()));
+        model.registerAccessor(PersonCore.class, new ReflectiveDataAccessor());
+        model.registerAccessor(Map.class, new MapDataAccessor());
+        model.setAbstractClassProxyFactory(new ByteBuddyProxyFactory());
+
+        Map<String, Object> store = new HashMap<>();
+        store.put("age", 42L);
+        store.put("companyCar", Map.of("make", "Volvo", "year", 2022));
+
+        AbstractManager proxy = (AbstractManager) TraitProxy.create(model, "AbstractManager",
+                new PersonCore("Bob"), store);
+
+        assertThat(proxy.getAge()).isEqualTo(42);
+        assertThat(proxy.getCompanyCar()).isInstanceOf(Vehicle.class);
+        assertThat(proxy.getCompanyCar().make()).isEqualTo("Volvo");
+    }
 }
