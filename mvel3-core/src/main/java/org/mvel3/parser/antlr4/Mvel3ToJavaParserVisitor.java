@@ -425,23 +425,7 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
 
     @Override
     public Node visitOoPathNavigationExpression(Mvel3Parser.OoPathNavigationExpressionContext ctx) {
-        com.github.javaparser.ast.expr.Expression root = (com.github.javaparser.ast.expr.Expression) visit(ctx.expression());
-
-        com.github.javaparser.ast.NodeList<org.mvel3.parser.ast.expr.OOPathChunk> chunks = new com.github.javaparser.ast.NodeList<>();
-        for (Mvel3Parser.OoPathSegmentContext seg : ctx.ooPathSegment()) {
-            com.github.javaparser.ast.expr.SimpleName field = seg.identifier() != null
-                                                              ? new com.github.javaparser.ast.expr.SimpleName(seg.identifier().getText())
-                                                              : new com.github.javaparser.ast.expr.SimpleName("");
-
-            com.github.javaparser.ast.NodeList<com.github.javaparser.ast.expr.Expression> conditions = new com.github.javaparser.ast.NodeList<>();
-            if (seg.expression() != null) {
-                conditions.add((com.github.javaparser.ast.expr.Expression) visit(seg.expression()));
-            }
-
-            chunks.add(new org.mvel3.parser.ast.expr.OOPathChunk(field, null, conditions));
-        }
-
-        return new org.mvel3.parser.ast.expr.OOPathExpr(root, chunks);
+        return OOPathCodeGenerator.generate(ctx, this);
     }
 
 
