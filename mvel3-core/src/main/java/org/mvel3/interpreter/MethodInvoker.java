@@ -17,6 +17,11 @@ public class MethodInvoker {
         resolvedArgs = coerceMapEnumKeysIfNeeded(method, resolvedArgs);
         try {
             return method.invoke(target, resolvedArgs);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException re) {
+                throw re;
+            }
+            throw new RuntimeException("Failed to invoke " + name + " on " + target.getClass().getName(), e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke " + name + " on " + target.getClass().getName(), e);
         }

@@ -2,6 +2,8 @@ package org.mvel3.tck;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
@@ -13,107 +15,120 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * TCK: Lazy iterable type syntax {T} and {T+}.
  * Theme: Library catalog — books, authors, genres.
- * Compiled mode only — interpreter support deferred to follow-up issue.
+ * Dual-mode: compiled and interpreted.
  */
 public class IterableTest implements DualModeTest {
 
     @BeforeAll
     static void enableAntlrParser() {}
 
-    @Test
-    void iterableLiteralCreatesLazyIterable() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} genres = {\"fiction\", \"history\", \"science\"}; genres.toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void iterableLiteralCreatesLazyIterable(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} genres = {\"fiction\", \"history\", \"science\"}; genres.toList();");
         assertThat(result).isEqualTo(List.of("fiction", "history", "science"));
     }
 
-    @Test
-    void listLiteralAdaptsToIterableTargetType() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} authors = [\"Tolkien\", \"Asimov\"]; authors.toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listLiteralAdaptsToIterableTargetType(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} authors = [\"Tolkien\", \"Asimov\"]; authors.toList();");
         assertThat(result).isEqualTo(List.of("Tolkien", "Asimov"));
     }
 
-    @Test
-    void emptyIterableLiteral() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} empty = {}; empty.isEmpty();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyIterableLiteral(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.isEmpty();");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void emptyListLiteralWithIterableTarget() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} empty = []; empty.isEmpty();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListLiteralWithIterableTarget(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = []; empty.isEmpty();");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void filterSelectsMatchingBooks() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"Dune\", \"Foundation\", \"Dracula\"}; " +
-                "books.filter(b -> b.length() > 4).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void filterSelectsMatchingBooks(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} books = {\"Dune\", \"Foundation\", \"Dracula\"}; " +
+                             "books.filter(b -> b.length() > 4).toList();");
         assertThat(result).isEqualTo(List.of("Foundation", "Dracula"));
     }
 
-    @Test
-    void mapTransformsTitlesToUpperCase() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} titles = {\"dune\", \"it\"}; " +
-                "titles.map(t -> t.toUpperCase()).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mapTransformsTitlesToUpperCase(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} titles = {\"dune\", \"it\"}; " +
+                             "titles.map(t -> t.toUpperCase()).toList();");
         assertThat(result).isEqualTo(List.of("DUNE", "IT"));
     }
 
-    @Test
-    void chainedFilterAndMap() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} catalog = {\"Dune\", \"It\", \"Foundation\", \"1984\"}; " +
-                "catalog.filter(b -> b.length() > 2).map(b -> b.toUpperCase()).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void chainedFilterAndMap(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} catalog = {\"Dune\", \"It\", \"Foundation\", \"1984\"}; " +
+                             "catalog.filter(b -> b.length() > 2).map(b -> b.toUpperCase()).toList();");
         assertThat(result).isEqualTo(List.of("DUNE", "FOUNDATION", "1984"));
     }
 
-    @Test
-    void takeReturnsFirstN() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} pages = {120, 350, 200, 500, 180}; " +
-                "pages.take(3).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void takeReturnsFirstN(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} pages = {120, 350, 200, 500, 180}; " +
+                             "pages.take(3).toList();");
         assertThat(result).isEqualTo(List.of(120, 350, 200));
     }
 
-    @Test
-    void distinctRemovesDuplicateGenres() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} tags = {\"fiction\", \"science\", \"fiction\", \"history\", \"science\"}; " +
-                "tags.distinct().toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void distinctRemovesDuplicateGenres(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} tags = {\"fiction\", \"science\", \"fiction\", \"history\", \"science\"}; " +
+                             "tags.distinct().toList();");
         assertThat(result).isEqualTo(List.of("fiction", "science", "history"));
     }
 
-    @Test
-    void countReturnsNumberOfElements() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} shelf = {\"A\", \"B\", \"C\", \"D\"}; shelf.count();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void countReturnsNumberOfElements(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} shelf = {\"A\", \"B\", \"C\", \"D\"}; shelf.count();");
         assertThat(result).isEqualTo(4L);
     }
 
-    @Test
-    void anyDetectsLongTitle() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"It\", \"Dune\", \"Foundation\"}; " +
-                "books.any(b -> b.length() > 5);");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anyDetectsLongTitle(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} books = {\"It\", \"Dune\", \"Foundation\"}; " +
+                             "books.any(b -> b.length() > 5);");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void findFirstReturnsFirstBook() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"Dune\", \"It\"}; books.findFirst().get();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void findFirstReturnsFirstBook(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} books = {\"Dune\", \"It\"}; books.findFirst().get();");
         assertThat(result).isEqualTo("Dune");
     }
 
-    @Test
-    void reduceAccumulatesPageCounts() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} pages = {100, 200, 300}; pages.reduce((a, b) -> a + b).get();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void reduceAccumulatesPageCounts(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} pages = {100, 200, 300}; pages.reduce((a, b) -> a + b).get();");
         assertThat(result).isEqualTo(600);
     }
 
@@ -124,150 +139,163 @@ public class IterableTest implements DualModeTest {
         return imports;
     }
 
-    @Test
-    void streamBridgeEnablesCollectors() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} words = {\"a\", \"b\", \"c\"}; " +
-                "words.stream().collect(Collectors.joining(\", \"));");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void streamBridgeEnablesCollectors(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} words = {\"a\", \"b\", \"c\"}; " +
+                             "words.stream().collect(Collectors.joining(\", \"));");
         assertThat(result).isEqualTo("a, b, c");
     }
 
-    @Test
-    void nonEmptyConstraintPassesWithElements() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String+} required = {\"admin\"}; required.toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nonEmptyConstraintPassesWithElements(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String+} required = {\"admin\"}; required.toList();");
         assertThat(result).isEqualTo(List.of("admin"));
     }
 
-    @Test
-    void nonEmptyConstraintThrowsOnEmpty() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nonEmptyConstraintThrowsOnEmpty(ExecutionMode mode) {
         assertThatThrownBy(() ->
-            eval(ExecutionMode.COMPILED,
-                "{String+} required = {}; required.toList();"))
-            .isInstanceOf(org.mvel3.collections.MVELConstraintViolationException.class)
-            .hasMessageContaining("{String+}");
+                                   eval(mode,
+                                        "{String+} required = {}; required.toList();"))
+                .isInstanceOf(org.mvel3.collections.MVELConstraintViolationException.class)
+                .hasMessageContaining("{String+}");
     }
 
     // --- Additional lazy operations for TCK completeness ---
 
-    @Test
-    void dropSkipsFirstNBooks() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} shelf = {\"A\", \"B\", \"C\", \"D\", \"E\"}; shelf.drop(2).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void dropSkipsFirstNBooks(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} shelf = {\"A\", \"B\", \"C\", \"D\", \"E\"}; shelf.drop(2).toList();");
         assertThat(result).isEqualTo(List.of("C", "D", "E"));
     }
 
-    @Test
-    void takeWhileStopsAtFirstMismatch() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} prices = {5, 10, 15, 25, 30}; prices.takeWhile(p -> p < 20).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void takeWhileStopsAtFirstMismatch(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} prices = {5, 10, 15, 25, 30}; prices.takeWhile(p -> p < 20).toList();");
         assertThat(result).isEqualTo(List.of(5, 10, 15));
     }
 
-    @Test
-    void dropWhileSkipsUntilMatch() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} prices = {5, 10, 15, 25, 30}; prices.dropWhile(p -> p < 20).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void dropWhileSkipsUntilMatch(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} prices = {5, 10, 15, 25, 30}; prices.dropWhile(p -> p < 20).toList();");
         assertThat(result).isEqualTo(List.of(25, 30));
     }
 
-    @Test
-    void flatMapExpandsNestedIterables() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} nums = {10, 20}; " +
-                "nums.flatMap(n -> MvelIterable.of(n, n + 1)).toList();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void flatMapExpandsNestedIterables(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} nums = {10, 20}; " +
+                             "nums.flatMap(n -> MvelIterable.of(n, n + 1)).toList();");
         assertThat(result).isEqualTo(List.of(10, 11, 20, 21));
     }
 
-    @Test
-    void toSetDeduplicatesAuthors() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} authors = {\"Tolkien\", \"Asimov\", \"Tolkien\"}; authors.toSet();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void toSetDeduplicatesAuthors(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} authors = {\"Tolkien\", \"Asimov\", \"Tolkien\"}; authors.toSet();");
         assertThat(result).isEqualTo(java.util.Set.of("Tolkien", "Asimov"));
     }
 
-    @Test
-    void findLastReturnsLastBook() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"Dune\", \"Foundation\", \"1984\"}; books.findLast().get();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void findLastReturnsLastBook(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} books = {\"Dune\", \"Foundation\", \"1984\"}; books.findLast().get();");
         assertThat(result).isEqualTo("1984");
     }
 
-    @Test
-    void allChecksEveryElement() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} ages = {25, 30, 35}; ages.all(a -> a >= 18);");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void allChecksEveryElement(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} ages = {25, 30, 35}; ages.all(a -> a >= 18);");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void noneChecksNoMatch() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} nums = {1, 3, 5}; nums.none(n -> n % 2 == 0);");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void noneChecksNoMatch(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} nums = {1, 3, 5}; nums.none(n -> n % 2 == 0);");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void foldAccumulatesWithIdentity() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{Integer} nums = {2, 3, 4}; nums.fold(1, (a, b) -> a * b);");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void foldAccumulatesWithIdentity(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} nums = {2, 3, 4}; nums.fold(1, (a, b) -> a * b);");
         assertThat(result).isEqualTo(24);
     }
 
-    @Test
-    void containsChecksForElement() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} genres = {\"fiction\", \"history\", \"science\"}; genres.contains(\"history\");");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void containsChecksForElement(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} genres = {\"fiction\", \"history\", \"science\"}; genres.contains(\"history\");");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void isEmptyOnPopulatedReturnsFalse() {
-        Object result = eval(ExecutionMode.COMPILED,
-                "{String} books = {\"Dune\"}; books.isEmpty();");
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void isEmptyOnPopulatedReturnsFalse(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} books = {\"Dune\"}; books.isEmpty();");
         assertThat(result).isEqualTo(false);
     }
 
 // === #674 Collection operations on List/Set ===
 
-
-@Test
+    @Test
     void listFilterE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
-                "names.filter(n -> n.length() > 3).toList();");
+                             "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
+                             "names.filter(n -> n.length() > 3).toList();");
         assertThat(result).isEqualTo(List.of("Alice", "Charlie"));
     }
 
     @Test
     void listMapE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<String> names = [\"Alice\", \"Bob\"]; " +
-                "names.map(n -> n.toUpperCase()).toList();");
+                             "List<String> names = [\"Alice\", \"Bob\"]; " +
+                             "names.map(n -> n.toUpperCase()).toList();");
         assertThat(result).isEqualTo(List.of("ALICE", "BOB"));
     }
 
     @Test
     void listChainedOpsE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<String> names = [\"Alice\", \"Bob\", \"Charlie\", \"Dave\", \"Eve\"]; " +
-                "names.filter(n -> n.length() > 3).map(n -> n.toUpperCase()).take(2).toList();");
+                             "List<String> names = [\"Alice\", \"Bob\", \"Charlie\", \"Dave\", \"Eve\"]; " +
+                             "names.filter(n -> n.length() > 3).map(n -> n.toUpperCase()).take(2).toList();");
         assertThat(result).isEqualTo(List.of("ALICE", "CHARLIE"));
     }
 
     @Test
     void listCountE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<Integer> nums = [1, 2, 3, 4, 5]; " +
-                "nums.filter(n -> n > 2).count();");
+                             "List<Integer> nums = [1, 2, 3, 4, 5]; " +
+                             "nums.filter(n -> n > 2).count();");
         assertThat(result).isEqualTo(3L);
     }
 
     @Test
     void setFilterE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "Set<String> tags = [\"java\", \"kotlin\", \"go\"]; " +
-                "tags.filter(t -> t.length() > 2).toList();");
+                             "Set<String> tags = [\"java\", \"kotlin\", \"go\"]; " +
+                             "tags.filter(t -> t.length() > 2).toList();");
         @SuppressWarnings("unchecked")
         List<String> list = (List<String>) result;
         assertThat(list).containsExactlyInAnyOrder("java", "kotlin");
@@ -276,24 +304,24 @@ public class IterableTest implements DualModeTest {
     @Test
     void listDistinctE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<String> names = [\"a\", \"b\", \"a\", \"c\"]; " +
-                "names.distinct().toList();");
+                             "List<String> names = [\"a\", \"b\", \"a\", \"c\"]; " +
+                             "names.distinct().toList();");
         assertThat(result).isEqualTo(List.of("a", "b", "c"));
     }
 
     @Test
     void listFindFirstE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<String> names = [\"Alice\", \"Bob\"]; " +
-                "names.filter(n -> n.length() > 3).findFirst().get();");
+                             "List<String> names = [\"Alice\", \"Bob\"]; " +
+                             "names.filter(n -> n.length() > 3).findFirst().get();");
         assertThat(result).isEqualTo("Alice");
     }
 
     @Test
     void listAnyE2E() {
         Object result = eval(ExecutionMode.COMPILED,
-                "List<Integer> ages = [18, 25, 30]; " +
-                "ages.any(a -> a >= 21);");
+                             "List<Integer> ages = [18, 25, 30]; " +
+                             "ages.any(a -> a >= 21);");
         assertThat(result).isEqualTo(true);
     }
 }

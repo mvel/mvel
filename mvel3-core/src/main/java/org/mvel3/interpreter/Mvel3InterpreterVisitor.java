@@ -258,6 +258,24 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return map;
     }
 
+    @Override
+    public Object visitIterableCreationLiteralExpression(Mvel3Parser.IterableCreationLiteralExpressionContext ctx) {
+        return visit(ctx.iterableCreationLiteral());
+    }
+
+    @Override
+    public Object visitIterableCreationLiteral(Mvel3Parser.IterableCreationLiteralContext ctx) {
+        java.util.List<Mvel3Parser.ExpressionContext> exprs = ctx.expression();
+        if (exprs.isEmpty()) {
+            return org.mvel3.collections.MvelIterable.empty();
+        }
+        Object[] values = new Object[exprs.size()];
+        for (int i = 0; i < exprs.size(); i++) {
+            values[i] = visit(exprs.get(i));
+        }
+        return org.mvel3.collections.MvelIterable.of(values);
+    }
+
 
     @Override
     public Object visitLiteral(Mvel3Parser.LiteralContext ctx) {
@@ -1559,6 +1577,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
             try {
                 return MethodInvoker.invoke(target, methodName, args);
+            } catch (RuntimeException e) {
+                if (e instanceof org.mvel3.collections.MVELConstraintViolationException) {
+                    throw e;
+                }
+                throw wrapException(e, ctx);
             } catch (Exception e) {
                 throw wrapException(e, ctx);
             }
@@ -2445,15 +2468,36 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (ctx.variableDeclarators() != null) {
             Mvel3Parser.TypeTypeContext typeCtx            = ctx.typeType();
             Class<?>                    arrayComponentType = resolveArrayComponentType(typeCtx);
+            boolean                     isIterableType     = typeCtx != null && typeCtx.mvelIterableType() != null;
+            boolean                     isNonEmpty         = isIterableType && hasNonEmptyConstraint(typeCtx.mvelIterableType());
 
             Object lastValue = null;
             for (Mvel3Parser.VariableDeclaratorContext decl : ctx.variableDeclarators().variableDeclarator()) {
                 String name  = decl.variableDeclaratorId().identifier().getText();
                 Object value = null;
-                if (decl.variableInitializer() != null && decl.variableInitializer().expression() != null) {
-                    value = unwrapClassRef(visit(decl.variableInitializer().expression()));
-                    if (arrayComponentType != null && value instanceof java.util.List<?>) {
-                        value = listToTypedArray((java.util.List<?>) value, arrayComponentType);
+                if (decl.variableInitializer() != null) {
+                    if (decl.variableInitializer().expression() != null) {
+                        value = unwrapClassRef(visit(decl.variableInitializer().expression()));
+                        if (arrayComponentType != null && value instanceof java.util.List<?>) {
+                            value = listToTypedArray((java.util.List<?>) value, arrayComponentType);
+                        } else if (isIterableType) {
+                            value = wrapAsMvelIterable(value);
+                        }
+                    } else if (decl.variableInitializer().arrayInitializer() != null) {
+                        if (isIterableType) {
+                            value = buildIterableFromArrayInitializer(decl.variableInitializer().arrayInitializer());
+                        } else if (arrayComponentType != null) {
+                            value = buildArrayFromInitializer(
+                                    java.lang.reflect.Array.newInstance(arrayComponentType, 0).getClass(),
+                                    decl.variableInitializer().arrayInitializer());
+                        }
+                    }
+                    if (isNonEmpty && value instanceof org.mvel3.collections.MvelIterable<?>) {
+                        value = org.mvel3.collections.MvelIterables.requireNonEmpty(
+                                (org.mvel3.collections.MvelIterable<?>) value,
+                                typeCtx.mvelIterableType().getText(), name,
+                                typeCtx.getStart().getLine(),
+                                typeCtx.getStart().getCharPositionInLine());
                     }
                 }
                 evalContext.declareVariable(name, value);
@@ -2463,6 +2507,36 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         return null;
     }
+
+    @SuppressWarnings("unchecked")
+    private static Object wrapAsMvelIterable(Object value) {
+        if (value instanceof org.mvel3.collections.MvelIterable) {return value;}
+        if (value instanceof Iterable) {return org.mvel3.collections.MvelIterable.from((Iterable) value);}
+        return value;
+    }
+
+    private static boolean hasNonEmptyConstraint(Mvel3Parser.MvelIterableTypeContext ctx) {
+        for (int i = 0; i < ctx.getChildCount(); i++) {
+            if (ctx.getChild(i) instanceof org.antlr.v4.runtime.tree.TerminalNode tn && "+".equals(tn.getText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Object buildIterableFromArrayInitializer(Mvel3Parser.ArrayInitializerContext init) {
+        java.util.List<Mvel3Parser.VariableInitializerContext> items = init.variableInitializer();
+        if (items.isEmpty()) {
+            return org.mvel3.collections.MvelIterable.empty();
+        }
+        Object[] values = new Object[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            Mvel3Parser.VariableInitializerContext vi = items.get(i);
+            values[i] = vi.expression() != null ? visit(vi.expression()) : visit(vi);
+        }
+        return org.mvel3.collections.MvelIterable.of(values);
+    }
+
 
     private Object listToArray(Object value) {
         if (!(value instanceof java.util.List<?> list)) {
@@ -2560,6 +2634,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (typeCtx.mvelArrayType() != null) {
             Class<?> elementType = resolveTypeFromTypeType(typeCtx.mvelArrayType().typeType());
             return java.lang.reflect.Array.newInstance(elementType, 0).getClass();
+        }
+        if (typeCtx.mvelIterableType() != null) {
+            return org.mvel3.collections.MvelIterable.class;
         }
         return Object.class;
     }
