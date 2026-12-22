@@ -67,3 +67,4 @@
 | [2026-12-20-mdp03-question-killed-task.md](2026-12-20-mdp03-question-killed-task.md) | 2026-12-20 | Class literal approach collapsed L/High fixture consolidation to one mechanical commit |
 | [2026-12-21-mdp01-fingerprints-not-faith.md](2026-12-21-mdp01-fingerprints-not-faith.md) | 2026-12-21 | Schema fingerprint validation catches stale compiled shadow expressions at evaluator instantiation |
 | [2026-12-21-mdp02-the-type-knows-what-it-is.md](2026-12-21-mdp02-the-type-knows-what-it-is.md) | 2026-12-21 | ScalarTypeInfo reframes shadow storage optimization as a type-system concept; eliminates reflective toCrisp, introduces primitive lane storage |
+| [2026-12-22-mdp01-ceylon-gave-us-the-room.md](2026-12-22-mdp01-ceylon-gave-us-the-room.md) | 2026-12-22 | Ceylon's reified generics created the design space for collection operations Java can't add; Kotlin model survived adversarial challenge; three spike discoveries |

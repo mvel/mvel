@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#fafafa" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">Collection Operations — Eager / Lazy Split</text>
+
+  <!-- Eager side -->
+  <rect x="30" y="55" width="320" height="330" rx="6" fill="#e8f4e8" stroke="#4a9" stroke-width="1.5"/>
+  <text x="190" y="78" text-anchor="middle" font-weight="bold" fill="#2a7" font-size="14">Eager Path</text>
+  <text x="190" y="95" text-anchor="middle" fill="#555" font-size="11">Concrete collections → ReifiableArrayList</text>
+
+  <!-- Reifiable types -->
+  <rect x="55" y="115" width="130" height="24" rx="4" fill="#fff" stroke="#4a9"/>
+  <text x="120" y="131" text-anchor="middle" font-size="11">ReifiableArrayList</text>
+
+  <rect x="195" y="115" width="130" height="24" rx="4" fill="#fff" stroke="#4a9"/>
+  <text x="260" y="131" text-anchor="middle" font-size="11">ReifiableHashSet</text>
+
+  <rect x="55" y="148" width="130" height="24" rx="4" fill="#fff" stroke="#4a9"/>
+  <text x="120" y="164" text-anchor="middle" font-size="11">ReifiableLinkedList</text>
+
+  <rect x="195" y="148" width="130" height="24" rx="4" fill="#fff" stroke="#4a9"/>
+  <text x="260" y="164" text-anchor="middle" font-size="11">ReifiableTreeSet</text>
+
+  <!-- EagerCollectionOps -->
+  <rect x="80" y="195" width="220" height="28" rx="4" fill="#d4edda" stroke="#4a9" stroke-width="1.5"/>
+  <text x="190" y="213" text-anchor="middle" font-weight="bold" font-size="12" fill="#2a7">EagerCollectionOps</text>
+
+  <!-- Operations list -->
+  <text x="190" y="245" text-anchor="middle" font-size="11" fill="#555">filter · map · flatMap · take · drop</text>
+  <text x="190" y="260" text-anchor="middle" font-size="11" fill="#555">takeWhile · dropWhile · distinct · peek</text>
+
+  <!-- Result -->
+  <rect x="105" y="280" width="170" height="28" rx="4" fill="#fff" stroke="#4a9" stroke-dasharray="4"/>
+  <text x="190" y="298" text-anchor="middle" font-size="11" fill="#2a7">→ ReifiableArrayList</text>
+
+  <!-- Arrow from ops to result -->
+  <line x1="190" y1="265" x2="190" y2="278" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Arrows from types to EagerCollectionOps -->
+  <line x1="120" y1="172" x2="145" y2="193" stroke="#555" marker-end="url(#arrow)"/>
+  <line x1="260" y1="172" x2="235" y2="193" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Java interop note -->
+  <text x="190" y="330" text-anchor="middle" font-size="10" fill="#888">IS-A List · IS-A Collection · IS-A MvelIterable</text>
+  <text x="190" y="345" text-anchor="middle" font-size="10" fill="#888">Passes to any Java API expecting List</text>
+
+  <!-- Lazy side -->
+  <rect x="380" y="55" width="310" height="330" rx="6" fill="#e8e8f8" stroke="#66a" stroke-width="1.5"/>
+  <text x="535" y="78" text-anchor="middle" font-weight="bold" fill="#44a" font-size="14">Lazy Path</text>
+  <text x="535" y="95" text-anchor="middle" fill="#555" font-size="11">{T} iterables → MvelIterable wrappers</text>
+
+  <!-- {T} type -->
+  <rect x="460" y="115" width="150" height="28" rx="4" fill="#fff" stroke="#66a"/>
+  <text x="535" y="133" text-anchor="middle" font-size="12" fill="#44a">{T}  MvelIterable</text>
+
+  <!-- Lazy wrappers -->
+  <rect x="420" y="170" width="110" height="22" rx="3" fill="#dde" stroke="#66a"/>
+  <text x="475" y="185" text-anchor="middle" font-size="10">FilteringIterable</text>
+
+  <rect x="540" y="170" width="110" height="22" rx="3" fill="#dde" stroke="#66a"/>
+  <text x="595" y="185" text-anchor="middle" font-size="10">MappingIterable</text>
+
+  <rect x="420" y="198" width="110" height="22" rx="3" fill="#dde" stroke="#66a"/>
+  <text x="475" y="213" text-anchor="middle" font-size="10">TakingIterable</text>
+
+  <rect x="540" y="198" width="110" height="22" rx="3" fill="#dde" stroke="#66a"/>
+  <text x="595" y="213" text-anchor="middle" font-size="10">FlatMappingIterable</text>
+
+  <rect x="480" y="226" width="110" height="22" rx="3" fill="#dde" stroke="#66a"/>
+  <text x="535" y="241" text-anchor="middle" font-size="10">... 5 more</text>
+
+  <!-- Arrow from {T} to wrappers -->
+  <line x1="535" y1="143" x2="535" y2="168" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Result -->
+  <rect x="460" y="270" width="150" height="28" rx="4" fill="#fff" stroke="#66a" stroke-dasharray="4"/>
+  <text x="535" y="288" text-anchor="middle" font-size="11" fill="#44a">→ MvelIterable (lazy)</text>
+
+  <line x1="535" y1="250" x2="535" y2="268" stroke="#555" marker-end="url(#arrow)"/>
+
+  <!-- Materialise -->
+  <text x="535" y="318" text-anchor="middle" font-size="11" fill="#555">.toList() · .toSet() · .count()</text>
+  <text x="535" y="335" text-anchor="middle" font-size="10" fill="#888">Materialise on demand</text>
+
+  <!-- Future -->
+  <text x="535" y="365" text-anchor="middle" font-size="10" fill="#99a" font-style="italic">Future: auto-parallelism</text>
+  <text x="535" y="378" text-anchor="middle" font-size="10" fill="#99a" font-style="italic">(runtime decides execution strategy)</text>
+
+  <!-- Lineage footer -->
+  <text x="360" y="410" text-anchor="middle" font-size="10" fill="#aaa">Ceylon (reified generics) → Kotlin (eager/lazy split) → MVEL3 ({T} declared lazy type)</text>
+</svg>
