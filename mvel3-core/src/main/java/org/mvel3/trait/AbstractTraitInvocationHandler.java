@@ -3,7 +3,6 @@ package org.mvel3.trait;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.util.Map;
 
 abstract class AbstractTraitInvocationHandler implements InvocationHandler {
 
@@ -126,17 +125,28 @@ abstract class AbstractTraitInvocationHandler implements InvocationHandler {
     }
 
     protected Object coerceOrProxy(Object value, Method method, String propName) {
-        if (value != null) {
-            PropertyDescriptor pd = typeDescriptor.properties().get(propName);
-            if (pd == null) pd = metaModel.findProperty(typeDescriptor.name(), propName);
-            if (pd != null) {
-                TypeDescriptor nestedType = metaModel.getType(pd.typeName());
-                if (nestedType != null && value instanceof Map) {
+        if (value == null) {return null;}
+        PropertyDescriptor pd = typeDescriptor.properties().get(propName);
+        if (pd == null) {pd = metaModel.findProperty(typeDescriptor.name(), propName);}
+        if (pd != null) {
+            TypeDescriptor nestedType = metaModel.getType(pd.typeName());
+            if (nestedType != null) {
+                if (pd.cardinality() == Cardinality.LIST && value instanceof java.util.List<?> list) {
+                    java.util.List<Object> proxied = new java.util.ArrayList<>(list.size());
+                    for (Object element : list) {
+                        if (metaModel.findAccessor(element) != null) {
+                            proxied.add(TraitProxy.create(metaModel, pd.typeName(), element));
+                        } else {
+                            proxied.add(element);
+                        }
+                    }
+                    return java.util.Collections.unmodifiableList(proxied);
+                }
+                if (metaModel.findAccessor(value) != null) {
                     return TraitProxy.create(metaModel, pd.typeName(), value);
                 }
             }
-            value = coerce(value, method.getReturnType());
         }
-        return value;
+        return coerce(value, method.getReturnType());
     }
 }

@@ -42,17 +42,26 @@ public final class TraitProxy {
     }
 
     private static final MetaModel AUTO_META_MODEL = new MetaModel();
+    private static volatile boolean providersLoaded = false;
 
-    static {
-        AUTO_META_MODEL.registerAccessor(java.util.Map.class, new MapDataAccessor());
+    private static void ensureProvidersLoaded() {
+        if (providersLoaded) return;
+        synchronized (AUTO_META_MODEL) {
+            if (providersLoaded) return;
+            AUTO_META_MODEL.registerAccessor(java.util.Map.class, new MapDataAccessor());
+            for (DataAccessorProvider provider : java.util.ServiceLoader.load(DataAccessorProvider.class)) {
+                provider.registerOn(AUTO_META_MODEL);
+            }
+            providersLoaded = true;
+        }
     }
 
     public static Object autoCast(Class<?> type, Object value) {
         if (value == null) {return null;}
         if (type.isInstance(value)) {return value;}
-        if (!type.isInterface() || !(value instanceof java.util.Map)) {
-            return null;
-        }
+        if (!type.isInterface()) {return null;}
+        ensureProvidersLoaded();
+        if (AUTO_META_MODEL.findAccessor(value) == null) {return null;}
         registerInterfaceTree(type);
         return create(AUTO_META_MODEL, type.getSimpleName(), value);
     }
