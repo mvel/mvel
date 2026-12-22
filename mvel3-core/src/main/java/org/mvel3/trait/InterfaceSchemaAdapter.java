@@ -11,6 +11,25 @@ import java.util.Set;
 
 public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
 
+    private final boolean qualifiedNames;
+
+    public InterfaceSchemaAdapter() {
+        this(false);
+    }
+
+    /**
+     * @param qualifiedNames when true, type names and property type names use the fully qualified class
+     *                       name instead of the simple name, so same-named interfaces in different
+     *                       packages stay distinct
+     */
+    public InterfaceSchemaAdapter(boolean qualifiedNames) {
+        this.qualifiedNames = qualifiedNames;
+    }
+
+    private String typeNameOf(Class<?> c) {
+        return qualifiedNames ? c.getName() : c.getSimpleName();
+    }
+
     @Override
     public TypeDescriptor fromSource(Class<?> source) {
         if (!source.isInterface()) {
@@ -58,7 +77,7 @@ public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
         }
 
         List<String> supertypes = List.of();
-        return new TypeDescriptor(source.getSimpleName(), source, properties, supertypes);
+        return new TypeDescriptor(typeNameOf(source), source, properties, supertypes);
     }
 
     private String resolveTypeName(Type type) {
@@ -67,15 +86,15 @@ public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
             if (raw == List.class || raw == Set.class || raw == Iterable.class) {
                 Type[] args = pt.getActualTypeArguments();
                 if (args.length == 1 && args[0] instanceof Class<?> c) {
-                    return c.getSimpleName();
+                    return typeNameOf(c);
                 }
             }
             if (raw instanceof Class<?> c) {
-                return c.getSimpleName();
+                return typeNameOf(c);
             }
         }
         if (type instanceof Class<?> c) {
-            return c.getSimpleName();
+            return typeNameOf(c);
         }
         return type.getTypeName();
     }

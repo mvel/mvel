@@ -63,11 +63,11 @@ public final class TraitProxy {
         ensureProvidersLoaded();
         if (AUTO_META_MODEL.findAccessor(value) == null) {return null;}
         registerInterfaceTree(type);
-        return create(AUTO_META_MODEL, type.getSimpleName(), value);
+        return create(AUTO_META_MODEL, type.getName(), value);
     }
 
     private static void registerInterfaceTree(Class<?> iface) {
-        String name = iface.getSimpleName();
+        String name = iface.getName();
         if (AUTO_META_MODEL.getType(name) != null) {return;}
         for (java.lang.reflect.Method m : iface.getMethods()) {
             if (m.isDefault() || m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
@@ -77,7 +77,7 @@ public final class TraitProxy {
                 registerInterfaceTree(returnType);
             }
         }
-        InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter();
+        InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter(true);
         TypeDescriptor         td      = adapter.fromSource(iface);
         synchronized (AUTO_META_MODEL) {
             if (AUTO_META_MODEL.getType(name) == null) {
