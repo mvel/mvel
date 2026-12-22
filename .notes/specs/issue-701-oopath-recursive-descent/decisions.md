@@ -131,19 +131,21 @@ The rule: a type is terminal if it is a well-known JDK value type — immutable,
 **Exploration:** quick-pick
 **Status:** captured (R1-12 response)
 
-## D10-701: Cycle detection — IdentityHashSet per-traversal, silently stop branch
+## D10-701: Cycle detection — ancestry-path tracking, silently stop branch
 
-**Choice:** Each recursive descent evaluation (`../` expression) allocates an `IdentityHashSet<Object>` to track visited object identities. Before recursing into a node, check if its identity is in the visited set; if so, silently stop that traversal branch (do not recurse, do not emit). If not, add the node to the visited set and proceed.
+**Choice:** Each recursive descent evaluation (`../` expression) maintains an **ancestor stack** (`IdentityHashSet<Object>` used as a push/pop set). When entering a node: check if the node's identity is in the ancestor set; if yes, this is a cycle — silently stop that branch (do not recurse, do not emit). If no, add the node to the ancestor set, process it (emit if matching, recurse into properties), then remove it from the ancestor set when leaving.
+
+This is **ancestry-path** cycle detection, NOT global visited-set deduplication. A node reachable via two independent paths (DAG convergence) is visited and emitted both times — consistent with D8-701 (duplicates allowed). Only a node that appears in its own ancestry (A → B → C → A) is a cycle and is stopped.
 **Alternatives:**
-- Depth limit only (e.g., max 100 levels) — simpler and cheaper but cannot distinguish deep legitimate trees from actual cycles. A depth limit is a blunt instrument that silently truncates valid deep graphs.
-- Both IdentityHashSet + depth limit — the depth limit is redundant when cycle detection is correct. IdentityHashSet prevents infinite recursion precisely. A depth limit would only guard against pathological non-cyclic deep graphs, which is better addressed by user awareness than a hidden cutoff.
-- No cycle detection (let StackOverflowError propagate) — unacceptable for a language runtime; self-referential types like `Employee.manager: Employee` are common
+- Global IdentityHashSet (never remove) — prevents cycles BUT also prevents DAG duplicates, contradicting D8-701. A node reached via two independent paths would be suppressed on the second path, changing semantics from "document order like XPath/jq" to "set semantics." This was the original D10-701 choice; revised because the contradiction with D8-701 is a correctness bug.
+- Depth limit only (e.g., max 100 levels) — cannot distinguish deep legitimate trees from actual cycles. A blunt instrument.
+- No cycle detection (let StackOverflowError propagate) — unacceptable for a language runtime; self-referential types like `Employee.manager: Employee` are common.
 - Throw an exception on cycle — inconsistent with D6 (issue-545) null-safety philosophy. Cycles are structural, not programmer errors.
-**Rationale:** GitHub issue #701 §4 explicitly identifies cycles as a known concern for trait-proxied POJOs with circular references. `IdentityHashSet` uses `System.identityHashCode()` and `==` for comparison, which correctly detects the same object instance regardless of `equals()`/`hashCode()` overrides. The visited set is allocated per-traversal and GC'd after the expression completes — no long-lived state. Silently stopping the branch is consistent with OOPath null-safety: a cycle is structurally equivalent to "this path goes nowhere new," analogous to a null mid-traversal.
-**Trade-offs:** Per-traversal `IdentityHashSet` allocation. For pure trees (the common case), this is wasted memory. The cost is O(n) where n is nodes visited — acceptable for a feature that explicitly says "search everywhere."
-**Sources:** Issue #701 §4 (graph vs tree, cycle detection concern), `java.util.IdentityHashMap`, D6 from issue-545 (null-safety)
-**Exploration:** quick-pick, surfaced by reviewer in R2-03
-**Status:** captured (R2-03 response)
+**Rationale:** The key distinction is between **cycles** (self-referential paths: node is its own ancestor → infinite recursion) and **DAG convergence** (same node reachable via multiple independent paths → duplicates). D8-701 explicitly allows duplicates for DAG convergence. A global IdentityHashSet conflates these two cases — it suppresses DAG duplicates as a side effect of cycle prevention. Ancestry-path tracking correctly separates them: push on enter, pop on leave. `IdentityHashSet` gives O(1) add/remove/contains with identity semantics (`System.identityHashCode()` and `==`). The ancestor set is typically very small (bounded by traversal depth, not total nodes). Silently stopping the branch on a cycle is consistent with OOPath null-safety: a cycle is structurally "this path goes nowhere new."
+**Trade-offs:** Slightly more complex than a global visited set — requires push/pop discipline. The ancestor set is bounded by traversal depth (O(d) memory), which is smaller than the O(n) global set. For pure trees, the ancestor set is never triggered and the push/pop overhead is minimal.
+**Sources:** Issue #701 §4 (graph vs tree, cycle detection concern), D8-701 (duplicates allowed — DAG convergence), `java.util.Collections.newSetFromMap(new IdentityHashMap<>())`, D6 from issue-545 (null-safety)
+**Exploration:** quick-pick, revised after R3-01 exposed contradiction with D8-701
+**Status:** revised (R3-01 — changed from global IdentityHashSet to ancestry-path tracking to preserve D8-701 duplicate semantics)
 
 ## D11-701: Parser grammar — two expression alternatives for recursive descent
 
