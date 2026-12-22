@@ -76,6 +76,8 @@ public class MVELCompiler {
 
     private static final Logger log = LoggerFactory.getLogger(MVELCompiler.class);
 
+
+
     /**
      * Process-wide counter of actual MVEL compile invocations (i.e. paths that
      * called {@code KieMemoryCompiler.compile} or {@code compileAndPersist} for

@@ -230,7 +230,8 @@ public class IterableTest implements DualModeTest {
 
 // === #674 Collection operations on List/Set ===
 
-    @Test
+
+@Test
     void listFilterE2E() {
         Object result = eval(ExecutionMode.COMPILED,
                 "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
