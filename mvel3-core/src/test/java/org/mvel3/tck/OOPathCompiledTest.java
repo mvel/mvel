@@ -153,13 +153,58 @@ public class OOPathCompiledTest {
         assertThat(doctors).hasSize(3);
     }
 
+    @Test
+    void graphPatternPredicateWithComparison() {
+        Map<String, Object> vars = Map.of("hospital", sampleHospital());
+        List<?> doctors = evalCompiled("hospital./..<Doctor>[salary > 130000]", vars);
+        assertThat(doctors).hasSize(2);
+        assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
+    @Test
+    void graphPatternSequenceGroupWithPredicate() {
+        Map<String, Object> vars = Map.of("hospital", sampleHospital());
+        List<?> doctors = evalCompiled("hospital./(Department[budget > 400000]/Team)+/<Doctor>", vars);
+        assertThat(doctors).hasSize(2);
+        assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
     // --- Cross-path consistency: compiled must match interpreted ---
 
     @Test
-    void crossPathConsistencyRecursiveDescent() {
+    void crossPathRecursiveDescent() {
+        assertCrossPath("hospital./..<Doctor>");
+    }
+
+    @Test
+    void crossPathRecursiveDescentWithPredicate() {
+        assertCrossPath("hospital./..<Doctor>[active]");
+    }
+
+    @Test
+    void crossPathTypePattern() {
+        assertCrossPath("hospital./Department*/<Doctor>");
+    }
+
+    @Test
+    void crossPathAlternation() {
+        assertCrossPath("hospital./(Department|Team)*/<Doctor>");
+    }
+
+    @Test
+    void crossPathPropertyContinuation() {
+        assertCrossPath("hospital./..<Doctor>[active]/name");
+    }
+
+    @Test
+    void crossPathSequenceGroup() {
+        assertCrossPath("hospital./(Department/Team)+/<Doctor>");
+    }
+
+    private void assertCrossPath(String expr) {
         Map<String, Object> vars = Map.of("hospital", sampleHospital());
-        Object compiled = MVEL.executeExpression(Mode.COMPILED, "hospital./..<Doctor>", IMPORTS, new HashMap<>(vars));
-        Object interpreted = MVEL.executeExpression(Mode.INTERPRETED, "hospital./..<Doctor>", IMPORTS, new HashMap<>(vars));
-        assertThat(compiled).isEqualTo(interpreted);
+        Object compiled = MVEL.executeExpression(Mode.COMPILED, expr, IMPORTS, new HashMap<>(vars));
+        Object interpreted = MVEL.executeExpression(Mode.INTERPRETED, expr, IMPORTS, new HashMap<>(vars));
+        assertThat(compiled).as("[%s] compiled vs interpreted", expr).isEqualTo(interpreted);
     }
 }
