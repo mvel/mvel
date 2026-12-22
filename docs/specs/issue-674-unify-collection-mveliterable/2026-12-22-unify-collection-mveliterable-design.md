@@ -153,13 +153,34 @@ MVEL-created literals, results of MvelIterable operations, and variables assigne
 from other Reifiable expressions are known Reifiable at compile time — the
 transpiler skips wrapping for these.
 
-### 4. No transpiler changes for method resolution
+### 4. Transpiler: declared types changed to Reifiable
 
-The transpiler does NOT need new method rewriting logic (unlike the array method
-rewriters). Once Reifiable types implement MvelIterable, JavaParser's type solver
-resolves `.filter()`, `.map()`, etc. through the interface hierarchy
-automatically. The generated Java code calls the methods directly — no
-rewriting.
+Currently, `convertListLiteralToCollection` changes the initializer to
+`new ReifiableArrayList<>(...)` but leaves the declared type as `List<String>`.
+JavaParser resolves methods on the DECLARED type, so `names.filter(...)` would
+fail — `java.util.List` doesn't have `filter()`.
+
+The fix: when converting a list literal to a Reifiable type, also change the
+declared type to the Reifiable class. `List<String> names = [...]` becomes
+`ReifiableArrayList<String> names = new ReifiableArrayList<>(...)` in the
+generated Java — both type and initializer.
+
+This matches how `{T}` already works: the parser converts the declared type to
+`MvelIterable<T>`, so methods resolve correctly.
+
+No new method REWRITING logic is needed (unlike the array method rewriters).
+The generated Java calls `.filter()`, `.map()`, etc. directly — Java method
+dispatch handles everything once the declared type is correct.
+
+### 4a. Fix COLLECTION_TYPE_MAP: Set → ReifiableHashSet
+
+`COLLECTION_TYPE_MAP` currently maps `"Set"` to `"java.util.LinkedHashSet"`
+(not Reifiable). This must change to `"org.mvel3.units.ReifiableHashSet"` for
+Set-typed variables to get MvelIterable operations.
+
+`Queue` and `Deque` map to `java.util.ArrayDeque` (no Reifiable variant exists).
+These are out of scope — no Reifiable Queue/Deque types are created by this
+issue.
 
 ### 5. Java interoperability
 
@@ -183,8 +204,8 @@ Java code that doesn't look for them.
 | `ReifiableHashSet.java` | Add `implements MvelIterable<T>`, add 9 eager overrides |
 | `ReifiableLinkedList.java` | Add `implements MvelIterable<T>`, add 9 eager overrides |
 | `ReifiableTreeSet.java` | Add `implements MvelIterable<T>`, add 9 eager overrides |
-| `EagerCollectionOps.java` (new) | Static helper methods for eager implementations |
-| `MVELToJavaRewriter.java` | Extend input variable handling to wrap external collections |
+| `EagerCollectionOps.java` (new, `org.mvel3.units`) | Static helper methods for eager implementations |
+| `MVELToJavaRewriter.java` | Fix COLLECTION_TYPE_MAP (`Set` → `ReifiableHashSet`); change declared types to Reifiable (not just initializers); extend input variable handling to wrap external collections |
 
 ### Test code
 
