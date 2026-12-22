@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-active: mvel/mvel#682
-branch: 
+active: mvel/mvel#673
+branch: issue-668-bayesian-inference-algorithms
 covers: mvel/mvel#668
 
 ## Queue
