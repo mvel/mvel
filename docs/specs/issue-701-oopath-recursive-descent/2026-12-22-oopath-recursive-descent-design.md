@@ -252,6 +252,10 @@ expression '.' typeArguments? identifier '(' expressionList? ')'
 
 The transpiler/interpreter recognizes `find` as a special method name
 when a type witness is present and routes to `Finder<T>` construction.
+This is the same pattern as `with` statement recognition — a known
+method name with syntactic context that triggers special handling. No
+marker interface on the root object is needed; any object can be the
+root of a `find()` traversal.
 
 ### OOPath Continuation
 
