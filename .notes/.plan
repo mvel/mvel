@@ -31,6 +31,16 @@ covers: mvel/mvel#674
   - [x] Batch 5: Integration
     - [x] Task 6: End-to-end TCK verification
 - [ ] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med) ← active
+  - [x] Batch 1: Foundation
+    - [x] Task 1: EagerCollectionOps + ReifiableArrayList overrides
+  - [x] Batch 2: Reifiable types
+    - [x] Task 2: HashSet/LinkedList/TreeSet implement MvelIterable
+  - [x] Batch 3: Transpiler
+    - [x] Task 3: Declared type change + COLLECTION_TYPE_MAP fix
+  - [ ] Batch 4: Wrapping
+    - [ ] Task 4: External collection wrapping at boundary
+  - [x] Batch 5: Integration
+    - [x] Task 5: Cleanup + full regression pass
 - [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
 - [ ] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
 - [ ] mvel/mvel#677 — json-backing-store (M/Med)
@@ -167,3 +177,4 @@ covers: mvel/mvel#674
 - [ ] weighted-fuzzy-operators (M / High) []
 - [ ] runtime-fuzzy-set-learning (L / High) []
 - [ ] imperfect-reasoning-algebra-types-full-coverage (M / Med) []
+- [ ] External collection wrapping at boundary (S / Med) [] — Boundary wrapping copies collections — O(N) overhead. Needs zero-copy approach (view wrapper or inline MvelIterable.from at call site). No code must copy, ever.
