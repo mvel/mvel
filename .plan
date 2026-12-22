@@ -7,7 +7,7 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
+status: drained
 active: mvel/mvel#681
 branch: 
 covers: mvel/mvel#675
@@ -26,7 +26,7 @@ covers: mvel/mvel#675
 - [x] mvel/mvel#678 — yaml-backing-store (S/Low)
 - [x] mvel/mvel#679 — declaration-time-trait-proxying (M/High)
 - [x] mvel/mvel#680 — pure-metamodel-compiled-mode (M/High)
-- [ ] mvel/mvel#681 — interface-intersection-casts (S/Med) ← active
+- [x] mvel/mvel#681 — interface-intersection-casts (S/Med)
 - [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
 - [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
 - [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
