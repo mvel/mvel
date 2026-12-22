@@ -1226,6 +1226,12 @@ public class MVELToJavaRewriter {
 
     private void convertListLiteralToCollection(VariableDeclarator declr, ClassOrInterfaceType targetType, ListCreationLiteralExpression listExpr) {
         declr.setInitializer(buildCollectionFromLiteral(targetType, listExpr));
+        String implClass = COLLECTION_TYPE_MAP.get(targetType.getNameAsString());
+        if (implClass.startsWith("org.mvel3.units.Reifiable")) {
+            ClassOrInterfaceType reifiableType = new ClassOrInterfaceType(null, implClass);
+            targetType.getTypeArguments().ifPresent(reifiableType::setTypeArguments);
+            declr.setType(reifiableType);
+        }
     }
 
 

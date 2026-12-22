@@ -18,14 +18,13 @@ package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.type.PrimitiveType.Primitive;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.MVELBuilder;
-import org.mvel3.test.res.Person;
 import org.mvel3.Type;
 import org.mvel3.test.res.Foo;
+import org.mvel3.test.res.Person;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -2487,6 +2486,13 @@ class MVELTranspilerTest implements TranspilerTest {
     void testMvelIterablePreservesIterableMapping() {
         test("Iterable<String> names = [\"a\", \"b\"];",
              "Iterable<String> names = new org.mvel3.units.ReifiableArrayList(\"Iterable<String>\", java.util.Arrays.asList(\"a\", \"b\"));");
+    }
+// === #674 spike: collection operations on List ===
+
+    @Test
+    void spikeListFilterTranspilation() {
+        test("List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; names.filter(n -> n.length() > 3).toList();",
+             "org.mvel3.units.ReifiableArrayList<String> names = new org.mvel3.units.ReifiableArrayList(\"List<String>\", java.util.Arrays.asList(\"Alice\", \"Bob\", \"Charlie\")); names.filter(n -> n.length() > 3).toList();");
     }
 
 

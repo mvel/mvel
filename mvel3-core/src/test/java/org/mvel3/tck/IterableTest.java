@@ -227,4 +227,14 @@ public class IterableTest implements DualModeTest {
                 "{String} books = {\"Dune\"}; books.isEmpty();");
         assertThat(result).isEqualTo(false);
     }
+
+// === #674 spike: collection operations on List ===
+
+    @Test
+    void spikeListFilterE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
+                             "names.filter(n -> n.length() > 3).toList();");
+        assertThat(result).isEqualTo(List.of("Alice", "Charlie"));
+    }
 }
