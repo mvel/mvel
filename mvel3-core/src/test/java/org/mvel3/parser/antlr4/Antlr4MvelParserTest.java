@@ -316,4 +316,47 @@ class Antlr4MvelParserTest {
         assertThat(tree).isNotNull();
     }
 
+    @Test
+    void graphPatternSequenceGroupParses() {
+        // (Department / Team)+ — sub-sequence with quantifier
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(Department/Team)+/<Employee>");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Department");
+        assertThat(tree.getText()).contains("Team");
+        assertThat(tree.getText()).contains("Employee");
+    }
+
+    @Test
+    void graphPatternSequenceGroupStarParses() {
+        // (Department / Team)* — zero or more sub-sequences
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(Department/Team)*/<Employee>");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Department");
+    }
+
+    @Test
+    void graphPatternAlternationOfSequencesParses() {
+        // (Department / Team | Division)+ — alternation where one branch is a sequence
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(Department/Team|Division)+/<Employee>");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("Department");
+        assertThat(tree.getText()).contains("Division");
+    }
+
+    @Test
+    void graphPatternSequenceGroupWithPredicateParses() {
+        // (Department[budget > 100000] / Team)+ — predicate inside sub-sequence
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(Department[budget > 100000]/Team)+/<Employee>");
+        assertThat(tree).isNotNull();
+        assertThat(tree.getText()).contains("budget");
+    }
+
+    @Test
+    void graphPatternSequenceGroupExactCardinalityParses() {
+        // (Department / Team){2} — exact cardinality on sub-sequence
+        ParseTree tree = Antlr4MvelParser.parseExpressionAsAntlrAST("org./(Department/Team){2}/<Employee>");
+        assertThat(tree).isNotNull();
+    }
+
+
 }

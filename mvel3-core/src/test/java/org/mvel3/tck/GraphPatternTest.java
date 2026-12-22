@@ -18,7 +18,6 @@ package org.mvel3.tck;
 import org.junit.jupiter.api.Test;
 import org.mvel3.interpreter.InterpretedEvaluator;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -135,4 +134,160 @@ class GraphPatternTest {
         List<?> result = eval("root./..<String>", vars);
         assertThat(result).isNotNull();
     }
+
+    // --- Sub-sequence tests: (A / B)+ loop, alternation of sequences ---
+
+    // Extended model for sub-sequence testing: Region → District → Region → District → Worker
+    // A Region contains Districts, a District contains sub-Regions (recursive nesting)
+    public static class Region {
+        private final String         name;
+        private final List<District> districts;
+
+        public Region(String name, List<District> districts) {this.name      = name;
+                                                              this.districts = districts;
+                                                             }
+
+        public String getName()                              {return name;}
+
+        public List<District> getDistricts()                 {return districts;}
+    }
+
+    public static class District {
+        private final String       name;
+        private final List<Region> subRegions;
+        private final List<Worker> workers;
+
+        public District(String name, List<Region> subRegions, List<Worker> workers) {this.name       = name;
+                                                                                     this.subRegions = subRegions;
+                                                                                     this.workers    = workers;
+                                                                                    }
+
+        public String getName()                                                     {return name;}
+
+        public List<Region> getSubRegions()                                         {return subRegions;}
+
+        public List<Worker> getWorkers()                                            {return workers;}
+    }
+
+    public static class Worker {
+        private final String  name;
+        private final boolean active;
+
+        public Worker(String name, boolean active) {this.name   = name;
+                                                    this.active = active;
+                                                   }
+
+        public String getName()                    {return name;}
+
+        public boolean isActive()                  {return active;}
+    }
+
+    private static final java.util.Set<String> REGION_IMPORTS = java.util.Set.of(
+            "org.mvel3.tck.GraphPatternTest.Region",
+            "org.mvel3.tck.GraphPatternTest.District",
+            "org.mvel3.tck.GraphPatternTest.Worker"
+                                                                                );
+
+    @SuppressWarnings("unchecked")
+    private <T> T evalRegion(String expr, Map<String, Object> vars) {
+        return (T) new InterpretedEvaluator<>(expr, REGION_IMPORTS).eval(vars);
+    }
+
+    private Region sampleRegionHierarchy() {
+        // Region → District → Region → District → Workers (two levels of Region/District nesting)
+        return new Region("North", List.of(
+                new District("Alpha", List.of(
+                        new Region("North-East", List.of(
+                                new District("Beta", List.of(), List.of(
+                                        new Worker("Alice", true),
+                                        new Worker("Bob", false)
+                                                                       ))
+                                                        ))
+                                             ), List.of(
+                        new Worker("Charlie", true)
+                                                       )),
+                new District("Gamma", List.of(), List.of(
+                        new Worker("Diana", true)
+                                                        ))
+                                          ));
+    }
+
+    @Test
+    void alternationLoopTerminatesAtSelection() {
+        // (Department | Team)* / <Doctor> — any mix of Department or Team, terminated by Doctor
+        var     vars    = Map.of("hospital", (Object) sampleHospital());
+        List<?> doctors = eval("hospital./(Department|Team)*/<Doctor>", vars);
+        assertThat(doctors).hasSize(3);
+    }
+
+    @Test
+    void alternationLoopWithPredicate() {
+        // (Department | Team)* / <Doctor>[active] — loop terminated by active Doctor
+        var     vars    = Map.of("hospital", (Object) sampleHospital());
+        List<?> doctors = eval("hospital./(Department|Team)*/<Doctor>[active]", vars);
+        assertThat(doctors).hasSize(2);
+    }
+
+    @Test
+    void sequenceGroupSingleRepetition() {
+        // (Department / Team) / <Doctor> — Department then Team, then Doctor
+        var     vars    = Map.of("hospital", (Object) sampleHospital());
+        List<?> doctors = eval("hospital./(Department/Team)/<Doctor>", vars);
+        assertThat(doctors).hasSize(3);
+    }
+
+    @Test
+    void sequenceGroupWithPlus() {
+        // (Department / Team)+ / <Doctor> — one or more Department→Team sub-sequences, then Doctor
+        var     vars    = Map.of("hospital", (Object) sampleHospital());
+        List<?> doctors = eval("hospital./(Department/Team)+/<Doctor>", vars);
+        assertThat(doctors).hasSize(3);
+    }
+
+    @Test
+    void sequenceGroupMultipleRepetitions() {
+        // (Region / District)+ / <Worker> — Region→District pairs repeating, terminated by Worker
+        // The hierarchy has two levels: Region→District→Region→District→Worker
+        var     vars    = Map.of("region", (Object) sampleRegionHierarchy());
+        List<?> workers = evalRegion("region./(Region/District)+/<Worker>", vars);
+        // Alice and Bob are at depth 2 (Region→District→Region→District), Charlie at depth 1 (Region→District)
+        // Diana at depth 1 (Region→District)
+        assertThat(workers).extracting("name").contains("Alice", "Bob", "Charlie", "Diana");
+    }
+
+    @Test
+    void sequenceGroupWithStar() {
+        // (Region / District)* / <Worker> — zero or more Region→District pairs
+        var     vars    = Map.of("region", (Object) sampleRegionHierarchy());
+        List<?> workers = evalRegion("region./(Region/District)*/<Worker>", vars);
+        assertThat(workers).extracting("name").contains("Alice", "Bob", "Charlie", "Diana");
+    }
+
+    @Test
+    void alternationOfSequencesEndToEnd() {
+        // (Department / Team | Department)+ / <Doctor> — either (Dept→Team) or (Dept alone), then Doctor
+        var     vars    = Map.of("hospital", (Object) sampleHospital());
+        List<?> doctors = eval("hospital./(Department/Team|Department)+/<Doctor>", vars);
+        assertThat(doctors).hasSize(3);
+    }
+
+    @Test
+    void sequenceGroupWithPredicateOnTraversalStep() {
+        // (Department[budget > 400000] / Team)+ / <Doctor> — only high-budget departments
+        var     vars    = Map.of("hospital", (Object) sampleHospital());
+        List<?> doctors = eval("hospital./(Department[budget > 400000]/Team)+/<Doctor>", vars);
+        // Only Cardiology (budget 500000) passes the predicate, Neurology (300000) filtered
+        assertThat(doctors).hasSize(2);
+        assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
+    @Test
+    void sequenceGroupFollowedByPropertyContinuation() {
+        // (Department / Team)+ / <Doctor>[active] / name — sub-sequence, selection, then property
+        var          vars  = Map.of("hospital", (Object) sampleHospital());
+        List<String> names = eval("hospital./(Department/Team)+/<Doctor>[active]/name", vars);
+        assertThat(names).containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
+
 }
