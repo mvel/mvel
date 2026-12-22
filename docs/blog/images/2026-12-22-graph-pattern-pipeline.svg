@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Graph Pattern Compilation Pipeline</text>
+
+  <!-- MVEL Expression -->
+  <rect x="40" y="50" width="640" height="44" rx="6" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="360" y="68" text-anchor="middle" font-size="11" fill="#64748b">MVEL expression</text>
+  <text x="360" y="84" text-anchor="middle" font-size="13" font-weight="500" fill="#1e40af" font-family="monospace">hospital./..<Doctor>[active]/name</text>
+
+  <!-- Arrow -->
+  <line x1="360" y1="94" x2="360" y2="118" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ANTLR4 Parser -->
+  <rect x="200" y="120" width="320" height="38" rx="6" fill="#e0e7ff" stroke="#a5b4fc" stroke-width="1.5"/>
+  <text x="360" y="143" text-anchor="middle" font-size="13" font-weight="500" fill="#3730a3">ANTLR4 Parser — OoPathSegmentContext</text>
+
+  <!-- Arrow -->
+  <line x1="360" y1="158" x2="360" y2="182" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Pattern Step Builder row -->
+  <rect x="80" y="184" width="560" height="52" rx="6" fill="#fef3c7" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="360" y="203" text-anchor="middle" font-size="12" font-weight="500" fill="#92400e">collectPatternSteps → PatternStep[]</text>
+  <!-- Step boxes -->
+  <rect x="100" y="210" width="90" height="20" rx="3" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="145" y="224" text-anchor="middle" font-size="10" fill="#78350f">wildcard()*</text>
+  <rect x="200" y="210" width="130" height="20" rx="3" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="265" y="224" text-anchor="middle" font-size="10" fill="#78350f">select(Doctor)</text>
+  <rect x="340" y="210" width="130" height="20" rx="3" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="405" y="224" text-anchor="middle" font-size="10" fill="#78350f">.where(active)</text>
+
+  <!-- Arrow -->
+  <line x1="360" y1="236" x2="360" y2="260" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- NFA Compiler -->
+  <rect x="160" y="262" width="400" height="38" rx="6" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+  <text x="360" y="285" text-anchor="middle" font-size="13" font-weight="500" fill="#166534">PatternNFA.compile() — Thompson's Construction</text>
+
+  <!-- Arrow -->
+  <line x1="360" y1="300" x2="360" y2="324" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Graph Pattern Engine -->
+  <rect x="120" y="326" width="480" height="38" rx="6" fill="#fce7f3" stroke="#f9a8d4" stroke-width="1.5"/>
+  <text x="360" y="349" text-anchor="middle" font-size="13" font-weight="500" fill="#9d174d">GraphPatternEngine — DFS + NFA simulation + DataAccessor SPI</text>
+
+  <!-- Arrow -->
+  <line x1="360" y1="364" x2="360" y2="388" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Results -->
+  <rect x="200" y="390" width="320" height="24" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="360" y="406" text-anchor="middle" font-size="12" font-weight="500" fill="#334155" font-family="monospace">List&lt;Doctor&gt; → then /name → List&lt;String&gt;</text>
+</svg>
