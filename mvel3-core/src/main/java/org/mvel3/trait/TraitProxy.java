@@ -2,7 +2,10 @@ package org.mvel3.trait;
 
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class TraitProxy {
 
@@ -63,24 +66,32 @@ public final class TraitProxy {
         ensureProvidersLoaded();
         if (AUTO_META_MODEL.findAccessor(value) == null) {return null;}
         registerInterfaceTree(type);
-        return create(AUTO_META_MODEL, type.getName(), value);
+        return create(AUTO_META_MODEL, AUTO_META_MODEL.getTypeForClass(type).name(), value);
     }
 
     private static void registerInterfaceTree(Class<?> iface) {
-        String name = iface.getName();
-        if (AUTO_META_MODEL.getType(name) != null) {return;}
+        if (AUTO_META_MODEL.getTypeForClass(iface) != null) {return;}
+        Map<String, String> qualifiedBySimpleName = new HashMap<>();
         for (java.lang.reflect.Method m : iface.getMethods()) {
             if (m.isDefault() || m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
             Class<?> returnType = m.getReturnType();
             if (returnType.isInterface() && returnType != java.lang.Iterable.class
                 && !returnType.getPackageName().startsWith("java.")) {
                 registerInterfaceTree(returnType);
+                qualifiedBySimpleName.put(returnType.getSimpleName(),
+                                          AUTO_META_MODEL.getTypeForClass(returnType).name());
             }
         }
-        InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter(true);
-        TypeDescriptor         td      = adapter.fromSource(iface);
+        // Auto-cast types are named by class name so same-named interfaces in different
+        // packages do not collide on the simple name.
+        TypeDescriptor adapted = new InterfaceSchemaAdapter().fromSource(iface);
+        Map<String, PropertyDescriptor> properties = new LinkedHashMap<>();
+        adapted.properties().forEach((propName, pd) -> properties.put(propName, new PropertyDescriptor(
+            pd.name(), qualifiedBySimpleName.getOrDefault(pd.typeName(), pd.typeName()),
+            pd.cardinality(), pd.required(), pd.writable())));
+        TypeDescriptor td = new TypeDescriptor(iface.getName(), iface, properties, adapted.supertypes());
         synchronized (AUTO_META_MODEL) {
-            if (AUTO_META_MODEL.getType(name) == null) {
+            if (AUTO_META_MODEL.getTypeForClass(iface) == null) {
                 AUTO_META_MODEL.register(td);
             }
         }
