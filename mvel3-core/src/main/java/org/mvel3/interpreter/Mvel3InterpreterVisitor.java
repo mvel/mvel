@@ -1859,11 +1859,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     collectionEncountered = true;
                     for (Object item : toIterable(value)) {
                         if (item == null) {continue;}
-                        if (hasExpression && !evaluateOoPathPredicate(item, segment.expression())) {continue;}
+                        if (hasExpression && !evaluateOoPathPredicate(item, segment)) {continue;}
                         next.add(item);
                     }
                 } else {
-                    if (hasExpression && !evaluateOoPathPredicate(value, segment.expression())) {continue;}
+                    if (hasExpression && !evaluateOoPathPredicate(value, segment)) {continue;}
                     next.add(value);
                 }
             }
@@ -1876,20 +1876,20 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return current;
     }
 
-    private boolean evaluateOoPathPredicate(Object element, Mvel3Parser.ExpressionContext predExpr) {
+    private boolean evaluateOoPathPredicate(Object element, Mvel3Parser.OoPathSegmentContext segment) {
         EvalContext scopedCtx = new EvalContext(evalContext);
-        populateOoPathScope(scopedCtx, element);
+        populateOoPathScope(scopedCtx, element, segment);
         EvalContext saved = this.evalContext;
         this.evalContext = scopedCtx;
         try {
-            Object result = visit(predExpr);
+            Object result = visit(segment.expression());
             return toBoolean(result);
         } finally {
             this.evalContext = saved;
         }
     }
 
-    private void populateOoPathScope(EvalContext ctx, Object element) {
+    private void populateOoPathScope(EvalContext ctx, Object element, Mvel3Parser.OoPathSegmentContext segment) {
         if (element instanceof java.util.Map<?, ?> map) {
             for (java.util.Map.Entry<?, ?> entry : map.entrySet()) {
                 if (entry.getKey() instanceof String key) {
@@ -1904,7 +1904,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             try {
                 ctx.declareVariable(pd.getName(), pd.getReadMethod().invoke(element));
             } catch (Exception e) {
-                throw new InterpreterException("Failed to read property '" + pd.getName() + "' on " + element.getClass().getName(), 0, 0, expression, pd.getName(), e);
+                int line   = segment.getStart().getLine();
+                int column = segment.getStart().getCharPositionInLine();
+                throw new InterpreterException("Failed to read property '" + pd.getName() + "' on " + element.getClass().getName(), line, column, expression, pd.getName(), e);
             }
         }
     }

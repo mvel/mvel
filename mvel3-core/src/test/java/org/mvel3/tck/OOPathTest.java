@@ -19,12 +19,17 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.test.res.Address;
 import org.mvel3.test.res.Person;
 import org.mvel3.interpreter.InterpretedEvaluator;
+import org.mvel3.interpreter.InterpreterException;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OOPathTest {
 
@@ -149,5 +154,195 @@ class OOPathTest {
         Map<String, Object> vars   = Map.of("person", alice);
         Object              result = eval("person./[age > 25]/name", vars);
         assertThat(result).isNull();
+    }
+
+    // --- Expression roots ---
+
+    @Test
+    void methodCallAsRoot() {
+        List<String> cities = eval("department.getManager()./addresses/city", department());
+        assertThat(cities).containsExactly("London", "Paris");
+    }
+
+    @Test
+    void methodCallWithArgumentAsRoot() {
+        String city = eval("department.findEmployee(\"Carol\")./address/city", department());
+        assertThat(city).isEqualTo("Madrid");
+    }
+
+    @Test
+    void memberAccessAsRoot() {
+        List<String> cities = eval("department.manager./addresses[active]/city", department());
+        assertThat(cities).containsExactly("London");
+    }
+
+    @Test
+    void indexedElementAsRoot() {
+        Map<String, Object> vars = Map.of("departments", List.of(department().get("department")));
+        String              name = eval("departments[0]./manager/name", vars);
+        assertThat(name).isEqualTo("Alice");
+    }
+
+    // --- Arrays and sets ---
+
+    @Test
+    void arrayPropertyIsTraversedInOrder() {
+        List<String> names = eval("department./employees/name", department());
+        assertThat(names).containsExactly("Bob", "Carol");
+    }
+
+    @Test
+    void arrayPropertyWithPredicate() {
+        List<String> names = eval("department./employees[age >= 40]/name", department());
+        assertThat(names).containsExactly("Carol");
+    }
+
+    @Test
+    void nullArrayElementsAreSkipped() {
+        Department engineering = new Department(new Person("Alice"), new Person("Bob"), null, new Person("Carol"));
+        List<String> names = eval("department./employees/name", Map.of("department", engineering));
+        assertThat(names).containsExactly("Bob", "Carol");
+    }
+
+    @Test
+    void primitiveArrayFieldYieldsItsBoxedElements() {
+        Person alice = new Person("Alice");
+        alice.publicIntArray = new int[]{3, 7, 12};
+        List<Integer> values = eval("person./publicIntArray", Map.of("person", alice));
+        assertThat(values).containsExactly(3, 7, 12);
+    }
+
+    @Test
+    void nullArrayPropertyReturnsNull() {
+        // Person.getRoads() returns null, so no collection is seen and the path counts as scalar
+        Object roads = eval("person./roads", Map.of("person", new Person("Alice")));
+        assertThat(roads).isNull();
+    }
+
+    @Test
+    void setPropertyWithPredicate() {
+        List<String> names = eval("department./onCall[age < 40]/name", department());
+        assertThat(names).containsExactly("Bob");
+    }
+
+    @Test
+    void setPropertyIsCollectedIntoAList() {
+        Object names = eval("department./onCall/name", department());
+        assertThat(names).isInstanceOf(List.class);
+        assertThat((List<?>) names).isEqualTo(List.of("Bob", "Carol"));
+    }
+
+    // --- OOPath inside a larger expression ---
+
+    @Test
+    void scalarPathInStringConcatenation() {
+        String label = eval("department./manager/name + \" (manager)\"", department());
+        assertThat(label).isEqualTo("Alice (manager)");
+    }
+
+    @Test
+    void scalarPathInArithmetic() {
+        // '/' separates path segments, but a following number makes it a division
+        int halfAge = eval("department./manager/age / 2", department());
+        assertThat(halfAge).isEqualTo(25);
+    }
+
+    @Test
+    void methodCallOnScalarPathResult() {
+        int length = eval("department./manager/name.length()", department());
+        assertThat(length).isEqualTo(5);
+    }
+
+    @Test
+    void methodCallOnCollectionPathAppliesToTheList() {
+        int     count     = eval("department./employees/name.size()", department());
+        boolean hasLondon = eval("department./manager/addresses/city.contains(\"London\")", department());
+        assertThat(count).isEqualTo(2);
+        assertThat(hasLondon).isTrue();
+    }
+
+    // --- Empty collections ---
+
+    @Test
+    void emptyCollectionReturnsEmptyList() {
+        List<String> cities = eval("person./addresses/city", Map.of("person", new Person("Alice")));
+        assertThat(cities).isEmpty();
+    }
+
+    @Test
+    void emptyCollectionWithPredicateReturnsEmptyList() {
+        List<String> zips = eval("person./addresses[city == \"London\"]/zipCode", Map.of("person", new Person("Alice")));
+        assertThat(zips).isEmpty();
+    }
+
+    @Test
+    void emptyArrayReturnsEmptyList() {
+        Department empty = new Department(new Person("Alice"));
+        List<String> names = eval("department./employees/name", Map.of("department", empty));
+        assertThat(names).isEmpty();
+    }
+
+    // --- Errors ---
+
+    @Test
+    void failingGetterInPredicateReportsTheSegmentPosition() {
+        Map<String, Object> vars = Map.of("accounts", List.of(new LockedAccount()));
+        assertThatThrownBy(() -> eval("1 +\n  accounts./[owner == \"Alice\"]", vars))
+                .isInstanceOfSatisfying(InterpreterException.class, e -> {
+                    assertThat(e).hasMessageContaining("Failed to read property 'balance'");
+                    assertThat(e).hasRootCauseMessage("account is locked");
+                    assertThat(e.getLine()).isEqualTo(2);
+                    assertThat(e.getColumn()).isEqualTo(12);
+                });
+    }
+
+    /** Alice (50) manages Bob (30) and Carol (45), who are both on call. */
+    private Map<String, Object> department() {
+        Person alice = (Person) personWithAddresses().get("person");
+        alice.setAge(50);
+        Person bob = new Person("Bob");
+        bob.setAge(30);
+        Person carol = new Person("Carol");
+        carol.setAge(45);
+        Address madrid = new Address();
+        madrid.setCity("Madrid");
+        carol.setAddress(madrid);
+        return Map.of("department", new Department(alice, bob, carol));
+    }
+
+    public static class Department {
+        private final Person   manager;
+        private final Person[] employees;
+
+        public Department(Person manager, Person... employees) {
+            this.manager = manager;
+            this.employees = employees;
+        }
+
+        public Person getManager() {
+            return manager;
+        }
+
+        public Person[] getEmployees() {
+            return employees;
+        }
+
+        public Set<Person> getOnCall() {
+            return new LinkedHashSet<>(Arrays.asList(employees));
+        }
+
+        public Person findEmployee(String name) {
+            return Arrays.stream(employees).filter(e -> e.getName().equals(name)).findFirst().orElse(null);
+        }
+    }
+
+    public static class LockedAccount {
+        public String getOwner() {
+            return "Alice";
+        }
+
+        public int getBalance() {
+            throw new IllegalStateException("account is locked");
+        }
     }
 }
