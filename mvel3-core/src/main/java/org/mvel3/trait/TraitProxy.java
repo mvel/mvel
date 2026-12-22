@@ -66,6 +66,28 @@ public final class TraitProxy {
         return create(AUTO_META_MODEL, AUTO_META_MODEL.getTypeForClass(type).name(), value);
     }
 
+    public static Object autoCast(Class<?>[] types, Object value) {
+        if (value == null) {return null;}
+        if (types.length == 0) {return value;}
+        if (types.length == 1) {return autoCast(types[0], value);}
+        ensureProvidersLoaded();
+        if (AUTO_META_MODEL.findAccessor(value) == null) {return null;}
+        java.util.List<Class<?>> interfaces = new java.util.ArrayList<>();
+        for (Class<?> type : types) {
+            if (!type.isInterface()) {return null;}
+            registerInterfaceTree(type);
+            if (!interfaces.contains(type)) {interfaces.add(type);}
+        }
+        if (!interfaces.contains(TraitProxied.class)) {interfaces.add(TraitProxied.class);}
+        DataAccessor accessor = AUTO_META_MODEL.findAccessor(value);
+        TypeDescriptor firstTd = AUTO_META_MODEL.getTypeForClass(types[0]);
+        TraitInvocationHandler handler = new TraitInvocationHandler(AUTO_META_MODEL, firstTd, accessor, value);
+        return Proxy.newProxyInstance(
+                types[0].getClassLoader(),
+                interfaces.toArray(new Class<?>[0]),
+                handler);
+    }
+
     private static void registerInterfaceTree(Class<?> iface) {
         if (AUTO_META_MODEL.getTypeForClass(iface) != null) {return;}
         for (java.lang.reflect.Method m : iface.getMethods()) {

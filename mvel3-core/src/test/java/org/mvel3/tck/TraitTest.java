@@ -718,5 +718,67 @@ public class TraitTest {
         return (mode == Mode.INTERPRETED) ? b.interpreted().compile().eval(mv) : b.compile(Mode.COMPILED).eval(mv);
     }
 
+    // Section: Intersection Casts — (Foo & Bar) map creates multi-interface proxy
 
+    public interface Customer { String getName(); int getLoyaltyPoints(); }
+    public interface Billable { String getName(); String getBillingAddress(); }
+    public interface Contactable { String getEmail(); String getPhone(); }
+
+    @ParameterizedTest(name = "intersection cast creates proxy implementing both interfaces [{0}]")
+    @EnumSource(Mode.class)
+    void intersectionCastTwoInterfaces(Mode mode) {
+        Map<String, Object> data = Map.of(
+                "name", "Alice",
+                "loyaltyPoints", 500,
+                "billingAddress", "123 Main St");
+        assertThat(evalAuto(mode, "((Customer & Billable) data).getName()",
+                Map.of("data", data), Customer.class, Billable.class))
+                .isEqualTo("Alice");
+    }
+
+    @ParameterizedTest(name = "intersection cast accesses properties from each interface [{0}]")
+    @EnumSource(Mode.class)
+    void intersectionCastAccessBothInterfaces(Mode mode) {
+        Map<String, Object> data = Map.of(
+                "name", "Bob",
+                "loyaltyPoints", 300,
+                "billingAddress", "456 Oak Ave");
+        Map<String, Object> vars = Map.of("data", data);
+        assertThat(evalAuto(mode, "((Customer & Billable) data).getLoyaltyPoints()",
+                vars, Customer.class, Billable.class))
+                .isEqualTo(300);
+        assertThat(evalAuto(mode, "((Customer & Billable) data).getBillingAddress()",
+                vars, Customer.class, Billable.class))
+                .isEqualTo("456 Oak Ave");
+    }
+
+    @ParameterizedTest(name = "intersection cast with three interfaces [{0}]")
+    @EnumSource(Mode.class)
+    void intersectionCastThreeInterfaces(Mode mode) {
+        Map<String, Object> data = Map.of(
+                "name", "Carol",
+                "loyaltyPoints", 100,
+                "billingAddress", "789 Elm Dr",
+                "email", "carol@example.com",
+                "phone", "555-1234");
+        assertThat(evalAuto(mode, "((Customer & Billable & Contactable) data).getEmail()",
+                Map.of("data", data), Customer.class, Billable.class, Contactable.class))
+                .isEqualTo("carol@example.com");
+    }
+
+    @ParameterizedTest(name = "intersection cast result passes instanceof for all interfaces [{0}]")
+    @EnumSource(Mode.class)
+    void intersectionCastInstanceOfAll(Mode mode) {
+        Map<String, Object> data = Map.of(
+                "name", "Dave",
+                "loyaltyPoints", 200,
+                "billingAddress", "101 Pine Ln");
+        Map<String, Object> vars = Map.of("data", data);
+        assertThat(evalAuto(mode, "((Customer & Billable) data) instanceof Customer",
+                vars, Customer.class, Billable.class))
+                .isEqualTo(true);
+        assertThat(evalAuto(mode, "((Customer & Billable) data) instanceof Billable",
+                vars, Customer.class, Billable.class))
+                .isEqualTo(true);
+    }
 }

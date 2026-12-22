@@ -1960,11 +1960,11 @@ class Antlr4MvelParserJavaParserASTTest {
         assertThat(result.getResult()).isPresent();
 
         CastExpr castExpr = (CastExpr) result.getResult().get();
-        assertThat(castExpr.getType()).isInstanceOf(IntersectionType.class);
-        IntersectionType intersectionType = (IntersectionType) castExpr.getType();
-        assertThat(intersectionType.getElements()).hasSize(2);
-        assertThat(intersectionType.getElements().get(0).asString()).isEqualTo("Serializable");
-        assertThat(intersectionType.getElements().get(1).asString()).isEqualTo("Comparable");
+        assertThat(castExpr.getType().asString()).isEqualTo("Serializable");
+        assertThat(castExpr.getExpression()).isInstanceOf(MethodCallExpr.class);
+        MethodCallExpr autoCast = (MethodCallExpr) castExpr.getExpression();
+        assertThat(autoCast.getNameAsString()).isEqualTo("autoCast");
+        assertThat(autoCast.getArguments()).hasSize(2);
     }
 
     @Test

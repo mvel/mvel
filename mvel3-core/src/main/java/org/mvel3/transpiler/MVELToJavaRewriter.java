@@ -1819,6 +1819,11 @@ public class MVELToJavaRewriter {
             }
         }
 
+        if (isIntersectionAutoCast(node)) {
+            fixIntersectionCastType(node);
+            return;
+        }
+
         ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
         ResolvedType sourceType = node.getExpression().calculateResolvedType();
 
@@ -1848,6 +1853,53 @@ public class MVELToJavaRewriter {
                 return;
             }
         }
+    }
+
+    private static boolean isIntersectionAutoCast(CastExpr node) {
+        if (!(node.getExpression() instanceof MethodCallExpr inner)) return false;
+        if (!inner.getNameAsString().equals("autoCast")) return false;
+        if (inner.getScope().isEmpty()) return false;
+        String scope = inner.getScope().get().toString();
+        if (!scope.contains("TraitProxy")) return false;
+        return inner.getArguments().size() == 2 && inner.getArguments().get(0) instanceof ArrayCreationExpr;
+    }
+
+    private void fixIntersectionCastType(CastExpr node) {
+        Node parent = node.getParentNode().orElse(null);
+        if (parent instanceof EnclosedExpr) {
+            parent = parent.getParentNode().orElse(null);
+        }
+        if (!(parent instanceof MethodCallExpr parentMethod)) return;
+        if (parentMethod.getScope().isEmpty()) return;
+        String methodName = parentMethod.getNameAsString();
+        MethodCallExpr autoCast = (MethodCallExpr) node.getExpression();
+        ArrayCreationExpr classArray = (ArrayCreationExpr) autoCast.getArguments().get(0);
+        if (classArray.getInitializer().isEmpty()) return;
+        for (Expression classExpr : classArray.getInitializer().get().getValues()) {
+            if (!(classExpr instanceof com.github.javaparser.ast.expr.ClassExpr ce)) continue;
+            try {
+                ResolvedType candidateType = context.getFacade().convertToUsage(ce.getType());
+                if (!candidateType.isReferenceType()) continue;
+                var typeDecl = candidateType.asReferenceType().getTypeDeclaration().orElse(null);
+                if (typeDecl == null) continue;
+                for (var method : typeDecl.getDeclaredMethods()) {
+                    if (method.getName().equals(methodName) || method.getName().equals("get" + capitalize(methodName))) {
+                        node.setType(ce.getType().clone());
+                        return;
+                    }
+                }
+                for (var method : candidateType.asReferenceType().getAllMethods()) {
+                    if (method.getName().equals(methodName)) {
+                        node.setType(ce.getType().clone());
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private static String capitalize(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     private static Node findPropertyAccessParent(Node node) {

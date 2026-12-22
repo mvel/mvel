@@ -1210,7 +1210,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitCastExpression(Mvel3Parser.CastExpressionContext ctx) {
-        Object                    value    = visit(ctx.expression());
+        Object value = visit(ctx.expression());
+        if (ctx.typeType().size() > 1) {
+            if (value == null) {return null;}
+            Class<?>[] types = new Class<?>[ctx.typeType().size()];
+            for (int i = 0; i < types.length; i++) {
+                types[i] = evalContext.resolveClass(ctx.typeType(i).getText());
+            }
+            Object proxied = org.mvel3.trait.TraitProxy.autoCast(types, value);
+            if (proxied != null) {return proxied;}
+            return types[0].cast(value);
+        }
         String                    typeName = ctx.typeType(0).getText();
         org.mvel3.trait.MetaModel mm       = evalContext.getMetaModel();
         if (mm != null && mm.getType(typeName) != null) {
