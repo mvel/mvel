@@ -11,4 +11,9 @@ public interface DataAccessor {
     boolean has(Object target, String property);
 
     Set<String> propertyNames(Object target);
+
+    default String getTypeName(Object target) {
+        return null;
+    }
+
 }

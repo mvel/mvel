@@ -70,17 +70,27 @@ public class PatternNFA {
     }
 
     private static Fragment buildTypeFragment(PatternStep.TypeStep step) {
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
-        Predicate<Object> guard = o -> step.type().isInstance(o) && step.predicate().test(o);
+        NFAState          start  = new NFAState();
+        NFAState          accept = new NFAState();
+        Predicate<Object> guard;
+        if (step.type() != null) {
+            guard = o -> step.type().isInstance(o) && step.predicate().test(o);
+        } else {
+            guard = step.predicate();
+        }
         start.addTransition(guard, accept);
         return new Fragment(start, accept);
     }
 
     private static Fragment buildSelectionFragment(PatternStep.SelectionStep step) {
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
-        Predicate<Object> guard = o -> step.targetType().isInstance(o) && step.predicate().test(o);
+        NFAState          start  = new NFAState();
+        NFAState          accept = new NFAState();
+        Predicate<Object> guard;
+        if (step.targetType() != null) {
+            guard = o -> step.targetType().isInstance(o) && step.predicate().test(o);
+        } else {
+            guard = step.predicate();
+        }
         start.addTransition(guard, accept);
         accept.setSelectionType(step.targetType());
         accept.setSelectionPredicate(step.predicate());

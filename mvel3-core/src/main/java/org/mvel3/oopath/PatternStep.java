@@ -36,24 +36,24 @@ public sealed interface PatternStep {
 
     PatternStep where(Predicate<Object> predicate);
 
-    record TypeStep(Class<?> type, Quantifier quantifier, Predicate<Object> predicate) implements PatternStep {
+    record TypeStep(String typeName, Class<?> type, Quantifier quantifier, Predicate<Object> predicate) implements PatternStep {
         @Override
-        public PatternStep star() { return new TypeStep(type, Quantifier.ZERO_OR_MORE, predicate); }
+        public PatternStep star() { return new TypeStep(typeName, type, Quantifier.ZERO_OR_MORE, predicate); }
 
         @Override
-        public PatternStep plus() { return new TypeStep(type, Quantifier.ONE_OR_MORE, predicate); }
+        public PatternStep plus() { return new TypeStep(typeName, type, Quantifier.ONE_OR_MORE, predicate); }
 
         @Override
-        public PatternStep optional() { return new TypeStep(type, Quantifier.OPTIONAL, predicate); }
+        public PatternStep optional() { return new TypeStep(typeName, type, Quantifier.OPTIONAL, predicate); }
 
         @Override
-        public PatternStep times(int n) { return new TypeStep(type, Quantifier.exact(n), predicate); }
+        public PatternStep times(int n) { return new TypeStep(typeName, type, Quantifier.exact(n), predicate); }
 
         @Override
-        public PatternStep range(int min, int max) { return new TypeStep(type, Quantifier.range(min, max), predicate); }
+        public PatternStep range(int min, int max) { return new TypeStep(typeName, type, Quantifier.range(min, max), predicate); }
 
         @Override
-        public PatternStep where(Predicate<Object> predicate) { return new TypeStep(type, quantifier, predicate); }
+        public PatternStep where(Predicate<Object> predicate) { return new TypeStep(typeName, type, quantifier, predicate); }
     }
 
     record PropertyStep(String propertyName, Quantifier quantifier, Predicate<Object> predicate) implements PatternStep {
@@ -96,24 +96,24 @@ public sealed interface PatternStep {
         public PatternStep where(Predicate<Object> predicate) { return new WildcardStep(quantifier, predicate); }
     }
 
-    record SelectionStep(Class<?> targetType, Quantifier quantifier, Predicate<Object> predicate) implements PatternStep {
+    record SelectionStep(String typeName, Class<?> targetType, Quantifier quantifier, Predicate<Object> predicate) implements PatternStep {
         @Override
-        public PatternStep star() { return new SelectionStep(targetType, Quantifier.ZERO_OR_MORE, predicate); }
+        public PatternStep star() { return new SelectionStep(typeName, targetType, Quantifier.ZERO_OR_MORE, predicate); }
 
         @Override
-        public PatternStep plus() { return new SelectionStep(targetType, Quantifier.ONE_OR_MORE, predicate); }
+        public PatternStep plus() { return new SelectionStep(typeName, targetType, Quantifier.ONE_OR_MORE, predicate); }
 
         @Override
-        public PatternStep optional() { return new SelectionStep(targetType, Quantifier.OPTIONAL, predicate); }
+        public PatternStep optional() { return new SelectionStep(typeName, targetType, Quantifier.OPTIONAL, predicate); }
 
         @Override
-        public PatternStep times(int n) { return new SelectionStep(targetType, Quantifier.exact(n), predicate); }
+        public PatternStep times(int n) { return new SelectionStep(typeName, targetType, Quantifier.exact(n), predicate); }
 
         @Override
-        public PatternStep range(int min, int max) { return new SelectionStep(targetType, Quantifier.range(min, max), predicate); }
+        public PatternStep range(int min, int max) { return new SelectionStep(typeName, targetType, Quantifier.range(min, max), predicate); }
 
         @Override
-        public PatternStep where(Predicate<Object> predicate) { return new SelectionStep(targetType, quantifier, predicate); }
+        public PatternStep where(Predicate<Object> predicate) { return new SelectionStep(typeName, targetType, quantifier, predicate); }
     }
 
     record GroupStep(List<List<PatternStep>> alternatives, Quantifier quantifier, Predicate<Object> predicate) implements PatternStep {
@@ -139,11 +139,19 @@ public sealed interface PatternStep {
     static final Predicate<Object> ALWAYS_TRUE = x -> true;
 
     static TypeStep type(Class<?> type) {
-        return new TypeStep(type, Quantifier.ONCE, ALWAYS_TRUE);
+        return new TypeStep(type.getSimpleName(), type, Quantifier.ONCE, ALWAYS_TRUE);
+    }
+
+    static TypeStep type(String typeName) {
+        return new TypeStep(typeName, null, Quantifier.ONCE, ALWAYS_TRUE);
     }
 
     static SelectionStep select(Class<?> type) {
-        return new SelectionStep(type, Quantifier.ONCE, ALWAYS_TRUE);
+        return new SelectionStep(type.getSimpleName(), type, Quantifier.ONCE, ALWAYS_TRUE);
+    }
+
+    static SelectionStep select(String typeName) {
+        return new SelectionStep(typeName, null, Quantifier.ONCE, ALWAYS_TRUE);
     }
 
     static WildcardStep wildcard() {
