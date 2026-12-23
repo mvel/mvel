@@ -82,7 +82,7 @@ public class GraphPatternEngine<T> {
         Set<NFAState> next = new HashSet<>();
         for (NFAState state : states) {
             for (NFAState.Transition t : state.transitions()) {
-                if (t.guard().test(input)) {
+                if (t.guard().test(input, MatchContext.EMPTY)) {
                     next.add(t.target());
                 }
             }

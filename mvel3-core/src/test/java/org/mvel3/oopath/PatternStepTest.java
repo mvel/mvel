@@ -108,7 +108,33 @@ class PatternStepTest {
         var step = PatternStep.select(Employee.class)
                 .where(o -> ((Employee) o).salary() > 50000);
         assertThat(step).isInstanceOf(PatternStep.SelectionStep.class);
-        assertThat(step.predicate().test(new Employee("Alice", 80000))).isTrue();
-        assertThat(step.predicate().test(new Employee("Bob", 30000))).isFalse();
+        assertThat(step.guard().test(new Employee("Alice", 80000), MatchContext.EMPTY)).isTrue();
+        assertThat(step.guard().test(new Employee("Bob", 30000), MatchContext.EMPTY)).isFalse();
+    }
+
+    @Test
+    void bindingNameSetByAs() {
+        var step = PatternStep.type(Department.class).as("dept");
+        assertThat(step.bindingName()).isEqualTo("dept");
+    }
+
+    @Test
+    void bindingNamePreservedByQuantifier() {
+        var step = PatternStep.type(Department.class).as("dept").star();
+        assertThat(step.bindingName()).isEqualTo("dept");
+    }
+
+    @Test
+    void bindingNameNullByDefault() {
+        var step = PatternStep.type(Department.class);
+        assertThat(step.bindingName()).isNull();
+    }
+
+    @Test
+    void whereWithPatternGuard() {
+        var step = PatternStep.select(Employee.class)
+                .where((PatternGuard) (input, ctx) -> ((Employee) input).salary() > 50000);
+        assertThat(step.guard().test(new Employee("Alice", 80000), MatchContext.EMPTY)).isTrue();
+        assertThat(step.guard().test(new Employee("Bob", 30000), MatchContext.EMPTY)).isFalse();
     }
 }

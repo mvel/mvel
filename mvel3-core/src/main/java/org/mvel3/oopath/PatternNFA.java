@@ -19,7 +19,6 @@ import org.mvel3.trait.DataAccessor;
 import org.mvel3.trait.MetaModel;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 public class PatternNFA {
 
@@ -116,79 +115,79 @@ public class PatternNFA {
 
 
     private static Fragment buildTypeFragment(PatternStep.TypeStep step) {
-        NFAState          start  = new NFAState();
-        NFAState          accept = new NFAState();
-        Predicate<Object> guard;
+        NFAState     start = new NFAState();
+        NFAState     accept = new NFAState();
+        PatternGuard guard;
         if (step.type() != null) {
-            guard = o -> step.type().isInstance(o) && step.predicate().test(o);
+            guard = (input, ctx) -> step.type().isInstance(input) && step.guard().test(input, ctx);
         } else {
-            guard = step.predicate();
+            guard = step.guard();
         }
-        start.addTransition(guard, accept);
+        start.addTransition(guard, step.bindingName(), accept);
         return new Fragment(start, accept);
     }
 
     private static Fragment buildTypeFragment(PatternStep.TypeStep step,
                                               MetaModel metaModel,
                                               DataAccessor accessor) {
-        NFAState          start  = new NFAState();
-        NFAState          accept = new NFAState();
-        Predicate<Object> guard;
+        NFAState     start = new NFAState();
+        NFAState     accept = new NFAState();
+        PatternGuard guard;
         if (step.type() != null) {
-            guard = o -> step.type().isInstance(o) && step.predicate().test(o);
+            guard = (input, ctx) -> step.type().isInstance(input) && step.guard().test(input, ctx);
         } else if (metaModel != null && accessor != null) {
             String expectedType = step.typeName();
-            guard = o -> {
-                String label = accessor.getTypeName(o);
+            guard = (input, ctx) -> {
+                String label = accessor.getTypeName(input);
                 return label != null
                        && metaModel.isSubtype(label, expectedType)
-                       && step.predicate().test(o);
+                       && step.guard().test(input, ctx);
             };
         } else {
-            guard = step.predicate();
+            guard = step.guard();
         }
-        start.addTransition(guard, accept);
+        start.addTransition(guard, step.bindingName(), accept);
         return new Fragment(start, accept);
     }
 
 
     private static Fragment buildSelectionFragment(PatternStep.SelectionStep step) {
-        NFAState          start  = new NFAState();
-        NFAState          accept = new NFAState();
-        Predicate<Object> guard;
+        NFAState     start = new NFAState();
+        NFAState     accept = new NFAState();
+        PatternGuard guard;
         if (step.targetType() != null) {
-            guard = o -> step.targetType().isInstance(o) && step.predicate().test(o);
+            guard = (input, ctx) -> step.targetType().isInstance(input) && step.guard().test(input, ctx);
         } else {
-            guard = step.predicate();
+            guard = step.guard();
         }
-        start.addTransition(guard, accept);
+        start.addTransition(guard, step.bindingName(), accept);
         accept.setSelectionType(step.targetType());
-        accept.setSelectionPredicate(step.predicate());
+        accept.setSelectionGuard(step.guard());
         return new Fragment(start, accept);
     }
 
     private static Fragment buildSelectionFragment(PatternStep.SelectionStep step,
                                                    MetaModel metaModel,
                                                    DataAccessor accessor) {
-        NFAState          start  = new NFAState();
-        NFAState          accept = new NFAState();
-        Predicate<Object> guard;
+        NFAState     start = new NFAState();
+        NFAState     accept = new NFAState();
+        PatternGuard guard;
         if (step.targetType() != null) {
-            guard = o -> step.targetType().isInstance(o) && step.predicate().test(o);
+            guard = (input, ctx) -> step.targetType().isInstance(input) && step.guard().test(input, ctx);
         } else if (metaModel != null && accessor != null) {
             String expectedType = step.typeName();
-            guard = o -> {
-                String label = accessor.getTypeName(o);
+            guard = (input, ctx) -> {
+                String label = accessor.getTypeName(input);
                 return label != null
                        && metaModel.isSubtype(label, expectedType)
-                       && step.predicate().test(o);
+                       && step.guard().test(input, ctx);
             };
         } else {
-            guard = step.predicate();
+            guard = step.guard();
         }
-        start.addTransition(guard, accept);
+        start.addTransition(guard, step.bindingName(), accept);
         accept.setSelectionType(step.targetType());
-        accept.setSelectionPredicate(step.predicate());
+        accept.setSelectionGuard(step.guard());
         return new Fragment(start, accept);
     }
 
@@ -196,16 +195,14 @@ public class PatternNFA {
     private static Fragment buildWildcardFragment(PatternStep.WildcardStep step) {
         NFAState start = new NFAState();
         NFAState accept = new NFAState();
-        Predicate<Object> guard = step.predicate();
-        start.addTransition(guard, accept);
+        start.addTransition(step.guard(), step.bindingName(), accept);
         return new Fragment(start, accept);
     }
 
     private static Fragment buildPropertyFragment(PatternStep.PropertyStep step) {
         NFAState start = new NFAState();
         NFAState accept = new NFAState();
-        Predicate<Object> guard = step.predicate();
-        start.addTransition(guard, accept);
+        start.addTransition(step.guard(), step.bindingName(), accept);
         return new Fragment(start, accept);
     }
 
@@ -349,7 +346,7 @@ public class PatternNFA {
         stateMap.put(original, copy);
         copy.setAccept(original.isAccept());
         copy.setSelectionType(original.selectionType());
-        copy.setSelectionPredicate(original.selectionPredicate());
+        copy.setSelectionGuard(original.selectionGuard());
         for (NFAState.Transition t : original.transitions()) {
             NFAState targetCopy = deepCopyState(t.target(), stateMap);
             copy.addTransition(t.guard(), targetCopy);

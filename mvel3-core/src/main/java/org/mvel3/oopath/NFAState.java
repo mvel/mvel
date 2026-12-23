@@ -17,20 +17,30 @@ package org.mvel3.oopath;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 
 public class NFAState {
 
     private final List<Transition> transitions = new ArrayList<>();
     private final List<NFAState> epsilonTransitions = new ArrayList<>();
+    private final List<AssertionTransition> assertions = new ArrayList<>();
     private boolean accept;
     private Class<?> selectionType;
-    private Predicate<Object> selectionPredicate;
+    private PatternGuard selectionGuard;
 
-    public record Transition(Predicate<Object> guard, NFAState target) {}
+    public record Transition(PatternGuard guard, String bindingName, NFAState target) {}
 
-    public void addTransition(Predicate<Object> guard, NFAState target) {
-        transitions.add(new Transition(guard, target));
+    public record AssertionTransition(PatternNFA subNfa, boolean negated, NFAState onPass) {}
+
+    public void addTransition(PatternGuard guard, NFAState target) {
+        transitions.add(new Transition(guard, null, target));
+    }
+
+    public void addTransition(PatternGuard guard, String bindingName, NFAState target) {
+        transitions.add(new Transition(guard, bindingName, target));
+    }
+
+    public void addAssertion(PatternNFA subNfa, boolean negated, NFAState onPass) {
+        assertions.add(new AssertionTransition(subNfa, negated, onPass));
     }
 
     public void addEpsilon(NFAState target) {
@@ -45,8 +55,8 @@ public class NFAState {
         this.selectionType = type;
     }
 
-    public void setSelectionPredicate(Predicate<Object> predicate) {
-        this.selectionPredicate = predicate;
+    public void setSelectionGuard(PatternGuard guard) {
+        this.selectionGuard = guard;
     }
 
     public boolean isAccept() {
@@ -57,8 +67,12 @@ public class NFAState {
         return selectionType;
     }
 
-    public Predicate<Object> selectionPredicate() {
-        return selectionPredicate;
+    public PatternGuard selectionGuard() {
+        return selectionGuard;
+    }
+
+    public List<AssertionTransition> assertions() {
+        return assertions;
     }
 
     public List<Transition> transitions() {
