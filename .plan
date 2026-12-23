@@ -13,6 +13,9 @@ branch:
 covers: mvel/mvel#709
 
 ## Queue
+- [ ] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High) ← active
+- [ ] mvel/mvel#709 — unify-graph-temporal-patterns
+- [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
@@ -150,9 +153,6 @@ covers: mvel/mvel#709
     - [x] Task 2: Label-based NFA guard compilation
   - [x] Batch 3: Integration
     - [x] Task 3: Finder integration and full-stack test
-- [ ] mvel/mvel#709 — unify-graph-temporal-patterns ← active
-- [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
-- [ ] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
