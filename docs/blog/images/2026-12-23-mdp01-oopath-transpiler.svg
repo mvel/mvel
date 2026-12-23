@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="400" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">OOPath Transpiler: Two Paths Through the Visitor</text>
+
+  <!-- MVEL Source -->
+  <rect x="250" y="50" width="220" height="36" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="360" y="73" text-anchor="middle" font-size="12" font-weight="500" fill="#3730a3">MVEL Expression</text>
+
+  <!-- Arrow down -->
+  <line x1="360" y1="86" x2="360" y2="108" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ANTLR Parse Tree -->
+  <rect x="250" y="110" width="220" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="360" y="133" text-anchor="middle" font-size="12" font-weight="500" fill="#92400e">ANTLR Parse Tree</text>
+
+  <!-- Arrow down to visitor -->
+  <line x1="360" y1="146" x2="360" y2="168" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Visitor (decision point) -->
+  <polygon points="360,170 440,200 360,230 280,200" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="360" y="204" text-anchor="middle" font-size="11" font-weight="500" fill="#1e40af">OOPathCodeGenerator</text>
+
+  <!-- Left branch: Graph Pattern -->
+  <line x1="280" y1="200" x2="140" y2="200" stroke="#475569" stroke-width="1.5"/>
+  <line x1="140" y1="200" x2="140" y2="250" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="200" y="195" text-anchor="middle" font-size="10" fill="#64748b">graph pattern</text>
+
+  <!-- Right branch: Basic OOPath -->
+  <line x1="440" y1="200" x2="580" y2="200" stroke="#475569" stroke-width="1.5"/>
+  <line x1="580" y1="200" x2="580" y2="250" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="520" y="195" text-anchor="middle" font-size="10" fill="#64748b">basic OOPath</text>
+
+  <!-- Left: PatternNFA + Finder -->
+  <rect x="40" y="252" width="200" height="50" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="140" y="272" text-anchor="middle" font-size="11" font-weight="500" fill="#166534">PatternNFA.compile()</text>
+  <text x="140" y="290" text-anchor="middle" font-size="11" font-weight="500" fill="#166534">+ Finder&lt;T&gt;.toList()</text>
+
+  <!-- Right: OOPathRuntime -->
+  <rect x="480" y="252" width="200" height="50" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="580" y="272" text-anchor="middle" font-size="11" font-weight="500" fill="#166534">OOPathRuntime</text>
+  <text x="580" y="290" text-anchor="middle" font-size="11" font-weight="500" fill="#166534">.navigate() / .navigateAll()</text>
+
+  <!-- Converge arrows -->
+  <line x1="140" y1="302" x2="140" y2="330" stroke="#475569" stroke-width="1.5"/>
+  <line x1="140" y1="330" x2="310" y2="330" stroke="#475569" stroke-width="1.5"/>
+  <line x1="580" y1="302" x2="580" y2="330" stroke="#475569" stroke-width="1.5"/>
+  <line x1="580" y1="330" x2="410" y2="330" stroke="#475569" stroke-width="1.5"/>
+  <line x1="360" y1="330" x2="360" y2="350" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Java Source -->
+  <rect x="250" y="352" width="220" height="36" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+  <text x="360" y="375" text-anchor="middle" font-size="12" font-weight="500" fill="#9d174d">Java Source → javac → Bytecode</text>
+
+  <!-- Predicate box (attached to left branch) -->
+  <rect x="40" y="310" width="160" height="28" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+  <text x="120" y="329" text-anchor="middle" font-size="10" fill="#64748b">OOPathPredicate (interpreted)</text>
+</svg>
