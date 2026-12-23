@@ -89,4 +89,57 @@ class JsonSchemaLoaderTest {
         assertThatThrownBy(() -> MetaModel.fromJson(Path.of("src/test/java/org/mvel3/trait/JsonSchemaLoaderTest.java")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void subtypeBeforeSupertypeInSchemaStillWorks() throws Exception {
+        String json = """
+                      {
+                        "types": {
+                          "Manager": {
+                            "supertypes": ["Employee"],
+                            "properties": { "level": { "type": "String" } }
+                          },
+                          "Employee": {
+                            "properties": { "name": { "type": "String" } }
+                          }
+                        }
+                      }
+                      """;
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("schema", ".json");
+        java.nio.file.Files.writeString(tmp, json);
+        try {
+            MetaModel mm = MetaModel.fromJson(tmp);
+            assertThat(mm.getType("Manager")).isNotNull();
+            assertThat(mm.getType("Employee")).isNotNull();
+            assertThat(mm.isSubtype("Manager", "Employee")).isTrue();
+        } finally {
+            java.nio.file.Files.deleteIfExists(tmp);
+        }
+    }
+
+    @Test
+    void missingTypeFieldThrowsDescriptiveError() throws Exception {
+        String json = """
+                      {
+                        "types": {
+                          "Dept": {
+                            "properties": { "name": {} }
+                          }
+                        }
+                      }
+                      """;
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("schema", ".json");
+        java.nio.file.Files.writeString(tmp, json);
+        try {
+            assertThatThrownBy(() -> MetaModel.fromJson(tmp))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("name")
+                    .hasMessageContaining("Dept")
+                    .hasMessageContaining("type");
+        } finally {
+            java.nio.file.Files.deleteIfExists(tmp);
+        }
+    }
+
+
 }
