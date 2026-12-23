@@ -15,6 +15,9 @@
  */
 package org.mvel3.oopath;
 
+import org.mvel3.trait.DataAccessor;
+import org.mvel3.trait.MetaModel;
+
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -52,8 +55,8 @@ public class PatternNFA {
     }
 
     public static PatternNFA compile(List<PatternStep> steps,
-                                     org.mvel3.trait.MetaModel metaModel,
-                                     org.mvel3.trait.DataAccessor accessor) {
+                                     MetaModel metaModel,
+                                     DataAccessor accessor) {
         if (steps.isEmpty()) {
             NFAState accept = new NFAState();
             accept.setAccept(true);
@@ -94,8 +97,8 @@ public class PatternNFA {
     }
 
     private static Fragment buildFragment(PatternStep step,
-                                          org.mvel3.trait.MetaModel metaModel,
-                                          org.mvel3.trait.DataAccessor accessor) {
+                                          MetaModel metaModel,
+                                          DataAccessor accessor) {
         if (step instanceof PatternStep.TypeStep ts) {
             return buildTypeFragment(ts, metaModel, accessor);
         } else if (step instanceof PatternStep.SelectionStep ss) {
@@ -126,8 +129,8 @@ public class PatternNFA {
     }
 
     private static Fragment buildTypeFragment(PatternStep.TypeStep step,
-                                              org.mvel3.trait.MetaModel metaModel,
-                                              org.mvel3.trait.DataAccessor accessor) {
+                                              MetaModel metaModel,
+                                              DataAccessor accessor) {
         NFAState          start  = new NFAState();
         NFAState          accept = new NFAState();
         Predicate<Object> guard;
@@ -165,8 +168,8 @@ public class PatternNFA {
     }
 
     private static Fragment buildSelectionFragment(PatternStep.SelectionStep step,
-                                                   org.mvel3.trait.MetaModel metaModel,
-                                                   org.mvel3.trait.DataAccessor accessor) {
+                                                   MetaModel metaModel,
+                                                   DataAccessor accessor) {
         NFAState          start  = new NFAState();
         NFAState          accept = new NFAState();
         Predicate<Object> guard;
@@ -229,8 +232,8 @@ public class PatternNFA {
     }
 
     private static Fragment buildGroupFragment(PatternStep.GroupStep step,
-                                               org.mvel3.trait.MetaModel metaModel,
-                                               org.mvel3.trait.DataAccessor accessor) {
+                                               MetaModel metaModel,
+                                               DataAccessor accessor) {
         NFAState start  = new NFAState();
         NFAState accept = new NFAState();
         for (List<PatternStep> alternative : step.alternatives()) {
