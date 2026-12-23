@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+    <marker id="arrowR" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="410" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">Pattern Algebra: Before and After</text>
+
+  <!-- BEFORE column -->
+  <text x="200" y="65" text-anchor="middle" font-size="14" font-weight="bold" fill="#64748b">Before (#709, #713)</text>
+
+  <!-- Before: PatternStep box -->
+  <rect x="60" y="80" width="280" height="90" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="200" y="102" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">PatternStep</text>
+  <text x="200" y="122" text-anchor="middle" font-size="11" fill="#78350f">Predicate&lt;Object&gt; predicate()</text>
+  <text x="200" y="140" text-anchor="middle" font-size="11" fill="#78350f">No binding · No negation</text>
+  <text x="200" y="158" text-anchor="middle" font-size="11" fill="#78350f">5 variants: Type, Property, Wildcard, Selection, Group</text>
+
+  <!-- Before: NFAState box -->
+  <rect x="60" y="190" width="280" height="70" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="200" y="212" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">NFAState.Transition</text>
+  <text x="200" y="232" text-anchor="middle" font-size="11" fill="#78350f">Predicate&lt;Object&gt; guard</text>
+  <text x="200" y="248" text-anchor="middle" font-size="11" fill="#78350f">No binding · No assertions</text>
+
+  <!-- Before: Engine box -->
+  <rect x="60" y="280" width="280" height="80" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="200" y="302" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">GraphPatternEngine</text>
+  <text x="200" y="322" text-anchor="middle" font-size="11" fill="#78350f">Set&lt;NFAState&gt; — no context</text>
+  <text x="200" y="342" text-anchor="middle" font-size="11" fill="#78350f">All states propagate to children</text>
+
+  <!-- Before arrows -->
+  <line x1="200" y1="170" x2="200" y2="190" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="200" y1="260" x2="200" y2="280" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <!-- Semantic label -->
+  <rect x="95" y="380" width="210" height="36" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1"/>
+  <text x="200" y="403" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">/ means ancestor-anywhere</text>
+
+  <!-- AFTER column -->
+  <text x="620" y="65" text-anchor="middle" font-size="14" font-weight="bold" fill="#2563eb">After (#709, #713)</text>
+
+  <!-- After: PatternStep box -->
+  <rect x="480" y="80" width="280" height="90" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="620" y="102" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">PatternStep</text>
+  <text x="620" y="122" text-anchor="middle" font-size="11" fill="#1e3a5f">PatternGuard guard() + MatchContext</text>
+  <text x="620" y="140" text-anchor="middle" font-size="11" fill="#1e3a5f">.as(name) binding · NegationStep</text>
+  <text x="620" y="158" text-anchor="middle" font-size="11" fill="#1e3a5f">6 variants: + Negation (zero-width assert-not)</text>
+
+  <!-- After: NFAState box -->
+  <rect x="480" y="190" width="280" height="70" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="620" y="212" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">NFAState.Transition</text>
+  <text x="620" y="232" text-anchor="middle" font-size="11" fill="#1e3a5f">PatternGuard guard + String bindingName</text>
+  <text x="620" y="248" text-anchor="middle" font-size="11" fill="#1e3a5f">+ AssertionTransition (sub-NFA negation)</text>
+
+  <!-- After: Engine box -->
+  <rect x="480" y="280" width="280" height="80" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="620" y="302" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">GraphPatternEngine</text>
+  <text x="620" y="322" text-anchor="middle" font-size="11" fill="#1e3a5f">ActiveState(NFAState, MatchContext)</text>
+  <text x="620" y="342" text-anchor="middle" font-size="11" fill="#1e3a5f">Only matched states propagate</text>
+
+  <!-- After arrows -->
+  <line x1="620" y1="170" x2="620" y2="190" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <line x1="620" y1="260" x2="620" y2="280" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrowR)"/>
+
+  <!-- Semantic label -->
+  <rect x="525" y="380" width="190" height="36" rx="4" fill="#bbf7d0" stroke="#16a34a" stroke-width="1"/>
+  <text x="620" y="403" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">/ means consecutive</text>
+
+  <!-- Center arrow -->
+  <line x1="370" y1="220" x2="450" y2="220" stroke="#475569" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowhead)"/>
+
+  <!-- Footer -->
+  <text x="410" y="460" text-anchor="middle" font-size="11" fill="#94a3b8">MatchContext: immutable copy-on-write bindings · PatternGuard: (input, ctx) → boolean · NegationStep: zero-width assert-not</text>
+</svg>
