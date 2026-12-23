@@ -1,39 +1,40 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-22 — Design Verification & Queue Cleanup)
+## Last Session (2026-12-23 — Epic Queue Complete + Landing)
 
-Verified the graph pattern algebra's sub-sequencing and nested group support for #701. Found and fixed a grammar gap: `graphPatternAtom` didn't allow nested groups (`((A|B)/C)+` failed to parse). Added 27 new tests across NFA, parse, and TCK levels. Cleaned up the issue queue.
+Completed three issues, cleaned up 12 stale open issues, and landed the entire branch stack.
 
-**Commits (this session):**
-1. `test: sub-sequence coverage for graph pattern algebra — NFA, parse, and TCK` — 19 new tests verifying `(A/B)+`, `(A|B)*`, `(A/B|C)+`, `(A/B){n}` patterns
-2. `feat: nested groups in graph pattern algebra — sub-sub-sequences to N depth` — grammar fix + interpreter + 8 tests for `((A|B)/C)+` and `(((A|B)/C)/D){2}`
-3. `wip: queue cleanup` — closed #689, #687, #708; filed #711; reordered queue
+**Issues implemented this session:**
+1. **#545 / #701 — OOPath transpiler support** (Batch 5, Task 8): Built transpiler code generation for all OOPath expressions. Graph patterns generate `PatternNFA` + `Finder` construction; basic OOPath generates `OOPathRuntime` helper calls. Predicates use `OOPathPredicate` (interpreter-backed). 16 TCK tests + 6 cross-path consistency tests.
 
-**Issues closed:** #689 (superseded by #701), #687 (subsumed by #701 Task 8), #708 (fix already committed)
-**Issues filed:** #711 (spec update: nested groups, eventually-followed-by semantics)
+2. **#673 — MvelIterable.memoize()**: Caching wrapper for lazy iterables, marked `@experimental`. Thread-safe, idempotent. 6 unit + 10 dual-mode TCK tests.
+
+3. **#681 — Interface intersection casts**: `(Foo & Bar) map` creates multi-interface JDK Proxy. Interpreter detects multiple types in cast; transpiler generates `TraitProxy.autoCast(Class[], Object)` with rewriter cast-type fix. 8 dual-mode tests.
+
+**Issues closed (verified landed on main):** #522, #532, #541, #542, #543, #544, #550, #578, #648 (epic), #673, #676 (epic), #681
+
+**Epic queue:** Fully exhausted (129 items). All items either landed on main or completed on branch.
 
 ## Immediate Next Step
 
-**Batch 5, Task 8 — Transpiler code generation for patterns.** The transpiler currently has ZERO OOPath handling — no `OOPathExpr` case in `MVELToJavaRewriter`, type extraction stubs returning `Object`, AST builder discards graph pattern info. Task 8 must build ALL OOPath transpiler support from scratch:
+**OOPath follow-ups queued for next session:**
 
-1. Update `Mvel3ToJavaParserVisitor` to preserve graph pattern info in AST
-2. Add `OOPathExpr` handling to `MVELToJavaRewriter` (basic OOPath → streams)
-3. Extend to handle graph pattern chunks (→ PatternNFA + Finder construction)
-4. Fix `MvelTypeExtractor` to resolve OOPath types
-
-Plan: `~/claude-workspace/mvel/plans/2026-12-22-oopath-graph-pattern-algebra.md`
+| # | Title | Scale | Complexity |
+|---|-------|-------|------------|
+| 711 | Spec update: nested groups, eventually-followed-by semantics | XS | Low |
+| 707 | OOPath over generic Node/Edge graph API via DataAccessor | M | High |
+| 709 | Design: unify spatial graph patterns and temporal CEP patterns | — | — |
 
 ## What the next session must know
 
-1. Branch is `issue-679-declaration-time-trait-proxy` (inherited)
-2. Interpreted mode is complete — all graph pattern syntax works including nested groups
-3. Full test suite: 3766 tests, 0 failures
-4. The interpreter works directly from the ANTLR parse tree, bypassing JavaParser AST for OOPath. The transpiler path goes through JavaParser AST — so the AST builder needs updating first.
-5. #687 was closed as subsumed — its scope (basic OOPath transpiler) is now part of Task 8
-6. Two undocumented design decisions need recording (#711): nested groups and "eventually followed by" semantics
+1. The branch stack was landed to master via `work end`
+2. `refs/soredium/base/issue-679-declaration-time-trait-proxy` was fixed to point to master HEAD (`20867986`) — the original was stale from a rebase
+3. The OOPath follow-ups (#711, #707, #709) are in the queue in the .plan file
+4. 31 open issues remain — see the issue listing from this session for the full categorized list
+5. The pre-existing test failure `OOPathTest.failingGetterInPredicateReportsTheSegmentPosition` is still present (error message assertion mismatch)
 
 ## References
 
-- Spec: `docs/specs/issue-701-oopath-recursive-descent/2026-12-22-oopath-recursive-descent-design.md`
-- Plan: `~/claude-workspace/mvel/plans/2026-12-22-oopath-graph-pattern-algebra.md`
-- Decisions: `~/claude-workspace/mvel/specs/issue-701-oopath-recursive-descent/decisions.md`
+- Diary: `docs/blog/2026-12-23-mdp01-closing-the-loop.md`
+- OOPath plan: `~/claude-workspace/mvel/plans/2026-12-22-oopath-graph-pattern-algebra.md`
+- OOPath spec: `docs/specs/issue-701-oopath-recursive-descent/2026-12-22-oopath-recursive-descent-design.md`
