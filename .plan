@@ -142,6 +142,9 @@ covers: mvel/mvel#675
 - [x] mvel/mvel#610 — fuzzy membership values
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
+- [ ] mvel/mvel#711 — spec-update-nested-groups (XS/Low)
+- [ ] mvel/mvel#707 — oopath-generic-graph-api (M/High)
+- [ ] mvel/mvel#709 — unify-graph-temporal-patterns
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
