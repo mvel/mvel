@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#681
-branch: 
+branch: issue-713-graph-pattern-consecutive-matching
 covers: mvel/mvel#713
 
 ## Queue
