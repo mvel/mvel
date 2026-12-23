@@ -2,14 +2,14 @@
 
 ## State
 state: scaffolded
-project-sha: 
+project-sha: cc1bf96d
 date: 
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: drained
 active: mvel/mvel#681
-branch: 
+branch: issue-668-bayesian-inference-algorithms
 covers: mvel/mvel#675
 
 ## Queue
