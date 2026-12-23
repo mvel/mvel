@@ -1,0 +1,43 @@
+{
+  "types": {
+    "Hospital": {
+      "properties": {
+        "name": { "type": "String" }
+      },
+      "edges": {
+        "departments": { "target": "Department", "cardinality": "LIST" }
+      }
+    },
+    "Department": {
+      "properties": {
+        "name": { "type": "String" },
+        "budget": { "type": "Integer" }
+      },
+      "edges": {
+        "teams": { "target": "Team", "cardinality": "LIST" },
+        "employees": { "target": "Employee", "cardinality": "LIST" }
+      }
+    },
+    "Team": {
+      "properties": {
+        "name": { "type": "String" }
+      },
+      "edges": {
+        "members": { "target": "Employee", "cardinality": "LIST" }
+      }
+    },
+    "Employee": {
+      "properties": {
+        "name": { "type": "String" },
+        "salary": { "type": "Integer" },
+        "active": { "type": "Boolean" }
+      }
+    },
+    "Manager": {
+      "supertypes": ["Employee"],
+      "properties": {
+        "level": { "type": "String" }
+      }
+    }
+  }
+}

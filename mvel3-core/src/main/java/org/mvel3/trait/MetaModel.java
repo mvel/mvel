@@ -9,6 +9,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MetaModel {
+    public static MetaModel fromJson(java.nio.file.Path path) {
+        return JsonSchemaLoader.load(path);
+    }
+
 
     private final    ConcurrentHashMap<String, TypeDescriptor>   typesByName      = new ConcurrentHashMap<>();
     private final    ConcurrentHashMap<Class<?>, TypeDescriptor> typesByClass     = new ConcurrentHashMap<>();
