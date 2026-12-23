@@ -7,10 +7,8 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
 active: mvel/mvel#681
-branch: issue-668-bayesian-inference-algorithms
-covers: mvel/mvel#675
 
 ## Queue
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
@@ -20,7 +18,7 @@ covers: mvel/mvel#675
 - [x] mvel/mvel#669 — runtime-schema-version-validation
 - [x] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
 - [x] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
-- [ ] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low) ← done on issue-668-bayesian-inference-algorithms
+- [x] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
 - [x] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
 - [x] mvel/mvel#677 — json-backing-store (M/Med)
 - [x] mvel/mvel#678 — yaml-backing-store (S/Low)
@@ -142,7 +140,7 @@ covers: mvel/mvel#675
 - [x] mvel/mvel#610 — fuzzy membership values
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
-- [ ] mvel/mvel#711 — spec-update-nested-groups (XS/Low)
+- [ ] mvel/mvel#711 — spec-update-nested-groups (XS/Low) ← active
 - [ ] mvel/mvel#707 — oopath-generic-graph-api (M/High)
 - [ ] mvel/mvel#709 — unify-graph-temporal-patterns
 
