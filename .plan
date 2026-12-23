@@ -9,12 +9,20 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#681
-branch: 
+branch: issue-709-unify-graph-temporal-patterns
 covers: mvel/mvel#709
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [ ] mvel/mvel#709 — unify-graph-temporal-patterns ← active
+  - [ ] Batch 1: Foundation
+    - [ ] Task 1: MatchContext and PatternGuard
+    - [ ] Task 2: Migrate PatternStep to PatternGuard
+    - [ ] Task 3: Migrate NFAState and PatternNFA
+  - [ ] Batch 2: Binding
+    - [ ] Task 4: Thread MatchContext through GraphPatternEngine
+  - [ ] Batch 3: Negation
+    - [ ] Task 5: NegationStep and AssertionTransition
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
