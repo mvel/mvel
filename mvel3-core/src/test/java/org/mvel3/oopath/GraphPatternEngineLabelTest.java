@@ -74,6 +74,7 @@ class GraphPatternEngineLabelTest {
         MetaModel mm = buildSchema();
         DataAccessor accessor = mm.findAccessor(Map.of());
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type("Department").star(),
                 PatternStep.select("Doctor")
         ), mm, accessor);

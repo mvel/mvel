@@ -44,6 +44,7 @@ class BindingPatternTest {
     @Test
     void bindDepartmentCorrelateInEmployeeGuard() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class).as("dept"),
                 PatternStep.select(Employee.class).where((PatternGuard) (input, ctx) -> {
                     Department dept = ctx.get("dept", Department.class);
@@ -62,6 +63,7 @@ class BindingPatternTest {
     @Test
     void bindingNotAvailableBeforeStep() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.select(Employee.class).where((PatternGuard) (input, ctx) -> {
                     return ctx.get("dept") == null;
                 })
@@ -90,6 +92,7 @@ class BindingPatternTest {
         ));
 
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Region.class).as("r"),
                 PatternStep.select(Office.class).where((PatternGuard) (input, ctx) -> {
                     Region r = ctx.get("r", Region.class);

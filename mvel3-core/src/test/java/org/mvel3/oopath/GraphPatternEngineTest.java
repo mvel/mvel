@@ -62,6 +62,7 @@ class GraphPatternEngineTest {
     @Test
     void findDoctorsViaSpecificTypeChain() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class).star(),
                 PatternStep.type(Team.class),
                 PatternStep.select(Doctor.class)
@@ -110,6 +111,7 @@ class GraphPatternEngineTest {
     @Test
     void findTeamsAtDepthOne() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class),
                 PatternStep.select(Team.class)
         ));
@@ -124,6 +126,7 @@ class GraphPatternEngineTest {
     @Test
     void findHighBudgetDepartments() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.select(Department.class).where(o -> ((Department) o).budget() > 400000)
         ));
         var engine = new GraphPatternEngine<>(nfa, Department.class);

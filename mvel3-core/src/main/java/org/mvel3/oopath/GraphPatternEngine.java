@@ -115,7 +115,31 @@ public class GraphPatternEngine<T> {
                 }
             }
         }
-        return epsilonClosure(next);
+        return epsilonClosureWithAssertions(next, input);
+    }
+
+    private Set<ActiveState> epsilonClosureWithAssertions(Set<ActiveState> states, Object input) {
+        Set<ActiveState> closure = new HashSet<>(states);
+        Queue<ActiveState> queue = new LinkedList<>(states);
+        while (!queue.isEmpty()) {
+            ActiveState current = queue.poll();
+            for (NFAState eps : current.state().epsilonTransitions()) {
+                ActiveState next = new ActiveState(eps, current.ctx());
+                if (closure.add(next)) {
+                    queue.add(next);
+                }
+            }
+            for (NFAState.AssertionTransition a : current.state().assertions()) {
+                boolean subMatches = runSubNfa(a.subNfa(), input, current.ctx());
+                if ((a.negated() && !subMatches) || (!a.negated() && subMatches)) {
+                    ActiveState next = new ActiveState(a.onPass(), current.ctx());
+                    if (closure.add(next)) {
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        return closure;
     }
 
     private boolean runSubNfa(PatternNFA subNfa, Object parentNode, MatchContext ctx) {
@@ -224,7 +248,16 @@ public class GraphPatternEngine<T> {
                 }
             }
 
-            Set<ActiveState> childStates = advanced;
+            // At depth 0 (root), always pass initial states to children —
+            // the root is the traversal starting point, not a pattern participant.
+            // After depth 0, only propagate states that matched (consecutive semantics).
+            Set<ActiveState> childStates;
+            if (frame.depth() == 0) {
+                childStates = new HashSet<>(activeStates);
+                childStates.addAll(advanced);
+            } else {
+                childStates = advanced;
+            }
             if (childStates.isEmpty()) return;
 
             List<Object> children = getChildren(node);

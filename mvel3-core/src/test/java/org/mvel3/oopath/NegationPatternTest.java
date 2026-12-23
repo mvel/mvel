@@ -47,6 +47,7 @@ class NegationPatternTest {
     @Test
     void negationBlocksPathWhenChildMatches() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class),
                 PatternStep.not(PatternStep.type(Manager.class)),
                 PatternStep.select(Doctor.class)
@@ -62,6 +63,7 @@ class NegationPatternTest {
     @Test
     void negationPassesWhenNoChildMatches() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class),
                 PatternStep.not(PatternStep.type(Nurse.class)),
                 PatternStep.select(Doctor.class)
@@ -77,6 +79,7 @@ class NegationPatternTest {
     @Test
     void negationWithPredicate() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class),
                 PatternStep.not(PatternStep.type(Doctor.class)
                         .where(o -> ((Doctor) o).salary() > 140000)),
@@ -93,6 +96,7 @@ class NegationPatternTest {
     @Test
     void negationWithCorrelation() {
         var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
                 PatternStep.type(Department.class).as("dept"),
                 PatternStep.not(PatternStep.type(Doctor.class)
                         .where((PatternGuard) (input, ctx) -> {
