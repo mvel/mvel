@@ -74,3 +74,4 @@
 | [2026-12-23-mdp03-graphs-without-instanceof.md](2026-12-23-mdp03-graphs-without-instanceof.md) | 2026-12-23 | Graph pattern algebra extended to work over generic graph APIs via DataAccessor and MetaModel schema registration |
 | [2026-12-23-mdp04-proving-the-spi.md](2026-12-23-mdp04-proving-the-spi.md) | 2026-12-23 | Proving the DataAccessor SPI generalises across TinkerPop and JGraphT — two graph models, one interface |
 | [2026-12-23-mdp05-pattern-algebra-binding-negation.md](2026-12-23-mdp05-pattern-algebra-binding-negation.md) | 2026-12-23 | Proving the OOPath pattern algebra: MatchContext binding, PatternGuard, NegationStep, consecutive matching |
+| [2026-12-23-mdp06-permuplate-comes-home.md](2026-12-23-mdp06-permuplate-comes-home.md) | 2026-12-23 | Permuplate migrated to mvel org; records vs inheritance for Tuples; cross-product template design for functional types |
