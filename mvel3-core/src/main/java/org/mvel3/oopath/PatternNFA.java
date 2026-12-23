@@ -51,6 +51,30 @@ public class PatternNFA {
         return new PatternNFA(combined.start());
     }
 
+    public static PatternNFA compile(List<PatternStep> steps,
+                                     org.mvel3.trait.MetaModel metaModel,
+                                     org.mvel3.trait.DataAccessor accessor) {
+        if (steps.isEmpty()) {
+            NFAState accept = new NFAState();
+            accept.setAccept(true);
+            return new PatternNFA(accept);
+        }
+
+        Fragment combined = null;
+        for (PatternStep step : steps) {
+            Fragment fragment = buildFragment(step, metaModel, accessor);
+            fragment = applyQuantifier(fragment, step.quantifier());
+            if (combined == null) {
+                combined = fragment;
+            } else {
+                combined = concatenate(combined, fragment);
+            }
+        }
+        combined.accept().setAccept(true);
+        return new PatternNFA(combined.start());
+    }
+
+
     private record Fragment(NFAState start, NFAState accept) {}
 
     private static Fragment buildFragment(PatternStep step) {
@@ -69,6 +93,25 @@ public class PatternNFA {
         }
     }
 
+    private static Fragment buildFragment(PatternStep step,
+                                          org.mvel3.trait.MetaModel metaModel,
+                                          org.mvel3.trait.DataAccessor accessor) {
+        if (step instanceof PatternStep.TypeStep ts) {
+            return buildTypeFragment(ts, metaModel, accessor);
+        } else if (step instanceof PatternStep.SelectionStep ss) {
+            return buildSelectionFragment(ss, metaModel, accessor);
+        } else if (step instanceof PatternStep.WildcardStep ws) {
+            return buildWildcardFragment(ws);
+        } else if (step instanceof PatternStep.PropertyStep ps) {
+            return buildPropertyFragment(ps);
+        } else if (step instanceof PatternStep.GroupStep gs) {
+            return buildGroupFragment(gs, metaModel, accessor);
+        } else {
+            throw new IllegalArgumentException("Unknown PatternStep type: " + step.getClass());
+        }
+    }
+
+
     private static Fragment buildTypeFragment(PatternStep.TypeStep step) {
         NFAState          start  = new NFAState();
         NFAState          accept = new NFAState();
@@ -81,6 +124,30 @@ public class PatternNFA {
         start.addTransition(guard, accept);
         return new Fragment(start, accept);
     }
+
+    private static Fragment buildTypeFragment(PatternStep.TypeStep step,
+                                              org.mvel3.trait.MetaModel metaModel,
+                                              org.mvel3.trait.DataAccessor accessor) {
+        NFAState          start  = new NFAState();
+        NFAState          accept = new NFAState();
+        Predicate<Object> guard;
+        if (step.type() != null) {
+            guard = o -> step.type().isInstance(o) && step.predicate().test(o);
+        } else if (metaModel != null && accessor != null) {
+            String expectedType = step.typeName();
+            guard = o -> {
+                String label = accessor.getTypeName(o);
+                return label != null
+                       && metaModel.isSubtype(label, expectedType)
+                       && step.predicate().test(o);
+            };
+        } else {
+            guard = step.predicate();
+        }
+        start.addTransition(guard, accept);
+        return new Fragment(start, accept);
+    }
+
 
     private static Fragment buildSelectionFragment(PatternStep.SelectionStep step) {
         NFAState          start  = new NFAState();
@@ -96,6 +163,32 @@ public class PatternNFA {
         accept.setSelectionPredicate(step.predicate());
         return new Fragment(start, accept);
     }
+
+    private static Fragment buildSelectionFragment(PatternStep.SelectionStep step,
+                                                   org.mvel3.trait.MetaModel metaModel,
+                                                   org.mvel3.trait.DataAccessor accessor) {
+        NFAState          start  = new NFAState();
+        NFAState          accept = new NFAState();
+        Predicate<Object> guard;
+        if (step.targetType() != null) {
+            guard = o -> step.targetType().isInstance(o) && step.predicate().test(o);
+        } else if (metaModel != null && accessor != null) {
+            String expectedType = step.typeName();
+            guard = o -> {
+                String label = accessor.getTypeName(o);
+                return label != null
+                       && metaModel.isSubtype(label, expectedType)
+                       && step.predicate().test(o);
+            };
+        } else {
+            guard = step.predicate();
+        }
+        start.addTransition(guard, accept);
+        accept.setSelectionType(step.targetType());
+        accept.setSelectionPredicate(step.predicate());
+        return new Fragment(start, accept);
+    }
+
 
     private static Fragment buildWildcardFragment(PatternStep.WildcardStep step) {
         NFAState start = new NFAState();
@@ -134,6 +227,31 @@ public class PatternNFA {
         }
         return new Fragment(start, accept);
     }
+
+    private static Fragment buildGroupFragment(PatternStep.GroupStep step,
+                                               org.mvel3.trait.MetaModel metaModel,
+                                               org.mvel3.trait.DataAccessor accessor) {
+        NFAState start  = new NFAState();
+        NFAState accept = new NFAState();
+        for (List<PatternStep> alternative : step.alternatives()) {
+            Fragment altFragment = null;
+            for (PatternStep altStep : alternative) {
+                Fragment f = buildFragment(altStep, metaModel, accessor);
+                f = applyQuantifier(f, altStep.quantifier());
+                if (altFragment == null) {
+                    altFragment = f;
+                } else {
+                    altFragment = concatenate(altFragment, f);
+                }
+            }
+            if (altFragment != null) {
+                start.addEpsilon(altFragment.start());
+                altFragment.accept().addEpsilon(accept);
+            }
+        }
+        return new Fragment(start, accept);
+    }
+
 
     private static Fragment applyQuantifier(Fragment fragment, Quantifier quantifier) {
         if (quantifier instanceof Quantifier.Once) {
