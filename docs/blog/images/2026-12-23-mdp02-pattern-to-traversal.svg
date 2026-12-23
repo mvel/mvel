@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <rect width="760" height="520" fill="#f8fafc" rx="8"/>
+
+  <!-- Phase 1: Pattern -->
+  <text x="380" y="24" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="500">PATTERN</text>
+  <rect x="80" y="34" width="600" height="34" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="380" y="56" text-anchor="middle" font-size="13" font-weight="500" fill="#3730a3" font-family="'SF Mono', 'Fira Code', monospace">hospital./ (Department | Division)* / <Doctor>[active]</text>
+
+  <!-- Arrow -->
+  <text x="380" y="88" text-anchor="middle" font-size="10" fill="#94a3b8">Thompson's construction</text>
+  <line x1="380" y1="94" x2="380" y2="114" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Phase 2: NFA -->
+  <text x="380" y="130" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="500">NFA</text>
+  <rect x="40" y="140" width="680" height="100" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1"/>
+
+  <!-- NFA states -->
+  <circle cx="100" cy="190" r="18" fill="#fff" stroke="#475569" stroke-width="2"/>
+  <text x="100" y="194" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">S</text>
+
+  <!-- epsilon to group -->
+  <line x1="118" y1="190" x2="175" y2="170" stroke="#475569" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arr)"/>
+  <line x1="118" y1="190" x2="175" y2="210" stroke="#475569" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arr)"/>
+  <text x="145" y="162" text-anchor="middle" font-size="9" fill="#64748b">ε</text>
+  <text x="145" y="224" text-anchor="middle" font-size="9" fill="#64748b">ε</text>
+
+  <!-- Department state -->
+  <circle cx="200" cy="170" r="18" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="200" y="174" text-anchor="middle" font-size="9" font-weight="500" fill="#1e40af">Dept</text>
+
+  <!-- Division state -->
+  <circle cx="200" cy="210" r="18" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="200" y="214" text-anchor="middle" font-size="9" font-weight="500" fill="#1e40af">Div</text>
+
+  <!-- epsilon merge -->
+  <line x1="218" y1="170" x2="275" y2="190" stroke="#475569" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arr)"/>
+  <line x1="218" y1="210" x2="275" y2="190" stroke="#475569" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arr)"/>
+
+  <!-- merge state -->
+  <circle cx="295" cy="190" r="14" fill="#fff" stroke="#475569" stroke-width="1.5"/>
+
+  <!-- loop back (star) -->
+  <path d="M 295 176 C 295 140 100 140 100 172" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arr)"/>
+  <text x="200" y="140" text-anchor="middle" font-size="9" fill="#64748b">ε (loop back — *)</text>
+
+  <!-- epsilon skip (star) -->
+  <path d="M 100 208 C 100 230 295 230 295 204" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="4"/>
+  <text x="200" y="232" text-anchor="middle" font-size="9" fill="#64748b">ε (skip — *)</text>
+
+  <!-- to Doctor -->
+  <line x1="309" y1="190" x2="410" y2="190" stroke="#475569" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arr)"/>
+
+  <!-- Doctor state -->
+  <circle cx="435" cy="190" r="20" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="435" y="186" text-anchor="middle" font-size="9" font-weight="600" fill="#166534">Doc</text>
+  <text x="435" y="198" text-anchor="middle" font-size="8" fill="#166534">[active]</text>
+
+  <!-- to accept -->
+  <line x1="455" y1="190" x2="530" y2="190" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-green)"/>
+  <text x="493" y="183" text-anchor="middle" font-size="9" fill="#16a34a">emit</text>
+
+  <!-- Accept state (double circle) -->
+  <circle cx="555" cy="190" r="18" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <circle cx="555" cy="190" r="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="555" y="194" text-anchor="middle" font-size="10" font-weight="600" fill="#166534">✓</text>
+
+  <!-- Arrow to traversal -->
+  <line x1="380" y1="240" x2="380" y2="270" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="380" y="264" text-anchor="middle" font-size="10" fill="#94a3b8">DFS + NFA simulation</text>
+
+  <!-- Phase 3: Graph traversal -->
+  <text x="380" y="290" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="500">OBJECT GRAPH</text>
+
+  <!-- Hospital node -->
+  <rect x="310" y="300" width="140" height="28" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="380" y="319" text-anchor="middle" font-size="11" fill="#475569">Hospital</text>
+
+  <!-- Dept nodes -->
+  <line x1="340" y1="328" x2="220" y2="354" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="420" y1="328" x2="540" y2="354" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="140" y="356" width="160" height="26" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="220" y="374" text-anchor="middle" font-size="10" fill="#1e40af">Department: Cardiology</text>
+
+  <rect x="460" y="356" width="160" height="26" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="540" y="374" text-anchor="middle" font-size="10" fill="#1e40af">Division: West Coast</text>
+
+  <!-- Team nodes -->
+  <line x1="220" y1="382" x2="160" y2="408" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="540" y1="382" x2="600" y2="408" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="90" y="410" width="140" height="26" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="160" y="427" text-anchor="middle" font-size="10" fill="#475569">Team: Alpha</text>
+
+  <rect x="530" y="410" width="140" height="26" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="600" y="427" text-anchor="middle" font-size="10" fill="#475569">Team: Sales</text>
+
+  <!-- Doctor nodes (selected) -->
+  <line x1="130" y1="436" x2="100" y2="460" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-green)"/>
+  <line x1="190" y1="436" x2="220" y2="460" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="600" y1="436" x2="600" y2="460" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-green)"/>
+
+  <rect x="30" y="462" width="140" height="26" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="100" y="480" text-anchor="middle" font-size="10" font-weight="600" fill="#166534">Dr. Smith ✓ active</text>
+
+  <rect x="160" y="462" width="130" height="26" rx="5" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-dasharray="3"/>
+  <text x="225" y="480" text-anchor="middle" font-size="10" fill="#991b1b">Dr. Jones ✗ inactive</text>
+
+  <rect x="530" y="462" width="140" height="26" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="600" y="480" text-anchor="middle" font-size="10" font-weight="600" fill="#166534">Dr. Wilson ✓ active</text>
+
+  <!-- Result -->
+  <rect x="200" y="498" width="360" height="22" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1"/>
+  <text x="380" y="514" text-anchor="middle" font-size="11" font-weight="500" fill="#166534">Result: [Dr. Smith, Dr. Wilson]</text>
+</svg>
