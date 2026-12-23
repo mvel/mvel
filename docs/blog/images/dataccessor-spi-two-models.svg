@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#111827">DataAccessor SPI — Two Graph Models, One Interface</text>
+
+  <!-- Center: DataAccessor interface -->
+  <rect x="240" y="50" width="240" height="120" rx="8" fill="#f0f9ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="360" y="72" text-anchor="middle" font-weight="600" fill="#1e40af">DataAccessor</text>
+  <line x1="260" y1="80" x2="460" y2="80" stroke="#93c5fd" stroke-width="1"/>
+  <text x="270" y="98" fill="#374151" font-size="11">getTypeName(target) → String</text>
+  <text x="270" y="114" fill="#374151" font-size="11">get(target, property) → Object</text>
+  <text x="270" y="130" fill="#374151" font-size="11">has(target, property) → boolean</text>
+  <text x="270" y="146" fill="#374151" font-size="11">propertyNames(target) → Set</text>
+  <text x="270" y="162" fill="#374151" font-size="11">set(target, property, value)</text>
+
+  <!-- Left: TinkerPop -->
+  <rect x="30" y="220" width="280" height="180" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="170" y="244" text-anchor="middle" font-weight="600" fill="#92400e">TinkerPopDataAccessor</text>
+  <line x1="50" y1="252" x2="290" y2="252" stroke="#fcd34d" stroke-width="1"/>
+  <text x="50" y="272" fill="#374151" font-size="11">Topology on the vertex</text>
+  <text x="50" y="292" fill="#374151" font-size="11">getTypeName → vertex.label()</text>
+  <text x="50" y="312" fill="#374151" font-size="11">get("teams") → outgoing edges</text>
+  <text x="50" y="332" fill="#374151" font-size="11">propertyNames → keys ∪ edge labels</text>
+  <text x="50" y="360" fill="#6b7280" font-size="10" font-style="italic">Label-based type identity</text>
+  <text x="50" y="376" fill="#6b7280" font-size="10" font-style="italic">Vertex carries its own connections</text>
+
+  <!-- Right: JGraphT -->
+  <rect x="410" y="220" width="280" height="180" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="550" y="244" text-anchor="middle" font-weight="600" fill="#5b21b6">JGraphTDataAccessor</text>
+  <line x1="430" y1="252" x2="670" y2="252" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="430" y="272" fill="#374151" font-size="11">Topology on the Graph object</text>
+  <text x="430" y="292" fill="#374151" font-size="11">getTypeName → class.getSimpleName()</text>
+  <text x="430" y="312" fill="#374151" font-size="11">get("EmployeesEdge") → edge targets</text>
+  <text x="430" y="332" fill="#374151" font-size="11">propertyNames → beans ∪ edge types</text>
+  <text x="430" y="360" fill="#6b7280" font-size="10" font-style="italic">Class-based type identity</text>
+  <text x="430" y="376" fill="#6b7280" font-size="10" font-style="italic">Graph holds all connectivity</text>
+
+  <!-- Arrows from interface to implementations -->
+  <line x1="300" y1="170" x2="170" y2="218" stroke="#374151" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrow)"/>
+  <line x1="420" y1="170" x2="550" y2="218" stroke="#374151" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrow)"/>
+
+  <!-- Labels on arrows -->
+  <text x="210" y="195" text-anchor="middle" fill="#6b7280" font-size="10">implements</text>
+  <text x="510" y="195" text-anchor="middle" fill="#6b7280" font-size="10">implements</text>
+</svg>

@@ -72,3 +72,4 @@
 | [2026-12-22-mdp03-beyond-the-map.md](2026-12-22-mdp03-beyond-the-map.md) | 2026-12-22 | Pluggable data accessors — generalizing the trait system beyond Maps to support JSON/YAML backing stores via ServiceLoader |
 | [2026-12-22-mdp05-five-layers-one-session.md](2026-12-22-mdp05-five-layers-one-session.md) | 2026-12-22 | Implementing the graph pattern algebra end-to-end: five-layer architecture from PatternStep to interpreter, record accessor bug, lexer token reuse |
 | [2026-12-23-mdp03-graphs-without-instanceof.md](2026-12-23-mdp03-graphs-without-instanceof.md) | 2026-12-23 | Graph pattern algebra extended to work over generic graph APIs via DataAccessor and MetaModel schema registration |
+| [2026-12-23-mdp04-proving-the-spi.md](2026-12-23-mdp04-proving-the-spi.md) | 2026-12-23 | Proving the DataAccessor SPI generalises across TinkerPop and JGraphT — two graph models, one interface |
