@@ -14,15 +14,7 @@ covers:
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
-- [ ] mvel/mvel#709 — unify-graph-temporal-patterns ← done on issue-709-unify-graph-temporal-patterns
-  - [x] Batch 1: Foundation
-    - [x] Task 1: MatchContext and PatternGuard
-    - [x] Task 2: Migrate PatternStep to PatternGuard
-    - [x] Task 3: Migrate NFAState and PatternNFA
-  - [x] Batch 2: Binding
-    - [x] Task 4: Thread MatchContext through GraphPatternEngine
-  - [x] Batch 3: Negation
-    - [x] Task 5: NegationStep and AssertionTransition
+- [x] mvel/mvel#709 — unify-graph-temporal-patterns
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High) ← done on issue-713-graph-pattern-consecutive-matching
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
