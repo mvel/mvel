@@ -47,3 +47,15 @@
 **Sources:** PatternStep.java
 **Exploration:** quick
 **Status:** captured
+
+## D5: MatchContext mutability — immutable copy-on-write
+
+**Choice:** MatchContext is immutable. Binding a value creates a new MatchContext with the added entry. Each NFA path carries its own instance. `MatchContext.EMPTY` is the starting value.
+**Alternatives:**
+- Mutable with fork-on-split — mutable context, forked when NFA splits at epsilon transitions. Fewer allocations for linear paths but fork semantics are tricky, merge is complex.
+**Rationale:** Immutable is simpler, safer, thread-safe by construction. No rollback needed. Paths can't corrupt each other. Allocation cost is negligible for pattern matching. Temporal layering gets concurrent stream safety for free.
+**Trade-offs:** Object allocation per binding per path. Negligible for graph pattern sizes.
+**Depends on:** D1 (MatchContext threading)
+**Sources:** GraphPatternEngine.java (MatchIterator, advance())
+**Exploration:** quick
+**Status:** captured
