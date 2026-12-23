@@ -7,15 +7,13 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
 active: mvel/mvel#681
-branch: 
-covers: 
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
-- [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High) ← done on issue-713-graph-pattern-consecutive-matching
+- [x] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
@@ -147,7 +145,7 @@ covers:
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [x] mvel/mvel#711 — spec-update-nested-groups (XS/Low)
 - [x] mvel/mvel#707 — oopath-generic-graph-api (M/High)
-- [ ] mvel/mvel#715 — multi-step-negation-sub-patterns
+- [ ] mvel/mvel#715 — multi-step-negation-sub-patterns ← active
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
