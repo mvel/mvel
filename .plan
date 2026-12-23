@@ -9,8 +9,9 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#681
+branch: issue-707-oopath-graph-api
+covers: mvel/mvel#707
 
-branch: issue-711-spec-nested-groups
 ## Queue
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
@@ -141,8 +142,14 @@ branch: issue-711-spec-nested-groups
 - [x] mvel/mvel#610 — fuzzy membership values
 - [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
-- [ ] mvel/mvel#711 — spec-update-nested-groups (XS/Low) ← active
-- [ ] mvel/mvel#707 — oopath-generic-graph-api (M/High)
+- [ ] mvel/mvel#711 — spec-update-nested-groups (XS/Low) ← done on issue-711-spec-nested-groups
+- [ ] mvel/mvel#707 — oopath-generic-graph-api (M/High) ← active
+  - [x] Batch 1: Foundation
+    - [x] Task 1: Add getTypeName and label-based PatternStep
+  - [x] Batch 2: NFA Guards
+    - [x] Task 2: Label-based NFA guard compilation
+  - [ ] Batch 3: Integration
+    - [ ] Task 3: Finder integration and full-stack test
 - [ ] mvel/mvel#709 — unify-graph-temporal-patterns
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 
