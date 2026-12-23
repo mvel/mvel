@@ -9,3 +9,16 @@
 **Sources:** PatternStep.java, NFAState.java, GraphPatternEngine.java, issue #709
 **Exploration:** quick
 **Status:** captured
+
+## D2: Negation construct — NegationStep as new PatternStep variant
+
+**Choice:** NegationStep as a dedicated PatternStep variant — `NegationStep(List<PatternStep> negated, Quantifier, Predicate)`. Thompson's construction builds it as a zero-width assert-not: if the negated sub-pattern matches, the NFA blocks (dead state); if no match, advance via epsilon.
+**Alternatives:**
+- Negation as modifier on transitions — `negated` flag on `NFAState.Transition`, executor prunes matching paths. Simpler construction but semantics spread between construction and execution.
+- Negation as GroupStep with negation flag — reuse GroupStep with boolean `negated`. Overloads GroupStep's meaning, confusing.
+**Rationale:** Negation is a genuinely distinct semantic concept (assert-not). A dedicated step type makes the algebra explicit and composable. The NFA extension for zero-width assertions is bounded complexity.
+**Trade-offs:** Zero-width assertions complicate Thompson's construction beyond the standard model. The NFA executor needs assertion-aware logic.
+**Depends on:** D1 (MatchContext — negation guards may reference bindings from earlier matches)
+**Sources:** PatternStep.java, PatternNFA.java, issue #709
+**Exploration:** quick
+**Status:** captured
