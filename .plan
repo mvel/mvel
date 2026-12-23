@@ -21,8 +21,8 @@ covers: mvel/mvel#709
     - [x] Task 3: Migrate NFAState and PatternNFA
   - [x] Batch 2: Binding
     - [x] Task 4: Thread MatchContext through GraphPatternEngine
-  - [ ] Batch 3: Negation
-    - [ ] Task 5: NegationStep and AssertionTransition
+  - [x] Batch 3: Negation
+    - [x] Task 5: NegationStep and AssertionTransition
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
 - [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
