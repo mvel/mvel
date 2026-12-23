@@ -1,40 +1,53 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-23 — Epic Queue Complete + Landing)
+## Last Session (2026-12-23 — Transpiler, Landing, Semantics Analysis)
 
-Completed three issues, cleaned up 12 stale open issues, and landed the entire branch stack.
+### What was implemented
 
-**Issues implemented this session:**
-1. **#545 / #701 — OOPath transpiler support** (Batch 5, Task 8): Built transpiler code generation for all OOPath expressions. Graph patterns generate `PatternNFA` + `Finder` construction; basic OOPath generates `OOPathRuntime` helper calls. Predicates use `OOPathPredicate` (interpreter-backed). 16 TCK tests + 6 cross-path consistency tests.
+1. **#545 / #701 — OOPath transpiler support**: Visitor-side code generation for all OOPath expressions. Graph patterns generate `PatternNFA` + `Finder`; basic OOPath generates `OOPathRuntime` calls. 16 TCK tests + 6 cross-path consistency.
 
-2. **#673 — MvelIterable.memoize()**: Caching wrapper for lazy iterables, marked `@experimental`. Thread-safe, idempotent. 6 unit + 10 dual-mode TCK tests.
+2. **#673 — MvelIterable.memoize()**: Caching wrapper, marked `@experimental`. 6 unit + 10 dual-mode tests.
 
-3. **#681 — Interface intersection casts**: `(Foo & Bar) map` creates multi-interface JDK Proxy. Interpreter detects multiple types in cast; transpiler generates `TraitProxy.autoCast(Class[], Object)` with rewriter cast-type fix. 8 dual-mode tests.
+3. **#681 — Interface intersection casts**: `(Foo & Bar) map` → multi-interface JDK Proxy. Interpreter + transpiler with rewriter cast-type fix. 8 dual-mode tests.
 
-**Issues closed (verified landed on main):** #522, #532, #541, #542, #543, #544, #550, #578, #648 (epic), #673, #676 (epic), #681
+### What was landed
 
-**Epic queue:** Fully exhausted (129 items). All items either landed on main or completed on branch.
+Branch stack merged to main via `work end`. 12 stale issues verified and closed. Epic queue (129 items) fully exhausted.
 
-## Immediate Next Step
+### Design issue discovered: graph pattern engine semantics (#713)
 
-**OOPath follow-ups queued for next session:**
+The engine propagates NFA states to ALL children, making every `/` behave like `//`. Non-matching typed nodes between pattern steps are silently skipped. This makes quantifiers (`+`, `*`, `{n}`) mostly redundant — they don't enforce consecutive matching.
+
+**Root cause:** `GraphPatternEngine.processNext()` line 172: `childStates = activeStates ∪ advanced`. Original states never expire.
+
+**Proposed fix:** Only pass advanced states to children + make collections transparent in `getChildren()`. This makes `/` consecutive and `..`/`*` explicit skip operators.
+
+**Key insight from discussion:** In regex, skip is opt-in (`.*`). The engine makes skip the default. The grammar's `..` syntax (recursive descent) is currently redundant because the engine already recurses implicitly.
+
+**Grammar disambiguation is correct:** Bare identifier at top-level `ooPathSegment` = property access. Type steps require a syntactic marker (quantifier, `<>`, or group). This aligns with actual usage — you use property names when you know the structure, type patterns when you don't.
+
+### Article written
+
+"Regex for Object Graphs" — standalone article at `docs/blog/2026-12-23-mdp02-regex-for-object-graphs.md`. Needs revision after #713 is resolved (the "regex" analogy needs to match the actual semantics).
+
+### Test coverage added
+
+`GraphPatternTraversalTest` — 27 passing, 3 disabled pending #713. Covers: bare selection, recursive descent equivalence, ancestor constraints, intermediate types, quantifiers, branching, alternation, predicates, property continuation, collections, null/empty edges, cycles.
+
+## Queue for next session
 
 | # | Title | Scale | Complexity |
 |---|-------|-------|------------|
-| 711 | Spec update: nested groups, eventually-followed-by semantics | XS | Low |
-| 707 | OOPath over generic Node/Edge graph API via DataAccessor | M | High |
-| 709 | Design: unify spatial graph patterns and temporal CEP patterns | — | — |
+| 711 | Spec update: nested groups, eventually-followed-by | XS | Low |
+| 707 | OOPath over generic Node/Edge graph API | M | High |
+| 709 | Unify spatial graph + temporal CEP patterns | — | — |
+| 713 | Graph pattern engine: consecutive matching semantics | M | High |
 
 ## What the next session must know
 
-1. The branch stack was landed to master via `work end`
-2. `refs/soredium/base/issue-679-declaration-time-trait-proxy` was fixed to point to master HEAD (`20867986`) — the original was stale from a rebase
-3. The OOPath follow-ups (#711, #707, #709) are in the queue in the .plan file
-4. 31 open issues remain — see the issue listing from this session for the full categorized list
-5. The pre-existing test failure `OOPathTest.failingGetterInPredicateReportsTheSegmentPosition` is still present (error message assertion mismatch)
-
-## References
-
-- Diary: `docs/blog/2026-12-23-mdp01-closing-the-loop.md`
-- OOPath plan: `~/claude-workspace/mvel/plans/2026-12-22-oopath-graph-pattern-algebra.md`
-- OOPath spec: `docs/specs/issue-701-oopath-recursive-descent/2026-12-22-oopath-recursive-descent-design.md`
+1. We're on `main` — work was landed
+2. #713 is the most important item — it's a design-sensitive engine change that affects the semantics of all graph patterns
+3. The article needs updating after #713 (the "regex for graphs" framing must match the chosen semantic)
+4. 3 disabled tests in `GraphPatternTraversalTest` are gated on #713
+5. The `alternationMatchesEitherType` disabled test failure needs investigation — groups without quantifier on multi-type models return empty results for unclear reasons (groups WITH `*` work fine on the same model)
+6. Pre-existing test failure: `OOPathTest.failingGetterInPredicateReportsTheSegmentPosition`
