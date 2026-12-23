@@ -15,12 +15,13 @@ public class TinkerPopDataAccessor implements DataAccessor {
 
     @Override
     public String getTypeName(Object target) {
-        return ((Vertex) target).label();
+        if (!(target instanceof Vertex v)) {return null;}
+        return v.label();
     }
 
     @Override
     public Object get(Object target, String property) {
-        Vertex vertex = (Vertex) target;
+        if (!(target instanceof Vertex vertex)) {return null;}
 
         Iterator<Edge> edges = vertex.edges(Direction.OUT, property);
         if (edges.hasNext()) {
@@ -37,20 +38,21 @@ public class TinkerPopDataAccessor implements DataAccessor {
 
     @Override
     public void set(Object target, String property, Object value) {
-        ((Vertex) target).property(property, value);
+        if (!(target instanceof Vertex vertex)) {return;}
+        vertex.property(property, value);
     }
 
     @Override
     public boolean has(Object target, String property) {
-        Vertex vertex = (Vertex) target;
-        if (vertex.property(property).isPresent()) return true;
+        if (!(target instanceof Vertex vertex)) {return false;}
+        if (vertex.property(property).isPresent()) {return true;}
         return vertex.edges(Direction.OUT, property).hasNext();
     }
 
     @Override
     public Set<String> propertyNames(Object target) {
-        Vertex vertex = (Vertex) target;
-        Set<String> names = new LinkedHashSet<>(vertex.keys());
+        if (!(target instanceof Vertex vertex)) {return Set.of();}
+        Set<String>    names = new LinkedHashSet<>(vertex.keys());
         Iterator<Edge> edges = vertex.edges(Direction.OUT);
         while (edges.hasNext()) {
             names.add(edges.next().label());
