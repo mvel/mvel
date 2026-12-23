@@ -31,3 +31,4 @@ HANDOFF.md
 # Editor swap files
 *.swp
 *.swo
+.notes/
