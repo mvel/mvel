@@ -36,6 +36,7 @@ BaseTuple (abstract)
 - One typed field per arity level (via `@PermuteDeclr`)
 - Typed getter/setter: `getA()`, `setA()`, `getB()`, `setB()`, etc.
 - `get(int index)` — indexed access with delegation to super (via `@PermuteBody`)
+- `get(String name)` — named access via name-to-index mapping for OOPath property navigation
 - `set(int index, T t)` — indexed mutation with delegation (via `@PermuteBody`)
 - `size()` — returns arity
 - `as(T...)` — projection to target type via reflection
