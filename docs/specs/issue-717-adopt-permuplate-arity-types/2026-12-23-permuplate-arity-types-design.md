@@ -41,7 +41,7 @@ BaseTuple (abstract)
 - `as(T...)` — projection to target type via reflection
 - Constructor: no-arg and full-arg (via `@PermuteParam`)
 
-**Arity range:** Tuple1–Tuple8 generated, Tuple0 hand-written in BaseTuple.
+**Arity range:** Tuple1 is the template (`keepTemplate = true`), Tuple2–Tuple8 generated from it. Tuple0 hand-written inside BaseTuple.
 
 **Migration:** Existing Tuple records (`Tuple2`–`Tuple8`) and sealed `Tuple` interface are replaced. All consumers must be updated — the types change from records to classes, and the interface hierarchy changes from flat sealed to inheritance chain. `component1`/`component2` record accessors become `getA()`/`getB()`.
 
