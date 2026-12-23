@@ -156,7 +156,20 @@ public class GraphPatternEngine<T> {
         for (String prop : accessor.propertyNames(node)) {
             try {
                 Object value = accessor.get(node, prop);
-                if (value != null) children.add(value);
+                if (value == null) continue;
+                if (value instanceof Iterable<?> iter) {
+                    for (Object item : iter) {
+                        if (item != null) children.add(item);
+                    }
+                } else if (value.getClass().isArray()) {
+                    int len = java.lang.reflect.Array.getLength(value);
+                    for (int i = 0; i < len; i++) {
+                        Object item = java.lang.reflect.Array.get(value, i);
+                        if (item != null) children.add(item);
+                    }
+                } else {
+                    children.add(value);
+                }
             } catch (Exception e) {
                 // skip inaccessible properties
             }
@@ -211,8 +224,7 @@ public class GraphPatternEngine<T> {
                 }
             }
 
-            Set<ActiveState> childStates = new HashSet<>(activeStates);
-            childStates.addAll(advanced);
+            Set<ActiveState> childStates = advanced;
             if (childStates.isEmpty()) return;
 
             List<Object> children = getChildren(node);
