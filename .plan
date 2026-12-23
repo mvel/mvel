@@ -152,6 +152,7 @@ covers: mvel/mvel#709
     - [x] Task 3: Finder integration and full-stack test
 - [ ] mvel/mvel#709 — unify-graph-temporal-patterns ← active
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
+- [ ] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
