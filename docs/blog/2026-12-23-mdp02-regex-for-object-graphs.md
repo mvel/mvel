@@ -37,24 +37,24 @@ hospital./..<Doctor>[salary > 130000]
 This is where it gets interesting. The traversal path isn't fixed — it's a pattern with quantifiers:
 
 ```mvel
-hospital./ Department* / Team / <Doctor>[active]
+hospital./ (Department / Team)+ / <Doctor>[active]
 ```
 
-Zero or more Departments, then exactly one Team, then select active Doctors. The quantifiers are the same as regex: `*` (zero or more), `+` (one or more), `?` (optional), `{n}` (exactly n), `{n,m}` (range).
+One or more Department-then-Team pairs, then select active Doctors. The quantifiers are the same as regex: `*` (zero or more), `+` (one or more), `?` (optional), `{n}` (exactly n), `{n,m}` (range).
 
-Alternation works too. If the hierarchy has both Departments and Divisions:
+Inside groups, bare identifiers are type names — not properties. This is where the full power shows up. If the hierarchy has both Departments and Divisions:
 
 ```mvel
-company./ (Department | Division)* / Team / <Doctor>
+company./ (Department | Division)* / <Doctor>
 ```
 
-Groups compose with quantifiers and nest to arbitrary depth:
+Any mix of Department or Division nodes, terminated by Doctor selection. Groups compose with quantifiers and nest to arbitrary depth:
 
 ```mvel
 company./ ((Department | Division) / Team)+ / <Doctor>[active]
 ```
 
-One or more repetitions of "either Department or Division, followed by Team," terminated by an active Doctor.
+One or more repetitions of "either Department or Division, followed by Team," terminated by an active Doctor. Outside a group, a bare name like `departments` is a property access — the grammar uses syntactic markers (quantifiers, angle brackets, groups) to tell types from properties.
 
 The result is always typed. `<Doctor>` means the expression returns `List<Doctor>`. Predicates filter but don't change the type. Property continuation chains naturally:
 

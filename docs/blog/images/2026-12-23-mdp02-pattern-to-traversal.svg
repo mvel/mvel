@@ -13,7 +13,7 @@
   <!-- Phase 1: Pattern -->
   <text x="380" y="24" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="500">PATTERN</text>
   <rect x="80" y="34" width="600" height="34" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="380" y="56" text-anchor="middle" font-size="13" font-weight="500" fill="#3730a3" font-family="'SF Mono', 'Fira Code', monospace">hospital./ (Department | Division)* / <Doctor>[active]</text>
+  <text x="380" y="56" text-anchor="middle" font-size="13" font-weight="500" fill="#3730a3" font-family="'SF Mono', 'Fira Code', monospace">hospital./ (Department | Division)* / &lt;Doctor&gt;[active]</text>
 
   <!-- Arrow -->
   <text x="380" y="88" text-anchor="middle" font-size="10" fill="#94a3b8">Thompson's construction</text>
