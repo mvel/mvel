@@ -10,6 +10,19 @@
 **Exploration:** quick
 **Status:** captured
 
+## D3: Guard API — PatternGuard replaces Predicate
+
+**Choice:** Replace `Predicate<Object>` with `@FunctionalInterface PatternGuard { boolean test(Object input, MatchContext ctx); }` across all PatternStep variants. Existing no-context predicates get `PatternGuard.of(Predicate<Object>)` adapter. `where()` gains a `where(PatternGuard)` overload.
+**Alternatives:**
+- Keep Predicate, add optional PatternGuard — two guard fields per step, ordering confusion, complexity for backwards compat that doesn't matter at alpha.
+- MatchContext as ThreadLocal — zero API change but hidden coupling, breaks parallel execution, testing nightmare.
+**Rationale:** Alpha API, clean break is worth it. One guard type, one concept. Every guard can access context uniformly. PatternGuard.of() adapts existing Predicate usage trivially.
+**Trade-offs:** Breaking change to all PatternStep records and existing test code. Acceptable at alpha.
+**Depends on:** D1 (MatchContext threading)
+**Sources:** PatternStep.java (sealed interface, all record variants), NFAState.Transition
+**Exploration:** quick
+**Status:** captured
+
 ## D2: Negation construct — NegationStep as new PatternStep variant
 
 **Choice:** NegationStep as a dedicated PatternStep variant — `NegationStep(List<PatternStep> negated, Quantifier, Predicate)`. Thompson's construction builds it as a zero-width assert-not: if the negated sub-pattern matches, the NFA blocks (dead state); if no match, advance via epsilon.
