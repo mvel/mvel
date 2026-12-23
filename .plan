@@ -148,8 +148,8 @@ covers: mvel/mvel#707
     - [x] Task 1: Add getTypeName and label-based PatternStep
   - [x] Batch 2: NFA Guards
     - [x] Task 2: Label-based NFA guard compilation
-  - [ ] Batch 3: Integration
-    - [ ] Task 3: Finder integration and full-stack test
+  - [x] Batch 3: Integration
+    - [x] Task 3: Finder integration and full-stack test
 - [ ] mvel/mvel#709 — unify-graph-temporal-patterns
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 
