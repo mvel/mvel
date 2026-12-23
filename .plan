@@ -14,7 +14,7 @@ covers: mvel/mvel#675
 
 ## Queue
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
-- [ ] mvel/mvel#545 — oopath-navigation-syntax (L/High) ← done on issue-679-declaration-time-trait-proxy
+- [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
 - [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
 - [x] mvel/mvel#647 — upgrade-tck-themed-tutorials
 - [x] mvel/mvel#669 — runtime-schema-version-validation
