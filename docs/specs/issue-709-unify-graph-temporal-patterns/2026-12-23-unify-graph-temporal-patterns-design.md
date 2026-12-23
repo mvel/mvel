@@ -164,10 +164,31 @@ static NegationStep not(List<PatternStep> steps) {
 }
 ```
 
+### Quantifier Constraint
+
+NegationStep is a point assertion — it checks a condition at the
+current position without consuming input. Quantifiers (star, plus,
+times, range) are not meaningful on negation. The fluent quantifier
+methods on NegationStep throw `UnsupportedOperationException`. Only
+`where()` and `as()` are supported.
+
 ### NFA Construction
 
 Negation is a zero-width assertion — it checks the children of the
 current node without advancing the main NFA.
+
+**Semantics in graph traversal:** When the NFA reaches a negation
+step at some node N, it evaluates the sub-NFA against N's children
+(the nodes reachable from N via DataAccessor properties). If any
+child path matches the negated sub-pattern, the assertion fails and
+this NFA path dies. If no child matches, the assertion passes and
+the main NFA advances past the negation. The negation does not
+consume N — the next step sees the same children N would have
+exposed.
+
+**CEP analogy:** In a temporal stream, "A not-followed-by B"
+checks future events. In a graph, "not-followed-by B" checks
+the next level of children — the spatial equivalent of "future."
 
 `PatternNFA.buildNegationFragment()`:
 
@@ -208,14 +229,14 @@ In `GraphPatternEngine.advance()`, after processing regular
 transitions, process assertion transitions:
 
 ```java
-for (NFAState state : states) {
-    for (NFAState.AssertionTransition a : state.assertions()) {
+for (ActiveState as : activeStates) {
+    for (NFAState.AssertionTransition a : as.state().assertions()) {
         List<Object> children = getChildren(currentNode);
-        boolean subMatches = runSubNfa(a.subNfa(), children, ctx);
+        boolean subMatches = runSubNfa(a.subNfa(), children, as.ctx());
         if (a.negated() && !subMatches) {
-            next.add(a.onPass());
+            next.add(new ActiveState(a.onPass(), as.ctx()));
         } else if (!a.negated() && subMatches) {
-            next.add(a.onPass());
+            next.add(new ActiveState(a.onPass(), as.ctx()));
         }
     }
 }
@@ -267,7 +288,15 @@ that point.
 
 The `advance()` method changes from returning `Set<NFAState>` to
 returning a set of `(NFAState, MatchContext)` pairs, since different
-paths may have different bindings:
+paths may have different bindings.
+
+**State space:** With bindings, the active set can grow: the same
+`NFAState` with different `MatchContext` values produces distinct
+`ActiveState` entries. For typical patterns (few bindings, shallow
+graphs), this is bounded. Pathological patterns with many bindings
+at every level could grow the set, but this mirrors the fundamental
+cost of nondeterministic matching with state — unavoidable without
+giving up expressiveness.
 
 ```java
 record ActiveState(NFAState state, MatchContext ctx) {}
