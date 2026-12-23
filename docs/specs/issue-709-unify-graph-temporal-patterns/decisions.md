@@ -35,3 +35,15 @@
 **Sources:** PatternStep.java, PatternNFA.java, issue #709
 **Exploration:** quick
 **Status:** captured
+
+## D4: Binding declaration — .as() on PatternStep
+
+**Choice:** Add `String bindingName()` to PatternStep interface (nullable). Add `.as(String name)` fluent method. Usage: `PatternStep.type(Employee.class).as("emp").where(guard)`. NFA executor reads binding name from step and writes to MatchContext after successful transition.
+**Alternatives:**
+- BindingStep decorator — `PatternStep.bind("emp", innerStep)`. More compositional but verbose, adds nesting depth.
+**Rationale:** Binding is a property of "this step matched" — keeping it on the step is natural. `.as("emp")` reads well. Avoids wrapper nesting.
+**Trade-offs:** Adds a nullable field to every PatternStep record. Minor — most steps leave it null.
+**Depends on:** D1 (MatchContext), D3 (PatternGuard)
+**Sources:** PatternStep.java
+**Exploration:** quick
+**Status:** captured
