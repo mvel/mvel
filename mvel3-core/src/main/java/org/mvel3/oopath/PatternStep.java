@@ -219,20 +219,16 @@ public sealed interface PatternStep {
         public PatternStep range(int min, int max) { throw new UnsupportedOperationException("Quantifiers not supported on NegationStep"); }
 
         @Override
-        public PatternStep where(PatternGuard guard) { return new NegationStep(negated, quantifier, guard, bindingName); }
+        public PatternStep where(PatternGuard guard) { throw new UnsupportedOperationException("Guards not supported on NegationStep — negation is zero-width"); }
 
         @Override
-        public PatternStep where(Predicate<Object> predicate) { return where(PatternGuard.of(predicate)); }
+        public PatternStep where(Predicate<Object> predicate) { throw new UnsupportedOperationException("Guards not supported on NegationStep — negation is zero-width"); }
 
         @Override
-        public PatternStep as(String name) { return new NegationStep(negated, quantifier, guard, name); }
+        public PatternStep as(String name) { throw new UnsupportedOperationException("Binding not supported on NegationStep — negation is zero-width"); }
     }
 
-    static NegationStep not(PatternStep... steps) {
-        return new NegationStep(List.of(steps), Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
-    }
-
-    static NegationStep not(List<PatternStep> steps) {
-        return new NegationStep(steps, Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
+    static NegationStep not(PatternStep step) {
+        return new NegationStep(List.of(step), Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
     }
 }

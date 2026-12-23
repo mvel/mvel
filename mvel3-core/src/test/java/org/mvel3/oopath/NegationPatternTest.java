@@ -128,11 +128,19 @@ class NegationPatternTest {
     }
 
     @Test
-    void negationStepFactoryMethods() {
-        var step = PatternStep.not(
-                PatternStep.type(Manager.class),
-                PatternStep.type(Nurse.class)
-        );
+    void negationStepRejectsWhereAndAs() {
+        var step = PatternStep.not(PatternStep.type(Manager.class));
+        assertThatThrownBy(() -> step.where((PatternGuard) (input, ctx) -> true))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> step.where(o -> true))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> step.as("neg"))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void negationStepFactoryAcceptsSingleStep() {
+        var step = PatternStep.not(PatternStep.type(Manager.class));
         assertThat(step).isInstanceOf(PatternStep.NegationStep.class);
         assertThat(step.quantifier()).isEqualTo(Quantifier.ONCE);
     }
