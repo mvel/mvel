@@ -194,7 +194,7 @@ public class GraphPatternTraversalTest {
 
     @Test
     void bareSelectionFindsAllDoctorsInSubgraph() {
-        List<?> doctors = eval("h./<Doctor>", Map.of("h", standardHospital()));
+        List<?> doctors = eval("h./..<Doctor>", Map.of("h", standardHospital()));
         assertThat(doctors).hasSize(3);
         assertThat(doctors).extracting("name")
                 .containsExactly("Dr. Smith", "Dr. Jones", "Dr. Wilson");
@@ -202,14 +202,14 @@ public class GraphPatternTraversalTest {
 
     @Test
     void bareSelectionFindsTeamsInSubgraph() {
-        List<?> teams = eval("h./<Team>", Map.of("h", standardHospital()));
+        List<?> teams = eval("h./..<Team>", Map.of("h", standardHospital()));
         assertThat(teams).hasSize(2);
         assertThat(teams).extracting("name").containsExactly("Alpha", "Beta");
     }
 
     @Test
     void bareSelectionFindsIntermediateTypes() {
-        List<?> depts = eval("h./<Department>", Map.of("h", standardHospital()));
+        List<?> depts = eval("h./..<Department>", Map.of("h", standardHospital()));
         assertThat(depts).hasSize(2);
         assertThat(depts).extracting("name").containsExactly("Cardiology", "Neurology");
     }
@@ -219,19 +219,23 @@ public class GraphPatternTraversalTest {
     // ========================================================================
 
     @Test
-    void recursiveDescentSameAsBareSelection() {
+    void bareSelectionOnlyMatchesDirectChildren() {
         Map<String, Object> vars = Map.of("h", standardHospital());
+        // Bare <Doctor> from Hospital root finds nothing — Doctor is not a direct child
         List<?> bare = eval("h./<Doctor>", vars);
+        assertThat(bare).isEmpty();
+        // Recursive descent finds all doctors
         List<?> recursive = eval("h./..<Doctor>", vars);
-        assertThat(bare).isEqualTo(recursive);
+        assertThat(recursive).hasSize(3);
     }
 
     @Test
-    void recursiveDescentWithPredicateSameAsBareWithPredicate() {
+    void bareSelectionWithPredicateOnlyMatchesDirectChildren() {
         Map<String, Object> vars = Map.of("h", standardHospital());
         List<?> bare = eval("h./<Doctor>[active]", vars);
+        assertThat(bare).isEmpty();
         List<?> recursive = eval("h./..<Doctor>[active]", vars);
-        assertThat(bare).isEqualTo(recursive);
+        assertThat(recursive).hasSize(2);
     }
 
     // ========================================================================
@@ -240,8 +244,8 @@ public class GraphPatternTraversalTest {
 
     @Test
     void typeStepRequiresAncestorOnPath() {
-        // Department / <Doctor> — Doctor must have a Department ancestor
-        List<?> doctors = eval("h./(Department)/<Doctor>",
+        // Department / ..<Doctor> — Doctor must have a Department ancestor (recursive after Department)
+        List<?> doctors = eval("h./(Department)/..<Doctor>",
                 Map.of("h", standardHospital()));
         assertThat(doctors).hasSize(3);
     }
@@ -254,12 +258,12 @@ public class GraphPatternTraversalTest {
                         new Team("Alpha", List.of(new Doctor("Dr. Smith", 150000, true)))))),
                 List.of(new Lab("Genomics", List.of(new Doctor("Dr. Lab", 90000, true)))));
 
-        // Bare selection finds ALL doctors
-        List<?> allDoctors = eval("h./<Doctor>", Map.of("h", h));
+        // Recursive descent finds ALL doctors
+        List<?> allDoctors = eval("h./..<Doctor>", Map.of("h", h));
         assertThat(allDoctors).extracting("name").contains("Dr. Smith", "Dr. Lab");
 
         // Department-constrained finds only doctors under departments
-        List<?> deptDoctors = eval("h./(Department)/<Doctor>", Map.of("h", h));
+        List<?> deptDoctors = eval("h./(Department)/..<Doctor>", Map.of("h", h));
         assertThat(deptDoctors).extracting("name").containsExactly("Dr. Smith");
         assertThat(deptDoctors).extracting("name").doesNotContain("Dr. Lab");
     }
@@ -280,7 +284,7 @@ public class GraphPatternTraversalTest {
 
         // Use a map-based approach since Hospital doesn't have DeptWithPolicy
         Map<String, Object> root = Map.of("dept", dept);
-        List<?> doctors = eval("dept./(Team)/<Doctor>", root);
+        List<?> doctors = eval("dept./(Team)/..<Doctor>", root);
         assertThat(doctors).extracting("name").containsExactly("Dr. Smith");
     }
 
@@ -289,7 +293,7 @@ public class GraphPatternTraversalTest {
         DeptWithPolicy dept = new DeptWithPolicy("Cardiology", 500000,
                 new Policy("strict"),
                 List.of(new Team("Alpha", List.of(new Doctor("Dr. Smith", 150000, true)))));
-        List<?> policies = eval("dept./<Policy>", Map.of("dept", dept));
+        List<?> policies = eval("dept./..<Policy>", Map.of("dept", dept));
         assertThat(policies).hasSize(1);
         assertThat(policies).extracting("level").containsExactly("strict");
     }
@@ -299,20 +303,19 @@ public class GraphPatternTraversalTest {
     // ========================================================================
 
     @Test
-    void starQuantifierEquivalentToBareSelection() {
-        // Department* allows zero Departments — so any Doctor matches
+    void starQuantifierWithRecursiveDescent() {
+        // Department* with recursive descent — 0+ consecutive Departments, then Doctor anywhere
         Map<String, Object> vars = Map.of("h", standardHospital());
-        List<?> star = eval("h./Department*/<Doctor>", vars);
-        List<?> bare = eval("h./<Doctor>", vars);
-        assertThat(star).isEqualTo(bare);
+        List<?> star = eval("h./Department*/..<Doctor>", vars);
+        assertThat(star).hasSize(3);
     }
 
     @Test
-    void plusQuantifierEquivalentToOnce() {
-        // Department+ requires at least one Department — same as once
+    void plusQuantifierRequiresConsecutiveMatch() {
+        // Department+ requires at least one consecutive Department match
         Map<String, Object> vars = Map.of("h", standardHospital());
-        List<?> plus = eval("h./Department+/<Doctor>", vars);
-        List<?> once = eval("h./(Department)/<Doctor>", vars);
+        List<?> plus = eval("h./Department+/..<Doctor>", vars);
+        List<?> once = eval("h./(Department)/..<Doctor>", vars);
         assertThat(plus).isEqualTo(once);
     }
 
@@ -391,7 +394,7 @@ public class GraphPatternTraversalTest {
                         new Team("Alpha", List.of(new Doctor("Dr. Dept", 150000, true)))))),
                 List.of(new Lab("Genomics", List.of(new Doctor("Dr. Lab", 90000, true)))));
 
-        List<?> deptDoctors = eval("h./(Department)/<Doctor>", Map.of("h", h));
+        List<?> deptDoctors = eval("h./(Department)/..<Doctor>", Map.of("h", h));
         assertThat(deptDoctors).extracting("name").containsExactly("Dr. Dept");
 
         // Lab doctors are NOT found by the Department pattern
@@ -402,7 +405,6 @@ public class GraphPatternTraversalTest {
     // Section 7: Alternation — (A | B)
     // ========================================================================
 
-    @org.junit.jupiter.api.Disabled("Group without quantifier on multi-type model — investigate NFA state propagation")
     @Test
     void alternationMatchesEitherType() {
         CompanyWithDivisions c = new CompanyWithDivisions("Acme",
@@ -411,21 +413,21 @@ public class GraphPatternTraversalTest {
                 List.of(new Division("West Coast", List.of(
                         new Team("Sales", List.of(new Doctor("Dr. Sales", 120000, true)))))));
 
-        List<?> doctors = eval("c./(Department|Division)/<Doctor>", Map.of("c", c));
+        List<?> doctors = eval("c./(Department|Division)/..<Doctor>", Map.of("c", c));
         assertThat(doctors).extracting("name").containsExactly("Dr. Eng", "Dr. Sales");
     }
 
     @Test
-    void alternationStarAllowsZeroMatches() {
+    void alternationStarWithRecursiveDescent() {
         CompanyWithDivisions c = new CompanyWithDivisions("Acme",
                 List.of(new Department("Eng", 500000, List.of(
                         new Team("Dev", List.of(new Doctor("Dr. A", 150000, true)))))),
                 List.of());
 
-        // (Dept|Div)* allows zero — same as bare selection
-        List<?> star = eval("c./(Department|Division)*/<Doctor>", Map.of("c", c));
-        List<?> bare = eval("c./<Doctor>", Map.of("c", c));
-        assertThat(star).isEqualTo(bare);
+        // (Dept|Div)* allows zero — with recursive descent finds all doctors
+        List<?> star = eval("c./(Department|Division)*/..<Doctor>", Map.of("c", c));
+        List<?> recursive = eval("c./..<Doctor>", Map.of("c", c));
+        assertThat(star).isEqualTo(recursive);
     }
 
     // ========================================================================
@@ -435,7 +437,7 @@ public class GraphPatternTraversalTest {
     @Test
     void predicateOnTraversalStepFiltersSubtree() {
         Hospital h = standardHospital(); // Cardiology: 500k, Neurology: 300k
-        List<?> doctors = eval("h./(Department[budget > 400000])/<Doctor>", Map.of("h", h));
+        List<?> doctors = eval("h./(Department[budget > 400000])/..<Doctor>", Map.of("h", h));
         assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Jones");
         // Dr. Wilson (Neurology, 300k) excluded
     }
@@ -443,7 +445,7 @@ public class GraphPatternTraversalTest {
     @Test
     void predicateOnSelectionFiltersResults() {
         Hospital h = standardHospital();
-        List<?> doctors = eval("h./<Doctor>[active]", Map.of("h", h));
+        List<?> doctors = eval("h./..<Doctor>[active]", Map.of("h", h));
         assertThat(doctors).extracting("name").containsExactly("Dr. Smith", "Dr. Wilson");
         // Dr. Jones (active=false) excluded
     }
@@ -451,7 +453,7 @@ public class GraphPatternTraversalTest {
     @Test
     void predicateOnTraversalAndSelection() {
         Hospital h = standardHospital();
-        List<?> doctors = eval("h./(Department[budget > 400000])/<Doctor>[active]",
+        List<?> doctors = eval("h./(Department[budget > 400000])/..<Doctor>[active]",
                 Map.of("h", h));
         assertThat(doctors).extracting("name").containsExactly("Dr. Smith");
     }
@@ -462,14 +464,14 @@ public class GraphPatternTraversalTest {
 
     @Test
     void propertyContinuationExtractsScalar() {
-        List<String> names = eval("h./<Doctor>[active]/name",
+        List<String> names = eval("h./..<Doctor>[active]/name",
                 Map.of("h", standardHospital()));
         assertThat(names).containsExactly("Dr. Smith", "Dr. Wilson");
     }
 
     @Test
     void propertyContinuationExtractsNumeric() {
-        List<Integer> salaries = eval("h./<Doctor>[active]/salary",
+        List<Integer> salaries = eval("h./..<Doctor>[active]/salary",
                 Map.of("h", standardHospital()));
         assertThat(salaries).containsExactly(150000, 180000);
     }
@@ -495,7 +497,7 @@ public class GraphPatternTraversalTest {
         ClinicWithSet clinic = new ClinicWithSet(Set.of(
                 new Doctor("Dr. A", 100000, true),
                 new Doctor("Dr. B", 120000, false)));
-        List<?> doctors = eval("clinic./<Doctor>", Map.of("clinic", clinic));
+        List<?> doctors = eval("clinic./..<Doctor>", Map.of("clinic", clinic));
         assertThat(doctors).hasSize(2);
     }
 
@@ -504,7 +506,7 @@ public class GraphPatternTraversalTest {
         ClinicWithArray clinic = new ClinicWithArray(
                 new Doctor("Dr. X", 100000, true),
                 new Doctor("Dr. Y", 120000, false));
-        List<?> doctors = eval("clinic./<Doctor>", Map.of("clinic", clinic));
+        List<?> doctors = eval("clinic./..<Doctor>", Map.of("clinic", clinic));
         assertThat(doctors).hasSize(2);
         assertThat(doctors).extracting("name").containsExactly("Dr. X", "Dr. Y");
     }

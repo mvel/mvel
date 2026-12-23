@@ -107,7 +107,7 @@ class GraphPatternTest {
     @Test
     void typePatternWithQuantifier() {
         var vars = Map.of("hospital", (Object) sampleHospital());
-        List<?> doctors = eval("hospital./Department*/<Doctor>", vars);
+        List<?> doctors = eval("hospital./Department*/..<Doctor>", vars);
         assertThat(doctors).hasSize(3);
     }
 

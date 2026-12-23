@@ -128,7 +128,7 @@ public class OOPathCompiledTest {
     @Test
     void graphPatternTypeWithQuantifier() {
         Map<String, Object> vars = Map.of("hospital", sampleHospital());
-        List<?> doctors = evalCompiled("hospital./Department*/<Doctor>", vars);
+        List<?> doctors = evalCompiled("hospital./Department*/..<Doctor>", vars);
         assertThat(doctors).hasSize(3);
     }
 
@@ -183,7 +183,7 @@ public class OOPathCompiledTest {
 
     @Test
     void crossPathTypePattern() {
-        assertCrossPath("hospital./Department*/<Doctor>");
+        assertCrossPath("hospital./Department*/..<Doctor>");
     }
 
     @Test
