@@ -5,6 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/** @experimental Caching wrapper — elements evaluated at most once. */
 final class MemoizingIterable<T> implements MvelIterable<T> {
 
     private final Iterable<T> source;

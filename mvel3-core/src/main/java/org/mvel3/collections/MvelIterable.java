@@ -135,6 +135,7 @@ public interface MvelIterable<T> extends Iterable<T> {
         return !iterator().hasNext();
     }
 
+    /** @experimental Caches evaluated elements for subsequent iterations. */
     default MvelIterable<T> memoize() {
         return new MemoizingIterable<>(this);
     }
