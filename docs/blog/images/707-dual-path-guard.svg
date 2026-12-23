@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .label { font-size: 13px; fill: #1a1a2e; font-weight: 600; }
+    .detail { font-size: 11px; fill: #4a4a6a; }
+    .arrow { stroke: #4a4a6a; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .dash { stroke-dasharray: 5,3; }
+    .yes { font-size: 10px; fill: #2d6a4f; font-weight: 600; }
+    .no { font-size: 10px; fill: #9b2226; font-weight: 600; }
+    .title { font-size: 15px; fill: #1a1a2e; font-weight: 700; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4a4a6a"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="28" text-anchor="middle" class="title">NFA Guard: Dual-Path Type Matching</text>
+
+  <!-- PatternStep -->
+  <rect x="260" y="50" width="200" height="40" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="360" y="75" text-anchor="middle" class="label">PatternStep (type or select)</text>
+
+  <!-- Decision: has Class? -->
+  <polygon points="360,120 440,155 360,190 280,155" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+  <text x="360" y="159" text-anchor="middle" class="label">Class?</text>
+
+  <!-- YES path: instanceof -->
+  <path d="M 440 155 L 560 155" class="arrow"/>
+  <text x="470" y="148" class="yes">YES</text>
+  <rect x="560" y="135" width="140" height="40" class="box" fill="#e8f5e9" stroke="#2d6a4f"/>
+  <text x="630" y="157" text-anchor="middle" class="label">instanceof</text>
+  <text x="630" y="172" text-anchor="middle" class="detail">Class.isInstance(o)</text>
+
+  <!-- NO path: label-based -->
+  <path d="M 280 155 L 160 155" class="arrow"/>
+  <text x="250" y="148" class="no">NO</text>
+  <rect x="20" y="135" width="140" height="40" class="box" fill="#fce4ec" stroke="#9b2226"/>
+  <text x="90" y="157" text-anchor="middle" class="label">Label-based</text>
+  <text x="90" y="172" text-anchor="middle" class="detail">getTypeName(o)</text>
+
+  <!-- Label path detail -->
+  <path d="M 90 175 L 90 210" class="arrow"/>
+  <rect x="10" y="210" width="160" height="40" class="box" fill="#f3e5f5" stroke="#7b1fa2"/>
+  <text x="90" y="233" text-anchor="middle" class="label">MetaModel.isSubtype</text>
+  <text x="90" y="248" text-anchor="middle" class="detail">(label, expectedType)</text>
+
+  <!-- Both converge to Predicate -->
+  <path d="M 90 250 L 90 310 L 310 310" class="arrow"/>
+  <path d="M 630 175 L 630 310 L 410 310" class="arrow"/>
+  <rect x="310" y="290" width="100" height="40" class="box" fill="#e0f7fa" stroke="#00838f"/>
+  <text x="360" y="315" text-anchor="middle" class="label">Guard OK</text>
+
+  <!-- Example boxes -->
+  <rect x="460" y="230" width="240" height="70" class="box" fill="#f5f5f5" stroke="#bdbdbd"/>
+  <text x="480" y="250" class="label">POJO path</text>
+  <text x="480" y="268" class="detail">node instanceof Department</text>
+  <text x="480" y="286" class="detail">Java type system, compile-time safe</text>
+
+  <rect x="20" y="290" width="240" height="70" class="box" fill="#f5f5f5" stroke="#bdbdbd"/>
+  <text x="40" y="310" class="label">Graph path</text>
+  <text x="40" y="328" class="detail">vertex.label() == "Department"</text>
+  <text x="40" y="346" class="detail">MetaModel schema, compile-time validated</text>
+
+  <!-- Bottom: same pattern syntax -->
+  <rect x="180" y="380" width="360" height="30" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="360" y="400" text-anchor="middle" class="label">Same pattern syntax: Department* / &lt;Employee&gt;[salary &gt; 50000]</text>
+</svg>
