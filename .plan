@@ -13,17 +13,7 @@ branch:
 covers: mvel/mvel#709
 
 ## Queue
-- [ ] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High) ← done on issue-714-graph-provider-modules
-  - [x] Batch 1: Build config
-    - [x] Task 1: poms and module skeletons
-  - [x] Batch 2: JSON schema
-    - [x] Task 2: MetaModel.fromJson
-  - [x] Batch 3: TinkerPop
-    - [x] Task 3: TinkerPopDataAccessor
-  - [x] Batch 4: JGraphT
-    - [x] Task 4: JGraphTDataAccessor
-  - [x] Batch 5: Integration
-    - [x] Task 5: graph pattern end-to-end tests
+- [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [ ] mvel/mvel#709 — unify-graph-temporal-patterns ← active
 - [ ] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
 - [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
