@@ -90,6 +90,8 @@ public class PatternNFA {
             return buildPropertyFragment(ps);
         } else if (step instanceof PatternStep.GroupStep gs) {
             return buildGroupFragment(gs);
+        } else if (step instanceof PatternStep.NegationStep ns) {
+            return buildNegationFragment(ns);
         } else {
             throw new IllegalArgumentException("Unknown PatternStep type: " + step.getClass());
         }
@@ -108,6 +110,8 @@ public class PatternNFA {
             return buildPropertyFragment(ps);
         } else if (step instanceof PatternStep.GroupStep gs) {
             return buildGroupFragment(gs, metaModel, accessor);
+        } else if (step instanceof PatternStep.NegationStep ns) {
+            return buildNegationFragment(ns, metaModel, accessor);
         } else {
             throw new IllegalArgumentException("Unknown PatternStep type: " + step.getClass());
         }
@@ -253,6 +257,24 @@ public class PatternNFA {
     }
 
 
+    private static Fragment buildNegationFragment(PatternStep.NegationStep step) {
+        PatternNFA subNfa = PatternNFA.compile(step.negated());
+        NFAState start = new NFAState();
+        NFAState accept = new NFAState();
+        start.addAssertion(subNfa, true, accept);
+        return new Fragment(start, accept);
+    }
+
+    private static Fragment buildNegationFragment(PatternStep.NegationStep step,
+                                                   MetaModel metaModel,
+                                                   DataAccessor accessor) {
+        PatternNFA subNfa = PatternNFA.compile(step.negated(), metaModel, accessor);
+        NFAState start = new NFAState();
+        NFAState accept = new NFAState();
+        start.addAssertion(subNfa, true, accept);
+        return new Fragment(start, accept);
+    }
+
     private static Fragment applyQuantifier(Fragment fragment, Quantifier quantifier) {
         if (quantifier instanceof Quantifier.Once) {
             return fragment;
@@ -349,11 +371,15 @@ public class PatternNFA {
         copy.setSelectionGuard(original.selectionGuard());
         for (NFAState.Transition t : original.transitions()) {
             NFAState targetCopy = deepCopyState(t.target(), stateMap);
-            copy.addTransition(t.guard(), targetCopy);
+            copy.addTransition(t.guard(), t.bindingName(), targetCopy);
         }
         for (NFAState eps : original.epsilonTransitions()) {
             NFAState epsCopy = deepCopyState(eps, stateMap);
             copy.addEpsilon(epsCopy);
+        }
+        for (NFAState.AssertionTransition a : original.assertions()) {
+            NFAState onPassCopy = deepCopyState(a.onPass(), stateMap);
+            copy.addAssertion(a.subNfa(), a.negated(), onPassCopy);
         }
         return copy;
     }

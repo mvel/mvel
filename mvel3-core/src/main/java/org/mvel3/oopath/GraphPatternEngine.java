@@ -106,8 +106,29 @@ public class GraphPatternEngine<T> {
                     next.add(new ActiveState(t.target(), newCtx));
                 }
             }
+            for (NFAState.AssertionTransition a : as.state().assertions()) {
+                boolean subMatches = runSubNfa(a.subNfa(), input, as.ctx());
+                if (a.negated() && !subMatches) {
+                    next.add(new ActiveState(a.onPass(), as.ctx()));
+                } else if (!a.negated() && subMatches) {
+                    next.add(new ActiveState(a.onPass(), as.ctx()));
+                }
+            }
         }
         return epsilonClosure(next);
+    }
+
+    private boolean runSubNfa(PatternNFA subNfa, Object parentNode, MatchContext ctx) {
+        List<Object> children = getChildren(parentNode);
+        for (Object child : children) {
+            Set<ActiveState> subStates = epsilonClosure(
+                    Set.of(new ActiveState(subNfa.startState(), ctx)));
+            Set<ActiveState> advanced = advance(subStates, child);
+            if (advanced.stream().anyMatch(as -> as.state().isAccept())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     List<Object> getChildren(Object node) {

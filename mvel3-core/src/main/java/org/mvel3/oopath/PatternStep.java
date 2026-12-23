@@ -200,4 +200,39 @@ public sealed interface PatternStep {
     static GroupStep group(List<PatternStep>... alternatives) {
         return new GroupStep(List.of(alternatives), Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
     }
+
+    record NegationStep(List<PatternStep> negated, Quantifier quantifier,
+                        PatternGuard guard, String bindingName) implements PatternStep {
+        @Override
+        public PatternStep star() { throw new UnsupportedOperationException("Quantifiers not supported on NegationStep"); }
+
+        @Override
+        public PatternStep plus() { throw new UnsupportedOperationException("Quantifiers not supported on NegationStep"); }
+
+        @Override
+        public PatternStep optional() { throw new UnsupportedOperationException("Quantifiers not supported on NegationStep"); }
+
+        @Override
+        public PatternStep times(int n) { throw new UnsupportedOperationException("Quantifiers not supported on NegationStep"); }
+
+        @Override
+        public PatternStep range(int min, int max) { throw new UnsupportedOperationException("Quantifiers not supported on NegationStep"); }
+
+        @Override
+        public PatternStep where(PatternGuard guard) { return new NegationStep(negated, quantifier, guard, bindingName); }
+
+        @Override
+        public PatternStep where(Predicate<Object> predicate) { return where(PatternGuard.of(predicate)); }
+
+        @Override
+        public PatternStep as(String name) { return new NegationStep(negated, quantifier, guard, name); }
+    }
+
+    static NegationStep not(PatternStep... steps) {
+        return new NegationStep(List.of(steps), Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
+    }
+
+    static NegationStep not(List<PatternStep> steps) {
+        return new NegationStep(steps, Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
+    }
 }
