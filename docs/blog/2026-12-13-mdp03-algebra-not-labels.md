@@ -46,7 +46,7 @@ Which means the design question isn't "which N types does MVEL ship." It's "how 
 
 And MVEL already answered that. Convention-based operator overloading (#611) means any record that defines `and(A, A)`, `or(A, A)`, `not(A)` gets `&&`, `||`, `!` dispatch automatically. No registration, no framework buy-in. MVEL ships common formalisms as batteries-included. Users define their own when their domain algebra doesn't match a shipped type. Both work identically.
 
-![Algebra type landscape: shipped, planned, and user-defined types all go through convention dispatch](images/2026-12-13-mdp03-algebra-types.svg)
+<img src="images/2026-12-13-mdp03-algebra-types.svg" alt="Algebra type landscape: shipped, planned, and user-defined types all go through convention dispatch" />
 
 The right vocabulary question for CaseHub resolves differently now. They don't need to map their terms onto MVEL's types. They define types whose algebra matches what their services actually compute, name them in their own vocabulary, and they work in MVEL expressions automatically. A `TrustBelief` with Dempster-Shafer combination algebra is as much a first-class type as `Probability`.
 
