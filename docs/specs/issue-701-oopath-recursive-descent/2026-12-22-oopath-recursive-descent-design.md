@@ -113,11 +113,17 @@ step        → atom quantifier? predicate?
 atom        → TypeName                           // match by type (UpperCamelCase)
             | propertyName                       // navigate by property (lowerCamelCase)
             | '<' TypeName '>'                   // SELECTION step (emit, return type)
-            | '(' pattern ('|' pattern)* ')'     // grouping + alternation
+            | '(' alternation ')'               // grouping + alternation (arbitrary nesting)
             | '*'                                // any type (wildcard)
+alternation → pattern ('|' pattern)*             // alternation within group
 quantifier  → '*' | '+' | '?' | '{' n '}' | '{' n ',' m '}'
 predicate   → '[' expression ']'                 // OOPath bracket predicate
 ```
+
+Groups nest to arbitrary depth: `((A|B)/C)+`, `(((A|B)/C)/D){2}`.
+The NFA compilation handles this via recursive `buildGroupFragment →
+buildFragment` dispatch. The interpreter's `buildAtomStep` delegates
+to `buildGroupStep` for nested `graphPatternAlternation` contexts.
 
 **Convention:** UpperCamelCase = type name, lowerCamelCase = property
 name. Standard Java convention — unambiguous in practice.
@@ -158,6 +164,24 @@ org./..<Employee>[salary > 50000]
 // Equivalent to: org./ * / <Employee>[salary > 50000]
 ```
 
+### Concatenation Semantics: "Eventually Followed By"
+
+The `/` separator between graph pattern steps means **"eventually
+followed by"** — ancestor-descendant, not parent-child. `A / B`
+matches when B appears somewhere below A in the graph, not only as
+a direct child.
+
+This follows from the DFS execution model: the NFA simulation checks
+transitions at every visited node, and non-matching nodes don't
+consume or kill NFA states. States are carried through non-matching
+nodes until a matching node advances the NFA, or the traversal
+exhausts the sub-graph.
+
+**Consequence:** `Department / Employee` finds employees at any depth
+below a Department, not only direct members. To express "direct child
+only," use a property step: `departments / Employee` navigates the
+`departments` property first, constraining the relationship.
+
 ### Syntactic Sugar: `..` for Simple Recursive Descent
 
 The common case — "find this type anywhere" — is so frequent it
@@ -178,20 +202,13 @@ New grammar rules in `Mvel3Parser.g4`:
 
 ```antlr
 ooPathSegment
-    : identifier ('[' expression ']')?                        // property access (existing)
-    | '[' expression ']'                                      // predicate only (existing)
-    | graphPatternStep                                        // NEW: pattern step
-    ;
-
-graphPatternStep
-    : graphPatternAtom graphPatternQuantifier? ('[' expression ']')?
-    ;
-
-graphPatternAtom
-    : typeType                                                // type name
-    | '<' typeType '>'                                        // selection (emit)
-    | '*'                                                     // wildcard
-    | '(' graphPatternAlternation ')'                         // grouping
+    : identifier graphPatternQuantifier ('[' expression ']')?   // type step with quantifier
+    | '<' identifier '>' ('[' expression ']')?                  // selection step <Type>
+    | '*' graphPatternQuantifier? ('[' expression ']')?         // wildcard step
+    | '(' graphPatternAlternation ')' graphPatternQuantifier? ('[' expression ']')?  // group
+    | '..' '<' identifier '>' ('[' expression ']')?             // .. sugar: ..<Type>[pred]
+    | identifier ('[' expression ']')?                          // property access (existing)
+    | '[' expression ']'                                        // predicate only (existing)
     ;
 
 graphPatternAlternation
@@ -202,20 +219,29 @@ graphPatternSequence
     : graphPatternStep ('/' graphPatternStep)*
     ;
 
+graphPatternStep
+    : graphPatternAtom graphPatternQuantifier? ('[' expression ']')?
+    ;
+
+graphPatternAtom
+    : '<' identifier '>'                       // selection (emit)
+    | '(' graphPatternAlternation ')'          // nested group
+    | identifier                               // type name
+    | '*'                                      // wildcard
+    ;
+
 graphPatternQuantifier
     : '*' | '+' | '?'
-    | '{' IntegerLiteral '}'
-    | '{' IntegerLiteral ',' IntegerLiteral '}'
+    | '{' DECIMAL_LITERAL '}'
+    | '{' DECIMAL_LITERAL ',' DECIMAL_LITERAL '}'
     ;
 ```
 
-The `..` sugar is handled in the lexer/parser:
-
-```antlr
-// In ooPathSegment:
-    | '..' '<' typeType '>' ('[' expression ']')?             // sugar: ..<Type>[pred]
-    // Desugars to: * / <Type>[pred]
-```
+**Note:** `ooPathSegment` alternatives are ordered by specificity —
+the parser tries `identifier graphPatternQuantifier` before bare
+`identifier`, so `Department+` is parsed as a type step with quantifier,
+not a property access followed by an error. The `..` sugar is a
+dedicated alternative using `RANGE_EXCL` (`..`) from the lexer.
 
 ### State Machine Compilation
 
