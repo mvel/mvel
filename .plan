@@ -155,9 +155,9 @@ covers: mvel/mvel#717
   - [ ] Batch 2: CI and release
     - [ ] Task 4: GitHub Actions workflows
 - [ ] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med) ← active
-  - [ ] Batch 1: Tuple migration
-    - [ ] Task 1: Build wiring + BaseTuple template
-    - [ ] Task 2: Delete old + update consumers + tests
+  - [x] Batch 1: Tuple migration
+    - [x] Task 1: Build wiring + BaseTuple template
+    - [x] Task 2: Delete old + update consumers + tests
   - [ ] Batch 2: Functional types
     - [ ] Task 3: Function + Predicate + Consumer templates
 - [ ] mvel/mvel#716 — tuple-based-matchcontext
