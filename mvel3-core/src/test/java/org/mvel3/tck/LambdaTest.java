@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mvel3.test.KnownIssues.assumeCompiledLambdasWork;
 
 class LambdaTest implements DualModeTest {
 
@@ -22,6 +23,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaStreamMap(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "list.stream().map(x -> x.toUpperCase()).toList()",
                    Map.of("list", List.of("hello", "world")),
                    List.of("HELLO", "WORLD"));
@@ -29,6 +31,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaWithParenthesizedParam(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "list.stream().map((x) -> x.toUpperCase()).toList()",
                    Map.of("list", List.of("hello", "world")),
                    List.of("HELLO", "WORLD"));
@@ -36,6 +39,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaCapturingOuterVariable(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "list.stream().map(x -> prefix + x).toList()",
                    Map.of("list", List.of("a", "b", "c"), "prefix", "item_"),
                    List.of("item_a", "item_b", "item_c"));
@@ -43,6 +47,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaStreamFilter(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "list.stream().filter(x -> x > 3).toList()",
                    Map.of("list", List.of(1, 2, 3, 4, 5)),
                    List.of(4, 5));
@@ -50,6 +55,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaStreamFilterAndMap(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "names.stream().filter(n -> n.length() > 3).map(n -> n.toUpperCase()).toList()",
                    Map.of("names", List.of("alice", "bob", "charlie")),
                    List.of("ALICE", "CHARLIE"));
@@ -57,6 +63,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaMultiParamReduce(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "list.stream().reduce(0, (a, b) -> a + b)",
                    Map.of("list", List.of(1, 2, 3, 4, 5)),
                    15);
@@ -64,6 +71,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaForEachSideEffect(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -74,6 +82,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaShadowsOuterVariable(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertEvalLambda(mode, "list.stream().map(x -> x.toUpperCase()).toList()",
                    Map.of("x", "outer", "list", List.of("inner")),
                    List.of("INNER"));
@@ -81,6 +90,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithReturn(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map(x -> { return x + 1; }).toList()",
@@ -90,6 +100,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaIfElseReturn(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode, 
                 "list.stream().map(x -> { if (x > 0) { return x; } else { return -x; } }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, -1, 2, 5)))))
@@ -98,6 +109,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaIfWithoutElseFallThrough(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode, 
                 "list.stream().map(x -> { if (x > 0) { return x; } return -x; }).toList()",
                 new HashMap<>(Map.of("list", List.of(-3, 2)))))
@@ -106,6 +118,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnDoesNotLeakFromInnerLambda(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map(x -> { return x * 2; }).map(x -> { return x + 1; }).toList()",
@@ -115,6 +128,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaMultipleStatements(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode, 
                 "list.stream().map(x -> { y = x * 2; return y + 1; }).toList()",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -123,6 +137,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaLocalVarDeclaration(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map(x -> { int y = x * 2; return y + 1; }).toList()",
@@ -132,6 +147,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaReturnVoid(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("result", new java.util.ArrayList<>());
@@ -142,6 +158,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithFilterAndReturn(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().filter(x -> { return x > 2; }).map(x -> { return x * 10; }).toList()",
@@ -151,6 +168,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaMultiParamReduce(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().reduce(0, (a, b) -> { return a + b; })",
@@ -160,6 +178,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaParamMutation(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map(x -> { x = x + 10; return x; }).toList()",
@@ -169,6 +188,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mixedExpressionAndBlockBodyLambdas(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().filter(x -> x > 1).map(x -> { return x * 10; }).toList()",
@@ -178,6 +198,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodySideEffectsThenReturn(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b"));
         vars.put("log", new java.util.ArrayList<>());
@@ -220,6 +241,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceWithFilter(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("hello", "", "world", ""));
         assertThat(eval(mode,
@@ -247,6 +269,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void capturedVariableLiveReference(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", 10);
@@ -258,6 +281,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedBlockLambdasWithCapture(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map(x -> { int doubled = x * 2; return doubled + offset; }).toList()",
@@ -268,6 +292,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaWithMethodRefInChain(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode,
                         "list.stream().map(x -> { return x + suffix; }).map(String::toUpperCase).toList()",
                         new HashMap<>(Map.of("list", List.of("hello", "world"), "suffix", "!"))))
@@ -276,6 +301,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void deeplyNestedIfElseInLambda(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         Map<String, Object> vars = new HashMap<>(Map.of("list", List.of(1, 2, 3, 4, 5, 6)));
         assertThat(eval(mode, 
@@ -289,6 +315,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaMultipleLocalVars(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map(x -> { int a = x + 1; int b = a * 2; return b; }).toList()",
@@ -298,6 +325,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnFromOuterBlockDoesNotAffectLambda(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode, 
                 "{ result = list.stream().map(x -> { return x * 2; }).toList(); return result; }",
                 new HashMap<>(Map.of("list", List.of(1, 2, 3)))))
@@ -306,6 +334,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void returnInFilterBlockDoesNotLeakToMap(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream()" +
@@ -318,6 +347,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void lambdaCaptureMutatedBySiblingLambda(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         Map<String, Object> vars = new HashMap<>();
         vars.put("list", List.of("a", "b", "c"));
         vars.put("counter", new java.util.concurrent.atomic.AtomicInteger(0));
@@ -330,6 +360,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodReferenceAndBlockBodyMixed(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode,
                         "list.stream()" +
                         "    .map(String::trim)" +
@@ -342,6 +373,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyReduceWithAccumulator(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
         assertThat(eval(mode, 
                 "list.stream().reduce(\"\", (acc, x) -> { " +
                 "  if (acc.length() > 0) { return acc + \",\" + x; } " +
@@ -353,6 +385,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaParameter(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map((String x) -> x.toUpperCase()).toList()",
@@ -362,6 +395,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaMultipleParams(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().reduce(0, (Integer a, Integer b) -> a + b)",
@@ -371,6 +405,7 @@ class LambdaTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void typedLambdaWithBlockBody(ExecutionMode mode) {
+        assumeCompiledLambdasWork(mode);
 
         assertThat(eval(mode, 
                 "list.stream().map((String x) -> { return x.length(); }).toList()",

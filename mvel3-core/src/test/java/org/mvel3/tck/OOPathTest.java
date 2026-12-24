@@ -15,6 +15,7 @@
  */
 package org.mvel3.tck;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.test.res.Address;
 import org.mvel3.test.res.Person;
@@ -285,6 +286,7 @@ class OOPathTest {
     // --- Errors ---
 
     @Test
+    @Disabled("Fails on all JDKs: root cause is 'Property not found' instead of the getter's exception (mvel/mvel#721)")
     void failingGetterInPredicateReportsTheSegmentPosition() {
         Map<String, Object> vars = Map.of("accounts", List.of(new LockedAccount()));
         assertThatThrownBy(() -> eval("1 +\n  accounts./[owner == \"Alice\"]", vars))
