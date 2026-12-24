@@ -30,6 +30,13 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
 
+      - name: Add GitHub Packages server for Permuplate
+        run: |
+          sed -i 's|</servers>|<server><id>github-permuplate</id><username>${env.GITHUB_ACTOR}</username><password>${env.GITHUB_TOKEN}</password></server></servers>|' ~/.m2/settings.xml
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Deploy SNAPSHOT
         run: mvn -B clean deploy -Prun-release -DskipTests
         env:

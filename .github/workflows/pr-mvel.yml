@@ -28,6 +28,12 @@ jobs:
           java-version: ${{ matrix.java-version }}
           distribution: 'temurin'
           maven-version: ${{ matrix.maven-version }}
+          server-id: github-permuplate
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # mvel3 requires a custom javaparser for mvel AST nodes
       - name: Checkout javaparser-mvel
