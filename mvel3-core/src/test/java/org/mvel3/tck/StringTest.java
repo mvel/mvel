@@ -22,6 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mvel3.test.KnownIssues.assumeDefaultCharsetIsUtf8;
 
 public class StringTest implements DualModeTest {
 
@@ -360,6 +361,7 @@ public class StringTest implements DualModeTest {
 
     @Test
     void i18nProperties() {
+        assumeDefaultCharsetIsUtf8();
         I18nPerson p = new I18nPerson();
         p.set\u540D\u79F0("\u675C\u752B");
         p.set\u30D5\u30E9\u30B0(true);
