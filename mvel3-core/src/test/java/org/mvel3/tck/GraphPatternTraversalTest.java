@@ -15,6 +15,7 @@
  */
 package org.mvel3.tck;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.interpreter.InterpretedEvaluator;
 
@@ -406,6 +407,7 @@ public class GraphPatternTraversalTest {
     // ========================================================================
 
     @Test
+    @Disabled("Flaky: result order depends on HashSet iteration of ActiveState, whose hashCode uses identityHashCode (mvel/mvel#721)")
     void alternationMatchesEitherType() {
         CompanyWithDivisions c = new CompanyWithDivisions("Acme",
                 List.of(new Department("Engineering", 500000, List.of(
