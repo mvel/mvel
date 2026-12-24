@@ -6,8 +6,8 @@ import org.mvel3.units.ReifiableArrayList;
 import org.mvel3.units.ReifiableHashMap;
 import org.mvel3.units.ReifiableHashSet;
 import org.mvel3.units.ReifiedType;
-import org.mvel3.units.Tuple2;
-import org.mvel3.units.Tuple3;
+import org.mvel3.units.BaseTuple.Tuple2;
+import org.mvel3.units.BaseTuple.Tuple3;
 import org.mvel3.units.TupleTypeRegistry;
 
 import java.util.List;
@@ -28,13 +28,13 @@ class ReifiedTypeTest {
     @SuppressWarnings("unchecked")
     private <T> T eval(String expression) {
         return (T) new InterpretedEvaluator<>(expression,
-                Set.of("org.mvel3.units.Tuple2", "org.mvel3.units.Tuple3")).eval(Map.of());
+                Set.of("org.mvel3.units.BaseTuple.Tuple2", "org.mvel3.units.BaseTuple.Tuple3")).eval(Map.of());
     }
 
     @SuppressWarnings("unchecked")
     private <T> T eval(String expression, Map<String, Object> vars) {
         return (T) new InterpretedEvaluator<>(expression,
-                Set.of("org.mvel3.units.Tuple2", "org.mvel3.units.Tuple3")).eval(vars);
+                Set.of("org.mvel3.units.BaseTuple.Tuple2", "org.mvel3.units.BaseTuple.Tuple3")).eval(vars);
     }
 
     // --- Employee records: tuple reification ---

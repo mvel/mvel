@@ -109,6 +109,7 @@
         <jgrapht.version>1.5.2</jgrapht.version>
         <jakarta.json.version>2.1.3</jakarta.json.version>
         <parsson.version>1.1.7</parsson.version>
+        <permuplate.version>1.0.0-alpha1</permuplate.version>
     </properties>
 
     <build>
@@ -163,6 +164,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-gpg-plugin</artifactId>
                     <version>${maven-gpg-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.mvel.permuplate</groupId>
+                    <artifactId>permuplate-maven-plugin</artifactId>
+                    <version>${permuplate.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -281,6 +287,11 @@
                 <artifactId>jgrapht-core</artifactId>
                 <version>${jgrapht.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.mvel.permuplate</groupId>
+                <artifactId>permuplate-annotations</artifactId>
+                <version>${permuplate.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -308,6 +319,10 @@
             <snapshots>
                 <enabled>true</enabled>
             </snapshots>
+        </repository>
+        <repository>
+            <id>github-permuplate</id>
+            <url>https://maven.pkg.github.com/mvel/permuplate</url>
         </repository>
     </repositories>
 </project>

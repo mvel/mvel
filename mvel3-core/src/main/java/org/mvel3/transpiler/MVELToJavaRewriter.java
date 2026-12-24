@@ -3332,7 +3332,7 @@ public class MVELToJavaRewriter {
         String className = "Tuple" + arity;
 
         if (context.getUnit() != null) {
-            context.getUnit().addImport("org.mvel3.units." + className);
+            context.getUnit().addImport("org.mvel3.units.BaseTuple." + className);
         }
 
         NodeList<Expression> args = new NodeList<>(tupleExpr.getElements());
@@ -3342,11 +3342,9 @@ public class MVELToJavaRewriter {
             args.add(new StringLiteralExpr(inferredKey));
         }
 
-        MethodCallExpr methodCall = new MethodCallExpr(
-                tupleExpr.getTokenRange().orElse(null),
-                new NameExpr(className), null,
-                new SimpleName("of"), args);
-        tupleExpr.replace(methodCall);
+        ClassOrInterfaceType type = new ClassOrInterfaceType(null, className);
+        ObjectCreationExpr newExpr = new ObjectCreationExpr(null, type, args);
+        tupleExpr.replace(newExpr);
     }
 
     private String inferTupleSignatureKey(NodeList<Expression> elements) {
@@ -3404,7 +3402,7 @@ public class MVELToJavaRewriter {
         String className = "Tuple" + arity;
 
         if (context.getUnit() != null) {
-            context.getUnit().addImport("org.mvel3.units." + className);
+            context.getUnit().addImport("org.mvel3.units.BaseTuple." + className);
         }
 
         NodeList<Type>       typeArgs    = new NodeList<>(tupleType.getElementTypes());

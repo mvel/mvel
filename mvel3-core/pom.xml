@@ -66,6 +66,12 @@
         </dependency>
 
         <dependency>
+            <groupId>org.mvel.permuplate</groupId>
+            <artifactId>permuplate-annotations</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
             <scope>test</scope>
@@ -169,6 +175,16 @@
             </plugin>
 
             <plugin>
+                <groupId>org.mvel.permuplate</groupId>
+                <artifactId>permuplate-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals><goal>generate</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
@@ -204,6 +220,7 @@
                             <sources>
                                 <source>target/generated-sources/antlr4</source>
                                 <source>target/generated-sources/extension-generators</source>
+                                <source>target/generated-sources/permuplate</source>
                             </sources>
                         </configuration>
                     </execution>

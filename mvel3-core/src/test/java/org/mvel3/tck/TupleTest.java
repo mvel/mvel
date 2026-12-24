@@ -4,9 +4,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
-import org.mvel3.units.Tuple;
-import org.mvel3.units.Tuple2;
-import org.mvel3.units.Tuple3;
+import org.mvel3.units.BaseTuple;
+import org.mvel3.units.BaseTuple.Tuple2;
+import org.mvel3.units.BaseTuple.Tuple3;
 
 import java.util.Map;
 
@@ -20,25 +20,25 @@ class TupleTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void tuple2Creation(ExecutionMode mode) {
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(\"Alice\", 42)");
-        assertThat(result.component1()).isEqualTo("Alice");
-        assertThat(result.component2()).isEqualTo(42);
+        assertThat(result.getA()).isEqualTo("Alice");
+        assertThat(result.getB()).isEqualTo(42);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tuple3Creation(ExecutionMode mode) {
         Tuple3<?, ?, ?> result = (Tuple3<?, ?, ?>) eval(mode, "(1, 2, 3)");
-        assertThat(result.component1()).isEqualTo(1);
-        assertThat(result.component2()).isEqualTo(2);
-        assertThat(result.component3()).isEqualTo(3);
+        assertThat(result.getA()).isEqualTo(1);
+        assertThat(result.getB()).isEqualTo(2);
+        assertThat(result.getC()).isEqualTo(3);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tupleWithExpressions(ExecutionMode mode) {
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(1 + 2, 3 * 4)");
-        assertThat(result.component1()).isEqualTo(3);
-        assertThat(result.component2()).isEqualTo(12);
+        assertThat(result.getA()).isEqualTo(3);
+        assertThat(result.getB()).isEqualTo(12);
     }
 
     @ParameterizedTest
@@ -46,8 +46,8 @@ class TupleTest implements DualModeTest {
     void tupleWithVariables(ExecutionMode mode) {
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(name, age)",
                 Map.of("name", "Alice", "age", 42));
-        assertThat(result.component1()).isEqualTo("Alice");
-        assertThat(result.component2()).isEqualTo(42);
+        assertThat(result.getA()).isEqualTo("Alice");
+        assertThat(result.getB()).isEqualTo(42);
     }
 
     // --- Component access ---
@@ -56,23 +56,23 @@ class TupleTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void tupleIsTupleInstance(ExecutionMode mode) {
         Object result = eval(mode, "(\"a\", \"b\")");
-        assertThat(result).isInstanceOf(Tuple.class);
+        assertThat(result).isInstanceOf(BaseTuple.class);
         assertThat(result).isInstanceOf(Tuple2.class);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tupleArity(ExecutionMode mode) {
-        Tuple result = (Tuple) eval(mode, "(1, 2, 3)");
-        assertThat(result.arity()).isEqualTo(3);
+        BaseTuple result = (BaseTuple) eval(mode, "(1, 2, 3)");
+        assertThat(result.size()).isEqualTo(3);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tupleComponentAccess(ExecutionMode mode) {
-        Tuple result = (Tuple) eval(mode, "(\"x\", 42)");
-        assertThat(result.component(0)).isEqualTo("x");
-        assertThat(result.component(1)).isEqualTo(42);
+        BaseTuple result = (BaseTuple) eval(mode, "(\"x\", 42)");
+        assertThat((Object) result.get(0)).isEqualTo("x");
+        assertThat((Object) result.get(1)).isEqualTo(42);
     }
 
     // --- Destructuring ---
@@ -119,28 +119,28 @@ class TupleTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void explicitTuple2TypeVariable(ExecutionMode mode) {
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(String, Integer) pair = (\"Alice\", 42); pair;");
-        assertThat(result.component1()).isEqualTo("Alice");
-        assertThat(result.component2()).isEqualTo(42);
+        assertThat(result.getA()).isEqualTo("Alice");
+        assertThat(result.getB()).isEqualTo(42);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void explicitTuple3TypeVariable(ExecutionMode mode) {
         Tuple3<?, ?, ?> result = (Tuple3<?, ?, ?>) eval(mode, "(String, Integer, Boolean) triple = (\"Alice\", 42, true); triple;");
-        assertThat(result.component1()).isEqualTo("Alice");
-        assertThat(result.component2()).isEqualTo(42);
-        assertThat(result.component3()).isEqualTo(true);
+        assertThat(result.getA()).isEqualTo("Alice");
+        assertThat(result.getB()).isEqualTo(42);
+        assertThat(result.getC()).isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nestedTupleTypeVariable(ExecutionMode mode) {
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "((String, Integer), Boolean) nested = ((\"Alice\", 42), true); nested;");
-        assertThat(result.component1()).isInstanceOf(Tuple2.class);
-        assertThat(result.component2()).isEqualTo(true);
-        Tuple2<?, ?> inner = (Tuple2<?, ?>) result.component1();
-        assertThat(inner.component1()).isEqualTo("Alice");
-        assertThat(inner.component2()).isEqualTo(42);
+        assertThat(result.getA()).isInstanceOf(Tuple2.class);
+        assertThat(result.getB()).isEqualTo(true);
+        Tuple2<?, ?> inner = (Tuple2<?, ?>) result.getA();
+        assertThat(inner.getA()).isEqualTo("Alice");
+        assertThat(inner.getB()).isEqualTo(42);
     }
 
     // --- Signature keys ---

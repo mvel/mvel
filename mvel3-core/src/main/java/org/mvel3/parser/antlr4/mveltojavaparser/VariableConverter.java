@@ -150,7 +150,7 @@ public final class VariableConverter {
             }
 
             com.github.javaparser.ast.expr.MethodCallExpr componentCall = new com.github.javaparser.ast.expr.MethodCallExpr(
-                    new com.github.javaparser.ast.expr.NameExpr(tempName), "component" + (i + 1));
+                    new com.github.javaparser.ast.expr.NameExpr(tempName), "get" + (char) ('A' + i));
             VariableDeclarator varDecl = new VariableDeclarator(new VarType(), name);
             varDecl.setInitializer(componentCall);
             VariableDeclarationExpr varDeclExpr = new VariableDeclarationExpr(varDecl);
