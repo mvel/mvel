@@ -106,7 +106,7 @@ class TupleTranspilerTest implements TranspilerTest {
     @Test
     void nestedTupleType() {
         test("((String, Integer), Boolean) nested = ((\"Alice\", 42), true); nested;",
-             "Tuple2<Tuple2<String, Integer>, Boolean> nested = BaseTuple.withKey(new Tuple2<>(BaseTuple.withKey(new Tuple2<>(\"Alice\", 42), \"(String, Integer)\"), true), \"(Tuple2<String,Integer>, Boolean)\"); nested;");
+             "Tuple2<Tuple2<String, Integer>, Boolean> nested = new Tuple2<>(BaseTuple.withKey(new Tuple2<>(\"Alice\", 42), \"(String, Integer)\"), true); nested;");
     }
 
     @Test

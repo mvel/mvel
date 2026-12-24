@@ -3338,6 +3338,7 @@ public class MVELToJavaRewriter {
         NodeList<Expression> args = new NodeList<>(tupleExpr.getElements());
 
         ClassOrInterfaceType type = new ClassOrInterfaceType(null, className);
+        type.setTypeArguments(new NodeList<>());
         ObjectCreationExpr newExpr = new ObjectCreationExpr(null, type, args);
 
         String inferredKey = inferTupleSignatureKey(tupleExpr.getElements());
