@@ -7,31 +7,32 @@ on:
 jobs:
   mvel-build:
     concurrency:
-      group: pr-mvel_${{ matrix.os }}_${{ matrix.java-version }}_${{ matrix.maven-version }}_${{ github.head_ref }}
+      group: pr-mvel_${{ matrix.os }}_${{ matrix.java-version }}_${{ github.head_ref }}
       cancel-in-progress: true
     timeout-minutes: 120
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        java-version: [17]
-        maven-version: ['3.9.12']
+        os: [ubuntu-latest]
+        java-version: [17, 21, 25]
+        include:
+          - os: windows-latest
+            java-version: 17
       fail-fast: false
     runs-on: ${{ matrix.os }}
-    name: ${{ matrix.os }} / Java-${{ matrix.java-version }} / Maven-${{ matrix.maven-version }}
+    name: ${{ matrix.os }} / Java-${{ matrix.java-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: Java and Maven Setup
-        uses: actions/setup-java@v2
+      - name: Java Setup
+        uses: actions/setup-java@v4
         with:
           java-version: ${{ matrix.java-version }}
           distribution: 'temurin'
-          maven-version: ${{ matrix.maven-version }}
 
       # mvel3 requires a custom javaparser for mvel AST nodes
       - name: Checkout javaparser-mvel
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           repository: mvel/javaparser-mvel
           ref: main
