@@ -144,4 +144,76 @@ class NegationPatternTest {
         assertThat(step).isInstanceOf(PatternStep.NegationStep.class);
         assertThat(step.quantifier()).isEqualTo(Quantifier.ONCE);
     }
+
+    @Test
+    void multiStepNegationBlocksWhenSubPatternMatchesAcrossLevels() {
+        // not(type(Department), type(Manager)) checks two levels deep from Hospital:
+        // does any Department child contain a Manager?
+        // General: Cardiology has Manager "Dr. Boss" → assertion matches → negation blocks
+        // Clinic: Outpatient has only Doctors → assertion doesn't match → negation passes
+        var clinic = new Hospital("Clinic", List.of(
+                new Department("Outpatient", List.of(
+                        new Doctor("Dr. Quick", 90000)
+                                                    ))
+                                                   ));
+
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
+                PatternStep.type(Hospital.class),
+                PatternStep.not(
+                        PatternStep.type(Department.class),
+                        PatternStep.type(Manager.class)
+                               ),
+                PatternStep.select(Department.class)
+                                            ));
+        var engine  = new GraphPatternEngine<>(nfa, Department.class);
+        var results = new ArrayList<Department>();
+        engine.match(List.of(sampleHospital(), clinic)).forEachRemaining(results::add);
+
+        // General blocked (Cardiology has Manager) — none of its departments selected
+        // Clinic passes — Outpatient selected
+        assertThat(results).extracting(Department::name)
+                           .containsExactly("Outpatient");
+    }
+
+    @Test
+    void multiStepNegationPassesWhenSubPatternDoesNotMatch() {
+        // not(type(Department), type(Nurse)) — General has Nurse in Radiology
+        // SurgeryCenter has no Nurse in any department
+        var surgeryCenter = new Hospital("SurgeryCenter", List.of(
+                new Department("Surgery", List.of(
+                        new Doctor("Dr. Blade", 180000),
+                        new Manager("Admin", 100000)
+                                                 ))
+                                                                 ));
+
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
+                PatternStep.type(Hospital.class),
+                PatternStep.not(
+                        PatternStep.type(Department.class),
+                        PatternStep.type(Nurse.class)
+                               ),
+                PatternStep.select(Department.class)
+                                            ));
+        var engine  = new GraphPatternEngine<>(nfa, Department.class);
+        var results = new ArrayList<Department>();
+        engine.match(List.of(sampleHospital(), surgeryCenter)).forEachRemaining(results::add);
+
+        // General blocked (Radiology has Nurse Ray)
+        // SurgeryCenter passes — Surgery selected
+        assertThat(results).extracting(Department::name)
+                           .containsExactly("Surgery");
+    }
+
+    @Test
+    void negationFactoryAcceptsVarargs() {
+        var step = PatternStep.not(
+                PatternStep.type(Department.class),
+                PatternStep.type(Doctor.class)
+                                  );
+        assertThat(step).isInstanceOf(PatternStep.NegationStep.class);
+        assertThat(step.quantifier()).isEqualTo(Quantifier.ONCE);
+        assertThat(((PatternStep.NegationStep) step).negated()).hasSize(2);
+    }
 }

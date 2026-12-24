@@ -228,7 +228,7 @@ public sealed interface PatternStep {
         public PatternStep as(String name) { throw new UnsupportedOperationException("Binding not supported on NegationStep — negation is zero-width"); }
     }
 
-    static NegationStep not(PatternStep step) {
-        return new NegationStep(List.of(step), Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
+    static NegationStep not(PatternStep... steps) {
+        return new NegationStep(List.of(steps), Quantifier.ONCE, PatternGuard.ALWAYS_TRUE, null);
     }
 }

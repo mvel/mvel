@@ -147,17 +147,34 @@ public class GraphPatternEngine<T> {
     }
 
     private boolean runSubNfa(PatternNFA subNfa, Object parentNode, BaseTuple ctx) {
-        List<Object> children = getChildren(parentNode);
-        for (Object child : children) {
-            Set<ActiveState> subStates = epsilonClosure(
-                    Set.of(new ActiveState(subNfa.startState(), ctx)));
-            Set<ActiveState> advanced = advance(subStates, child);
+        Set<ActiveState> startStates = epsilonClosure(
+                Set.of(new ActiveState(subNfa.startState(), ctx)));
+        Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        return runSubNfaRecursive(startStates, parentNode, visited);
+    }
+
+    private boolean runSubNfaRecursive(Set<ActiveState> states, Object node, Set<Object> visited) {
+        if (!visited.add(node)) {return false;}
+        for (Object child : getChildren(node)) {
+            Set<ActiveState> advanced = advance(states, child);
             if (advanced.stream().anyMatch(as -> as.state().isAccept())) {
+                return true;
+            }
+            // Carry start states forward to find new matches at deeper levels,
+            // plus in-progress (non-accept) states to continue partial matches
+            Set<ActiveState> nextStates = new HashSet<>(states);
+            for (ActiveState as : advanced) {
+                if (!as.state().isAccept()) {
+                    nextStates.add(as);
+                }
+            }
+            if (runSubNfaRecursive(nextStates, child, visited)) {
                 return true;
             }
         }
         return false;
     }
+
 
     List<Object> getChildren(Object node) {
         if (node == null || terminalTypes.isTerminal(node)) {
