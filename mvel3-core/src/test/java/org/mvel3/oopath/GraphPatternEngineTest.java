@@ -156,4 +156,90 @@ class GraphPatternEngineTest {
         assertThat(results).extracting(Department::name)
                 .containsExactly("Cardiology");
     }
+
+    @Test
+    void guardUsesIndexedAccess() {
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.type(Department.class).as("dept"),
+                PatternStep.type(Team.class),
+                PatternStep.select(Doctor.class)
+                           .where((PatternGuard) (input, ctx) -> {
+                               Department dept = ctx.get(0);
+                               return dept.budget() > 400000;
+                           })
+                                            ));
+        var engine  = new GraphPatternEngine<>(nfa, Doctor.class);
+        var results = new ArrayList<Doctor>();
+        engine.match(sampleHospital()).forEachRemaining(results::add);
+
+        assertThat(results).extracting(Doctor::name)
+                           .containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
+    @Test
+    void guardUsesRecordProjection() {
+        record DeptContext(Department dept) {}
+
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.type(Department.class).as("dept"),
+                PatternStep.type(Team.class),
+                PatternStep.select(Doctor.class)
+                           .where((PatternGuard) (input, ctx) -> {
+                               DeptContext dc = ctx.<DeptContext>as();
+                               return dc.dept().budget() > 400000;
+                           })
+                                            ));
+        var engine  = new GraphPatternEngine<>(nfa, Doctor.class);
+        var results = new ArrayList<Doctor>();
+        engine.match(sampleHospital()).forEachRemaining(results::add);
+
+        assertThat(results).extracting(Doctor::name)
+                           .containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
+    @Test
+    void copyOnBindPreservesCorrectnessDuringBranching() {
+        // Two departments each bind to slot 0, then each path traverses to doctors.
+        // If copy-on-bind is broken, the second department overwrites the first
+        // and the guard would see wrong data for doctors under the first department.
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
+                PatternStep.type(Department.class).as("dept"),
+                PatternStep.type(Team.class),
+                PatternStep.select(Doctor.class)
+                           .where((PatternGuard) (input, ctx) -> {
+                               Department dept = ctx.get(0);
+                               return dept != null && dept.name().equals("Cardiology");
+                           })
+                                            ));
+        var engine  = new GraphPatternEngine<>(nfa, Doctor.class);
+        var results = new ArrayList<Doctor>();
+        engine.match(sampleHospital()).forEachRemaining(results::add);
+
+        // Only Cardiology doctors match — Neurology's Dr. Wilson excluded by guard
+        assertThat(results).extracting(Doctor::name)
+                           .containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
+    @Test
+    void arityReflectsBindingCount() {
+        var nfa0 = PatternNFA.compile(List.of(
+                PatternStep.type(Department.class),
+                PatternStep.select(Doctor.class)
+                                             ));
+        assertThat(nfa0.arity()).isEqualTo(0);
+
+        var nfa1 = PatternNFA.compile(List.of(
+                PatternStep.type(Department.class).as("dept"),
+                PatternStep.select(Doctor.class)
+                                             ));
+        assertThat(nfa1.arity()).isEqualTo(1);
+
+        var nfa3 = PatternNFA.compile(List.of(
+                PatternStep.type(Department.class).as("dept"),
+                PatternStep.type(Team.class).as("team"),
+                PatternStep.select(Doctor.class).as("doc")
+                                             ));
+        assertThat(nfa3.arity()).isEqualTo(3);
+    }
 }
