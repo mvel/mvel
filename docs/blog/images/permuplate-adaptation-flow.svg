@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif">
+  <style>
+    .plan { fill: #e8f0fe; stroke: #4285f4; stroke-width: 1.5; rx: 6; }
+    .limit { fill: #fce8e6; stroke: #ea4335; stroke-width: 1.5; rx: 6; }
+    .adapt { fill: #e6f4ea; stroke: #34a853; stroke-width: 1.5; rx: 6; }
+    .label { font-size: 11px; fill: #333; font-weight: 600; }
+    .detail { font-size: 10px; fill: #666; }
+    .arrow { stroke: #999; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .strike { stroke: #ea4335; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999"/>
+    </marker>
+  </defs>
+
+  <!-- Column headers -->
+  <text x="120" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#4285f4">Plan</text>
+  <text x="360" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#ea4335">Limitation</text>
+  <text x="600" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#34a853">Adaptation</text>
+
+  <!-- Row 1: Top-level classes -->
+  <rect x="20" y="50" width="200" height="50" class="plan"/>
+  <text x="120" y="70" text-anchor="middle" class="label">Top-level Tuple classes</text>
+  <text x="120" y="85" text-anchor="middle" class="detail">inline=false, separate files</text>
+
+  <path d="M 220 75 L 260 75" class="arrow"/>
+
+  <rect x="260" y="50" width="200" height="50" class="limit"/>
+  <text x="360" y="70" text-anchor="middle" class="label">generateTopLevel skips</text>
+  <text x="360" y="85" text-anchor="middle" class="detail">ExtendsChain, Body, Value</text>
+
+  <path d="M 460 75 L 500 75" class="arrow"/>
+
+  <rect x="500" y="50" width="200" height="50" class="adapt"/>
+  <text x="600" y="70" text-anchor="middle" class="label">Inner classes of BaseTuple</text>
+  <text x="600" y="85" text-anchor="middle" class="detail">inline=true, import BaseTuple.Tuple2</text>
+
+  <!-- Row 2: of() factories -->
+  <rect x="20" y="140" width="200" height="50" class="plan"/>
+  <text x="120" y="160" text-anchor="middle" class="label">of() static factories</text>
+  <text x="120" y="175" text-anchor="middle" class="detail">Tuple2.of(a, b, sk)</text>
+
+  <path d="M 220 165 L 260 165" class="arrow"/>
+
+  <rect x="260" y="140" width="200" height="50" class="limit"/>
+  <text x="360" y="160" text-anchor="middle" class="label">PermuteDeclr propagation</text>
+  <text x="360" y="175" text-anchor="middle" class="detail">renames 'a' → 'b' in body</text>
+
+  <path d="M 460 165 L 500 165" class="arrow"/>
+
+  <rect x="500" y="140" width="200" height="50" class="adapt"/>
+  <text x="600" y="160" text-anchor="middle" class="label">BaseTuple.withKey()</text>
+  <text x="600" y="175" text-anchor="middle" class="detail">withKey(new Tuple2&lt;&gt;(a,b), sk)</text>
+
+  <!-- Row 3: signatureKey constructor -->
+  <rect x="20" y="230" width="200" height="50" class="plan"/>
+  <text x="120" y="250" text-anchor="middle" class="label">signatureKey constructor</text>
+  <text x="120" y="265" text-anchor="middle" class="detail">new Tuple2(a, b, sk)</text>
+
+  <path d="M 220 255 L 260 255" class="arrow"/>
+
+  <rect x="260" y="230" width="200" height="50" class="limit"/>
+  <text x="360" y="250" text-anchor="middle" class="label">Extends-chain corrupts</text>
+  <text x="360" y="265" text-anchor="middle" class="detail">super(a,b) + signatureKey=2</text>
+
+  <path d="M 460 255 L 500 255" class="arrow"/>
+
+  <rect x="500" y="230" width="200" height="50" class="adapt"/>
+  <text x="600" y="250" text-anchor="middle" class="label">Static utility method</text>
+  <text x="600" y="265" text-anchor="middle" class="detail">BaseTuple.withKey(tuple, sk)</text>
+
+  <!-- Row 4: Raw type inference -->
+  <rect x="20" y="320" width="200" height="50" class="plan"/>
+  <text x="120" y="340" text-anchor="middle" class="label">var t = new Tuple2(a, b)</text>
+  <text x="120" y="355" text-anchor="middle" class="detail">raw type, getA() → Object</text>
+
+  <path d="M 220 345 L 260 345" class="arrow"/>
+
+  <rect x="260" y="320" width="200" height="50" class="limit"/>
+  <text x="360" y="340" text-anchor="middle" class="label">JavaParser omits diamond</text>
+  <text x="360" y="355" text-anchor="middle" class="detail">ObjectCreationExpr → raw type</text>
+
+  <path d="M 460 345 L 500 345" class="arrow"/>
+
+  <rect x="500" y="320" width="200" height="50" class="adapt"/>
+  <text x="600" y="340" text-anchor="middle" class="label">Explicit diamond &lt;&gt;</text>
+  <text x="600" y="355" text-anchor="middle" class="detail">type.setTypeArguments(empty)</text>
+
+  <!-- Result summary -->
+  <rect x="200" y="390" width="320" height="25" rx="4" fill="#f0f0f0" stroke="#ccc"/>
+  <text x="360" y="407" text-anchor="middle" font-size="11" fill="#333" font-weight="600">3 templates → 32 types  •  8 files deleted  •  net −155 lines</text>
+</svg>
