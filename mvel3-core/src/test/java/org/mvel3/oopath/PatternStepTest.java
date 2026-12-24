@@ -16,6 +16,7 @@
 package org.mvel3.oopath;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.units.BaseTuple;
 
 import java.util.List;
 
@@ -108,8 +109,8 @@ class PatternStepTest {
         var step = PatternStep.select(Employee.class)
                 .where(o -> ((Employee) o).salary() > 50000);
         assertThat(step).isInstanceOf(PatternStep.SelectionStep.class);
-        assertThat(step.guard().test(new Employee("Alice", 80000), MatchContext.EMPTY)).isTrue();
-        assertThat(step.guard().test(new Employee("Bob", 30000), MatchContext.EMPTY)).isFalse();
+        assertThat(step.guard().test(new Employee("Alice", 80000), new BaseTuple.Tuple0())).isTrue();
+        assertThat(step.guard().test(new Employee("Bob", 30000), new BaseTuple.Tuple0())).isFalse();
     }
 
     @Test
@@ -134,7 +135,7 @@ class PatternStepTest {
     void whereWithPatternGuard() {
         var step = PatternStep.select(Employee.class)
                 .where((PatternGuard) (input, ctx) -> ((Employee) input).salary() > 50000);
-        assertThat(step.guard().test(new Employee("Alice", 80000), MatchContext.EMPTY)).isTrue();
-        assertThat(step.guard().test(new Employee("Bob", 30000), MatchContext.EMPTY)).isFalse();
+        assertThat(step.guard().test(new Employee("Alice", 80000), new BaseTuple.Tuple0())).isTrue();
+        assertThat(step.guard().test(new Employee("Bob", 30000), new BaseTuple.Tuple0())).isFalse();
     }
 }

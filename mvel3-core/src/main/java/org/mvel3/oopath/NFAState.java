@@ -27,16 +27,16 @@ public class NFAState {
     private Class<?> selectionType;
     private PatternGuard selectionGuard;
 
-    public record Transition(PatternGuard guard, String bindingName, NFAState target) {}
+    public record Transition(PatternGuard guard, int slotIndex, NFAState target) {}
 
     public record AssertionTransition(PatternNFA subNfa, boolean negated, NFAState onPass) {}
 
     public void addTransition(PatternGuard guard, NFAState target) {
-        transitions.add(new Transition(guard, null, target));
+        transitions.add(new Transition(guard, -1, target));
     }
 
-    public void addTransition(PatternGuard guard, String bindingName, NFAState target) {
-        transitions.add(new Transition(guard, bindingName, target));
+    public void addTransition(PatternGuard guard, int slotIndex, NFAState target) {
+        transitions.add(new Transition(guard, slotIndex, target));
     }
 
     public void addAssertion(PatternNFA subNfa, boolean negated, NFAState onPass) {

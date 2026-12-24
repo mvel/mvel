@@ -18,6 +18,7 @@ package org.mvel3.oopath;
 import org.mvel3.trait.DataAccessor;
 import org.mvel3.trait.MetaModel;
 import org.mvel3.trait.ReflectiveDataAccessor;
+import org.mvel3.units.BaseTuple;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -35,17 +36,17 @@ import java.util.Set;
 
 public class GraphPatternEngine<T> {
 
-    private final PatternNFA nfa;
-    private final Class<T> selectType;
-    private final TerminalTypes terminalTypes;
-    private final MetaModel metaModel;
+    private final PatternNFA             nfa;
+    private final Class<T>               selectType;
+    private final TerminalTypes          terminalTypes;
+    private final MetaModel              metaModel;
     private final ReflectiveDataAccessor reflectiveAccessor;
 
-    record ActiveState(NFAState state, MatchContext ctx) {
+    record ActiveState(NFAState state, BaseTuple ctx) {
         @Override
         public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof ActiveState as)) return false;
+            if (this == o) {return true;}
+            if (!(o instanceof ActiveState as)) {return false;}
             return state == as.state && Objects.equals(ctx, as.ctx);
         }
 
@@ -60,10 +61,10 @@ public class GraphPatternEngine<T> {
     }
 
     public GraphPatternEngine(PatternNFA nfa, Class<T> selectType, MetaModel metaModel) {
-        this.nfa = nfa;
-        this.selectType = selectType;
-        this.terminalTypes = new TerminalTypes();
-        this.metaModel = metaModel;
+        this.nfa                = nfa;
+        this.selectType         = selectType;
+        this.terminalTypes      = new TerminalTypes();
+        this.metaModel          = metaModel;
         this.reflectiveAccessor = new ReflectiveDataAccessor();
     }
 
@@ -74,14 +75,14 @@ public class GraphPatternEngine<T> {
     private DataAccessor findAccessor(Object target) {
         if (metaModel != null) {
             DataAccessor accessor = metaModel.findAccessor(target);
-            if (accessor != null) return accessor;
+            if (accessor != null) {return accessor;}
         }
         return reflectiveAccessor;
     }
 
     Set<ActiveState> epsilonClosure(Set<ActiveState> states) {
-        Set<ActiveState> closure = new HashSet<>(states);
-        Queue<ActiveState> queue = new LinkedList<>(states);
+        Set<ActiveState>   closure = new HashSet<>(states);
+        Queue<ActiveState> queue   = new LinkedList<>(states);
         while (!queue.isEmpty()) {
             ActiveState current = queue.poll();
             for (NFAState eps : current.state().epsilonTransitions()) {
@@ -99,9 +100,12 @@ public class GraphPatternEngine<T> {
         for (ActiveState as : states) {
             for (NFAState.Transition t : as.state().transitions()) {
                 if (t.guard().test(input, as.ctx())) {
-                    MatchContext newCtx = as.ctx();
-                    if (t.bindingName() != null) {
-                        newCtx = newCtx.bind(t.bindingName(), input);
+                    BaseTuple newCtx;
+                    if (t.slotIndex() >= 0) {
+                        newCtx = copyTuple(as.ctx());
+                        newCtx.set(t.slotIndex(), input);
+                    } else {
+                        newCtx = as.ctx();
                     }
                     next.add(new ActiveState(t.target(), newCtx));
                 }
@@ -119,8 +123,8 @@ public class GraphPatternEngine<T> {
     }
 
     private Set<ActiveState> epsilonClosureWithAssertions(Set<ActiveState> states, Object input) {
-        Set<ActiveState> closure = new HashSet<>(states);
-        Queue<ActiveState> queue = new LinkedList<>(states);
+        Set<ActiveState>   closure = new HashSet<>(states);
+        Queue<ActiveState> queue   = new LinkedList<>(states);
         while (!queue.isEmpty()) {
             ActiveState current = queue.poll();
             for (NFAState eps : current.state().epsilonTransitions()) {
@@ -142,7 +146,7 @@ public class GraphPatternEngine<T> {
         return closure;
     }
 
-    private boolean runSubNfa(PatternNFA subNfa, Object parentNode, MatchContext ctx) {
+    private boolean runSubNfa(PatternNFA subNfa, Object parentNode, BaseTuple ctx) {
         List<Object> children = getChildren(parentNode);
         for (Object child : children) {
             Set<ActiveState> subStates = epsilonClosure(
@@ -162,16 +166,16 @@ public class GraphPatternEngine<T> {
         if (node instanceof Iterable<?> iter) {
             List<Object> children = new ArrayList<>();
             for (Object item : iter) {
-                if (item != null) children.add(item);
+                if (item != null) {children.add(item);}
             }
             return children;
         }
         if (node.getClass().isArray()) {
             List<Object> children = new ArrayList<>();
-            int len = java.lang.reflect.Array.getLength(node);
+            int          len      = java.lang.reflect.Array.getLength(node);
             for (int i = 0; i < len; i++) {
                 Object item = java.lang.reflect.Array.get(node, i);
-                if (item != null) children.add(item);
+                if (item != null) {children.add(item);}
             }
             return children;
         }
@@ -180,16 +184,16 @@ public class GraphPatternEngine<T> {
         for (String prop : accessor.propertyNames(node)) {
             try {
                 Object value = accessor.get(node, prop);
-                if (value == null) continue;
+                if (value == null) {continue;}
                 if (value instanceof Iterable<?> iter) {
                     for (Object item : iter) {
-                        if (item != null) children.add(item);
+                        if (item != null) {children.add(item);}
                     }
                 } else if (value.getClass().isArray()) {
                     int len = java.lang.reflect.Array.getLength(value);
                     for (int i = 0; i < len; i++) {
                         Object item = java.lang.reflect.Array.get(value, i);
-                        if (item != null) children.add(item);
+                        if (item != null) {children.add(item);}
                     }
                 } else {
                     children.add(value);
@@ -201,21 +205,40 @@ public class GraphPatternEngine<T> {
         return children;
     }
 
+    static BaseTuple createEmptyTuple(int size) {
+        if (size == 0) {return new BaseTuple.Tuple0();}
+        String className = BaseTuple.class.getName() + "$Tuple" + size;
+        try {
+            return (BaseTuple) Class.forName(className).getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException(
+                    "Arity " + size + " exceeds maximum supported tuple size", e);
+        }
+    }
+
+    static BaseTuple copyTuple(BaseTuple source) {
+        BaseTuple copy = createEmptyTuple(source.size());
+        for (int i = 0; i < source.size(); i++) {
+            copy.set(i, source.get(i));
+        }
+        return copy;
+    }
+
     private record TraversalFrame(Object node, Set<ActiveState> activeStates, int depth) {}
 
     private class MatchIterator implements Iterator<T> {
-        private final Deque<TraversalFrame> stack = new ArrayDeque<>();
-        private final Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        private final Deque<T> buffer = new ArrayDeque<>();
+        private final Deque<TraversalFrame> stack   = new ArrayDeque<>();
+        private final Set<Object>           visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Deque<T>              buffer  = new ArrayDeque<>();
 
         MatchIterator(Object root) {
             Set<ActiveState> startStates = epsilonClosure(
-                    Set.of(new ActiveState(nfa.startState(), MatchContext.EMPTY)));
+                    Set.of(new ActiveState(nfa.startState(), createEmptyTuple(nfa.arity()))));
             enqueueNode(root, startStates, 0);
         }
 
         private void enqueueNode(Object node, Set<ActiveState> states, int depth) {
-            if (node == null || states.isEmpty()) return;
+            if (node == null || states.isEmpty()) {return;}
             stack.push(new TraversalFrame(node, states, depth));
         }
 
@@ -229,16 +252,16 @@ public class GraphPatternEngine<T> {
 
         @Override
         public T next() {
-            if (!hasNext()) throw new NoSuchElementException();
+            if (!hasNext()) {throw new NoSuchElementException();}
             return buffer.poll();
         }
 
         private void processNext() {
-            TraversalFrame frame = stack.pop();
-            Object node = frame.node();
+            TraversalFrame   frame        = stack.pop();
+            Object           node         = frame.node();
             Set<ActiveState> activeStates = frame.activeStates();
 
-            if (!visited.add(node)) return;
+            if (!visited.add(node)) {return;}
 
             Set<ActiveState> advanced = advance(activeStates, node);
             for (ActiveState as : advanced) {
@@ -248,9 +271,6 @@ public class GraphPatternEngine<T> {
                 }
             }
 
-            // At depth 0 (root), always pass initial states to children —
-            // the root is the traversal starting point, not a pattern participant.
-            // After depth 0, only propagate states that matched (consecutive semantics).
             Set<ActiveState> childStates;
             if (frame.depth() == 0) {
                 childStates = new HashSet<>(activeStates);
@@ -258,7 +278,7 @@ public class GraphPatternEngine<T> {
             } else {
                 childStates = advanced;
             }
-            if (childStates.isEmpty()) return;
+            if (childStates.isEmpty()) {return;}
 
             List<Object> children = getChildren(node);
             for (int i = children.size() - 1; i >= 0; i--) {

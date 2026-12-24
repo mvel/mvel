@@ -100,7 +100,7 @@ class NegationPatternTest {
                 PatternStep.type(Department.class).as("dept"),
                 PatternStep.not(PatternStep.type(Doctor.class)
                         .where((PatternGuard) (input, ctx) -> {
-                            Department dept = ctx.get("dept", Department.class);
+                            Department dept = ctx.get(0);
                             Doctor doc = (Doctor) input;
                             return doc.name().startsWith(dept.name().substring(0, 1));
                         })),

@@ -123,6 +123,26 @@ class GraphPatternEngineTest {
                 .containsExactly("Alpha", "Beta");
     }
 
+
+    @Test
+    void guardAccessesBoundValuesViaTuple() {
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.type(Department.class).as("dept"),
+                PatternStep.type(Team.class),
+                PatternStep.select(Doctor.class)
+                           .where((PatternGuard) (input, ctx) -> {
+                               Department dept = ctx.get(0);
+                               return dept.budget() > 400000;
+                           })
+                                            ));
+        var engine  = new GraphPatternEngine<>(nfa, Doctor.class);
+        var results = new ArrayList<Doctor>();
+        engine.match(sampleHospital()).forEachRemaining(results::add);
+
+        assertThat(results).extracting(Doctor::name)
+                           .containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
     @Test
     void findHighBudgetDepartments() {
         var nfa = PatternNFA.compile(List.of(

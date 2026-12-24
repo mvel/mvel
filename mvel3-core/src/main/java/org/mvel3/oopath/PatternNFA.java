@@ -23,25 +23,40 @@ import java.util.List;
 public class PatternNFA {
 
     private final NFAState startState;
+    private final int      arity;
 
-    private PatternNFA(NFAState startState) {
+    private PatternNFA(NFAState startState, int arity) {
         this.startState = startState;
+        this.arity      = arity;
     }
 
     public NFAState startState() {
         return startState;
     }
 
+    public int arity() {
+        return arity;
+    }
+
+    private static class SlotCounter {
+        private int next = 0;
+
+        int assign() {return next++;}
+
+        int total()  {return next;}
+    }
+
     public static PatternNFA compile(List<PatternStep> steps) {
         if (steps.isEmpty()) {
             NFAState accept = new NFAState();
             accept.setAccept(true);
-            return new PatternNFA(accept);
+            return new PatternNFA(accept, 0);
         }
 
-        Fragment combined = null;
+        SlotCounter slots    = new SlotCounter();
+        Fragment    combined = null;
         for (PatternStep step : steps) {
-            Fragment fragment = buildFragment(step);
+            Fragment fragment = buildFragment(step, slots);
             fragment = applyQuantifier(fragment, step.quantifier());
             if (combined == null) {
                 combined = fragment;
@@ -50,7 +65,7 @@ public class PatternNFA {
             }
         }
         combined.accept().setAccept(true);
-        return new PatternNFA(combined.start());
+        return new PatternNFA(combined.start(), slots.total());
     }
 
     public static PatternNFA compile(List<PatternStep> steps,
@@ -59,12 +74,13 @@ public class PatternNFA {
         if (steps.isEmpty()) {
             NFAState accept = new NFAState();
             accept.setAccept(true);
-            return new PatternNFA(accept);
+            return new PatternNFA(accept, 0);
         }
 
-        Fragment combined = null;
+        SlotCounter slots    = new SlotCounter();
+        Fragment    combined = null;
         for (PatternStep step : steps) {
-            Fragment fragment = buildFragment(step, metaModel, accessor);
+            Fragment fragment = buildFragment(step, metaModel, accessor, slots);
             fragment = applyQuantifier(fragment, step.quantifier());
             if (combined == null) {
                 combined = fragment;
@@ -73,25 +89,25 @@ public class PatternNFA {
             }
         }
         combined.accept().setAccept(true);
-        return new PatternNFA(combined.start());
+        return new PatternNFA(combined.start(), slots.total());
     }
 
 
     private record Fragment(NFAState start, NFAState accept) {}
 
-    private static Fragment buildFragment(PatternStep step) {
+    private static Fragment buildFragment(PatternStep step, SlotCounter slots) {
         if (step instanceof PatternStep.TypeStep ts) {
-            return buildTypeFragment(ts);
+            return buildTypeFragment(ts, slots);
         } else if (step instanceof PatternStep.SelectionStep ss) {
-            return buildSelectionFragment(ss);
+            return buildSelectionFragment(ss, slots);
         } else if (step instanceof PatternStep.WildcardStep ws) {
-            return buildWildcardFragment(ws);
+            return buildWildcardFragment(ws, slots);
         } else if (step instanceof PatternStep.PropertyStep ps) {
-            return buildPropertyFragment(ps);
+            return buildPropertyFragment(ps, slots);
         } else if (step instanceof PatternStep.GroupStep gs) {
-            return buildGroupFragment(gs);
+            return buildGroupFragment(gs, slots);
         } else if (step instanceof PatternStep.NegationStep ns) {
-            return buildNegationFragment(ns);
+            return buildNegationFragment(ns, slots);
         } else {
             throw new IllegalArgumentException("Unknown PatternStep type: " + step.getClass());
         }
@@ -99,43 +115,47 @@ public class PatternNFA {
 
     private static Fragment buildFragment(PatternStep step,
                                           MetaModel metaModel,
-                                          DataAccessor accessor) {
+                                          DataAccessor accessor,
+                                          SlotCounter slots) {
         if (step instanceof PatternStep.TypeStep ts) {
-            return buildTypeFragment(ts, metaModel, accessor);
+            return buildTypeFragment(ts, metaModel, accessor, slots);
         } else if (step instanceof PatternStep.SelectionStep ss) {
-            return buildSelectionFragment(ss, metaModel, accessor);
+            return buildSelectionFragment(ss, metaModel, accessor, slots);
         } else if (step instanceof PatternStep.WildcardStep ws) {
-            return buildWildcardFragment(ws);
+            return buildWildcardFragment(ws, slots);
         } else if (step instanceof PatternStep.PropertyStep ps) {
-            return buildPropertyFragment(ps);
+            return buildPropertyFragment(ps, slots);
         } else if (step instanceof PatternStep.GroupStep gs) {
-            return buildGroupFragment(gs, metaModel, accessor);
+            return buildGroupFragment(gs, metaModel, accessor, slots);
         } else if (step instanceof PatternStep.NegationStep ns) {
-            return buildNegationFragment(ns, metaModel, accessor);
+            return buildNegationFragment(ns, metaModel, accessor, slots);
         } else {
             throw new IllegalArgumentException("Unknown PatternStep type: " + step.getClass());
         }
     }
 
 
-    private static Fragment buildTypeFragment(PatternStep.TypeStep step) {
-        NFAState     start = new NFAState();
-        NFAState     accept = new NFAState();
+    private static Fragment buildTypeFragment(PatternStep.TypeStep step, SlotCounter slots) {
+        NFAState     start     = new NFAState();
+        NFAState     accept    = new NFAState();
+        int          slotIndex = step.bindingName() != null ? slots.assign() : -1;
         PatternGuard guard;
         if (step.type() != null) {
             guard = (input, ctx) -> step.type().isInstance(input) && step.guard().test(input, ctx);
         } else {
             guard = step.guard();
         }
-        start.addTransition(guard, step.bindingName(), accept);
+        start.addTransition(guard, slotIndex, accept);
         return new Fragment(start, accept);
     }
 
     private static Fragment buildTypeFragment(PatternStep.TypeStep step,
                                               MetaModel metaModel,
-                                              DataAccessor accessor) {
-        NFAState     start = new NFAState();
-        NFAState     accept = new NFAState();
+                                              DataAccessor accessor,
+                                              SlotCounter slots) {
+        NFAState     start     = new NFAState();
+        NFAState     accept    = new NFAState();
+        int          slotIndex = step.bindingName() != null ? slots.assign() : -1;
         PatternGuard guard;
         if (step.type() != null) {
             guard = (input, ctx) -> step.type().isInstance(input) && step.guard().test(input, ctx);
@@ -150,21 +170,22 @@ public class PatternNFA {
         } else {
             guard = step.guard();
         }
-        start.addTransition(guard, step.bindingName(), accept);
+        start.addTransition(guard, slotIndex, accept);
         return new Fragment(start, accept);
     }
 
 
-    private static Fragment buildSelectionFragment(PatternStep.SelectionStep step) {
-        NFAState     start = new NFAState();
-        NFAState     accept = new NFAState();
+    private static Fragment buildSelectionFragment(PatternStep.SelectionStep step, SlotCounter slots) {
+        NFAState     start     = new NFAState();
+        NFAState     accept    = new NFAState();
+        int          slotIndex = step.bindingName() != null ? slots.assign() : -1;
         PatternGuard guard;
         if (step.targetType() != null) {
             guard = (input, ctx) -> step.targetType().isInstance(input) && step.guard().test(input, ctx);
         } else {
             guard = step.guard();
         }
-        start.addTransition(guard, step.bindingName(), accept);
+        start.addTransition(guard, slotIndex, accept);
         accept.setSelectionType(step.targetType());
         accept.setSelectionGuard(step.guard());
         return new Fragment(start, accept);
@@ -172,9 +193,11 @@ public class PatternNFA {
 
     private static Fragment buildSelectionFragment(PatternStep.SelectionStep step,
                                                    MetaModel metaModel,
-                                                   DataAccessor accessor) {
-        NFAState     start = new NFAState();
-        NFAState     accept = new NFAState();
+                                                   DataAccessor accessor,
+                                                   SlotCounter slots) {
+        NFAState     start     = new NFAState();
+        NFAState     accept    = new NFAState();
+        int          slotIndex = step.bindingName() != null ? slots.assign() : -1;
         PatternGuard guard;
         if (step.targetType() != null) {
             guard = (input, ctx) -> step.targetType().isInstance(input) && step.guard().test(input, ctx);
@@ -189,34 +212,36 @@ public class PatternNFA {
         } else {
             guard = step.guard();
         }
-        start.addTransition(guard, step.bindingName(), accept);
+        start.addTransition(guard, slotIndex, accept);
         accept.setSelectionType(step.targetType());
         accept.setSelectionGuard(step.guard());
         return new Fragment(start, accept);
     }
 
 
-    private static Fragment buildWildcardFragment(PatternStep.WildcardStep step) {
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
-        start.addTransition(step.guard(), step.bindingName(), accept);
+    private static Fragment buildWildcardFragment(PatternStep.WildcardStep step, SlotCounter slots) {
+        NFAState start     = new NFAState();
+        NFAState accept    = new NFAState();
+        int      slotIndex = step.bindingName() != null ? slots.assign() : -1;
+        start.addTransition(step.guard(), slotIndex, accept);
         return new Fragment(start, accept);
     }
 
-    private static Fragment buildPropertyFragment(PatternStep.PropertyStep step) {
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
-        start.addTransition(step.guard(), step.bindingName(), accept);
+    private static Fragment buildPropertyFragment(PatternStep.PropertyStep step, SlotCounter slots) {
+        NFAState start     = new NFAState();
+        NFAState accept    = new NFAState();
+        int      slotIndex = step.bindingName() != null ? slots.assign() : -1;
+        start.addTransition(step.guard(), slotIndex, accept);
         return new Fragment(start, accept);
     }
 
-    private static Fragment buildGroupFragment(PatternStep.GroupStep step) {
-        NFAState start = new NFAState();
+    private static Fragment buildGroupFragment(PatternStep.GroupStep step, SlotCounter slots) {
+        NFAState start  = new NFAState();
         NFAState accept = new NFAState();
         for (List<PatternStep> alternative : step.alternatives()) {
             Fragment altFragment = null;
             for (PatternStep altStep : alternative) {
-                Fragment f = buildFragment(altStep);
+                Fragment f = buildFragment(altStep, slots);
                 f = applyQuantifier(f, altStep.quantifier());
                 if (altFragment == null) {
                     altFragment = f;
@@ -234,13 +259,14 @@ public class PatternNFA {
 
     private static Fragment buildGroupFragment(PatternStep.GroupStep step,
                                                MetaModel metaModel,
-                                               DataAccessor accessor) {
+                                               DataAccessor accessor,
+                                               SlotCounter slots) {
         NFAState start  = new NFAState();
         NFAState accept = new NFAState();
         for (List<PatternStep> alternative : step.alternatives()) {
             Fragment altFragment = null;
             for (PatternStep altStep : alternative) {
-                Fragment f = buildFragment(altStep, metaModel, accessor);
+                Fragment f = buildFragment(altStep, metaModel, accessor, slots);
                 f = applyQuantifier(f, altStep.quantifier());
                 if (altFragment == null) {
                     altFragment = f;
@@ -257,20 +283,21 @@ public class PatternNFA {
     }
 
 
-    private static Fragment buildNegationFragment(PatternStep.NegationStep step) {
+    private static Fragment buildNegationFragment(PatternStep.NegationStep step, SlotCounter slots) {
         PatternNFA subNfa = PatternNFA.compile(step.negated());
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
+        NFAState   start  = new NFAState();
+        NFAState   accept = new NFAState();
         start.addAssertion(subNfa, true, accept);
         return new Fragment(start, accept);
     }
 
     private static Fragment buildNegationFragment(PatternStep.NegationStep step,
-                                                   MetaModel metaModel,
-                                                   DataAccessor accessor) {
+                                                  MetaModel metaModel,
+                                                  DataAccessor accessor,
+                                                  SlotCounter slots) {
         PatternNFA subNfa = PatternNFA.compile(step.negated(), metaModel, accessor);
-        NFAState start = new NFAState();
-        NFAState accept = new NFAState();
+        NFAState   start  = new NFAState();
+        NFAState   accept = new NFAState();
         start.addAssertion(subNfa, true, accept);
         return new Fragment(start, accept);
     }
@@ -294,7 +321,7 @@ public class PatternNFA {
     }
 
     private static Fragment applyZeroOrMore(Fragment fragment) {
-        NFAState start = new NFAState();
+        NFAState start  = new NFAState();
         NFAState accept = new NFAState();
         start.addEpsilon(fragment.start());
         start.addEpsilon(accept);
@@ -304,7 +331,7 @@ public class PatternNFA {
     }
 
     private static Fragment applyOneOrMore(Fragment fragment) {
-        NFAState start = new NFAState();
+        NFAState start  = new NFAState();
         NFAState accept = new NFAState();
         start.addEpsilon(fragment.start());
         fragment.accept().addEpsilon(fragment.start());
@@ -313,7 +340,7 @@ public class PatternNFA {
     }
 
     private static Fragment applyOptional(Fragment fragment) {
-        NFAState start = new NFAState();
+        NFAState start  = new NFAState();
         NFAState accept = new NFAState();
         start.addEpsilon(fragment.start());
         start.addEpsilon(accept);
@@ -371,7 +398,7 @@ public class PatternNFA {
         copy.setSelectionGuard(original.selectionGuard());
         for (NFAState.Transition t : original.transitions()) {
             NFAState targetCopy = deepCopyState(t.target(), stateMap);
-            copy.addTransition(t.guard(), t.bindingName(), targetCopy);
+            copy.addTransition(t.guard(), t.slotIndex(), targetCopy);
         }
         for (NFAState eps : original.epsilonTransitions()) {
             NFAState epsCopy = deepCopyState(eps, stateMap);

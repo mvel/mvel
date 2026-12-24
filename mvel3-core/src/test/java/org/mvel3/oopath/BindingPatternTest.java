@@ -47,7 +47,7 @@ class BindingPatternTest {
                 PatternStep.wildcard().star(),
                 PatternStep.type(Department.class).as("dept"),
                 PatternStep.select(Employee.class).where((PatternGuard) (input, ctx) -> {
-                    Department dept = ctx.get("dept", Department.class);
+                    Department dept = ctx.get(0);
                     Employee emp = (Employee) input;
                     return emp.dept().equals(dept.name()) && emp.salary() > 65000;
                 })
@@ -65,7 +65,7 @@ class BindingPatternTest {
         var nfa = PatternNFA.compile(List.of(
                 PatternStep.wildcard().star(),
                 PatternStep.select(Employee.class).where((PatternGuard) (input, ctx) -> {
-                    return ctx.get("dept") == null;
+                    return ctx.size() == 0 || ctx.get(0) == null;
                 })
         ));
         var engine = new GraphPatternEngine<>(nfa, Employee.class);
@@ -95,7 +95,7 @@ class BindingPatternTest {
                 PatternStep.wildcard().star(),
                 PatternStep.type(Region.class).as("r"),
                 PatternStep.select(Office.class).where((PatternGuard) (input, ctx) -> {
-                    Region r = ctx.get("r", Region.class);
+                    Region r = ctx.get(0);
                     Office o = (Office) input;
                     return o.regionName().equals(r.name());
                 })

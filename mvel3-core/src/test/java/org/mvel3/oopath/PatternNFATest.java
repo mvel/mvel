@@ -16,6 +16,7 @@
 package org.mvel3.oopath;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.units.BaseTuple;
 
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -50,7 +51,7 @@ class PatternNFATest {
         Set<NFAState> next = new HashSet<>();
         for (NFAState state : states) {
             for (NFAState.Transition t : state.transitions()) {
-                if (t.guard().test(input, MatchContext.EMPTY)) {
+                if (t.guard().test(input, new BaseTuple.Tuple0())) {
                     next.add(t.target());
                 }
             }
