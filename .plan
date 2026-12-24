@@ -148,12 +148,7 @@ covers: mvel/mvel#716
 - [x] mvel/mvel#711 — spec-update-nested-groups (XS/Low)
 - [x] mvel/mvel#707 — oopath-generic-graph-api (M/High)
 - [x] mvel/mvel#718 — permuplate-groupid-ci-release (S/Med)
-- [ ] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med) ← done on issue-717-adopt-permuplate-arity-types
-  - [x] Batch 1: Tuple migration
-    - [x] Task 1: Build wiring + BaseTuple template
-    - [x] Task 2: Delete old + update consumers + tests
-  - [x] Batch 2: Functional types
-    - [x] Task 3: Function + Predicate + Consumer templates
+- [x] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med)
 - [ ] mvel/mvel#716 — tuple-based-matchcontext ← active
 - [ ] mvel/mvel#715 — multi-step-negation-sub-patterns
 - [ ] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
