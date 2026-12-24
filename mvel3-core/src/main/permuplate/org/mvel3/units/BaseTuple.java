@@ -95,6 +95,12 @@ public abstract class BaseTuple implements Reifiable {
     }
 
     @SuppressWarnings("unchecked")
+    public static <T extends BaseTuple> T withKey(T tuple, String key) {
+        tuple.signatureKey = key != null ? key : "";
+        return tuple;
+    }
+
+    @SuppressWarnings("unchecked")
     static <F> F unchecked(Object o) {
         return (F) o;
     }
@@ -136,16 +142,6 @@ public abstract class BaseTuple implements Reifiable {
                               type = "${alpha(k)}", name = "${lower(k)}") A a) {
             this.a = a;
             this.size = 1;
-        }
-
-        @PermuteValue(index = 2, value = "${i}")
-        public Tuple1(
-                @PermuteParam(varName = "k", from = "1", to = "${i}",
-                              type = "${alpha(k)}", name = "${lower(k)}") A a,
-                String signatureKey) {
-            this.a = a;
-            this.size = 1;
-            this.signatureKey = signatureKey != null ? signatureKey : "";
         }
 
         @PermuteDeclr(type = "${alpha(i)}", name = "get${alpha(i)}")

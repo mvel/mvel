@@ -3337,14 +3337,21 @@ public class MVELToJavaRewriter {
 
         NodeList<Expression> args = new NodeList<>(tupleExpr.getElements());
 
-        String inferredKey = inferTupleSignatureKey(tupleExpr.getElements());
-        if (inferredKey != null) {
-            args.add(new StringLiteralExpr(inferredKey));
-        }
-
         ClassOrInterfaceType type = new ClassOrInterfaceType(null, className);
         ObjectCreationExpr newExpr = new ObjectCreationExpr(null, type, args);
-        tupleExpr.replace(newExpr);
+
+        String inferredKey = inferTupleSignatureKey(tupleExpr.getElements());
+        if (inferredKey != null) {
+            if (context.getUnit() != null) {
+                context.getUnit().addImport("org.mvel3.units.BaseTuple");
+            }
+            MethodCallExpr withKey = new MethodCallExpr(
+                    new NameExpr("BaseTuple"), new SimpleName("withKey"),
+                    new NodeList<>(newExpr, new StringLiteralExpr(inferredKey)));
+            tupleExpr.replace(withKey);
+        } else {
+            tupleExpr.replace(newExpr);
+        }
     }
 
     private String inferTupleSignatureKey(NodeList<Expression> elements) {

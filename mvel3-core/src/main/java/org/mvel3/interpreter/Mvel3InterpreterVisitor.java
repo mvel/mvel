@@ -207,13 +207,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                                 .map(c -> c != null ? c.getClass() : Object.class)
                                 .toArray(Class[]::new));
         return switch (arity) {
-            case 2 -> new org.mvel3.units.BaseTuple.Tuple2<>(components[0], components[1], signatureKey);
-            case 3 -> new org.mvel3.units.BaseTuple.Tuple3<>(components[0], components[1], components[2], signatureKey);
-            case 4 -> new org.mvel3.units.BaseTuple.Tuple4<>(components[0], components[1], components[2], components[3], signatureKey);
-            case 5 -> new org.mvel3.units.BaseTuple.Tuple5<>(components[0], components[1], components[2], components[3], components[4], signatureKey);
-            case 6 -> new org.mvel3.units.BaseTuple.Tuple6<>(components[0], components[1], components[2], components[3], components[4], components[5], signatureKey);
-            case 7 -> new org.mvel3.units.BaseTuple.Tuple7<>(components[0], components[1], components[2], components[3], components[4], components[5], components[6], signatureKey);
-            case 8 -> new org.mvel3.units.BaseTuple.Tuple8<>(components[0], components[1], components[2], components[3], components[4], components[5], components[6], components[7], signatureKey);
+            case 2 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple2<>(components[0], components[1]), signatureKey);
+            case 3 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple3<>(components[0], components[1], components[2]), signatureKey);
+            case 4 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple4<>(components[0], components[1], components[2], components[3]), signatureKey);
+            case 5 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple5<>(components[0], components[1], components[2], components[3], components[4]), signatureKey);
+            case 6 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple6<>(components[0], components[1], components[2], components[3], components[4], components[5]), signatureKey);
+            case 7 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple7<>(components[0], components[1], components[2], components[3], components[4], components[5], components[6]), signatureKey);
+            case 8 -> org.mvel3.units.BaseTuple.withKey(new org.mvel3.units.BaseTuple.Tuple8<>(components[0], components[1], components[2], components[3], components[4], components[5], components[6], components[7]), signatureKey);
             default -> throw createException("Tuple arity must be between 2 and 8, got: " + arity, ctx);
         };
     }
