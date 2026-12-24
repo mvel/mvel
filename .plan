@@ -147,13 +147,7 @@ covers: mvel/mvel#716
 - [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
 - [x] mvel/mvel#711 — spec-update-nested-groups (XS/Low)
 - [x] mvel/mvel#707 — oopath-generic-graph-api (M/High)
-- [ ] mvel/mvel#718 — permuplate-groupid-ci-release (S/Med) ← done on issue-718-permuplate-groupid-ci-release
-  - [ ] Batch 1: Identity migration
-    - [ ] Task 1: Clone and open in IntelliJ
-    - [ ] Task 2: Package rename via IntelliJ
-    - [ ] Task 3: POM and Gradle coordinate updates
-  - [ ] Batch 2: CI and release
-    - [ ] Task 4: GitHub Actions workflows
+- [x] mvel/mvel#718 — permuplate-groupid-ci-release (S/Med)
 - [ ] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med) ← done on issue-717-adopt-permuplate-arity-types
   - [x] Batch 1: Tuple migration
     - [x] Task 1: Build wiring + BaseTuple template
