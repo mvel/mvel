@@ -155,10 +155,10 @@ branch:
 - [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
 - [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
 - [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
-- [ ] mvel/mvel#700 — tck-mveliterable-edge-cases (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [ ] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [ ] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [ ] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [x] mvel/mvel#700 — tck-mveliterable-edge-cases (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [x] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [x] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [x] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [ ] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med) ← active
 
 ## Deferred
