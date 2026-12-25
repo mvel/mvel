@@ -7,10 +7,10 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
+status: drained
 active: mvel/mvel#681
-covers: mvel/mvel#700
-branch: 
+covers: 
+branch: issue-700-tck-mveliterable-edge-cases
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
@@ -154,12 +154,11 @@ branch:
 - [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
 - [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
 - [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
-- [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
-- [ ] mvel/mvel#700 — TCK (XS/Low) ← active
-- [ ] mvel/mvel#702 — Compiled-mode-tuple-signature-key-not-inferred (S/Low)
-- [ ] mvel/mvel#686 — RoutingTable-hasGetter-bare-name-getter-mismatch (XS/Low)
-- [ ] mvel/mvel#685 — RoutingTable-build-missing-supertype-properties (S/Low)
-- [ ] mvel/mvel#703 — ANTLR-parser-block-comments-mid-property-chain (S/Med)
+- [ ] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
+  - [x] Batch 1: Template+Entry
+    - [x] Task 1: Create TypedPath template and pathN entries
+  - [x] Batch 2: Tests
+    - [x] Task 2: Write TypedPathTest suite
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
