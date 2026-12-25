@@ -16,12 +16,14 @@
 package org.mvel3.oopath;
 
 import org.mvel3.units.BaseTuple;
+import org.mvel3.units.Predicate2;
 
 import java.util.function.Predicate;
 
 @FunctionalInterface
-public interface PatternGuard {
+public interface PatternGuard extends Predicate2<Object, BaseTuple> {
 
+    @Override
     boolean test(Object input, BaseTuple ctx);
 
     static PatternGuard of(Predicate<Object> predicate) {
