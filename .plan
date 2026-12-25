@@ -173,3 +173,5 @@ branch: issue-725-pathbuilder-api-parity
 - [ ] weighted-fuzzy-operators (M / High) []
 - [ ] runtime-fuzzy-set-learning (L / High) []
 - [ ] imperfect-reasoning-algebra-types-full-coverage (M / Med) []
+- [ ] FunctionTemplate-combinators (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods
+- [ ] PredicateConsumer-combinators-and-Tuple-bridge (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods; Tuple bridge methods also need verification
