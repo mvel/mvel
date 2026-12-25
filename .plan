@@ -8,8 +8,8 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-active: mvel/mvel#681
-covers: mvel/mvel#703
+active: mvel/mvel#672
+covers: 
 branch: main
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
