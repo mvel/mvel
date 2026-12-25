@@ -232,4 +232,56 @@ class CoreTraitProxyTest {
         assertThat(emp.getName()).isEqualTo("Bob");
         assertThat(person.getName()).isEqualTo("Bob");
     }
+
+    // --- Bare-name getters (non-record classes with accessor-style methods) ---
+
+    interface Contact {
+        String name();
+
+        int age();
+
+        String email();
+    }
+
+    static class BareNamePerson {
+        private final String name;
+        private final int    age;
+
+        BareNamePerson(String name, int age) {
+                                                 this.name = name;
+                                                 this.age  = age;
+                                             }
+
+        public String name()                 {return name;}
+
+        public int age()                     {return age;}
+    }
+
+    @Test
+    void bareNameGetterRoutesToCore() {
+        MetaModel mm = new MetaModel();
+        mm.registerAccessor(BareNamePerson.class, new ReflectiveDataAccessor());
+        mm.registerAccessor(Map.class, new MapDataAccessor());
+        mm.register(new InterfaceSchemaAdapter().fromSource(Contact.class));
+
+        BareNamePerson person     = new BareNamePerson("Alice", 30);
+        Map<String, Object> store = new HashMap<>(Map.of("email", "alice@example.com"));
+
+        Contact contact = (Contact) TraitProxy.create(mm, "Contact", person, store);
+        assertThat(contact.name()).isEqualTo("Alice");
+        assertThat(contact.age()).isEqualTo(30);
+        assertThat(contact.email()).isEqualTo("alice@example.com");
+    }
+
+    @Test
+    void reflectiveAccessorFindsBareNameGetters() {
+        ReflectiveDataAccessor accessor = new ReflectiveDataAccessor();
+        BareNamePerson         person   = new BareNamePerson("Bob", 25);
+        assertThat(accessor.get(person, "name")).isEqualTo("Bob");
+        assertThat(accessor.get(person, "age")).isEqualTo(25);
+        assertThat(accessor.has(person, "name")).isTrue();
+        assertThat(accessor.has(person, "age")).isTrue();
+    }
+
+
 }

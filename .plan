@@ -9,7 +9,7 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#681
-covers: mvel/mvel#702
+covers: mvel/mvel#686
 branch: issue-700-tck-mveliterable-edge-cases
 
 ## Queue
@@ -156,8 +156,8 @@ branch: issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
 - [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
 - [ ] mvel/mvel#700 — tck-mveliterable-edge-cases (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [ ] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← active
-- [ ] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low)
+- [ ] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [ ] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← active
 - [ ] mvel/mvel#685 — routingtable-supertype-properties (S/Low)
 - [ ] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
 
