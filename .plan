@@ -154,11 +154,7 @@ branch:
 - [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
 - [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
 - [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
-- [ ] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
-  - [x] Batch 1: Template+Entry
-    - [x] Task 1: Create TypedPath template and pathN entries
-  - [x] Batch 2: Tests
-    - [x] Task 2: Write TypedPathTest suite
+- [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
