@@ -172,5 +172,26 @@ public abstract class BaseTuple implements Reifiable {
             super.set(index, t);
         }
 
+        @PermuteBody(body = "{ return fn.apply(${typeArgList(1, i, 'lower')}); }")
+        public <R> R map(
+                @PermuteDeclr(type = "Function${i}<${typeArgList(1, i, 'alpha')}, R>", name = "fn")
+                Function1<A, R> fn) {
+            return fn.apply(a);
+        }
+
+        @PermuteBody(body = "{ return pred.test(${typeArgList(1, i, 'lower')}); }")
+        public boolean test(
+                @PermuteDeclr(type = "Predicate${i}<${typeArgList(1, i, 'alpha')}>", name = "pred")
+                Predicate1<A> pred) {
+            return pred.test(a);
+        }
+
+        @PermuteBody(body = "{ consumer.accept(${typeArgList(1, i, 'lower')}); }")
+        public void apply(
+                @PermuteDeclr(type = "Consumer${i}<${typeArgList(1, i, 'alpha')}>", name = "consumer")
+                Consumer1<A> consumer) {
+            consumer.accept(a);
+        }
+
     }
 }
