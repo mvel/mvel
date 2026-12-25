@@ -9,8 +9,8 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#681
-covers: mvel/mvel#685
-branch: issue-700-tck-mveliterable-edge-cases
+covers: mvel/mvel#703
+branch: 
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
@@ -158,8 +158,8 @@ branch: issue-700-tck-mveliterable-edge-cases
 - [ ] mvel/mvel#700 — tck-mveliterable-edge-cases (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [ ] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [ ] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [ ] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← active
-- [ ] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
+- [ ] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [ ] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med) ← active
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.

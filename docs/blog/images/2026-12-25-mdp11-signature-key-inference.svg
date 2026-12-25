@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#111827">Tuple Signature Key Inference — (name, age)</text>
+
+  <!-- Before side -->
+  <text x="180" y="52" text-anchor="middle" font-size="13" font-weight="600" fill="#991b1b">Before</text>
+
+  <rect x="30" y="64" width="300" height="38" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="180" y="88" text-anchor="middle" fill="#991b1b" font-size="12">inferComponentType(NameExpr "name")</text>
+
+  <line x1="180" y1="102" x2="180" y2="122" stroke="#374151" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="124" width="240" height="34" rx="6" fill="#fff" stroke="#d1d5db"/>
+  <text x="180" y="146" text-anchor="middle" fill="#374151" font-size="12">Not a literal — skip 7 checks</text>
+
+  <line x1="180" y1="158" x2="180" y2="178" stroke="#374151" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="180" width="280" height="34" rx="6" fill="#fff" stroke="#d1d5db"/>
+  <text x="180" y="202" text-anchor="middle" fill="#374151" font-size="12">calculateResolvedType() → RuntimeException</text>
+
+  <line x1="180" y1="214" x2="180" y2="234" stroke="#374151" marker-end="url(#arrow)"/>
+
+  <rect x="90" y="236" width="180" height="38" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+  <text x="180" y="260" text-anchor="middle" fill="#991b1b" font-weight="600" font-size="12">return null → key = ""</text>
+
+  <!-- After side -->
+  <text x="540" y="52" text-anchor="middle" font-size="13" font-weight="600" fill="#065f46">After</text>
+
+  <rect x="390" y="64" width="300" height="38" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="540" y="88" text-anchor="middle" fill="#065f46" font-size="12">inferComponentType(NameExpr "name")</text>
+
+  <line x1="540" y1="102" x2="540" y2="122" stroke="#374151" marker-end="url(#arrow)"/>
+
+  <rect x="420" y="124" width="240" height="34" rx="6" fill="#fff" stroke="#d1d5db"/>
+  <text x="540" y="146" text-anchor="middle" fill="#374151" font-size="12">Not a literal — skip 7 checks</text>
+
+  <line x1="540" y1="158" x2="540" y2="178" stroke="#374151" marker-end="url(#arrow)"/>
+
+  <rect x="400" y="180" width="280" height="50" rx="6" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text x="540" y="200" text-anchor="middle" fill="#065f46" font-weight="600" font-size="12">NameExpr → context.findDeclarations("name")</text>
+  <text x="540" y="218" text-anchor="middle" fill="#065f46" font-size="11">Declaration { clazz = String.class }</text>
+
+  <line x1="540" y1="230" x2="540" y2="250" stroke="#374151" marker-end="url(#arrow)"/>
+
+  <rect x="430" y="252" width="220" height="38" rx="6" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text x="540" y="276" text-anchor="middle" fill="#065f46" font-weight="600" font-size="12">return "String" → key inferred</text>
+
+  <!-- Bottom summary -->
+  <rect x="140" y="300" width="440" height="30" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="360" y="320" text-anchor="middle" fill="#475569" font-size="12">Same information, different lookup path — declarations were always there</text>
+</svg>
