@@ -10,7 +10,7 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#672
 covers: 
-branch: main
+branch: issue-672-tck-epistemic-state-tests
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
 ## Queue

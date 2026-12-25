@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 /**
@@ -434,4 +435,43 @@ public class EpistemicStateTest implements DualModeTest {
             "diagnosis.toCrisp() > 0.5", types, vars);
         assertThat(notConfident).as("30% known should NOT pass a 50% threshold").isFalse();
     }
+
+    // -----------------------------------------------------------------------
+    // 11. Cross-type safety — type mismatches produce compile errors
+    // -----------------------------------------------------------------------
+
+    @Test
+    void combine_crossType_epistemicWithProbability_failsToCompile() {
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Map<String, Type<?>> types = Map.of(
+                "ep", Type.type(EpistemicState.class),
+                "prob", Type.type(org.mvel3.imperfect.Probability.class));
+        assertThatThrownBy(() ->
+                                   MVEL.<Object>map(Declaration.from(types))
+                                       .<Object>out(Object.class)
+                                       .expression("ep ~combine prob")
+                                       .imports(Set.of(
+                                               "org.mvel3.imperfect.EpistemicState",
+                                               "org.mvel3.imperfect.Probability"))
+                                       .addOperator(EpistemicStateCombine.class)
+                                       .compile()
+                          ).as("~combine between EpistemicState and Probability should fail — type mismatch");
+    }
+
+    @Test
+    void logicalAnd_onImperfectTypes_failsToCompile() {
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Map<String, Type<?>> types = Map.of(
+                "ep1", Type.type(EpistemicState.class),
+                "ep2", Type.type(EpistemicState.class));
+        assertThatThrownBy(() ->
+                                   MVEL.<Object>map(Declaration.from(types))
+                                       .<Object>out(Object.class)
+                                       .expression("ep1 && ep2")
+                                       .imports(EP_IMPORTS)
+                                       .compile()
+                          ).as("&& on non-boolean EpistemicState operands should fail to compile");
+    }
+
+
 }
