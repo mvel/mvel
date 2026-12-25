@@ -16,8 +16,11 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.MVEL;
 import org.mvel3.Mode;
+import org.mvel3.test.ExecutionMode;
 
 import java.util.HashMap;
 import java.util.List;
@@ -199,6 +202,51 @@ public class OOPathCompiledTest {
     @Test
     void crossPathSequenceGroup() {
         assertCrossPath("hospital./(Department/Team)+/<Doctor>");
+    }
+
+    // --- Wildcard steps in both modes: "./*" is not a block comment here ---
+
+    @SuppressWarnings("unchecked")
+    private <T> T eval(ExecutionMode mode, String expr, Map<String, Object> vars) {
+        return (T) mode.eval(expr, IMPORTS, new HashMap<>(vars));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void wildcardAsLastStep(ExecutionMode mode) {
+        Hospital hospital = sampleHospital();
+        Map<String, Object> vars = Map.of("hospital", hospital);
+        List<Object> children = eval(mode, "hospital./*", vars);
+        assertThat(children).contains("General").containsAll(hospital.getDepartments());
+
+        for (String expr : List.of(
+                "(hospital./*).containsAll(hospital.departments)",
+                "hospital./*.containsAll(hospital.departments)",
+                "var all = hospital./*; return all.containsAll(hospital.departments);")) {
+            Object result = eval(mode, expr, vars);
+            assertThat(result).as(expr).isEqualTo(true);
+        }
+
+        List<?> twoPaths = eval(mode, "[hospital./*, hospital./*]", vars);
+        assertThat(twoPaths).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void wildcardWithSpaceBeforeNextStep(ExecutionMode mode) {
+        List<String> teams = eval(mode, "hospital./* /<Team>/name", Map.of("hospital", sampleHospital()));
+        assertThat(teams).containsExactlyInAnyOrder("Alpha", "Beta");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void wildcardBeforeAnotherStep(ExecutionMode mode) {
+        // the end of "Team*/" could close a comment
+        for (String wildcard : List.of("*", "*+", "*?", "*{1,3}", "*[name != null]")) {
+            List<?> doctors = eval(mode, "hospital./" + wildcard + "/Team*/<Doctor>", Map.of("hospital", sampleHospital()));
+            assertThat(doctors).as(wildcard).extracting("name")
+                    .containsExactlyInAnyOrder("Dr. Smith", "Dr. Jones", "Dr. Wilson");
+        }
     }
 
     private void assertCrossPath(String expr) {
