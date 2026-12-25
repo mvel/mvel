@@ -149,8 +149,8 @@ covers:
 - [x] mvel/mvel#707 — oopath-generic-graph-api (M/High)
 - [x] mvel/mvel#718 — permuplate-groupid-ci-release (S/Med)
 - [x] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med)
-- [ ] mvel/mvel#716 — tuple-based-matchcontext ← done on issue-716-tuple-based-matchcontext
-- [ ] mvel/mvel#715 — multi-step-negation-sub-patterns ← done on issue-715-multi-step-negation-sub-patterns
+- [x] mvel/mvel#716 — tuple-based-matchcontext
+- [x] mvel/mvel#715 — multi-step-negation-sub-patterns
 - [ ] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med) ← done on issue-720-oopath-permuplate-pathbuilders
 
 ## Deferred
