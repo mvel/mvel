@@ -175,3 +175,4 @@ branch: issue-725-pathbuilder-api-parity
 - [ ] imperfect-reasoning-algebra-types-full-coverage (M / Med) []
 - [ ] FunctionTemplate-combinators (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods
 - [ ] PredicateConsumer-combinators-and-Tuple-bridge (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods; Tuple bridge methods also need verification
+- [ ] PathBuilder-inline-false-migration (S / Low) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#149 — @PermuteReturn/@PermuteBody not processed with inline=false
