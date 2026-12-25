@@ -59,6 +59,21 @@ class DataAccessorTest {
         assertThat(accessor.has(person, "nonexistent")).isFalse();
     }
 
+    @Test
+    void reflectiveAccessorRecordAndDerivedGetters() {
+        var accessor = new ReflectiveDataAccessor();
+        var person = new PersonRecord("Alice", 30);
+
+        assertThat(accessor.get(person, "name")).isEqualTo("Alice");
+        assertThat(accessor.get(person, "label")).isEqualTo("Alice:30");
+        assertThat(accessor.propertyNames(person))
+                .containsExactlyInAnyOrder("name", "age", "label");
+    }
+
+    public record PersonRecord(String name, int age) {
+        public String getLabel() { return name + ":" + age; }
+    }
+
     public static class TestPerson {
         private String name;
         private int age;

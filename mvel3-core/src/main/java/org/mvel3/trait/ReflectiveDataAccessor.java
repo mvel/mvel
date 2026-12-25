@@ -93,18 +93,19 @@ public class ReflectiveDataAccessor implements DataAccessor {
                 accessor.trySetAccessible();
                 getters.put(rc.getName(), accessor);
             }
-            return getters;
         }
+        // A record can also declare get*/is* methods; its components take precedence.
         for (Method m : clazz.getMethods()) {
             if (m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
+            if (clazz.isRecord() && m.getDeclaringClass() == Object.class) {continue;}
             String name = m.getName();
             if (name.startsWith("get") && name.length() > 3) {
                 m.trySetAccessible();
-                getters.put(Introspector.decapitalize(name.substring(3)), m);
+                getters.putIfAbsent(Introspector.decapitalize(name.substring(3)), m);
             } else if (name.startsWith("is") && name.length() > 2
                        && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
                 m.trySetAccessible();
-                getters.put(Introspector.decapitalize(name.substring(2)), m);
+                getters.putIfAbsent(Introspector.decapitalize(name.substring(2)), m);
             }
         }
         return getters;
