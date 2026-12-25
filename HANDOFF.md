@@ -6,10 +6,9 @@ Housekeeping session. Ran `work end` to land done items (#724, #725, #726). No n
 
 ### For next session
 
-1. Append 5 issues to the queue: `plan_manager.py append .plan issues=700:tck-mveliterable-edge-cases,702:tuple-signature-key-not-inferred,686:routingtable-hasgetter-mismatch,685:routingtable-supertype-properties,703:antlr-block-comments-mid-chain`
-2. `work start` to begin on #700 (XS/Low — write edge case tests for MvelIterable)
+`work continue` — queue is populated, #700 is first up (XS/Low — write edge case tests for MvelIterable).
 
-### Queue (not yet in .plan)
+### Queue (in .plan, ready to go)
 
 | # | Title | Scale | Complexity | Status |
 |---|-------|-------|------------|--------|
