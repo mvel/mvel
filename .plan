@@ -1,0 +1,174 @@
+# Work Plan — issue-535-close-interpreted-mode-gaps
+
+## State
+state: scaffolded
+project-sha: cc1bf96d
+date: 
+design-repo: project
+design-section-hashes: 
+flyway-next-v: unknown
+status: active
+active: mvel/mvel#681
+covers: mvel/mvel#703
+branch: 
+
+## Queue
+- [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
+- [x] mvel/mvel#709 — unify-graph-temporal-patterns
+- [x] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
+- [x] mvel/mvel#682 — core-object-dynamic-store (L/High)
+- [x] mvel/mvel#545 — oopath-navigation-syntax (L/High)
+- [x] mvel/mvel#668 — bayesian-inference-algorithms (L/High)
+- [x] mvel/mvel#647 — upgrade-tck-themed-tutorials
+- [x] mvel/mvel#669 — runtime-schema-version-validation
+- [x] mvel/mvel#670 — double-scalar-shadow-storage (M/High)
+- [x] mvel/mvel#674 — unify-collection-types-under-MvelIterable (M/Med)
+- [x] mvel/mvel#673 — memoize-for-lazy-iterables (S/Low)
+- [x] mvel/mvel#675 — interpreter-support-for-lazy-iterable-type-syntax (S/Low)
+- [x] mvel/mvel#677 — json-backing-store (M/Med)
+- [x] mvel/mvel#678 — yaml-backing-store (S/Low)
+- [x] mvel/mvel#679 — declaration-time-trait-proxying (M/High)
+- [x] mvel/mvel#680 — pure-metamodel-compiled-mode (M/High)
+- [x] mvel/mvel#681 — interface-intersection-casts (S/Med)
+- [x] mvel/mvel#656 — conditional-bayesian-updating (M/High)
+- [x] mvel/mvel#665 — shadow-classloader-bug (XS/Low)
+- [x] mvel/mvel#664 — shadow-schema-caching (XS/Low)
+- [x] mvel/mvel#663 — shadow-companion-followups (M/High)
+- [x] mvel/mvel#657 — multi-valued-epistemic-types (M/High)
+- [x] mvel/mvel#667 — enum-to-enumset-rewriter (M/High)
+- [x] mvel/mvel#624 — lazy-iterable-type-syntax (M/High)
+- [x] mvel/mvel#546 — trait-map-interface-proxy (M/High)
+- [x] mvel/mvel#632 — interpreter-visitMvelArrayType-var-array (S/Low)
+- [x] mvel/mvel#661 — interpreter-array-collection-methods-parity (S/Med)
+- [x] mvel/mvel#662 — interpreter-primitive-static-dispatch-parity (XS/Low)
+- [x] mvel/mvel#631 — multi-dimensional-array-type-syntax (S/Med)
+- [x] mvel/mvel#643 — reifiedtype-from-signature-keys (S/Med)
+- [x] mvel/mvel#587 — unsigned-left-shift (XS/Low)
+- [x] mvel/mvel#506 — with-statement-dotted-expressions (S/Low)
+- [x] mvel/mvel#590 — chained-or-chor (S/Med)
+- [x] mvel/mvel#562 — block-level-context-writeback (S/Med)
+- [x] mvel/mvel#614 — slice-assignment (S/Med)
+- [x] mvel/mvel#649 — defuzzification-methods
+- [x] mvel/mvel#650 — fuzzy-rule-aggregation
+- [x] mvel/mvel#651 — weighted-fuzzy-operators
+- [x] mvel/mvel#652 — runtime-fuzzy-set-learning
+- [x] mvel/mvel#660 — imperfect-reasoning-algebra-types-full-coverage
+- [x] mvel/mvel#659 — prefix-operators-shadowed-properties (S/Med)
+- [x] mvel/mvel#654 — qualified-parameterized-hash-modifier
+- [x] mvel/mvel#639 — compile-mode-unification
+- [x] mvel/mvel#636 — fix-raw-types
+- [x] mvel/mvel#611 — imperfect reasoning operators
+- [x] mvel/mvel#653 — fuzzy-value-serialization-llm
+- [x] mvel/mvel#634 — move-runtime-helpers
+- [x] mvel/mvel#635 — builder-convenience
+- [x] mvel/mvel#637 — hide-internals-error-messages
+- [x] mvel/mvel#638 — comprehensive-apitest
+- [x] mvel/mvel#633 — JavaParser-printer-ConditionalExpr-precedence
+- [x] mvel/mvel#642 — interpreter-signature-key-interning
+- [x] mvel/mvel#645 — object-array-collection-methods
+- [x] mvel/mvel#646 — infer-tuple-signature-key
+- [x] mvel/mvel#622 — array-type-unified-literal
+- [x] mvel/mvel#623 — collection-methods-primitives
+- [x] mvel/mvel#630 — Interpreter stepped range in brackets
+- [x] mvel/mvel#620 — null-safe-elvis-operators
+- [x] mvel/mvel#621 — compile-time-null-safety
+- [x] mvel/mvel#625 — audit-public-apis
+- [x] mvel/mvel#619 — whole-file-mvel-compilation
+- [x] mvel/mvel#618 — source-mapped-error-reporting
+- [x] mvel/mvel#628 — tuple-type-registry-lazy-reification
+- [x] mvel/mvel#626 — explicit-tuple-type-syntax
+- [x] mvel/mvel#627 — tuple-signature-key-interning
+- [x] mvel/mvel#613 — interpreter-parity-range-slice-ratio
+- [x] mvel/mvel#615 — overloadrewriter-currency-convert-return-type
+- [x] mvel/mvel#616 — hashtag-disambiguation-precedence
+- [x] mvel/mvel#617 — compile-time-cross-currency-addition-error
+- [x] mvel/mvel#609 — type-safe tuples
+- [x] mvel/mvel#576 — triage-mvelparsertest
+- [x] mvel/mvel#589 — generic type params erased from map context
+- [x] mvel/mvel#591 — null-relational comparison map context types null as Object
+- [x] mvel/mvel#583 — nullsafe field/method access
+- [x] mvel/mvel#586 — this reference semantic change
+- [x] mvel/mvel#593 — static method resolution child resolves to parent
+- [x] mvel/mvel#592 — foreach colon syntax ANTLR grammar
+- [x] mvel/mvel#584 — void method used as expression value
+- [x] mvel/mvel#585 — dynamic deop different input type
+- [x] mvel/mvel#588 — text block literal method call
+- [x] mvel/mvel#582 — remaining TCK skips
+- [x] mvel/mvel#578 — relabel-disabled-never-future
+- [x] mvel/mvel#575 — remaining-fixable-tck-skips
+- [x] mvel/mvel#579 — port-operator-tests
+- [x] mvel/mvel#535 — Issue #535
+- [x] mvel/mvel#548 — close-remaining-interpreted-gaps
+- [x] mvel/mvel#549 — generics-inner-class-resolution
+- [x] mvel/mvel#550 — array-indexed-assignment
+- [x] mvel/mvel#551 — misc-interpreter-gaps
+- [x] mvel/mvel#552 — close-compiled-mode-gaps
+- [x] mvel/mvel#553 — classref-leak-fix
+- [x] mvel/mvel#554 — statement-block-transpilation
+- [x] mvel/mvel#555 — fqcn-resolution
+- [x] mvel/mvel#556 — hidden-class-visibility
+- [x] mvel/mvel#557 — internal-jdk-type-inference
+- [x] mvel/mvel#558 — lambda-type-inference
+- [x] mvel/mvel#559 — method-reference-handling
+- [x] mvel/mvel#560 — null-safe-operator
+- [x] mvel/mvel#561 — misc-compiled-gaps
+- [x] mvel/mvel#563 — void forEach return (~4 tests)
+- [x] mvel/mvel#564 — overloaded method reference resolution (~3 tests)
+- [x] mvel/mvel#565 — lambda body type resolution NPE (~3 tests)
+- [x] mvel/mvel#566 — implicit variable creation in lambda body (~3 tests)
+- [x] mvel/mvel#567 — implicit-variable-creation-blocks
+- [x] mvel/mvel#568 — foreach-type-erasure
+- [x] mvel/mvel#569 — collection-literal-bracket-indexing
+- [x] mvel/mvel#570 — fqcn-resolution-gaps
+- [x] mvel/mvel#571 — type-member-resolution-edges
+- [x] mvel/mvel#572 — bignumber-null-comparison
+- [x] mvel/mvel#573 — compile-time-undefined-symbols
+- [x] mvel/mvel#574 — platform-classloading-edges
+- [x] mvel/mvel#580 — importable-operator-functions
+- [x] mvel/mvel#581 — triage-remaining-skipped-tests
+- [x] mvel/mvel#597 — issue 597
+- [x] mvel/mvel#598 — null-relational-and-void-method-fixes
+- [x] mvel/mvel#599 — lambda-cache-key-collision
+- [x] mvel/mvel#594 — external-classloader-wiring
+- [x] mvel/mvel#600 — infix-operator-grammar
+- [x] mvel/mvel#577 — unit-aware-quantities
+- [x] mvel/mvel#604 — d-f-l-suffix-shadowing-via-imports
+- [x] mvel/mvel#601 — affine-conversions-temperature
+- [x] mvel/mvel#602 — derived-dimension-algebra
+- [x] mvel/mvel#603 — points-vs-quantities-type-system
+- [x] mvel/mvel#605 — uncertainty propagation ± operator
+- [x] mvel/mvel#606 — range/interval types
+- [x] mvel/mvel#607 — percentages as first-class type
+- [x] mvel/mvel#608 — currency with exchange rates
+- [x] mvel/mvel#641 — interpreter-tuple-creation-parity
+- [x] mvel/mvel#644 — interpreter-tuple-type-disambiguation
+- [x] mvel/mvel#610 — fuzzy membership values
+- [x] mvel/mvel#658 — shadow-companion-architecture (L/High)
+- [x] mvel/mvel#655 — dempster-shafer-beliefmass (M/Med)
+- [x] mvel/mvel#711 — spec-update-nested-groups (XS/Low)
+- [x] mvel/mvel#707 — oopath-generic-graph-api (M/High)
+- [x] mvel/mvel#718 — permuplate-groupid-ci-release (S/Med)
+- [x] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med)
+- [x] mvel/mvel#716 — tuple-based-matchcontext
+- [x] mvel/mvel#715 — multi-step-negation-sub-patterns
+- [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
+- [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
+- [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
+- [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
+- [ ] mvel/mvel#700 — tck-mveliterable-edge-cases (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [ ] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [ ] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [ ] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
+- [ ] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med) ← active
+
+## Deferred
+- [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
+- [ ] upgrade-tck-themed-tutorials (S / Med) []
+- [ ] defuzzification-methods (M / Med) []
+- [ ] fuzzy-rule-aggregation (S / Med) []
+- [ ] weighted-fuzzy-operators (M / High) []
+- [ ] runtime-fuzzy-set-learning (L / High) []
+- [ ] imperfect-reasoning-algebra-types-full-coverage (M / Med) []
+- [ ] FunctionTemplate-combinators (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods
+- [ ] PredicateConsumer-combinators-and-Tuple-bridge (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods; Tuple bridge methods also need verification
+- [ ] PathBuilder-inline-false-migration (S / Low) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#149 — @PermuteReturn/@PermuteBody not processed with inline=false
