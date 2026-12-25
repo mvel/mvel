@@ -152,17 +152,8 @@ branch: issue-724-pathbuilder-type-safe-entry
 - [x] mvel/mvel#716 — tuple-based-matchcontext
 - [x] mvel/mvel#715 — multi-step-negation-sub-patterns
 - [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
-- [ ] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
-- [ ] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
-  - [ ] Batch 1: Platform-types
-    - [ ] Task 1: FunctionTemplate-combinators
-    - [ ] Task 2: PredicateConsumer-combinators-and-Tuple-bridge
-  - [ ] Batch 2: Foundation
-    - [ ] Task 3: PathBuilder-inline-false-migration
-    - [x] Task 4: StepDef-and-toList-tuple-accumulation
-  - [x] Batch 3: API-surface
-    - [x] Task 5: Path-overloads-with-PermuteBodyFragment
-    - [x] Task 6: Terminal-fn-and-comprehensive-tests
+- [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
+- [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
 - [ ] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← active
 
 ## Deferred
