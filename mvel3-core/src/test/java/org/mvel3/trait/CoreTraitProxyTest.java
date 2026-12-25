@@ -283,5 +283,48 @@ class CoreTraitProxyTest {
         assertThat(accessor.has(person, "age")).isTrue();
     }
 
+    // --- Supertype property inheritance in RoutingTable ---
+
+    interface Named {
+        String getName();
+    }
+
+    interface Aged {
+        int getAge();
+    }
+
+    interface FullProfile extends Named, Aged {
+        String getEmail();
+    }
+
+    @Test
+    void routingTableIncludesSupertypeProperties() {
+        MetaModel mm = new MetaModel();
+        mm.registerAccessor(Person.class, new ReflectiveDataAccessor());
+        mm.registerAccessor(Map.class, new MapDataAccessor());
+
+        TypeDescriptor namedTd = new TypeDescriptor("Named", Named.class,
+                                                    Map.of("name", new PropertyDescriptor("name", "String", Cardinality.SINGLE, false, false)),
+                                                    List.of());
+        TypeDescriptor agedTd = new TypeDescriptor("Aged", Aged.class,
+                                                   Map.of("age", new PropertyDescriptor("age", "int", Cardinality.SINGLE, false, false)),
+                                                   List.of());
+        TypeDescriptor profileTd = new TypeDescriptor("FullProfile", FullProfile.class,
+                                                      Map.of("email", new PropertyDescriptor("email", "String", Cardinality.SINGLE, false, false)),
+                                                      List.of("Named", "Aged"));
+
+        mm.register(namedTd);
+        mm.register(agedTd);
+        mm.register(profileTd);
+
+        Person              person = new Person("Alice", 30);
+        Map<String, Object> store  = new HashMap<>(Map.of("email", "alice@example.com"));
+
+        FullProfile profile = (FullProfile) TraitProxy.create(mm, "FullProfile", person, store);
+        assertThat(profile.getName()).isEqualTo("Alice");
+        assertThat(profile.getAge()).isEqualTo(30);
+        assertThat(profile.getEmail()).isEqualTo("alice@example.com");
+    }
+
 
 }

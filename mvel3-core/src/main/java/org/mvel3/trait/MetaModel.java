@@ -2,7 +2,9 @@ package org.mvel3.trait;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
+import java.util.Map;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
@@ -26,7 +28,27 @@ public class MetaModel {
     public RoutingTable getOrBuildRoutingTable(TypeDescriptor td, Class<?> coreClass) {
         return routingCache.computeIfAbsent(
             new RoutingCacheKey(td.name(), coreClass),
-            k -> RoutingTable.build(td, coreClass, collectJavaInterfaces(td.name())));
+            k -> {
+                Map<String, PropertyDescriptor> allProps = collectAllProperties(td.name());
+                TypeDescriptor flat = new TypeDescriptor(td.name(), td.javaType(), allProps, td.supertypes());
+                return RoutingTable.build(flat, coreClass, collectJavaInterfaces(td.name()));
+            });
+    }
+
+    private Map<String, PropertyDescriptor> collectAllProperties(String typeName) {
+        Map<String, PropertyDescriptor> result = new LinkedHashMap<>();
+        collectAllPropertiesWalk(typeName, result, new HashSet<>());
+        return result;
+    }
+
+    private void collectAllPropertiesWalk(String typeName, Map<String, PropertyDescriptor> result, Set<String> visited) {
+        if (!visited.add(typeName)) {return;}
+        TypeDescriptor td = typesByName.get(typeName);
+        if (td == null) {return;}
+        for (String supertype : td.supertypes()) {
+            collectAllPropertiesWalk(supertype, result, visited);
+        }
+        result.putAll(td.properties());
     }
 
     public void register(TypeDescriptor type) {
