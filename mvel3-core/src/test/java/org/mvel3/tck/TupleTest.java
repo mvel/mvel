@@ -177,8 +177,6 @@ class TupleTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tupleWithVariablesInfersSignatureKey(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.INTERPRETED,
-                                                     "Compiled mode does not infer signature keys from variable types (see #702)");
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(name, age)", Map.of("name", "Alice", "age", 42));
         assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
     }
@@ -189,6 +187,21 @@ class TupleTest implements DualModeTest {
         Tuple2<?, ?> r1 = (Tuple2<?, ?>) eval(mode, "(\"Alice\", 42)");
         Tuple2<?, ?> r2 = (Tuple2<?, ?>) eval(mode, "(\"Bob\", 99)");
         assertThat(r1.signatureKey()).isEqualTo(r2.signatureKey());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tupleWithPrimitiveAndListVariablesInfersSignatureKey(ExecutionMode mode) {
+        Tuple3<?, ?, ?> result = (Tuple3<?, ?, ?>) eval(mode, "(flag, items, 1)",
+                                                        Map.of("flag", true, "items", new java.util.ArrayList<>()));
+        assertThat(result.signatureKey()).isEqualTo("(Boolean, ArrayList, Integer)");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tupleWithDeclaredLocalsInfersSignatureKey(ExecutionMode mode) {
+        Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "int seats = 4; String room = \"Atlas\"; (room, seats);");
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
     }
 
     @ParameterizedTest

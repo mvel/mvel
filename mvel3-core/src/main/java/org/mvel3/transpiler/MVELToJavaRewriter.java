@@ -3375,6 +3375,12 @@ public class MVELToJavaRewriter {
         if (expr instanceof BooleanLiteralExpr) {return "Boolean";}
         if (expr instanceof NullLiteralExpr) {return "Object";}
         if (expr instanceof CharLiteralExpr) {return "Character";}
+        // The symbol solver does not type the evaluator's variables, so read the type they are declared with.
+        if (expr instanceof NameExpr nameExpr) {
+            Type declared = declaredVars.get(nameExpr.getNameAsString());
+            if (declared instanceof PrimitiveType primitive) {return primitive.toBoxedType().getNameAsString();}
+            if (declared instanceof ClassOrInterfaceType type) {return type.getNameAsString();}
+        }
         try {
             ResolvedType resolved = expr.calculateResolvedType();
             String       desc     = resolved.describe();
