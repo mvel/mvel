@@ -10,7 +10,7 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#681
 covers: mvel/mvel#703
-branch: 
+branch: issue-703-antlr-block-comments
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)

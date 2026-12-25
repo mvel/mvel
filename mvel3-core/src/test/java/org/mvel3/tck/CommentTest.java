@@ -95,7 +95,6 @@ class CommentTest implements DualModeTest {
 
     // --- Comments in expressions ---
 
-    @org.junit.jupiter.api.Disabled("ANTLR parser does not support block comments mid-property-chain (see #703)")
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockCommentInPropertyChain(ExecutionMode mode) {
@@ -103,6 +102,23 @@ class CommentTest implements DualModeTest {
         vars.put("foo", new Foo());
         assertEquals("dog", eval(mode, "foo./*Hey!*/name", vars));
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void lineCommentInPropertyChain(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertEquals("dog", eval(mode, "foo.//Hey!\nname", vars));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyBlockCommentInPropertyChain(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertEquals("dog", eval(mode, "foo./**/name", vars));
+    }
+
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
