@@ -257,6 +257,210 @@ public class IterableTest implements DualModeTest {
         assertThat(result).isEqualTo(false);
     }
 
+    // === #700 Empty collection edge cases ===
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void filterOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.filter(b -> b.length() > 3).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void mapOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.map(b -> b.toUpperCase()).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void takeOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} empty = {}; empty.take(5).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void distinctOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.distinct().toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void findFirstOnEmptyReturnsEmptyOptional(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.findFirst().isEmpty();");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void dropOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.drop(3).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void flatMapOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} empty = {}; empty.flatMap(n -> MvelIterable.of(n, n + 1)).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void takeWhileOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} empty = {}; empty.takeWhile(n -> n < 10).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void dropWhileOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} empty = {}; empty.dropWhile(n -> n < 10).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void countOnEmptyReturnsZero(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.count();");
+        assertThat(result).isEqualTo(0L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anyOnEmptyReturnsFalse(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.any(b -> true);");
+        assertThat(result).isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void allOnEmptyReturnsTrue(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.all(b -> false);");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void noneOnEmptyReturnsTrue(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.none(b -> true);");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void reduceOnEmptyReturnsEmptyOptional(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} empty = {}; empty.reduce((a, b) -> a + b).isEmpty();");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void foldOnEmptyReturnsIdentity(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{Integer} empty = {}; empty.fold(0, (a, b) -> a + b);");
+        assertThat(result).isEqualTo(0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void findLastOnEmptyReturnsEmptyOptional(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.findLast().isEmpty();");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void containsOnEmptyReturnsFalse(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.contains(\"Dune\");");
+        assertThat(result).isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void toSetOnEmptyReturnsEmptySet(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.toSet();");
+        assertThat(result).isEqualTo(java.util.Set.of());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void chainedOpsOnEmptyReturnsEmpty(ExecutionMode mode) {
+        Object result = eval(mode,
+                             "{String} empty = {}; empty.filter(b -> true).map(b -> b.toUpperCase()).take(10).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    // === #700 Empty collection operations on List/Set ===
+
+    @Test
+    void emptyListFilterE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "List<String> names = []; " +
+                             "names.filter(n -> n.length() > 3).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @Test
+    void emptyListMapE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "List<String> names = []; " +
+                             "names.map(n -> n.toUpperCase()).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @Test
+    void emptyListTakeE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "List<String> names = []; " +
+                             "names.take(5).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @Test
+    void emptyListDistinctE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "List<String> names = []; " +
+                             "names.distinct().toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
+    @Test
+    void emptyListFindFirstE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "List<String> names = []; " +
+                             "names.findFirst().isEmpty();");
+        assertThat(result).isEqualTo(true);
+    }
+
+    @Test
+    void emptySetMapE2E() {
+        Object result = eval(ExecutionMode.COMPILED,
+                             "Set<String> tags = []; " +
+                             "tags.map(t -> t.toUpperCase()).toList();");
+        assertThat(result).isEqualTo(List.of());
+    }
+
 // === #674 Collection operations on List/Set ===
 
     @Test
