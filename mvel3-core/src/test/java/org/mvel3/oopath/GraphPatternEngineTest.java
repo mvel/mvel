@@ -242,4 +242,31 @@ class GraphPatternEngineTest {
                                              ));
         assertThat(nfa3.arity()).isEqualTo(3);
     }
+
+    @Test
+    void groupAlternativesShareSlotIndices() {
+        // Both alternatives bind to slot 0 — guards should read the correct value
+        // regardless of which alternative matched
+        var nfa = PatternNFA.compile(List.of(
+                PatternStep.wildcard().star(),
+                PatternStep.group(
+                        List.of(PatternStep.type(Department.class).as("match")),
+                        List.of(PatternStep.type(Team.class).as("match"))
+                                 ),
+                PatternStep.select(Doctor.class)
+                           .where((PatternGuard) (input, ctx) -> {
+                               Object match = ctx.get(0);
+                               return match != null;
+                           })
+                                            ));
+        // Arity should be 1, not 2 — alternatives are mutually exclusive
+        assertThat(nfa.arity()).isEqualTo(1);
+
+        var engine  = new GraphPatternEngine<>(nfa, Doctor.class);
+        var results = new ArrayList<Doctor>();
+        engine.match(sampleHospital()).forEachRemaining(results::add);
+
+        assertThat(results).extracting(Doctor::name)
+                           .contains("Dr. Smith", "Dr. Jones", "Dr. Wilson");
+    }
 }

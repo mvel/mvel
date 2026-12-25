@@ -41,9 +41,15 @@ public class PatternNFA {
     private static class SlotCounter {
         private int next = 0;
 
-        int assign() {return next++;}
+        int assign()              {return next++;}
 
-        int total()  {return next;}
+        int snapshot()            {return next;}
+
+        void reset(int snapshot)  {next = snapshot;}
+
+        void advanceTo(int value) {if (value > next) {next = value;}}
+
+        int total()               {return next;}
     }
 
     public static PatternNFA compile(List<PatternStep> steps) {
@@ -236,9 +242,12 @@ public class PatternNFA {
     }
 
     private static Fragment buildGroupFragment(PatternStep.GroupStep step, SlotCounter slots) {
-        NFAState start  = new NFAState();
-        NFAState accept = new NFAState();
+        NFAState start      = new NFAState();
+        NFAState accept     = new NFAState();
+        int      baseline   = slots.snapshot();
+        int      maxReached = baseline;
         for (List<PatternStep> alternative : step.alternatives()) {
+            slots.reset(baseline);
             Fragment altFragment = null;
             for (PatternStep altStep : alternative) {
                 Fragment f = buildFragment(altStep, slots);
@@ -253,7 +262,11 @@ public class PatternNFA {
                 start.addEpsilon(altFragment.start());
                 altFragment.accept().addEpsilon(accept);
             }
+            if (slots.snapshot() > maxReached) {
+                maxReached = slots.snapshot();
+            }
         }
+        slots.reset(maxReached);
         return new Fragment(start, accept);
     }
 
@@ -261,9 +274,12 @@ public class PatternNFA {
                                                MetaModel metaModel,
                                                DataAccessor accessor,
                                                SlotCounter slots) {
-        NFAState start  = new NFAState();
-        NFAState accept = new NFAState();
+        NFAState start      = new NFAState();
+        NFAState accept     = new NFAState();
+        int      baseline   = slots.snapshot();
+        int      maxReached = baseline;
         for (List<PatternStep> alternative : step.alternatives()) {
+            slots.reset(baseline);
             Fragment altFragment = null;
             for (PatternStep altStep : alternative) {
                 Fragment f = buildFragment(altStep, metaModel, accessor, slots);
@@ -278,7 +294,11 @@ public class PatternNFA {
                 start.addEpsilon(altFragment.start());
                 altFragment.accept().addEpsilon(accept);
             }
+            if (slots.snapshot() > maxReached) {
+                maxReached = slots.snapshot();
+            }
         }
+        slots.reset(maxReached);
         return new Fragment(start, accept);
     }
 
