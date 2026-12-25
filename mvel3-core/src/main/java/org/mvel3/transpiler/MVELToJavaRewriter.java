@@ -3415,6 +3415,10 @@ public class MVELToJavaRewriter {
             if (decl != null) {
                 return classToSignatureTypeName(decl.clazz());
             }
+            // Variables declared in the expression are not in the context; read their declared type.
+            Type declared = declaredVars.get(nameExpr.getNameAsString());
+            if (declared instanceof PrimitiveType primitive) {return primitive.toBoxedType().getNameAsString();}
+            if (declared instanceof ClassOrInterfaceType type) {return type.getNameAsString();}
         }
         try {
             ResolvedType resolved = expr.calculateResolvedType();

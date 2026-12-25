@@ -191,6 +191,21 @@ class TupleTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
+    void tupleWithPrimitiveAndListVariablesInfersSignatureKey(ExecutionMode mode) {
+        Tuple3<?, ?, ?> result = (Tuple3<?, ?, ?>) eval(mode, "(flag, items, 1)",
+                                                        Map.of("flag", true, "items", new java.util.ArrayList<>()));
+        assertThat(result.signatureKey()).isEqualTo("(Boolean, ArrayList, Integer)");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tupleWithDeclaredLocalsInfersSignatureKey(ExecutionMode mode) {
+        Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "int seats = 4; String room = \"Atlas\"; (room, seats);");
+        assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
     void tupleIsReifiable(ExecutionMode mode) {
         Object result = eval(mode, "(\"a\", 1)");
         assertThat(result).isInstanceOf(org.mvel3.units.Reifiable.class);
