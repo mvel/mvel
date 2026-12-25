@@ -59,7 +59,7 @@ public TypedPath<A> path(Function1 traversal) {
 
 Same pattern for `path(Function1, Predicate1)`, `pathArray(Function1)`, and `pathSingle(Function1)`.
 
-`filter()` follows the existing PathBuilder pattern — element-only (`Predicate<alpha(i)>`) and context-aware (`Predicate2<alpha(i), BaseTuple>`) variants, composing via AND.
+`filter()` adds a predicate to the most recent step (AND-composed with any existing filter). Parameter types are erased (raw `Predicate` / raw `Predicate2`) — same as path(). The self-returning builder can't track which step is "current," so typed filter parameters would always resolve to the last declared type regardless of position. The runtime body is identical to PathBuilder's filter: it applies to `steps.get(steps.size() - 1)`.
 
 ### Typed terminal: fn()
 
