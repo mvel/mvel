@@ -77,3 +77,4 @@
 | [2026-12-23-mdp06-permuplate-comes-home.md](2026-12-23-mdp06-permuplate-comes-home.md) | 2026-12-23 | Permuplate migrated to mvel org; records vs inheritance for Tuples; cross-product template design for functional types |
 | [2026-12-24-mdp07-when-the-generator-pushes-back.md](2026-12-24-mdp07-when-the-generator-pushes-back.md) | 2026-12-24 | Implementation of Permuplate tuple migration — three Permuplate limitations forced design adaptations that produced a simpler result |
 | [2026-12-25-mdp08-when-the-tuple-swallows-the-map.md](2026-12-25-mdp08-when-the-tuple-swallows-the-map.md) | 2026-12-25 | Replaced Map-based MatchContext with BaseTuple in the OOPath NFA engine — three access tiers, slot counter fix, recursive negation, Permuplate PathBuilder |
+| [2026-12-25-mdp09-when-the-types-compose.md](2026-12-25-mdp09-when-the-types-compose.md) | 2026-12-25 | PathBuilder API parity — cross-step context, platform type algebra, Permuplate arc |
