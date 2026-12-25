@@ -109,7 +109,7 @@ public class TypedPath<
     // --- Terminal: fn() — typed with FunctionN, bridges via TupleN.map() ---
 
     @SuppressWarnings("unchecked")
-    @PermuteBody(body = "{ return new OOPathQuery<>(new java.util.ArrayList<>(steps), null, (org.mvel3.units.Function2<Object, org.mvel3.units.BaseTuple, R>) (leaf, tuple) -> (R) ((org.mvel3.units.BaseTuple.Tuple${i}) tuple).map(mapper)); }")
+    @PermuteBody(body = "{ return new OOPathQuery<>(new java.util.ArrayList<>(steps), null, (org.mvel3.units.Function2<Object, org.mvel3.units.BaseTuple, R>) (_leaf, tuple) -> (R) ((org.mvel3.units.BaseTuple.Tuple${i}) tuple).map(mapper)); }")
     public <R> OOPathQuery<R> fn(
             @PermuteDeclr(type = "org.mvel3.units.Function${i}<${typeArgList(1, i, 'alpha')}, R>",
                           name = "mapper")
