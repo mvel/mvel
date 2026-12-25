@@ -46,9 +46,10 @@ class TupleTranspilerTest implements TranspilerTest {
     void tupleWithVariables() {
         test(ctx -> {
             ctx.addImport("org.mvel3.units.BaseTuple.Tuple2");
+            ctx.addImport("org.mvel3.units.BaseTuple");
             ctx.addDeclaration("name", String.class);
             ctx.addDeclaration("age", Integer.class);
-        }, "(name, age)", "return new Tuple2<>(name, age);");
+        }, "(name, age)", "return BaseTuple.withKey(new Tuple2<>(name, age), \"(String, Integer)\");");
     }
 
     @Test

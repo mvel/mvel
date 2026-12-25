@@ -3375,28 +3375,49 @@ public class MVELToJavaRewriter {
         if (expr instanceof BooleanLiteralExpr) {return "Boolean";}
         if (expr instanceof NullLiteralExpr) {return "Object";}
         if (expr instanceof CharLiteralExpr) {return "Character";}
+        if (expr instanceof NameExpr nameExpr) {
+            Declaration<?> decl = context.findDeclarations(nameExpr.getNameAsString());
+            if (decl != null) {
+                return classToSignatureTypeName(decl.clazz());
+            }
+        }
         try {
             ResolvedType resolved = expr.calculateResolvedType();
             String       desc     = resolved.describe();
-            return switch (desc) {
-                case "int" -> "Integer";
-                case "long" -> "Long";
-                case "double" -> "Double";
-                case "float" -> "Float";
-                case "boolean" -> "Boolean";
-                case "char" -> "Character";
-                case "byte" -> "Byte";
-                case "short" -> "Short";
-                default -> {
-                    if (desc.startsWith("java.lang.")) {
-                        yield desc.substring("java.lang.".length());
-                    }
-                    yield desc;
-                }
-            };
+            return resolvedTypeDescToSignatureName(desc);
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    private static String resolvedTypeDescToSignatureName(String desc) {
+        return switch (desc) {
+            case "int" -> "Integer";
+            case "long" -> "Long";
+            case "double" -> "Double";
+            case "float" -> "Float";
+            case "boolean" -> "Boolean";
+            case "char" -> "Character";
+            case "byte" -> "Byte";
+            case "short" -> "Short";
+            default -> {
+                if (desc.startsWith("java.lang.")) {
+                    yield desc.substring("java.lang.".length());
+                }
+                yield desc;
+            }
+        };
+    }
+
+    private static String classToSignatureTypeName(Class<?> clazz) {
+        if (clazz.isPrimitive()) {
+            return resolvedTypeDescToSignatureName(clazz.getName());
+        }
+        String name = clazz.getCanonicalName();
+        if (name.startsWith("java.lang.")) {
+            return name.substring("java.lang.".length());
+        }
+        return clazz.getSimpleName();
     }
 
 

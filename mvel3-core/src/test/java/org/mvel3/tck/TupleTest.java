@@ -177,8 +177,6 @@ class TupleTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tupleWithVariablesInfersSignatureKey(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.INTERPRETED,
-                                                     "Compiled mode does not infer signature keys from variable types (see #702)");
         Tuple2<?, ?> result = (Tuple2<?, ?>) eval(mode, "(name, age)", Map.of("name", "Alice", "age", 42));
         assertThat(result.signatureKey()).isEqualTo("(String, Integer)");
     }
