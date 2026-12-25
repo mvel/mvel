@@ -160,6 +160,11 @@ branch: issue-703-antlr-block-comments
 - [x] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
+- [ ] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low)
+- [ ] mvel/mvel#699 — zero-copy-MvelIterable (S/Med)
+- [ ] mvel/mvel#704 — schema-ref-resolution (S/Med)
+- [ ] mvel/mvel#698 — MethodHandle-property-resolver
+- [ ] mvel/mvel#494 — method-property-resolution-caching (S/Med)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
