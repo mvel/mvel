@@ -1,33 +1,28 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-25 — pathN type-safe entry)
+## Last Session (2026-12-25 — queue setup)
 
-Completed #724 (pathN type-safe entry pattern for OOPath). Designed, implemented, tested, and reviewed.
+Completed #724 (pathN type-safe entry), landed on main. Queued 5 issues for the next batch of work. Branch scaffolded for #700 but no implementation started.
 
-### What was built
+### Queue
 
-- **TypedPath Permuplate template** (`mvel3-core/src/main/permuplate/org/mvel3/oopath/TypedPath.java`) — generates `TypedPath2` through `TypedPath8`. Each class carries all N declared type parameters, has self-returning `path()` / `pathArray()` / `pathSingle()` / `filter()` with erased intermediates, and a typed `fn(FunctionN<A,...,R>)` terminal that bridges to `OOPathQuery` via `TupleN.map()`.
-- **pathN() entry methods** on `PathBuilder1` — 7 methods (`path2()` through `path8()`), suppressed from `PathBuilder2`–`PathBuilder8` via `@PermuteOmit(when = "true")`.
-- **TypedPathTest** — 9 tests covering fn() with individual args, select(), filter, pathArray, pathSingle, parity with step-by-step builder, cross-step typed access, and where() post-filter.
+| # | Title | Scale | Complexity | Status |
+|---|-------|-------|------------|--------|
+| 700 | TCK: empty collection edge case tests for MvelIterable | XS | Low | Active, branch created, no work done |
+| 702 | Compiled mode: tuple signature key not inferred | S | Low | Queued |
+| 686 | RoutingTable.hasGetter() bare-name getter mismatch | XS | Low | Queued |
+| 685 | RoutingTable.build() missing supertype properties | S | Low | Queued |
+| 703 | ANTLR parser: block comments mid-property-chain | S | Med | Queued |
 
-### Key decisions
+### For next session
 
-- **Self-returning countdown, not 2D matrix** — TypedPathN returns `this` from every `path()` call. Erased intermediates (raw Function1). 7 generated classes vs ~46 for a fully typed alternative. Justified because pathN() is for the MVEL transpiler, not human use.
-- **FunctionN with individual args** — `fn()` takes `Function3<Dept, Team, Doctor, R>` not `Function2<Doctor, Tuple3, R>`. Consistent with permuplate functional families (NCtxConsumer/NCtxPredicate pattern).
-- **TupleN.map() as the bridge** — `fn()` body: `(R) ((TupleN) tuple).map(mapper)`. The `(R)` cast is necessary because raw TupleN erasure makes `map()` return Object.
-- **fn1() test helper** — raw `Function1` casts don't work with method references or typed lambdas. `fn1(Hospital::departments)` wraps typed `Function1<A,B>` to raw for passing to erased `path()`.
+Start with `work continue` on the #700 branch. It's XS/Low — read the issue, write the edge case tests, done. Then `work done` → `work continue` to advance through the queue.
 
-### What didn't work
+### Prior session context (landed)
 
-- Raw `Function1` cast on method references: `(Function1) Hospital::departments` doesn't compile. Java can't match the method reference to raw Function1's `apply(Object)`. Solved with the `fn1()` helper.
-- Initial `fn()` body without `(R)` cast: `((TupleN) tuple).map(mapper)` returns Object from raw tuple. Compile error on all 7 generated classes.
+#724 added `TypedPath2`–`TypedPath8` via Permuplate — self-returning countdown builders with typed `fn(FunctionN)` terminals bridging via `TupleN.map()`. 7 entry methods on `PathBuilder1`. All landed on main.
 
 ## References
 
-- Spec: `docs/specs/issue-724-pathbuilder-type-safe-entry/2026-12-25-pathN-type-safe-entry-design.md`
-- Plan: `.notes/plans/2026-12-25-pathN-type-safe-entry.md`
-- Decisions: `.notes/specs/issue-724-pathbuilder-type-safe-entry/decisions.md`
-- Diary: `docs/blog/2026-12-25-mdp10-the-generics-wall.md`
-- Template: `mvel3-core/src/main/permuplate/org/mvel3/oopath/TypedPath.java`
-- Tests: `mvel3-core/src/test/java/org/mvel3/oopath/TypedPathTest.java`
-- Drools reference: `~/dev/permuplate/permuplate-mvn-examples/.../drools/RuleOOPathBuilder.java`
+- #724 spec: `docs/specs/issue-724-pathbuilder-type-safe-entry/2026-12-25-pathN-type-safe-entry-design.md`
+- #724 diary: `docs/blog/2026-12-25-mdp10-the-generics-wall.md`
