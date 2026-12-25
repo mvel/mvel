@@ -59,6 +59,37 @@ class DataAccessorTest {
         assertThat(accessor.has(person, "nonexistent")).isFalse();
     }
 
+    @Test
+    void reflectiveAccessorBareNameGetters() {
+        var accessor = new ReflectiveDataAccessor();
+        var fluent = new FluentPerson();
+
+        assertThat(accessor.has(fluent, "name")).isTrue();
+        assertThat(accessor.get(fluent, "name")).isEqualTo("Alice");
+        assertThat(accessor.get(fluent, "active")).isEqualTo(true);
+        assertThat(accessor.propertyNames(fluent)).containsExactlyInAnyOrder("name", "active");
+    }
+
+    @Test
+    void reflectiveAccessorRecordAndDerivedGetters() {
+        var accessor = new ReflectiveDataAccessor();
+        var person = new PersonRecord("Alice", 30);
+
+        assertThat(accessor.get(person, "name")).isEqualTo("Alice");
+        assertThat(accessor.get(person, "label")).isEqualTo("Alice:30");
+        assertThat(accessor.propertyNames(person))
+                .containsExactlyInAnyOrder("name", "age", "label");
+    }
+
+    public record PersonRecord(String name, int age) {
+        public String getLabel() { return name + ":" + age; }
+    }
+
+    public static class FluentPerson {
+        public String name() { return "Alice"; }
+        public boolean active() { return true; }
+    }
+
     public static class TestPerson {
         private String name;
         private int age;

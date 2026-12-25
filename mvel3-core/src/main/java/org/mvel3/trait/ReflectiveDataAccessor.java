@@ -83,19 +83,33 @@ public class ReflectiveDataAccessor implements DataAccessor {
                 accessor.trySetAccessible();
                 getters.put(rc.getName(), accessor);
             }
-            return getters;
         }
+        // Bean-style getters, then bare-name accessors (record-style name() on a
+        // regular class), matching RoutingTable.hasGetter(). Earlier entries win,
+        // so a record component or getName() takes precedence over name().
         for (Method m : clazz.getMethods()) {
             if (m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
+            if (m.getDeclaringClass() == Object.class) {continue;}
             String name = m.getName();
             if (name.startsWith("get") && name.length() > 3) {
                 m.trySetAccessible();
-                getters.put(Introspector.decapitalize(name.substring(3)), m);
+                getters.putIfAbsent(Introspector.decapitalize(name.substring(3)), m);
             } else if (name.startsWith("is") && name.length() > 2
                        && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
                 m.trySetAccessible();
-                getters.put(Introspector.decapitalize(name.substring(2)), m);
+                getters.putIfAbsent(Introspector.decapitalize(name.substring(2)), m);
             }
+        }
+        for (Method m : clazz.getMethods()) {
+            if (m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
+            if (m.getDeclaringClass() == Object.class) {continue;}
+            String name = m.getName();
+            if (name.equals("toString") || name.equals("hashCode") || name.equals("clone")) {continue;}
+            if ((name.startsWith("get") || name.startsWith("set")) && name.length() > 3) {continue;}
+            if (name.startsWith("is") && name.length() > 2
+                    && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {continue;}
+            m.trySetAccessible();
+            getters.putIfAbsent(name, m);
         }
         return getters;
     }
