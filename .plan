@@ -7,9 +7,9 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
 active: mvel/mvel#681
-covers: 
+covers: mvel/mvel#700
 branch: 
 
 ## Queue
@@ -155,6 +155,11 @@ branch:
 - [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
 - [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
 - [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
+- [ ] mvel/mvel#700 — TCK (XS/Low) ← active
+- [ ] mvel/mvel#702 — Compiled-mode-tuple-signature-key-not-inferred (S/Low)
+- [ ] mvel/mvel#686 — RoutingTable-hasGetter-bare-name-getter-mismatch (XS/Low)
+- [ ] mvel/mvel#685 — RoutingTable-build-missing-supertype-properties (S/Low)
+- [ ] mvel/mvel#703 — ANTLR-parser-block-comments-mid-property-chain (S/Med)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
