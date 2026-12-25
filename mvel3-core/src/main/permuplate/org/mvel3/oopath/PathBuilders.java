@@ -35,7 +35,7 @@ public class PathBuilders {
                      body = "{ steps.add(new OOPathQuery.StepDef((java.util.function.Function<Object, Object>) (java.util.function.Function<?, ?>) traversal, null)); return new PathBuilder${i+1}<>(steps); }")
         @PermuteBody(when = "i == 8",
                      body = "{ throw new UnsupportedOperationException(\"Maximum path depth of 8 reached\"); }")
-        public <Z> PathBuilder2<A, Z> step(
+        public <Z> PathBuilder2<A, Z> path(
                 @PermuteDeclr(type = "java.util.function.Function<${alpha(i)}, ? extends Iterable<Z>>", name = "traversal")
                 Function<A, ? extends Iterable<Z>> traversal) {
             steps.add(new OOPathQuery.StepDef((Function<Object, Object>) (Function<?, ?>) traversal, null));

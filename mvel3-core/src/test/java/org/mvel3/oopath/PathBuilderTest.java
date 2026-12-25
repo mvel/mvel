@@ -32,7 +32,7 @@ class PathBuilderTest {
     @Test
     void singleStepNavigation() {
         List<Department> results = OOPath.<Hospital>query()
-                .step(Hospital::departments)
+                .path(Hospital::departments)
                 .<Department>select()
                 .toList(sampleHospital());
 
@@ -43,8 +43,8 @@ class PathBuilderTest {
     @Test
     void twoStepNavigation() {
         List<Team> results = OOPath.<Hospital>query()
-                .step(Hospital::departments)
-                .step(Department::teams)
+                .path(Hospital::departments)
+                .path(Department::teams)
                 .<Team>select()
                 .toList(sampleHospital());
 
@@ -55,9 +55,9 @@ class PathBuilderTest {
     @Test
     void threeStepNavigationWithFilter() {
         List<Doctor> results = OOPath.<Hospital>query()
-                .step(Hospital::departments)
-                .step(Department::teams)
-                .step(Team::members)
+                .path(Hospital::departments)
+                .path(Department::teams)
+                .path(Team::members)
                 .<Doctor>select()
                 .where(d -> d.salary() > 130000)
                 .toList(sampleHospital());
@@ -69,9 +69,9 @@ class PathBuilderTest {
     @Test
     void selectWithTypeWitness() {
         List<Doctor> results = OOPath.<Hospital>query()
-                .step(Hospital::departments)
-                .step(Department::teams)
-                .step(Team::members)
+                .path(Hospital::departments)
+                .path(Department::teams)
+                .path(Team::members)
                 .<Doctor>select()
                 .toList(sampleHospital());
 
@@ -82,10 +82,10 @@ class PathBuilderTest {
     @Test
     void filterAtIntermediateStep() {
         List<Doctor> results = OOPath.<Hospital>query()
-                .step(Hospital::departments)
+                .path(Hospital::departments)
                 .filter(d -> d.budget() > 400000)
-                .step(Department::teams)
-                .step(Team::members)
+                .path(Department::teams)
+                .path(Team::members)
                 .<Doctor>select()
                 .toList(sampleHospital());
 
