@@ -4,6 +4,18 @@ lexer grammar Mvel3Lexer;
 
 import JavaLexer;
 
+@members {
+    // Whether a '*/' closes the '/*' whose '*' is LA(1). Used by PATH_NAV.
+    private boolean isBlockCommentClosed() {
+        for (int i = 2; _input.LA(i) != EOF; i++) {
+            if (_input.LA(i) == '*' && _input.LA(i + 1) == '/') {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
 // MVEL-specific keywords and operators
 IN        : 'in';
 CONTAINS  : 'contains';
@@ -36,15 +48,20 @@ EXCL_DOT     : '!.';
 // Anything else after './*' (letters, digits, spaces, punctuation) indicates block
 // comment content, so PATH_NAV yields to DOT and COMMENT matches on the hidden channel.
 //
-// Special case for '**': LA(2)='*' is accepted ONLY when LA(3)!='/' — this prevents
-// '/**/' from being consumed as OOPath wildcard+Kleene, since '/**/' is also a valid
-// empty block comment (and a far more common intent). OOPath Kleene before a separator
-// uses the bounded quantifier form '*{0,}' or the '..' sugar instead.
+// Exception: if no '*/' follows there is no comment, and the '*' is a wildcard after all,
+// usually as the last step of the path, e.g. (hospital./*).size().
+//
+// Special case for '**': it is not in the list because the lexer reads it as POWER, so
+// './**' never parses as OOPath wildcard+Kleene. It can only start a comment, '/**/' or
+// '/** ... */'. OOPath Kleene before a separator uses the '..' sugar instead.
 //
 // Remaining edge cases where PATH_NAV wins over comments: './*' followed by a char
 // in the OOPath follow set (+, ?, {, [, /) where that char also happens to be comment
 // content (e.g. '/*+*/') — these are vanishingly rare comment patterns.
-PATH_NAV     : './' { _input.LA(1) != '/' && (_input.LA(1) != '*' || _input.LA(2) == '/' || (_input.LA(2) == '*' && _input.LA(3) != '/') || _input.LA(2) == '+' || _input.LA(2) == '?' || _input.LA(2) == '{' || _input.LA(2) == '[') }?;
+//
+// The other way round, COMMENT wins over a wildcard as the last step if a '*/' follows
+// later, e.g. hospital./*.size() /* all */. A space avoids that: hospital./ *.size()
+PATH_NAV     : './' { _input.LA(1) != '/' && (_input.LA(1) != '*' || _input.LA(2) == '/' || _input.LA(2) == '+' || _input.LA(2) == '?' || _input.LA(2) == '{' || _input.LA(2) == '[' || !isBlockCommentClosed()) }?;
 PLUS_MINUS : '±';
 
 // Range operators (longer match first)

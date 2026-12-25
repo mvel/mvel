@@ -119,6 +119,13 @@ class CommentTest implements DualModeTest {
         assertEquals("dog", eval(mode, "foo./**/name", vars));
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void javadocCommentInPropertyChain(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("foo", new Foo());
+        assertEquals("dog", eval(mode, "foo./** its name */name", vars));
+    }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
