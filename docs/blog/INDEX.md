@@ -80,3 +80,4 @@
 | [2026-12-25-mdp09-when-the-types-compose.md](2026-12-25-mdp09-when-the-types-compose.md) | 2026-12-25 | PathBuilder API parity — cross-step context, platform type algebra, Permuplate arc |
 | [2026-12-25-mdp10-the-generics-wall.md](2026-12-25-mdp10-the-generics-wall.md) | 2026-12-25 | pathN() countdown builder — declaring types upfront to work around Java's forward-only inference, with a TupleN.map() bridge connecting compile-time safety to runtime execution |
 | [2026-12-25-mdp11-promises-that-agree.md](2026-12-25-mdp11-promises-that-agree.md) | 2026-12-25 | Four bugs with one pattern: components making independent promises that disagree on edges |
+| [2026-12-25-mdp12-when-two-operators-claim-the-same-chars.md](2026-12-25-mdp12-when-two-operators-claim-the-same-chars.md) | 2026-12-25 | Resolving the lexer-level ambiguity between OOPath ./ and Java block comments using the grammar's FIRST set |
