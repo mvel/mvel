@@ -159,10 +159,10 @@ branch: issue-725-pathbuilder-api-parity
     - [ ] Task 2: PredicateConsumer-combinators-and-Tuple-bridge
   - [ ] Batch 2: Foundation
     - [ ] Task 3: PathBuilder-inline-false-migration
-    - [ ] Task 4: StepDef-and-toList-tuple-accumulation
-  - [ ] Batch 3: API-surface
-    - [ ] Task 5: Path-overloads-with-PermuteBodyFragment
-    - [ ] Task 6: Terminal-fn-and-comprehensive-tests
+    - [x] Task 4: StepDef-and-toList-tuple-accumulation
+  - [x] Batch 3: API-surface
+    - [x] Task 5: Path-overloads-with-PermuteBodyFragment
+    - [x] Task 6: Terminal-fn-and-comprehensive-tests
 - [ ] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern
 
 ## Deferred
