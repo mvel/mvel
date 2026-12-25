@@ -7,10 +7,10 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
+status: drained
 active: mvel/mvel#681
 branch: 
-covers: mvel/mvel#716
+covers: 
 
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
@@ -149,9 +149,9 @@ covers: mvel/mvel#716
 - [x] mvel/mvel#707 — oopath-generic-graph-api (M/High)
 - [x] mvel/mvel#718 — permuplate-groupid-ci-release (S/Med)
 - [x] mvel/mvel#717 — adopt-permuplate-arity-types (M/Med)
-- [ ] mvel/mvel#716 — tuple-based-matchcontext ← active
-- [ ] mvel/mvel#715 — multi-step-negation-sub-patterns
-- [ ] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
+- [ ] mvel/mvel#716 — tuple-based-matchcontext ← done on issue-716-tuple-based-matchcontext
+- [ ] mvel/mvel#715 — multi-step-negation-sub-patterns ← done on issue-715-multi-step-negation-sub-patterns
+- [ ] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med) ← done on issue-720-oopath-permuplate-pathbuilders
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
