@@ -132,4 +132,41 @@ public class PathBuilder1<
             Function2<A, BaseTuple, R> mapper) {
         return new OOPathQuery<>(new ArrayList<>(steps), null, (Function2<Object, BaseTuple, R>) (Function2<?, ?, ?>) mapper);
     }
+// --- pathN() type-safe countdown entry points ---
+
+    @PermuteOmit(when = "true")
+    public <B, C> TypedPath2<B, C> path2() {
+        return new TypedPath2<>(new java.util.ArrayList<>(steps));
+    }
+
+    @PermuteOmit(when = "true")
+    public <B, C, D> TypedPath3<B, C, D> path3() {
+        return new TypedPath3<>(new java.util.ArrayList<>(steps));
+    }
+
+    @PermuteOmit(when = "true")
+    public <B, C, D, E> TypedPath4<B, C, D, E> path4() {
+        return new TypedPath4<>(new java.util.ArrayList<>(steps));
+    }
+
+    @PermuteOmit(when = "true")
+    public <B, C, D, E, F> TypedPath5<B, C, D, E, F> path5() {
+        return new TypedPath5<>(new java.util.ArrayList<>(steps));
+    }
+
+    @PermuteOmit(when = "true")
+    public <B, C, D, E, F, G> TypedPath6<B, C, D, E, F, G> path6() {
+        return new TypedPath6<>(new java.util.ArrayList<>(steps));
+    }
+
+    @PermuteOmit(when = "true")
+    public <B, C, D, E, F, G, H> TypedPath7<B, C, D, E, F, G, H> path7() {
+        return new TypedPath7<>(new java.util.ArrayList<>(steps));
+    }
+
+    @PermuteOmit(when = "true")
+    public <B, C, D, E, F, G, H, I> TypedPath8<B, C, D, E, F, G, H, I> path8() {
+        return new TypedPath8<>(new java.util.ArrayList<>(steps));
+    }
+
 }
