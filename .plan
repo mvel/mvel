@@ -7,9 +7,11 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
+status: active
 active: mvel/mvel#681
+covers: mvel/mvel#726
 
+branch: issue-726-oopath-root-cause-msg
 ## Queue
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
@@ -150,7 +152,7 @@ active: mvel/mvel#681
 - [x] mvel/mvel#716 — tuple-based-matchcontext
 - [x] mvel/mvel#715 — multi-step-negation-sub-patterns
 - [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
-- [ ] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low)
+- [ ] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← active
 - [ ] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med)
 - [ ] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern
 

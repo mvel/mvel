@@ -1,6 +1,7 @@
 package org.mvel3.trait;
 
 import java.beans.Introspector;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -20,6 +21,11 @@ public class ReflectiveDataAccessor implements DataAccessor {
         }
         try {
             return getter.invoke(target);
+        } catch (InvocationTargetException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException re) { throw re; }
+            if (cause instanceof Error err) { throw err; }
+            throw new RuntimeException(cause);
         } catch (ReflectiveOperationException e) {
             throw new TraitPropertyException(property, target.getClass().getSimpleName(), target);
         }
@@ -33,6 +39,11 @@ public class ReflectiveDataAccessor implements DataAccessor {
         }
         try {
             setter.invoke(target, value);
+        } catch (InvocationTargetException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException re) { throw re; }
+            if (cause instanceof Error err) { throw err; }
+            throw new RuntimeException(cause);
         } catch (ReflectiveOperationException e) {
             throw new TraitPropertyException(property, target.getClass().getSimpleName(), target);
         }
