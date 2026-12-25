@@ -1,6 +1,11 @@
 package org.mvel3.oopath;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.units.BaseTuple;
+import org.mvel3.units.Function1;
+import org.mvel3.units.Function2;
+import org.mvel3.units.Predicate1;
+import org.mvel3.units.Predicate2;
 
 import java.util.List;
 
@@ -91,5 +96,174 @@ class PathBuilderTest {
 
         assertThat(results).extracting(Doctor::name)
                 .containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
+    // --- Inline filter on path() ---
+
+    @Test
+    void pathWithInlineFilter() {
+        List<Doctor> results = OOPath.<Hospital>query()
+                .path(Hospital::departments, (Predicate1<Department>) d -> d.budget() > 400000)
+                .path(Department::teams)
+                .path(Team::members)
+                .<Doctor>select()
+                .toList(sampleHospital());
+
+        assertThat(results).extracting(Doctor::name)
+                .containsExactly("Dr. Smith", "Dr. Jones");
+    }
+
+    // --- pathArray ---
+
+    record Clinic(String name, Doctor[] staff) {}
+
+    @Test
+    void pathArrayTraversal() {
+        var clinic = new Clinic("Downtown", new Doctor[]{
+                new Doctor("Dr. A", 100000, true),
+                new Doctor("Dr. B", 200000, false)
+        });
+
+        List<Doctor> results = OOPath.<Clinic>query()
+                .pathArray((Function1<Clinic, Doctor[]>) Clinic::staff)
+                .<Doctor>select()
+                .toList(clinic);
+
+        assertThat(results).extracting(Doctor::name)
+                .containsExactly("Dr. A", "Dr. B");
+    }
+
+    @Test
+    void pathArrayWithNullReturnsEmpty() {
+        var clinic = new Clinic("Empty", null);
+
+        List<Doctor> results = OOPath.<Clinic>query()
+                .pathArray((Function1<Clinic, Doctor[]>) Clinic::staff)
+                .<Doctor>select()
+                .toList(clinic);
+
+        assertThat(results).isEmpty();
+    }
+
+    // --- pathSingle ---
+
+    record Wrapper(Doctor doctor) {}
+
+    @Test
+    void pathSingleTraversal() {
+        var wrapper = new Wrapper(new Doctor("Dr. Solo", 150000, true));
+
+        List<Doctor> results = OOPath.<Wrapper>query()
+                .pathSingle((Function1<Wrapper, Doctor>) Wrapper::doctor)
+                .<Doctor>select()
+                .toList(wrapper);
+
+        assertThat(results).extracting(Doctor::name)
+                .containsExactly("Dr. Solo");
+    }
+
+    @Test
+    void pathSingleNullReturnsEmpty() {
+        var wrapper = new Wrapper(null);
+
+        List<Doctor> results = OOPath.<Wrapper>query()
+                .pathSingle((Function1<Wrapper, Doctor>) Wrapper::doctor)
+                .<Doctor>select()
+                .toList(wrapper);
+
+        assertThat(results).isEmpty();
+    }
+
+    // --- Cross-step context ---
+
+    @Test
+    void crossStepContextFilter() {
+        List<Doctor> results = OOPath.<Hospital>query()
+                .path(Hospital::departments)
+                .path(Department::teams)
+                .path(Team::members)
+                .filter((Predicate2<Doctor, BaseTuple>)
+                        (doctor, ctx) -> doctor.salary() > ((Department) ctx.get(0)).budget() * 0.3)
+                .<Doctor>select()
+                .toList(sampleHospital());
+
+        // Dr. Wilson (180k) > Neurology budget (300k) * 0.3 = 90k ✓
+        // Dr. Smith (150k) > Cardiology budget (500k) * 0.3 = 150k ✗ (equal, not greater)
+        // Dr. Jones (120k) > Cardiology budget (500k) * 0.3 = 150k ✗
+        assertThat(results).extracting(Doctor::name)
+                .containsExactly("Dr. Wilson");
+    }
+
+    // --- Terminal fn() ---
+
+    record DeptDoctor(String deptName, String doctorName) {}
+
+    @Test
+    void fnTerminalMapsLeafWithContext() {
+        List<DeptDoctor> results = OOPath.<Hospital>query()
+                .path(Hospital::departments)
+                .path(Department::teams)
+                .path(Team::members)
+                .fn((Function2<Doctor, BaseTuple, DeptDoctor>)
+                        (doctor, ctx) -> new DeptDoctor(
+                                ((Department) ctx.get(0)).name(),
+                                doctor.name()))
+                .toList(sampleHospital());
+
+        assertThat(results).extracting(DeptDoctor::deptName, DeptDoctor::doctorName)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("Cardiology", "Dr. Smith"),
+                        org.assertj.core.groups.Tuple.tuple("Cardiology", "Dr. Jones"),
+                        org.assertj.core.groups.Tuple.tuple("Neurology", "Dr. Wilson"));
+    }
+
+    @Test
+    void fnWithWhereFiltersProjectedType() {
+        record DeptDoctorSalary(String deptName, String doctorName, int salary) {}
+
+        List<DeptDoctorSalary> results = OOPath.<Hospital>query()
+                .path(Hospital::departments)
+                .path(Department::teams)
+                .path(Team::members)
+                .fn((Function2<Doctor, BaseTuple, DeptDoctorSalary>)
+                        (doctor, ctx) -> new DeptDoctorSalary(
+                                ((Department) ctx.get(0)).name(),
+                                doctor.name(), doctor.salary()))
+                .where(dd -> dd.salary() > 130000)
+                .toList(sampleHospital());
+
+        assertThat(results).extracting(DeptDoctorSalary::doctorName)
+                .containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
+    // --- Filter composition ---
+
+    @Test
+    void filterComposesWithInlineFilterViaAnd() {
+        List<Doctor> results = OOPath.<Hospital>query()
+                .path(Hospital::departments)
+                .path(Department::teams)
+                .path(Team::members, (Predicate1<Doctor>) Doctor::active)
+                .filter(d -> d.salary() > 130000)
+                .<Doctor>select()
+                .toList(sampleHospital());
+
+        assertThat(results).extracting(Doctor::name)
+                .containsExactly("Dr. Smith", "Dr. Wilson");
+    }
+
+    // --- Null traversal ---
+
+    @Test
+    void nullIterableTraversalProducesEmptyResult() {
+        record Container(List<String> items) {}
+        var empty = new Container(null);
+
+        List<String> results = OOPath.<Container>query()
+                .path(Container::items)
+                .<String>select()
+                .toList(empty);
+
+        assertThat(results).isEmpty();
     }
 }
