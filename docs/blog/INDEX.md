@@ -81,3 +81,4 @@
 | [2026-12-25-mdp10-the-generics-wall.md](2026-12-25-mdp10-the-generics-wall.md) | 2026-12-25 | pathN() countdown builder — declaring types upfront to work around Java's forward-only inference, with a TupleN.map() bridge connecting compile-time safety to runtime execution |
 | [2026-12-25-mdp11-promises-that-agree.md](2026-12-25-mdp11-promises-that-agree.md) | 2026-12-25 | Four bugs with one pattern: components making independent promises that disagree on edges |
 | [2026-12-25-mdp12-when-two-operators-claim-the-same-chars.md](2026-12-25-mdp12-when-two-operators-claim-the-same-chars.md) | 2026-12-25 | Resolving the lexer-level ambiguity between OOPath ./ and Java block comments using the grammar's FIRST set |
+| [2026-12-26-mdp13-when-lists-learn-to-filter.md](2026-12-26-mdp13-when-lists-learn-to-filter.md) | 2026-12-26 | Zero-copy MvelIterable bridging for external collections, MethodHandle property resolver, interpreter method/class resolution caching |
