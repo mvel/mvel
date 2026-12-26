@@ -29,6 +29,7 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Queue;
@@ -180,46 +181,42 @@ public class GraphPatternEngine<T> {
         if (node == null || terminalTypes.isTerminal(node)) {
             return List.of();
         }
-        if (node instanceof Iterable<?> iter) {
-            List<Object> children = new ArrayList<>();
-            for (Object item : iter) {
-                if (item != null) {children.add(item);}
-            }
-            return children;
-        }
-        if (node.getClass().isArray()) {
-            List<Object> children = new ArrayList<>();
-            int          len      = java.lang.reflect.Array.getLength(node);
-            for (int i = 0; i < len; i++) {
-                Object item = java.lang.reflect.Array.get(node, i);
-                if (item != null) {children.add(item);}
-            }
+        List<Object> children = new ArrayList<>();
+        if (node instanceof Iterable<?> || node.getClass().isArray()) {
+            addChildren(children, node);
             return children;
         }
         DataAccessor accessor = findAccessor(node);
-        List<Object> children = new ArrayList<>();
+        if (node instanceof Map<?, ?> map && accessor == reflectiveAccessor) {
+            for (Object value : map.values()) {
+                addChildren(children, value);
+            }
+            return children;
+        }
         for (String prop : accessor.propertyNames(node)) {
             try {
-                Object value = accessor.get(node, prop);
-                if (value == null) {continue;}
-                if (value instanceof Iterable<?> iter) {
-                    for (Object item : iter) {
-                        if (item != null) {children.add(item);}
-                    }
-                } else if (value.getClass().isArray()) {
-                    int len = java.lang.reflect.Array.getLength(value);
-                    for (int i = 0; i < len; i++) {
-                        Object item = java.lang.reflect.Array.get(value, i);
-                        if (item != null) {children.add(item);}
-                    }
-                } else {
-                    children.add(value);
-                }
+                addChildren(children, accessor.get(node, prop));
             } catch (Exception e) {
                 // skip inaccessible properties
             }
         }
         return children;
+    }
+
+    private static void addChildren(List<Object> children, Object value) {
+        if (value instanceof Iterable<?> iter) {
+            for (Object item : iter) {
+                if (item != null) {children.add(item);}
+            }
+        } else if (value != null && value.getClass().isArray()) {
+            int len = java.lang.reflect.Array.getLength(value);
+            for (int i = 0; i < len; i++) {
+                Object item = java.lang.reflect.Array.get(value, i);
+                if (item != null) {children.add(item);}
+            }
+        } else if (value != null) {
+            children.add(value);
+        }
     }
 
     static BaseTuple createEmptyTuple(int size) {

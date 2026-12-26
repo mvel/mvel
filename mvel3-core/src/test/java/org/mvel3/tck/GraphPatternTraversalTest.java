@@ -15,7 +15,6 @@
  */
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.interpreter.InterpretedEvaluator;
 
@@ -328,7 +327,6 @@ public class GraphPatternTraversalTest {
         assertThat(once).isEqualTo(plus);
     }
 
-    @org.junit.jupiter.api.Disabled("Map root not traversed by graph pattern engine — needs MapDataAccessor registration")
     @Test
     void exactTwoRequiresTwoAncestors() {
         // NestedDept with 2 levels: Outer → Inner → Doctors
@@ -354,7 +352,6 @@ public class GraphPatternTraversalTest {
         assertThat(result).isEmpty();
     }
 
-    @org.junit.jupiter.api.Disabled("Map root not traversed by graph pattern engine — needs MapDataAccessor registration")
     @Test
     void exactTwoMatchesNonConsecutive() {
         // NestedDept → Policy → NestedDept → Doctor
@@ -407,7 +404,6 @@ public class GraphPatternTraversalTest {
     // ========================================================================
 
     @Test
-    @Disabled("Flaky: result order depends on HashSet iteration of ActiveState, whose hashCode uses identityHashCode (mvel/mvel#721)")
     void alternationMatchesEitherType() {
         CompanyWithDivisions c = new CompanyWithDivisions("Acme",
                 List.of(new Department("Engineering", 500000, List.of(

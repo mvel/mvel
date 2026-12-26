@@ -127,4 +127,33 @@ class DataAccessorTest {
         public int getAge() { return age; }
         public void setAge(int age) { this.age = age; }
     }
+
+    public static class Unordered {
+        private Object size;
+        public String getZeta() {return "z";}
+        public String getMid() {return "m";}
+        public boolean isBeta() {return true;}
+        public String getAlpha() {return "a";}
+        public String getOmega() {return "o";}
+        public String getEpsilon() {return "e";}
+        public int getSize() {return (int) size;}
+        public void setSize(String v) {size = "wrong " + v;}
+        public void setSize(int v) {size = v;}
+        public void setSize(Object v) {size = "wrong " + v;}
+        public void setSize(Integer v) {size = "wrong " + v;}
+    }
+
+    @Test
+    void reflective_propertiesAreListedByName() {
+        // reflection lists the methods in an order that can change from run to run
+        assertThat(new ReflectiveDataAccessor().propertyNames(new Unordered()))
+                .containsExactly("alpha", "beta", "class", "epsilon", "mid", "omega", "size", "zeta");
+    }
+
+    @Test
+    void reflective_usesTheSetterThatMatchesTheGetter() {
+        Unordered target = new Unordered();
+        new ReflectiveDataAccessor().set(target, "size", 3);
+        assertThat(target.getSize()).isEqualTo(3);
+    }
 }

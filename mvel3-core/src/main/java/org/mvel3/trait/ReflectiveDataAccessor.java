@@ -3,9 +3,14 @@ package org.mvel3.trait;
 import java.beans.Introspector;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ReflectiveDataAccessor implements DataAccessor {
@@ -92,6 +97,9 @@ public class ReflectiveDataAccessor implements DataAccessor {
     }
 
     private Map<String, Method> buildGetterMap(Class<?> clazz) {
+        // Reflection lists the methods in an unspecified order that can change from run to run. The order of the
+        // properties shows, for example in the results of a graph pattern, so it has to be fixed:
+        // record components as declared, everything else by name.
         Map<String, Method> getters = new LinkedHashMap<>();
         if (clazz.isRecord()) {
             for (java.lang.reflect.RecordComponent rc : clazz.getRecordComponents()) {
@@ -101,28 +109,48 @@ public class ReflectiveDataAccessor implements DataAccessor {
             }
         }
         // A record can also declare get*/is* methods; its components take precedence.
-        for (Method m : clazz.getMethods()) {
+        Map<String, Method> byName = new TreeMap<>();
+        for (Method m : sortedMethods(clazz)) {
             if (m.getParameterCount() != 0 || m.getReturnType() == void.class) {continue;}
             if (clazz.isRecord() && m.getDeclaringClass() == Object.class) {continue;}
             String name = m.getName();
             if (name.startsWith("get") && name.length() > 3) {
                 m.trySetAccessible();
-                getters.putIfAbsent(Introspector.decapitalize(name.substring(3)), m);
+                byName.putIfAbsent(Introspector.decapitalize(name.substring(3)), m);
             } else if (name.startsWith("is") && name.length() > 2
                        && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
                 m.trySetAccessible();
-                getters.putIfAbsent(Introspector.decapitalize(name.substring(2)), m);
+                byName.putIfAbsent(Introspector.decapitalize(name.substring(2)), m);
             }
         }
+        byName.forEach(getters::putIfAbsent);
         return getters;
     }
 
+    /** Sorted, so that the same method is found in every run if several fit, such as getX() and isX(). */
+    private static List<Method> sortedMethods(Class<?> clazz) {
+        List<Method> methods = new ArrayList<>(List.of(clazz.getMethods()));
+        methods.sort(Comparator.comparing(Method::getName)
+                               .thenComparing(Method::isBridge)
+                               .thenComparing(m -> Arrays.toString(m.getParameterTypes()))
+                               .thenComparing(m -> m.getReturnType().getName()));
+        return methods;
+    }
+
     private Map<String, Method> buildSetterMap(Class<?> clazz) {
+        Map<String, Method> getters = resolveGetters(clazz);
         Map<String, Method> setters = new LinkedHashMap<>();
-        for (Method m : clazz.getMethods()) {
+        for (Method m : sortedMethods(clazz)) {
             String name = m.getName();
             if (name.startsWith("set") && name.length() > 3 && m.getParameterCount() == 1) {
-                setters.put(Introspector.decapitalize(name.substring(3)), m);
+                String property = Introspector.decapitalize(name.substring(3));
+                Method getter   = getters.get(property);
+                // of several overloads, the one that takes what the getter returns
+                if (getter != null && getter.getReturnType() == m.getParameterTypes()[0]) {
+                    setters.put(property, m);
+                } else {
+                    setters.putIfAbsent(property, m);
+                }
             }
         }
         return setters;

@@ -15,7 +15,6 @@
  */
 package org.mvel3.tck;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mvel3.interpreter.InterpretedEvaluator;
 
@@ -366,7 +365,6 @@ class GraphPatternTest {
     }
 
     @Test
-    @Disabled("Flaky: result order depends on HashSet iteration of ActiveState, whose hashCode uses identityHashCode (mvel/mvel#721)")
     void nestedGroupWithPredicate() {
         // ((Department | Division) / Team)+ / <Doctor>[active]
         var     vars    = Map.of("company", (Object) sampleCompany());
@@ -376,7 +374,6 @@ class GraphPatternTest {
     }
 
     @Test
-    @Disabled("Flaky: result order depends on HashSet iteration of ActiveState, whose hashCode uses identityHashCode (mvel/mvel#721)")
     void nestedGroupWithPropertyContinuation() {
         // ((Department | Division) / Team)+ / <Doctor>[active] / name
         var          vars  = Map.of("company", (Object) sampleCompany());
@@ -385,7 +382,6 @@ class GraphPatternTest {
     }
 
     @Test
-    @Disabled("Flaky: result order depends on HashSet iteration of ActiveState, whose hashCode uses identityHashCode (mvel/mvel#721)")
     void nestedGroupPredicateOnInnerTraversalStep() {
         // ((Department[budget > 400000] | Division) / Team)+ / <Doctor>
         // Only Engineering (500k) passes, Research (300k) filtered, Division always passes
