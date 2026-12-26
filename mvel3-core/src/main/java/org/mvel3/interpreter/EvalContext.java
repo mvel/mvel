@@ -120,6 +120,8 @@ public class EvalContext {
         return parent != null ? parent.getShadowRegistry() : null;
     }
 
+    private final java.util.Map<String, Class<?>> classCache = new java.util.HashMap<>();
+
     private org.mvel3.trait.MetaModel metaModel;
 
     public EvalContext withMetaModel(org.mvel3.trait.MetaModel metaModel) {
@@ -137,6 +139,14 @@ public class EvalContext {
 
 
     public Class<?> resolveClass(String simpleName) {
+        Class<?> cached = classCache.get(simpleName);
+        if (cached != null) return cached;
+        Class<?> resolved = resolveClassUncached(simpleName);
+        classCache.put(simpleName, resolved);
+        return resolved;
+    }
+
+    private Class<?> resolveClassUncached(String simpleName) {
         int genericIdx = simpleName.indexOf('<');
         if (genericIdx > 0) {
             simpleName = simpleName.substring(0, genericIdx);

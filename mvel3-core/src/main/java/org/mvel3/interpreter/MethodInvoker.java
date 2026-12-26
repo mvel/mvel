@@ -2,17 +2,38 @@ package org.mvel3.interpreter;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MethodInvoker {
 
-    public static Object invoke(Object target, String name, Object[] args) {
-        Method method = findMethod(target.getClass(), name, args);
-        if (method == null) {
-            throw new IllegalArgumentException(
-                    "No method '" + name + "' on " + target.getClass().getName()
-                    + " with " + args.length + " argument(s)");
+    private record MethodCacheKey(Class<?> clazz, String name, List<Class<?>> argTypes) {}
+
+    private static final Map<MethodCacheKey, Method> METHOD_CACHE = new ConcurrentHashMap<>();
+
+    private static List<Class<?>> argTypeList(Object[] args) {
+        if (args.length == 0) return List.of();
+        Class<?>[] types = new Class<?>[args.length];
+        for (int i = 0; i < args.length; i++) {
+            types[i] = args[i] == null ? Object.class : args[i].getClass();
         }
-        method = findAccessibleMethod(method, target.getClass());
+        return List.of(types);
+    }
+
+    public static Object invoke(Object target, String name, Object[] args) {
+        var key = new MethodCacheKey(target.getClass(), name, argTypeList(args));
+        Method method = METHOD_CACHE.get(key);
+        if (method == null) {
+            method = findMethod(target.getClass(), name, args);
+            if (method == null) {
+                throw new IllegalArgumentException(
+                        "No method '" + name + "' on " + target.getClass().getName()
+                        + " with " + args.length + " argument(s)");
+            }
+            method = findAccessibleMethod(method, target.getClass());
+            METHOD_CACHE.put(key, method);
+        }
         Object[] resolvedArgs = resolveLambdaArgs(method, args);
         resolvedArgs = coerceMapEnumKeysIfNeeded(method, resolvedArgs);
         try {

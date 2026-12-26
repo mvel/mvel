@@ -88,6 +88,7 @@ public class ReflectivePropertyResolver implements PropertyResolver {
             try {
                 return handle.invoke(target);
             } catch (Throwable e) {
+                if (e instanceof Error err) throw err;
                 throw new RuntimeException("Failed to invoke " + name, e);
             }
         }

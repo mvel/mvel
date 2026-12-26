@@ -455,7 +455,8 @@ public class EpistemicStateTest implements DualModeTest {
                                                "org.mvel3.imperfect.Probability"))
                                        .addOperator(EpistemicStateCombine.class)
                                        .compile()
-                          ).as("~combine between EpistemicState and Probability should fail — type mismatch");
+                          ).as("~combine between EpistemicState and Probability should fail — type mismatch")
+                .isInstanceOf(org.mvel3.MVELCompilationException.class);
     }
 
     @Test
@@ -470,7 +471,8 @@ public class EpistemicStateTest implements DualModeTest {
                                        .expression("ep1 && ep2")
                                        .imports(EP_IMPORTS)
                                        .compile()
-                          ).as("&& on non-boolean EpistemicState operands should fail to compile");
+                          ).as("&& on non-boolean EpistemicState operands should fail to compile")
+                .isInstanceOf(org.mvel3.MVELCompilationException.class);
     }
 
 
