@@ -1,0 +1,111 @@
+package org.mvel3.compiler;
+
+import org.mvel3.compiler.typesolver.MvelSourceTypeSolver;
+import org.mvel3.compiler.typesolver.MvelTypeSolver;
+import org.mvel3.trait.MetaModel;
+import org.mvel3.trait.TypeDescriptor;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+
+public class MvelProjectCompiler {
+
+    private final List<Path> sourceRoots;
+    private final ClassLoader classLoader;
+    private final MetaModel metaModel;
+    private final BiFunction<Path, String, TypeDescriptor> schemaParser;
+
+    private MvelProjectCompiler(Builder builder) {
+        this.sourceRoots = builder.sourceRoots;
+        this.classLoader = builder.classLoader != null
+                ? builder.classLoader : getClass().getClassLoader();
+        this.metaModel = builder.metaModel != null ? builder.metaModel : new MetaModel();
+        this.schemaParser = builder.schemaParser;
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public ProjectCompilationResult compile() {
+        List<MvelDiagnostic> diagnostics = new ArrayList<>();
+
+        MvelSourceDiscovery.Result discovered;
+        if (schemaParser != null) {
+            MvelSourceDiscovery discovery = new MvelSourceDiscovery(metaModel, schemaParser);
+            discovered = discovery.discover(sourceRoots);
+            diagnostics.addAll(discovered.diagnostics());
+        } else {
+            discovered = discoverMvelFilesOnly();
+        }
+
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources, classLoader);
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(discovered.mvelFiles());
+
+        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics);
+    }
+
+    private MvelSourceDiscovery.Result discoverMvelFilesOnly() {
+        List<Path> mvelFiles = new ArrayList<>();
+        for (Path root : sourceRoots) {
+            try {
+                java.nio.file.Files.walkFileTree(root, new java.nio.file.SimpleFileVisitor<>() {
+                    @Override
+                    public java.nio.file.FileVisitResult visitFile(Path file,
+                            java.nio.file.attribute.BasicFileAttributes attrs) {
+                        if (file.getFileName().toString().endsWith(".mvel")) {
+                            mvelFiles.add(file);
+                        }
+                        return java.nio.file.FileVisitResult.CONTINUE;
+                    }
+                });
+            } catch (java.io.IOException ignored) {
+            }
+        }
+        return new MvelSourceDiscovery.Result(mvelFiles, List.of());
+    }
+
+    public static class Builder {
+        private final List<Path> sourceRoots = new ArrayList<>();
+        private ClassLoader classLoader;
+        private MetaModel metaModel;
+        private BiFunction<Path, String, TypeDescriptor> schemaParser;
+
+        public Builder sourceRoot(Path root) {
+            this.sourceRoots.add(root);
+            return this;
+        }
+
+        public Builder sourceRoots(List<Path> roots) {
+            this.sourceRoots.addAll(roots);
+            return this;
+        }
+
+        public Builder classLoader(ClassLoader classLoader) {
+            this.classLoader = classLoader;
+            return this;
+        }
+
+        public Builder metaModel(MetaModel metaModel) {
+            this.metaModel = metaModel;
+            return this;
+        }
+
+        public Builder schemaParser(BiFunction<Path, String, TypeDescriptor> schemaParser) {
+            this.schemaParser = schemaParser;
+            return this;
+        }
+
+        public MvelProjectCompiler build() {
+            if (sourceRoots.isEmpty()) {
+                throw new IllegalStateException("At least one source root must be specified");
+            }
+            return new MvelProjectCompiler(this);
+        }
+    }
+}
