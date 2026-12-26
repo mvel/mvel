@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <style>
+      .box { fill: #f8f9fa; stroke: #343a40; stroke-width: 1.5; rx: 6; }
+      .box-front { fill: #e8f4f8; stroke: #2171b5; stroke-width: 1.5; rx: 6; }
+      .box-backend { fill: #fff3e0; stroke: #e65100; stroke-width: 1.5; rx: 6; }
+      .label { font-weight: 600; fill: #212529; }
+      .sublabel { fill: #495057; font-size: 11px; }
+      .arrow { stroke: #495057; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#495057"/>
+    </marker>
+  </defs>
+
+  <!-- Project Model -->
+  <rect class="box" x="140" y="10" width="400" height="40"/>
+  <text class="label" x="340" y="35" text-anchor="middle">Project Model</text>
+
+  <!-- Arrow -->
+  <line class="arrow" x1="340" y1="50" x2="340" y2="70"/>
+
+  <!-- Front-End -->
+  <rect class="box-front" x="80" y="70" width="520" height="170"/>
+  <text class="label" x="340" y="92" text-anchor="middle" fill="#2171b5">Shared Front-End</text>
+
+  <text class="sublabel" x="100" y="115">Schema Discovery  -->  TypeDescriptor registry</text>
+  <text class="sublabel" x="100" y="135">Source Discovery  -->  compilation order</text>
+  <text class="sublabel" x="100" y="155">ANTLR4 Parser  -->  JavaParser AST</text>
+  <text class="sublabel" x="100" y="175">MvelTypeSolver (Java + schema + cross-file)</text>
+  <text class="sublabel" x="100" y="195">Semantic Analysis (type check, resolve)</text>
+  <text class="sublabel" x="100" y="215">SourcePositionMap (per-file position tracking)</text>
+
+  <!-- Errors note -->
+  <text x="340" y="233" text-anchor="middle" font-size="10" fill="#2171b5" font-style="italic">Errors from this layer are always .mvel-native</text>
+
+  <!-- Arrows to backends -->
+  <line class="arrow" x1="190" y1="240" x2="130" y2="280"/>
+  <line class="arrow" x1="340" y1="240" x2="340" y2="280"/>
+  <line class="arrow" x1="490" y1="240" x2="550" y2="280"/>
+
+  <!-- Backend 1: Transpile -->
+  <rect class="box-backend" x="30" y="280" width="200" height="120"/>
+  <text class="label" x="130" y="302" text-anchor="middle" fill="#e65100">Transpile-to-Java</text>
+  <text class="sublabel" x="50" y="322">Rewrite --> javac</text>
+  <text class="sublabel" x="50" y="342">Companion generation</text>
+  <text class="sublabel" x="50" y="362">SMAP inject</text>
+  <text class="sublabel" x="50" y="382">Error map back</text>
+
+  <!-- Backend 2: Interpreter -->
+  <rect class="box-backend" x="250" y="280" width="180" height="120"/>
+  <text class="label" x="340" y="302" text-anchor="middle" fill="#e65100">Interpreter</text>
+  <text class="sublabel" x="270" y="322">AST walk</text>
+  <text class="sublabel" x="270" y="342">ClassFilter (defense)</text>
+  <text class="sublabel" x="270" y="362">LLM sandboxing</text>
+  <text class="sublabel" x="270" y="382">Native .mvel errors</text>
+
+  <!-- Backend 3: Bytecode -->
+  <rect class="box-backend" x="450" y="280" width="200" height="120"/>
+  <text class="label" x="550" y="302" text-anchor="middle" fill="#e65100">Direct-to-Bytecode</text>
+  <text class="sublabel" x="470" y="322">AST --> ASM</text>
+  <text class="sublabel" x="470" y="342">SMAP embed</text>
+  <text class="sublabel" x="470" y="362" font-style="italic">(future)</text>
+</svg>
