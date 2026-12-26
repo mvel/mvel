@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mvel3.CompilerParameters;
 import org.mvel3.Evaluator;
@@ -39,6 +40,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
@@ -306,6 +308,91 @@ class DirectBytecodeTest {
         assertThat(direct).hasSameClassAs(byJavac);
         assertThat(direct()).isEqualTo(1);
         assertThat(fallback()).isZero();
+    }
+
+    // ------------------------------------------------------------------- calls and the types they hang on
+
+    private static CompilerParameters<Map<String, Object>, Void, Object> labelRule(String block) {
+        return MVEL.map().var("skus", List.class, "<String>").var("picked", List.class, "<Integer>").out(Object.class).block(block)
+                   .imports(Set.of(ShelfLabels.class.getCanonicalName(), ShelfLabels.Bin.class.getCanonicalName())).build();
+    }
+
+    static Stream<Arguments> rulesWithCallsThatAreHardToResolve() {
+        return Stream.of(
+                // a class named with its package
+                Arguments.of("return java.lang.Math.max(picked.get(0), picked.get(1));", 12),
+                Arguments.of("return java.util.List.of(\"bay-1\", \"bay-2\").size();", 2),
+                // Arrays.stream has overloads for int[], long[] and double[]
+                Arguments.of("int[] pallets = [2, 4, 6]; return pallets.sum();", 12),
+                Arguments.of("int[] pallets = [2, 4, 6]; return pallets.allMatch(p -> p % 2 == 0);", true),
+                // a method reference to one of several overloads, whose receiver is the element itself
+                Arguments.of("return skus.stream().map(String::toUpperCase).toList();",
+                             List.of("BOLT-M6", "NUT-M6", "WASHER", "BRACKET-LARGE", "HINGE")),
+                // the calls after it need to know that it returned a String
+                Arguments.of("return skus.stream().map(String::trim).filter(sku -> sku.length() < 7).map(String::length).toList();",
+                             List.of(6, 6, 5)),
+                // a shift count may be a long, and only its low bits count
+                Arguments.of("long rows = 33L; return 1 << rows;", 2));
+    }
+
+    @ParameterizedTest
+    @MethodSource("rulesWithCallsThatAreHardToResolve")
+    void callsTheSolverCannotResolveAreStillCompiledDirectly(String rule, Object expected) {
+        assertThat(evaluate(labelRule(rule), warehouse())).isEqualTo(expected);
+        assertThat(direct()).isEqualTo(1);
+        assertThat(fallback()).isZero();
+    }
+
+    @Test
+    void aMethodImportedStaticallyIsCalledWithoutItsClass() {
+        Object label = evaluate(MVEL.map().var("onHand", int.class).out(Object.class).expression("blank()")
+                                    .imports(Set.of("static " + ShelfLabels.class.getCanonicalName() + ".blank")).build(), warehouse());
+
+        assertThat(label).isEqualTo("SKU ______");
+        assertThat(direct()).isEqualTo(1);
+    }
+
+    @Test
+    void anOverloadIsChosenByTheTypeTheRuleGivesItsArgument() {
+        assertThat(evaluate(labelRule("return ShelfLabels.print(skus.get(2));"), warehouse())).isEqualTo("SKU washer");
+        assertThat(evaluate(labelRule("return ShelfLabels.print(picked.get(1));"), warehouse())).isEqualTo("12 pcs");
+        // The same product code, but the rule only says that it is an Object.
+        assertThat(evaluate(labelRule("Object sku = skus.get(2); return ShelfLabels.print(sku);"), warehouse())).isEqualTo("[washer]");
+        assertThat(direct()).isEqualTo(3);
+    }
+
+    static Stream<Arguments> rulesThatHangOnAnInferredType() {
+        return Stream.of(
+                // javac infers a Bin<String>, and with it which label is printed
+                Arguments.of("var bin = new Bin<>(\"washer\"); return ShelfLabels.print(bin.content());", "SKU washer"),
+                Arguments.of("return skus.stream().map(sku -> { return sku; }).map(sku -> ShelfLabels.print(sku)).findFirst().get();", "SKU bolt-m6"),
+                // javac infers a Bin<Character>, which is unboxed before it becomes an int
+                Arguments.of("var bin = new Bin<>('A'); int code = bin.content(); return code;", 65),
+                // javac infers a Bin<Integer>, and a choice between two numbers makes both a double
+                Arguments.of("var bin = new Bin<>(1); return true ? bin.content() : 2.5;", 1.0));
+    }
+
+    /** Where the backend does not know a type as well as javac does, it must not guess what the rule means. */
+    @ParameterizedTest
+    @MethodSource("rulesThatHangOnAnInferredType")
+    void aRuleWhoseMeaningHangsOnATypeOnlyJavacKnowsIsLeftToJavac(String rule, Object expected) {
+        DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
+
+        assertThat(evaluate(labelRule(rule), warehouse())).isEqualTo(expected);
+        assertThat(direct()).isZero();
+        assertThat(fallback()).isEqualTo(1);
+    }
+
+    @Test
+    void theStatisticsTellAGapInTheBackendFromARuleNobodyCanCompile() {
+        DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
+
+        evaluate(labelRule("var bin = new Bin<>(\"washer\"); return ShelfLabels.print(bin.content());"), warehouse());
+        assertThatThrownBy(() -> evaluate(labelRule("return skus.weigh();"), warehouse())).isInstanceOf(MVELCompilationException.class);
+
+        DirectBytecode.Statistics now = DirectBytecode.statistics();
+        assertThat(now.fallbackCompiled() - before.fallbackCompiled()).isEqualTo(1);
+        assertThat(now.fallbackRejected() - before.fallbackRejected()).isEqualTo(1);
     }
 
     private static CompilerParameters<Map<String, Object>, Void, Object> stockRule(String expression) {

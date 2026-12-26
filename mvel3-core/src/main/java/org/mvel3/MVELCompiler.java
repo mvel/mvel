@@ -498,6 +498,7 @@ public class MVELCompiler {
                 PrintUtil.printNode(compilationUnit)
         );
         KieMemoryCompiler.compile(classManager, sources, classLoader);
+        DirectBytecode.compiledByJavacInstead();
         COMPILE_INVOCATIONS.incrementAndGet();
     }
 
@@ -564,6 +565,7 @@ public class MVELCompiler {
                 String newSource = PrintUtil.printNode(compilationUnit);
                 Map<String, String> sources = Collections.singletonMap(newJavaFQN, newSource);
                 persistedFiles = KieMemoryCompiler.compileAndPersist(classManager, sources, classLoader, null, rt.config().persistenceRoot());
+                DirectBytecode.compiledByJavacInstead();
             }
             COMPILE_INVOCATIONS.incrementAndGet();
             rt.persistenceManager().attachArtifact(physicalId, new ArtifactRef(newJavaFQN, persistedFiles.get(0)));

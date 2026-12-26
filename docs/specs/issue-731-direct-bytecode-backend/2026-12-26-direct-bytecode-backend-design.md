@@ -170,6 +170,21 @@ exceptions, and reference assignments that only generics forbid (`String s = raw
 cast inserted). Closing them means either a real checking pass over the IR or keeping javac in the loop for
 validation; see section 13.
 
+**Nothing is decided by a type that is not known.** The builder works with erased types and with what the
+solver infers, and the solver infers less than javac. Given `var bin = new Bin<>("washer")`, javac knows that
+`bin.content()` is a String; here it is an Object. Calling `print(bin.content())` with overloads for both would
+silently print the wrong label. So the builder marks such values as vague, and where the type of a vague value
+decides the meaning, the unit goes to javac: the choice of an overload, a conversion to a primitive, a
+conditional whose other branch is a number. Passing the value on is fine.
+
+The solver can also be wrong, not only silent: for `x -> print(x)` it at times picks `print(Object)` where x is
+a String. Each choice it makes between overloads is therefore made a second time by `Overloads`, and if the two
+differ the unit goes to javac.
+
+**When the solver finds nothing**, `Overloads` chooses the method or constructor by reflection, in the three
+phases of JLS 15.12.2. It judges a generic method by the bounds of its type variables, so it can accept a call
+that javac, knowing the type arguments, would reject. That is one more way for an invalid program to run.
+
 **A class the JVM refuses.** If the verifier rejects what the backend produced, that is a backend defect.
 In `prefer` mode it is logged, counted separately ("refused by the JVM"), the class is discarded and javac
 compiles the unit. In `require` mode it is thrown.
@@ -185,7 +200,9 @@ System property `mvel3.bytecode`:
 | `require` | As `prefer`, but a unit the backend cannot compile is an error. For tests of the backend |
 
 `DirectBytecode.statistics()` counts units compiled each way and the reasons for each fallback. With
-`-Dmvel3.bytecode.report=<file>` the counts and one line per fallback are written when the JVM exits.
+`-Dmvel3.bytecode.report=<file>` the counts and one line per fallback are written when the JVM exits. Units
+handed to javac are split into those javac compiled, which are gaps in this backend, and those it rejected too,
+which are not valid programs.
 
 ## 8. Measured coverage
 
@@ -194,11 +211,19 @@ backend off and once with `-Dmvel3.bytecode=prefer`. JDK 21.0.13, Linux, 2026-12
 
 | Run | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
-| backend off | 4057 | 0 | 0 | 78 |
-| `prefer` | 4057 | 0 | 0 | 78 |
+| backend off | 4115 | 0 | 0 | 72 |
+| `prefer` | 4115 | 0 | 0 | 72 |
 
-In the `prefer` run 1616 of 1742 compiled units (92.8%) went straight to bytecode, 126
-were compiled by javac instead, and the JVM refused none.
+Coverage was measured with `prefer` before the backend's own newest tests were added, since some of those
+hand units to javac on purpose (with them: 1746 of 1794 direct, 48 handed to javac).
+
+| | Units | Direct | Handed to javac | of which javac compiled | of which javac rejected |
+|---|---|---|---|---|---|
+| first version | 1742 | 1616 (92.8%) | 126 | not counted | not counted |
+| solver gaps closed | 1777 | 1735 (97.6%) | 42 | 13 | 29 |
+
+The two rows are from different states of main, so the totals differ. Of the 1748 units that are valid
+programs, 1735 (99.3%) were compiled directly. The JVM refused none.
 
 What these numbers say and do not say:
 
@@ -212,28 +237,28 @@ What these numbers say and do not say:
   declared twice, and a private method called in two tests), which led to the rule in section 6.
 - No JDK other than 21 was run. The project also supports 17 and 25.
 
-Reasons for the 126 fallbacks:
+The 13 valid units that still went to javac:
 
 ```
-  79  unresolved MethodCallExpr
-  11  unresolved DrlNameExpr
-   9  unresolved ObjectCreationExpr
-   6  BinaryExpr
-   6  MethodReferenceExpr
-   4  conversion
-   2  AssertStmt
-   2  duplicate variable
-   2  not accessible
-   2  unresolved ClassOrInterfaceType
-   1  SwitchStmt
-   1  UnaryExpr
-   1  unresolved LambdaExpr
+   6  constructor reference (String[]::new)
+   4  + between two values of unknown type (elements of a tuple made with <>)
+   2  assert
+   1  switch on a string
 ```
 
-Most of them have one cause: the solver cannot resolve a call whose scope is a fully qualified class name
-(`java.util.Arrays.stream(..)`, `java.lang.Math.ceil(..)`, `org.mvel3.MvelRuntime.putMap(..)`) when the
-rewriter built that name from MVEL's own name nodes, and nodes the rewriter created without attaching them to
-the tree ("not inserted in a CompilationUnit"). Both are fixable in the builder without the solver.
+### What the solver gaps were
+
+- MVEL's name nodes print as nothing with JavaParser's own printer, and the solver recognises a class named with
+  its package by its printed text, so it looked for `.util.Arrays`. The builder now works on a copy of the tree
+  that prints with MVEL's printer.
+- Nodes the rewriter shares or does not attach have no way up to the compilation unit. In the copy every node
+  has its parent.
+- In `String::trim` MVEL's parser says String is a name, not a type, and the solver then looks for a `trim` that
+  takes an argument. In the copy it is a type.
+- `Arrays.stream(int[])` is ambiguous to the solver, and it does not find some nested generic calls. These go to
+  `Overloads` (section 6).
+
+The tree handed to javac is the original. The solver itself is not changed.
 
 ### Not supported yet (falls back)
 
@@ -343,8 +368,8 @@ is delegated to Maven or a JPS builder plugin runs the same compiler.
 
 In order of value:
 
-1. **Solver gaps** — resolve calls on fully qualified class names and on unattached nodes in the builder.
-   That is most of the remaining fallbacks.
+1. **Solver gaps** — done for what the test suite contains (section 8). Left: inferring the type arguments of
+   `<>`, which would settle most of what section 6 calls vague.
 2. **A differential test in the build**: run the TCK in `require` mode over an explicit list of expressions
    known to be supported, so a regression in coverage fails CI instead of silently falling back.
 3. **Bytecode verification in tests** with ASM's `CheckClassAdapter` (`asm-util`, test scope), so emitter

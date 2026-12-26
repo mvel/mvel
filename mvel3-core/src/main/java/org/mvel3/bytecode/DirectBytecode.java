@@ -17,6 +17,8 @@
 package org.mvel3.bytecode;
 
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.body.MethodDeclaration;
+import org.mvel3.parser.printer.PrintUtil;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -58,8 +60,45 @@ public final class DirectBytecode {
     private static final AtomicInteger REJECTED = new AtomicInteger();
     private static final Map<String, AtomicInteger> REASONS = new ConcurrentHashMap<>();
     /** One line for each unit javac compiled instead, up to a limit, for the report. */
-    private static final Queue<String> DETAILS = new ConcurrentLinkedQueue<>();
+    private static final Queue<Detail> DETAILS = new ConcurrentLinkedQueue<>();
     private static final int MAX_DETAILS = 5000;
+    /** Of the units handed to javac, those it compiled; the others it rejected as well. */
+    private static final AtomicInteger FALLBACK_COMPILED = new AtomicInteger();
+    /** The unit this thread last handed to javac, until javac's success with it is reported. */
+    private static final ThreadLocal<Detail> HANDED_OVER = new ThreadLocal<>();
+
+    private static final boolean REPORTING = !System.getProperty(REPORT_PROPERTY, "").isBlank();
+
+    private static final class Detail {
+        final String reason;
+        /** The method that was to be compiled, as Java; kept only when a report is written. */
+        final String code;
+        volatile boolean compiledByJavac;
+
+        Detail(String reason, String code) {
+            this.reason = reason;
+            this.code = code;
+        }
+
+        @Override
+        public String toString() {
+            if (!compiledByJavac) {
+                return "javac rejected it:  " + reason;
+            }
+            // what the backend should have compiled is worth showing in full
+            return "javac compiled it:  " + reason + (code == null ? "" : System.lineSeparator() + code.indent(8).stripTrailing());
+        }
+    }
+
+    private static String evalMethod(CompilationUnit unit) {
+        try {
+            return unit.findFirst(MethodDeclaration.class, m -> m.getNameAsString().equals("eval"))
+                       .map(m -> m.getBody().map(PrintUtil::printNode).orElse(null))
+                       .orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
 
     static {
         String report = System.getProperty(REPORT_PROPERTY);
@@ -70,7 +109,9 @@ public final class DirectBytecode {
                     if (file.getParent() != null) {
                         Files.createDirectories(file.getParent());
                     }
-                    Files.writeString(file, statistics() + System.lineSeparator() + String.join(System.lineSeparator(), DETAILS) + System.lineSeparator(),
+                    StringBuilder text = new StringBuilder(statistics().toString()).append(System.lineSeparator());
+                    DETAILS.forEach(detail -> text.append(detail).append(System.lineSeparator()));
+                    Files.writeString(file, text,
                                       StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 } catch (IOException | RuntimeException e) {
                     // a report that cannot be written must not turn a finished run into a failed one
@@ -113,6 +154,7 @@ public final class DirectBytecode {
      */
     public static Map<String, byte[]> compile(CompilationUnit unit, ClassLoader classLoader, String sourceFile) {
         try {
+            HANDED_OVER.remove();
             Map<String, byte[]> classes = BytecodeCompiler.compile(unit, classLoader, sourceFile);
             DIRECT.incrementAndGet();
             return classes;
@@ -122,10 +164,25 @@ public final class DirectBytecode {
             }
             FALLBACK.incrementAndGet();
             REASONS.computeIfAbsent(e.construct(), k -> new AtomicInteger()).incrementAndGet();
+            Detail detail = new Detail(String.valueOf(e.getMessage()).replaceAll("\\s+", " "), REPORTING ? evalMethod(unit) : null);
+            HANDED_OVER.set(detail);
             if (DETAILS.size() < MAX_DETAILS) {
-                DETAILS.add(String.valueOf(e.getMessage()).replaceAll("\\s+", " "));
+                DETAILS.add(detail);
             }
             return null;
+        }
+    }
+
+    /**
+     * Records that javac compiled the unit this thread last handed to it. A unit that is handed over and not
+     * reported here was rejected by javac too: it was not a valid program, and no backend could compile it.
+     */
+    public static void compiledByJavacInstead() {
+        Detail detail = HANDED_OVER.get();
+        if (detail != null) {
+            HANDED_OVER.remove();
+            detail.compiledByJavac = true;
+            FALLBACK_COMPILED.incrementAndGet();
         }
     }
 
@@ -140,17 +197,23 @@ public final class DirectBytecode {
     }
 
     /** What happened to the units compiled since the start or the last {@link #resetStatistics()}. */
-    public record Statistics(int direct, int fallback, int rejectedByJvm, Map<String, Integer> fallbackReasons) {
+    public record Statistics(int direct, int fallback, int fallbackCompiled, int rejectedByJvm, Map<String, Integer> fallbackReasons) {
 
         public int total() {
             return direct + fallback + rejectedByJvm;
+        }
+
+        /** Units handed to javac that javac rejected as well: programs that are not valid. */
+        public int fallbackRejected() {
+            return fallback - fallbackCompiled;
         }
 
         @Override
         public String toString() {
             StringBuilder sb = new StringBuilder();
             sb.append("compiled straight to bytecode: ").append(direct).append(" of ").append(total())
-              .append("; by javac instead: ").append(fallback)
+              .append("; handed to javac: ").append(fallback)
+              .append(" (javac compiled ").append(fallbackCompiled).append(" and rejected ").append(fallbackRejected()).append(")")
               .append("; refused by the JVM: ").append(rejectedByJvm);
             fallbackReasons.entrySet().stream()
                            .sorted((a, b) -> b.getValue() - a.getValue())
@@ -162,12 +225,13 @@ public final class DirectBytecode {
     public static Statistics statistics() {
         Map<String, Integer> reasons = new TreeMap<>();
         REASONS.forEach((k, v) -> reasons.put(k, v.get()));
-        return new Statistics(DIRECT.get(), FALLBACK.get(), REJECTED.get(), reasons);
+        return new Statistics(DIRECT.get(), FALLBACK.get(), FALLBACK_COMPILED.get(), REJECTED.get(), reasons);
     }
 
     public static void resetStatistics() {
         DIRECT.set(0);
         FALLBACK.set(0);
+        FALLBACK_COMPILED.set(0);
         REJECTED.set(0);
         REASONS.clear();
         DETAILS.clear();

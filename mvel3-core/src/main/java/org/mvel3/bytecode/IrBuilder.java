@@ -18,6 +18,7 @@ package org.mvel3.bytecode;
 
 import com.github.javaparser.ast.AccessSpecifier;
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
@@ -100,6 +101,9 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
+import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -112,6 +116,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import static org.mvel3.bytecode.JvmTypes.OBJECT;
 import static org.mvel3.bytecode.JvmTypes.STRING;
@@ -152,6 +157,24 @@ public final class IrBuilder {
     private MethodContext ctx;
     /** The nulls written as {@code null}, which unlike {@code (String) null} have no type of their own. */
     private final Set<Ir.Expr> nullLiterals = Collections.newSetFromMap(new IdentityHashMap<>());
+    /**
+     * Values and variables whose type is known only as far as erasure leaves it, because nothing here could
+     * work out a type variable: {@code box.get()} is an Object, but javac may know it to be a String. Such a
+     * value may be passed on, but nothing may be decided by its type; see {@link #isVague}.
+     */
+    private final Set<Ir.Expr> vagueValues = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Ir.Local> vagueLocals = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Variables whose type is written out in the source, type arguments included. */
+    private final Set<Ir.Local> exactLocals = Collections.newSetFromMap(new IdentityHashMap<>());
+    private CompilationUnit unit;
+    private ClassOrInterfaceDeclaration thisNode;
+    /** Finds methods and constructors where the symbol solver cannot. */
+    private final Overloads overloads = new Overloads(this::isAssignable);
+    /**
+     * For a lambda or method reference passed as an argument: the interface the parameter asks for, worked
+     * out from the method that was chosen. Used when the solver cannot type the argument itself.
+     */
+    private final Map<Expression, Supplier<FunctionalTarget>> expectedTargets = new IdentityHashMap<>();
 
     public IrBuilder(ClassHierarchy hierarchy, String sourceFile) {
         this.hierarchy = hierarchy;
@@ -238,6 +261,153 @@ public final class IrBuilder {
         return n.getRange().map(r -> r.begin.line).orElse(0);
     }
 
+    /**
+     * Whether the type of a value is known only as far as erasure leaves it. javac may know more, and choose
+     * another overload, conversion or operator by it, so whatever depends on the type is left to javac.
+     */
+    private boolean isVague(Ir.Expr e) {
+        if (vagueValues.contains(e)) {
+            return true;
+        }
+        if (e instanceof Ir.LocalLoad) {
+            return vagueLocals.contains(((Ir.LocalLoad) e).local);
+        }
+        if (e instanceof Ir.LocalStore) {
+            return vagueLocals.contains(((Ir.LocalStore) e).local);
+        }
+        if (e instanceof Ir.ArrayLoad) {
+            return isVague(((Ir.ArrayLoad) e).array);
+        }
+        if (e instanceof Ir.Conditional) {
+            return isVague(((Ir.Conditional) e).whenTrue) || isVague(((Ir.Conditional) e).whenFalse);
+        }
+        return e instanceof Ir.Seq && isVague(((Ir.Seq) e).result);
+    }
+
+    /**
+     * Whether the solver's type for an expression can be taken at its word, type arguments included: it
+     * follows from types that are written out, with nothing inferred on the way. Then an Object is an Object,
+     * as it is for a raw type, and not a type variable the solver gave up on.
+     */
+    private boolean isExact(Expression e) {
+        e = unwrap(e);
+        try {
+            if (e instanceof NameExpr) {
+                Ir.Local local = lookup(((NameExpr) e).getNameAsString());
+                return local != null ? exactLocals.contains(local) : ((NameExpr) e).resolve().isField();
+            }
+            if (e instanceof ObjectCreationExpr) {
+                return !((ObjectCreationExpr) e).getType().isUsingDiamondOperator();
+            }
+            if (e instanceof FieldAccessExpr) {
+                ResolvedValueDeclaration d = ((FieldAccessExpr) e).resolve();
+                return !mentionsTypeVariable(d.getType()) || isExact(((FieldAccessExpr) e).getScope());
+            }
+            if (e instanceof MethodCallExpr) {
+                MethodCallExpr c = (MethodCallExpr) e;
+                ResolvedMethodDeclaration m = c.resolve();
+                if (!mentionsTypeVariable(m.getReturnType())) {
+                    return true;
+                }
+                return m.getTypeParameters().isEmpty() && c.getScope().isPresent() && isExact(c.getScope().get());
+            }
+            return e instanceof ThisExpr || e instanceof CastExpr || e instanceof ArrayCreationExpr || e.isLiteralExpr();
+        } catch (RuntimeException | StackOverflowError unknown) {
+            return false;
+        }
+    }
+
+    private static boolean mentionsTypeVariable(ResolvedType t) {
+        if (t.isTypeVariable()) {
+            return true;
+        }
+        if (t.isArray()) {
+            return mentionsTypeVariable(t.asArrayType().getComponentType());
+        }
+        if (t.isWildcard()) {
+            return t.asWildcard().isBounded() && mentionsTypeVariable(t.asWildcard().getBoundedType());
+        }
+        if (t.isReferenceType()) {
+            for (ResolvedType argument : t.asReferenceType().typeParametersValues()) {
+                if (mentionsTypeVariable(argument)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether a declared type is a type variable, or an array of one, so that erasure hides what it stands for. */
+    private static boolean isVariable(ResolvedType t) {
+        return t.isTypeVariable() || (t.isArray() && isVariable(t.asArrayType().getComponentType()));
+    }
+
+    private static boolean isVariable(java.lang.reflect.Type t) {
+        return t instanceof java.lang.reflect.TypeVariable
+               || (t instanceof java.lang.reflect.GenericArrayType && isVariable(((java.lang.reflect.GenericArrayType) t).getGenericComponentType()));
+    }
+
+    /** The type of the elements of an Iterable, if the solver knows it. */
+    private Type elementType(Expression iterable) {
+        try {
+            ResolvedReferenceType t = viewedAs(iterable.calculateResolvedType().asReferenceType(), "java.lang.Iterable");
+            List<ResolvedType> arguments = t.typeParametersValues();
+            if (arguments.size() != 1 || !t.getQualifiedName().equals("java.lang.Iterable")) {
+                return null;
+            }
+            Type element = erase(withoutWildcard(arguments.get(0)));
+            return unboxed(element) != null ? element : null;
+        } catch (RuntimeException | StackOverflowError e) {
+            return null;
+        }
+    }
+
+    /**
+     * Refuses a choice between overloads that hangs on a value whose type is not fully known.
+     *
+     * @param site   the class the method is looked up in, or null if it cannot be loaded
+     * @param values the arguments; one that is null is a lambda, which has no type of its own
+     */
+    private void decidable(Class<?> site, String name, List<Ir.Expr> values, Node at) {
+        for (int i = 0; i < values.size(); i++) {
+            if (values.get(i) != null && isVague(values.get(i))
+                && (site == null || Overloads.dependsOn(name.equals("<init>") ? Overloads.constructors(site) : Overloads.named(site, name), values.size(), i))) {
+                throw unsupported(at, "choice of " + name + " by an argument of unknown type");
+            }
+        }
+    }
+
+    /**
+     * Refuses a choice between overloads that the solver and {@link Overloads} make differently. The solver
+     * at times passes over the better method, for example when an argument is the parameter of a lambda.
+     */
+    private void agreed(Class<?> site, String name, Type[] params, NodeList<Expression> args, List<Ir.Expr> values, Node at) {
+        List<? extends Executable> candidates = name.equals("<init>") ? Overloads.constructors(site) : Overloads.named(site, name);
+        if (candidates.size() < 2) {
+            return;
+        }
+        List<Overloads.Argument> arguments = new ArrayList<>();
+        for (int i = 0; i < values.size(); i++) {
+            Expression a = unwrap(args.get(i));
+            Ir.Expr value = values.get(i);
+            arguments.add(a instanceof LambdaExpr ? Overloads.Argument.lambda(((LambdaExpr) a).getParameters().size())
+                          : a instanceof MethodReferenceExpr ? Overloads.Argument.methodReference()
+                          : nullLiterals.contains(value) ? Overloads.Argument.ofNull() : Overloads.Argument.of(value.type));
+        }
+        Executable chosen = overloads.choose(candidates, arguments);
+        if (chosen == null) {
+            return; // the solver may know more, such as what a lambda returns
+        }
+        Class<?>[] parameters = chosen.getParameterTypes();
+        boolean same = parameters.length == params.length;
+        for (int i = 0; same && i < params.length; i++) {
+            same = Type.getType(parameters[i]).equals(params[i]);
+        }
+        if (!same) {
+            throw unsupported(at, "choice of " + name + ": " + chosen + " or " + java.util.Arrays.toString(params));
+        }
+    }
+
     private static UnsupportedConstructException unsupported(Node n, String detail) {
         return new UnsupportedConstructException(n.getClass().getSimpleName(), detail);
     }
@@ -253,6 +423,7 @@ public final class IrBuilder {
     // -------------------------------------------------------------------------------------- classes
 
     public List<Ir.ClassDef> build(CompilationUnit unit) {
+        this.unit = unit;
         List<Ir.ClassDef> result = new ArrayList<>();
         String pkg = unit.getPackageDeclaration().map(p -> p.getNameAsString()).orElse("");
         for (TypeDeclaration<?> type : unit.getTypes()) {
@@ -265,6 +436,7 @@ public final class IrBuilder {
     }
 
     private Ir.ClassDef buildClass(ClassOrInterfaceDeclaration decl, String pkg) {
+        thisNode = decl;
         cls = new Ir.ClassDef();
         cls.name = (pkg.isEmpty() ? "" : pkg.replace('.', '/') + "/") + decl.getNameAsString();
         cls.access = Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
@@ -430,7 +602,9 @@ public final class IrBuilder {
 
     private void declareParameters(Ir.MethodDef def, NodeList<Parameter> params) {
         for (Parameter p : params) {
-            def.params.add(declare(p.getNameAsString(), parameterType(p)));
+            Ir.Local parameter = declare(p.getNameAsString(), parameterType(p));
+            exactLocals.add(parameter);
+            def.params.add(parameter);
         }
     }
 
@@ -492,7 +666,7 @@ public final class IrBuilder {
                     throw unresolved(call, e);
                 }
                 String descriptor = JvmTypes.descriptor(target, Type.VOID_TYPE);
-                List<Ir.Expr> args = arguments(target, descriptor, call.getArguments());
+                List<Ir.Expr> args = arguments(target, descriptor, call.getArguments(), null);
                 body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, callsThis ? cls.name : cls.superName, "<init>",
                                                      descriptor, false, thisRef(call), args).at(line(call))).at(line(call)));
             } else {
@@ -801,7 +975,14 @@ public final class IrBuilder {
                     init = initializer(v.getInitializer().get(), type);
                 }
             }
-            Ir.Stmt decl = new Ir.LocalDecl(declare(v.getNameAsString(), type), init).at(line(v));
+            Ir.Local variable = declare(v.getNameAsString(), type);
+            if (isVar(v.getType()) && isVague(init)) {
+                vagueLocals.add(variable);
+            }
+            if (!isVar(v.getType()) || isExact(v.getInitializer().get())) {
+                exactLocals.add(variable);
+            }
+            Ir.Stmt decl = new Ir.LocalDecl(variable, init).at(line(v));
             if (single == null && result == null) {
                 single = decl;
             } else {
@@ -896,9 +1077,14 @@ public final class IrBuilder {
             } else {
                 variableType = resolve(v.getType());
             }
+            Type iterableType = Type.getObjectType("java/lang/Iterable");
+            if (!isAssignable(iterable.type, iterableType)) {
+                // Not an Iterable as far as is known here; it might be an array.
+                throw unsupported(f, "over " + iterable.type.getClassName());
+            }
             Type iteratorType = Type.getObjectType("java/util/Iterator");
             Ir.Local iterator = temp(iteratorType);
-            Ir.Expr receiver = coerce(iterable, Type.getObjectType("java/lang/Iterable"));
+            Ir.Expr receiver = coerce(iterable, iterableType);
             init.add(new Ir.LocalDecl(iterator, new Ir.Call(Ir.CallKind.INTERFACE, "java/lang/Iterable", "iterator",
                                                            "()Ljava/util/Iterator;", true, receiver, List.of()).at(line(f.getIterable()))));
             Ir.Expr condition = new Ir.Call(Ir.CallKind.INTERFACE, "java/util/Iterator", "hasNext", "()Z", true,
@@ -906,6 +1092,18 @@ public final class IrBuilder {
             Ir.Expr next = new Ir.Call(Ir.CallKind.INTERFACE, "java/util/Iterator", "next", "()Ljava/lang/Object;", true,
                                        new Ir.LocalLoad(iterator), List.of());
             Ir.Local variable = declare(v.getNameAsString(), variableType);
+            if (!isVar(v.getType())) {
+                exactLocals.add(variable);
+                if (isPrimitive(variableType)) {
+                    Type element = elementType(f.getIterable());
+                    if (element == null) {
+                        throw unsupported(f, "elements of unknown type as " + variableType.getClassName());
+                    }
+                    next = new Ir.Cast(next, element);
+                }
+            } else if (variableType.equals(OBJECT) && !isExact(f.getIterable())) {
+                vagueLocals.add(variable);
+            }
             body.add(new Ir.LocalDecl(variable, coerce(next, variableType)).at(line(v)));
             body.add(scoped(f.getBody()));
             return new Ir.Loop(init, condition, List.of(), body, true, target);
@@ -1159,7 +1357,20 @@ public final class IrBuilder {
         } catch (RuntimeException e) {
             throw unresolved(n, e);
         }
-        return narrow(field(d, null, n), n);
+        return known(narrow(field(d, null, n), n), n, d.isField() && isVariable(d.getType()));
+    }
+
+    /**
+     * Notes whether the type of a value is fully known.
+     *
+     * @param generic whether the member the value comes from has a type variable for its type
+     */
+    private Ir.Expr known(Ir.Expr value, Expression source, boolean generic) {
+        // A cast means the solver knew more than the member says.
+        if (generic && isReference(value.type) && !(value instanceof Ir.Cast) && !(isExact(source) && staticType(source, null) != null)) {
+            vagueValues.add(value);
+        }
+        return value;
     }
 
     /** Loads a field or an enum constant. {@code scope} is the expression before the dot, if there is one. */
@@ -1195,7 +1406,7 @@ public final class IrBuilder {
             if (scope instanceof ThisExpr || scope instanceof SuperExpr) {
                 scope = null;
             }
-            return narrow(field(d, scope, f), f);
+            return known(narrow(field(d, scope, f), f), f, d.isField() && isVariable(d.getType()));
         }
         Ir.Expr scope = expression(f.getScope());
         if (scope.type.getSort() == Type.ARRAY && f.getNameAsString().equals("length")) {
@@ -1289,7 +1500,8 @@ public final class IrBuilder {
             if (sourcePrimitive != null) {
                 return coerce(unbox(e), target);
             }
-            return unbox(new Ir.Cast(e, wrapper(target)).at(e.line));
+            // Not a conversion Java makes by itself, unless javac knows the type better than it is known here.
+            throw new UnsupportedConstructException("conversion", source.getClassName() + " to " + target.getClassName());
         }
         if (isNull(e)) {
             return new Ir.Const(null, target).at(e.line);
@@ -1314,7 +1526,7 @@ public final class IrBuilder {
     }
 
     /** Whether Java widens one primitive type to another without being asked (JLS 5.1.2). */
-    private static boolean widens(Type from, Type to) {
+    static boolean widens(Type from, Type to) {
         if (from.getSort() == Type.BOOLEAN || to.getSort() == Type.BOOLEAN) {
             return false;
         }
@@ -1349,6 +1561,13 @@ public final class IrBuilder {
                 return new Ir.Const(null, target).at(e.line);
             }
             return isAssignable(source, target) ? retype(e, target) : new Ir.Cast(e, target).at(e.line);
+        }
+        if (isReference(source) && isPrimitive(target) && unboxed(source) == null && !isNull(e)) {
+            // (int) value: an Object must be an Integer, but a Character would first be unboxed, then widened
+            if (isVague(e)) {
+                throw new UnsupportedConstructException("conversion", "a value of unknown type to " + target.getClassName());
+            }
+            return unbox(new Ir.Cast(e, wrapper(target)).at(e.line));
         }
         return coerce(e, target);
     }
@@ -1711,7 +1930,10 @@ public final class IrBuilder {
                 throw unsupported(at, "shift of " + l.type.getClassName());
             }
             Type t = JvmTypes.unaryPromotion(l.type);
-            return new Ir.Binary(binaryOp(op), coerce(l, t), coerce(r, Type.INT_TYPE), t);
+            // The count keeps a type of its own (JLS 15.19). The JVM takes an int and uses its low five or
+            // six bits, which are those of a long count too.
+            Ir.Expr count = r.type.getSort() == Type.LONG ? new Ir.Cast(r, Type.INT_TYPE).at(r.line) : coerce(r, Type.INT_TYPE);
+            return new Ir.Binary(binaryOp(op), coerce(l, t), count, t);
         }
         Type t = JvmTypes.binaryPromotion(l.type, r.type);
         if (logical && !isIntegral(t)) {
@@ -1741,6 +1963,9 @@ public final class IrBuilder {
         Ir.Expr condition = condition(c.getCondition());
         Ir.Expr a = expression(c.getThenExpr());
         Ir.Expr b = expression(c.getElseExpr());
+        if ((isVague(a) && (isPrimitive(b.type) || unboxed(b.type) != null)) || (isVague(b) && (isPrimitive(a.type) || unboxed(a.type) != null))) {
+            throw unsupported(c, "a number or a value of unknown type"); // two numbers would be made the same type
+        }
         Type type = conditionalType(a, b, c);
         return new Ir.Conditional(condition, coerce(a, type), coerce(b, type), type);
     }
@@ -1807,11 +2032,38 @@ public final class IrBuilder {
 
     // ----------------------------------------------------------------------------------------- calls
 
-    private List<Ir.Expr> arguments(ResolvedMethodLikeDeclaration target, String descriptor, NodeList<Expression> args) {
+    private List<Ir.Expr> arguments(ResolvedMethodLikeDeclaration target, String descriptor, NodeList<Expression> args, Expression scope) {
         Type[] params = Type.getArgumentTypes(descriptor);
+        int fixed = target.hasVariadicParameter() ? target.getNumberOfParams() - 1 : target.getNumberOfParams();
+        for (int i = 0; i < args.size() && i < fixed; i++) {
+            Expression a = unwrap(args.get(i));
+            if (a instanceof LambdaExpr || a instanceof MethodReferenceExpr) {
+                int index = i;
+                expectedTargets.put(a, () -> functionalTarget(parameterType(target, index, scope), a));
+            }
+        }
         List<Ir.Expr> values = new ArrayList<>();
         for (Expression a : args) {
             values.add(expression(a));
+        }
+        Class<?> declaring = hierarchy.load(internalName(target.declaringType()));
+        String name = target instanceof ResolvedConstructorDeclaration ? "<init>" : target.getName();
+        Node at = args.isEmpty() ? unit : args.get(0);
+        decidable(declaring, name, values, at);
+        Class<?> site = declaring;
+        if (scope != null && declaring != null) {
+            // the class of the receiver may have more methods of that name than the one that declares this one
+            Type receiver = staticType(scope, null);
+            if (receiver != null && receiver.getSort() == Type.OBJECT) {
+                Class<?> c = hierarchy.load(receiver.getInternalName());
+                decidable(c, name, values, at);
+                if (c != null && declaring.isAssignableFrom(c)) {
+                    site = c;
+                }
+            }
+        }
+        if (site != null) {
+            agreed(site, name, params, args, values, at);
         }
         return arguments(params, target.hasVariadicParameter(), values);
     }
@@ -1855,7 +2107,7 @@ public final class IrBuilder {
         try {
             m = c.resolve();
         } catch (RuntimeException | StackOverflowError e) {
-            throw unresolved(c, e);
+            return callBySignature(c, e);
         }
         ResolvedReferenceTypeDeclaration declaring = m.declaringType();
         Type declaringType = Type.getObjectType(internalName(declaring));
@@ -1865,8 +2117,9 @@ public final class IrBuilder {
         int line = c.getName().getRange().map(r -> r.begin.line).orElse(line(c));
 
         Ir.Expr call;
+        boolean onVague = false;
         if (m.isStatic()) {
-            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments());
+            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments(), scope.orElse(null));
             accessible(declaringType);
             call = new Ir.Call(Ir.CallKind.STATIC, declaringType.getInternalName(), m.getName(), descriptor, declaring.isInterface(), null, args);
         } else if (scope.isPresent() && scope.get() instanceof SuperExpr) {
@@ -1874,17 +2127,18 @@ public final class IrBuilder {
                 throw unsupported(c, "qualified super");
             }
             Ir.Expr receiver = thisRef(c);
-            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments());
+            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments(), scope.orElse(null));
             call = new Ir.Call(Ir.CallKind.SPECIAL, cls.superName, m.getName(), descriptor, false, receiver, args);
         } else if (scope.isEmpty() || scope.get() instanceof ThisExpr) {
             Ir.Expr receiver = thisRef(c);
-            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments());
+            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments(), scope.orElse(null));
             call = new Ir.Call(Ir.CallKind.VIRTUAL, cls.name, m.getName(), descriptor, false, receiver, args);
         } else {
             Ir.Expr receiver = expression(scope.get());
             if (isPrimitive(receiver.type)) {
                 throw unsupported(c, "call on " + receiver.type.getClassName());
             }
+            onVague = vagueReceiver(receiver, c);
             // The owner named in the call is the type of the receiver, as javac has it: the class that
             // declares the method may not be accessible where a subclass is.
             Type owner = staticType(scope.get(), receiver.type);
@@ -1901,11 +2155,303 @@ public final class IrBuilder {
             accessible(owner);
             boolean itf = owner.getSort() != Type.ARRAY && isInterface(owner, owner.equals(declaringType) ? declaring : null);
             receiver = coerce(receiver, owner);
-            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments());
+            List<Ir.Expr> args = arguments(m, descriptor, c.getArguments(), scope.orElse(null));
             call = new Ir.Call(itf ? Ir.CallKind.INTERFACE : Ir.CallKind.VIRTUAL, owner.getInternalName(), m.getName(), descriptor, itf, receiver, args);
         }
         call.at(line);
-        return call.type.getSort() == Type.VOID || isPrimitive(call.type) ? call : narrow(call, c);
+        return call.type.getSort() == Type.VOID || isPrimitive(call.type) ? call : known(narrow(call, c), c, onVague || isVariable(m.getReturnType()));
+    }
+
+    /**
+     * Whether a call is made on a value whose type is not fully known. The method that is found then exists,
+     * but the real class may have another overload for the arguments, so only a call without any goes ahead.
+     */
+    private boolean vagueReceiver(Ir.Expr receiver, MethodCallExpr c) {
+        if (!isVague(receiver)) {
+            return false;
+        }
+        if (!c.getArguments().isEmpty()) {
+            throw unsupported(c, "call of " + c.getNameAsString() + " on a value of unknown type");
+        }
+        return true;
+    }
+
+    private static Expression unwrap(Expression e) {
+        while (e instanceof EnclosedExpr) {
+            e = ((EnclosedExpr) e).getInner();
+        }
+        return e;
+    }
+
+    /**
+     * The type a method has for one of its parameters, with what the receiver says about the type variables
+     * of its class filled in: for {@code names.stream().map(..)} on a {@code List<String>}, a
+     * {@code Function<? super String, ? extends R>}.
+     */
+    private ResolvedType parameterType(ResolvedMethodLikeDeclaration target, int index, Expression scope) {
+        ResolvedType type = target.getParam(index).getType();
+        if (scope == null) {
+            return type;
+        }
+        try {
+            ResolvedType receiver = scope.calculateResolvedType();
+            if (receiver.isReferenceType()) {
+                return viewedAs(receiver.asReferenceType(), target.declaringType().getQualifiedName()).useThisTypeParametersOnTheGivenType(type);
+            }
+        } catch (RuntimeException | StackOverflowError e) {
+            // without the receiver's type the parameter is taken as declared
+        }
+        return type;
+    }
+
+    /** A type seen as one of the types it extends or implements; the type itself if that one is not among them. */
+    private static ResolvedReferenceType viewedAs(ResolvedReferenceType type, String qualifiedName) {
+        if (!type.getQualifiedName().equals(qualifiedName)) {
+            for (ResolvedReferenceType ancestor : type.getAllAncestors()) {
+                if (ancestor.getQualifiedName().equals(qualifiedName)) {
+                    return ancestor;
+                }
+            }
+        }
+        return type;
+    }
+
+    // ----------------------------------------------------------------- calls the solver cannot resolve
+
+    /**
+     * The class an expression before a dot names, or null if the expression is a value. {@code List} in
+     * {@code List.of(1)} and {@code java.util.List} in {@code java.util.List.of(1)} name a class.
+     */
+    private Class<?> namedClass(Expression scope) {
+        Expression root = scope;
+        while (root instanceof FieldAccessExpr) {
+            root = ((FieldAccessExpr) root).getScope();
+        }
+        if (!(root instanceof NameExpr)) {
+            return null;
+        }
+        // The rewriter writes a class with its package as one name.
+        String first = ((NameExpr) root).getNameAsString();
+        boolean simple = first.indexOf('.') < 0;
+        if (lookup(simple ? first : first.substring(0, first.indexOf('.'))) != null) {
+            return null;
+        }
+        if (simple) {
+            try {
+                ((NameExpr) root).resolve();
+                return null; // a field
+            } catch (RuntimeException | StackOverflowError notAValue) {
+                // then a class or a package
+            }
+        }
+        String text = scope.toString();
+        try {
+            ResolvedType type = scope.calculateResolvedType();
+            if (type.isReferenceType()) {
+                // the type of a static field is not the class the text names
+                String qualified = type.asReferenceType().getQualifiedName();
+                if (qualified.equals(text) || qualified.endsWith("." + text)) {
+                    return hierarchy.load(erase(type).getInternalName());
+                }
+            }
+        } catch (RuntimeException | StackOverflowError e) {
+            // try the text as a class name
+        }
+        return classNamed(text);
+    }
+
+    /**
+     * The class whose static method a call without a receiver means, by the static imports of the unit. A
+     * method of the class being compiled, its own or inherited, would hide an imported one, so with any
+     * method of that name in sight the call is left to javac.
+     */
+    private Class<?> staticallyImported(MethodCallExpr c, Throwable solverFailure) {
+        String name = c.getNameAsString();
+        if (!thisNode.getMethodsByName(name).isEmpty() || inherits(name)) {
+            throw unresolved(c, solverFailure);
+        }
+        Class<?> found = null;
+        for (ImportDeclaration i : unit.getImports()) {
+            // An import may also be given as the text "static org.example.Rules.check".
+            String imported = i.getNameAsString();
+            if (imported.startsWith("static ")) {
+                imported = imported.substring("static ".length()).trim();
+            } else if (!i.isStatic()) {
+                continue;
+            }
+            String className = imported;
+            if (!i.isAsterisk()) {
+                int dot = imported.lastIndexOf('.');
+                if (dot < 0 || !imported.substring(dot + 1).equals(name)) {
+                    continue;
+                }
+                className = imported.substring(0, dot);
+            }
+            Class<?> candidate = classNamed(className);
+            if (candidate == null || Overloads.methods(candidate, name, true).isEmpty()) {
+                continue;
+            }
+            if (found != null && found != candidate) {
+                throw unresolved(c, solverFailure); // imported from two classes
+            }
+            found = candidate;
+        }
+        if (found == null) {
+            throw unresolved(c, solverFailure);
+        }
+        return found;
+    }
+
+    /** Whether the class being compiled gets a method of this name from what it extends or implements. */
+    private boolean inherits(String name) {
+        List<String> supertypes = new ArrayList<>(cls.interfaces);
+        supertypes.add(cls.superName);
+        for (String supertype : supertypes) {
+            Class<?> c = hierarchy.load(supertype);
+            if (c == null) {
+                return true; // unknown: assume the worst
+            }
+            for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+                for (Method m : k.getDeclaredMethods()) {
+                    if (m.getName().equals(name) && !java.lang.reflect.Modifier.isPrivate(m.getModifiers())) {
+                        return true;
+                    }
+                }
+            }
+            for (Method m : c.getMethods()) {
+                if (m.getName().equals(name)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The class with this name as the source writes it, where a nested class is joined with a dot. */
+    private Class<?> classNamed(String text) {
+        String name = text.replace('.', '/');
+        while (true) {
+            Class<?> c = hierarchy.load(name);
+            int slash = name.lastIndexOf('/');
+            if (c != null || slash < 0) {
+                return c;
+            }
+            name = name.substring(0, slash) + '$' + name.substring(slash + 1);
+        }
+    }
+
+    /**
+     * Builds the arguments whose type does not depend on the method that is called, and says what is known
+     * of each. A lambda or method reference is left for {@link #withTargets}.
+     */
+    private List<Overloads.Argument> known(NodeList<Expression> args, List<Ir.Expr> values) {
+        List<Overloads.Argument> arguments = new ArrayList<>();
+        for (Expression arg : args) {
+            Expression a = unwrap(arg);
+            if (a instanceof LambdaExpr) {
+                values.add(null);
+                arguments.add(Overloads.Argument.lambda(((LambdaExpr) a).getParameters().size()));
+            } else if (a instanceof MethodReferenceExpr) {
+                values.add(null);
+                arguments.add(Overloads.Argument.methodReference());
+            } else {
+                Ir.Expr value = expression(arg);
+                values.add(value);
+                arguments.add(nullLiterals.contains(value) ? Overloads.Argument.ofNull() : Overloads.Argument.of(value.type));
+            }
+        }
+        return arguments;
+    }
+
+    /** Builds the lambdas and method references among the arguments, now that the parameters are known. */
+    private List<Ir.Expr> withTargets(NodeList<Expression> args, List<Ir.Expr> values, Class<?>[] parameters, boolean variadic) {
+        int fixed = variadic ? parameters.length - 1 : parameters.length;
+        for (int i = 0; i < values.size(); i++) {
+            if (values.get(i) != null) {
+                continue;
+            }
+            Expression a = unwrap(args.get(i));
+            if (i >= fixed) {
+                throw unsupported(a, "as a variable argument");
+            }
+            FunctionalTarget target = functionalTarget(parameters[i], a);
+            expectedTargets.put(a, () -> target);
+            values.set(i, expression(args.get(i)));
+        }
+        return values;
+    }
+
+    /** A call the solver could not resolve, resolved from the class of the receiver and the types of the arguments. */
+    private Ir.Expr callBySignature(MethodCallExpr c, Throwable solverFailure) {
+        Expression scope = c.getScope().orElse(null);
+        if (scope instanceof ThisExpr || scope instanceof SuperExpr) {
+            throw unresolved(c, solverFailure);
+        }
+        int line = c.getName().getRange().map(r -> r.begin.line).orElse(line(c));
+        Class<?> named = scope == null ? staticallyImported(c, solverFailure) : namedClass(scope);
+        Class<?> owner = named;
+        Ir.Expr receiver = null;
+        boolean onVague = false;
+        if (named == null) {
+            receiver = expression(scope);
+            if (!isReference(receiver.type) || receiver.type.getSort() == Type.ARRAY) {
+                throw unresolved(c, solverFailure);
+            }
+            owner = hierarchy.load(receiver.type.getInternalName());
+            if (owner == null) {
+                throw unresolved(c, solverFailure);
+            }
+            onVague = vagueReceiver(receiver, c);
+        }
+        List<Ir.Expr> values = new ArrayList<>();
+        Method m = overloads.choose(Overloads.methods(owner, c.getNameAsString(), named != null), known(c.getArguments(), values));
+        if (m == null) {
+            throw unresolved(c, solverFailure);
+        }
+        decidable(owner, m.getName(), values, c);
+        // An interface has the methods of Object, but they are called on Object.
+        Class<?> site = named == null && m.getDeclaringClass() == Object.class ? Object.class : owner;
+        Type siteType = accessible(Type.getType(site));
+        String descriptor = Type.getMethodDescriptor(m);
+        List<Ir.Expr> args = arguments(Type.getArgumentTypes(descriptor), m.isVarArgs(),
+                                       withTargets(c.getArguments(), values, m.getParameterTypes(), m.isVarArgs()));
+        Ir.Expr call;
+        if (named != null) {
+            call = new Ir.Call(Ir.CallKind.STATIC, siteType.getInternalName(), m.getName(), descriptor, site.isInterface(), null, args);
+        } else {
+            call = new Ir.Call(site.isInterface() ? Ir.CallKind.INTERFACE : Ir.CallKind.VIRTUAL, siteType.getInternalName(),
+                               m.getName(), descriptor, site.isInterface(), coerce(receiver, siteType), args);
+        }
+        call.at(line);
+        return call.type.getSort() == Type.VOID || isPrimitive(call.type) ? call : known(narrow(call, c), c, onVague || isVariable(m.getGenericReturnType()));
+    }
+
+    private Ir.Expr creationBySignature(ObjectCreationExpr o, Throwable solverFailure) {
+        Type type = accessible(resolve(o.getType()));
+        Class<?> owner = type.getSort() == Type.OBJECT ? hierarchy.load(type.getInternalName()) : null;
+        if (owner == null) {
+            throw unresolved(o, solverFailure);
+        }
+        instantiable(owner, o);
+        List<Ir.Expr> values = new ArrayList<>();
+        Constructor<?> constructor = overloads.choose(Overloads.constructors(owner), known(o.getArguments(), values));
+        if (constructor == null) {
+            throw unresolved(o, solverFailure);
+        }
+        decidable(owner, "<init>", values, o);
+        String descriptor = Type.getConstructorDescriptor(constructor);
+        return new Ir.New(type.getInternalName(), descriptor,
+                          arguments(Type.getArgumentTypes(descriptor), constructor.isVarArgs(),
+                                    withTargets(o.getArguments(), values, constructor.getParameterTypes(), constructor.isVarArgs())));
+    }
+
+    private static void instantiable(Class<?> c, ObjectCreationExpr o) {
+        if (c.isInterface() || java.lang.reflect.Modifier.isAbstract(c.getModifiers())) {
+            throw unsupported(o, "creation of an abstract class");
+        }
+        if (c.isMemberClass() && !java.lang.reflect.Modifier.isStatic(c.getModifiers())) {
+            throw unsupported(o, "inner class creation");
+        }
     }
 
     private Ir.Expr creation(ObjectCreationExpr o) {
@@ -1919,20 +2465,17 @@ public final class IrBuilder {
         try {
             target = o.resolve();
         } catch (RuntimeException | StackOverflowError e) {
-            throw unresolved(o, e);
+            return creationBySignature(o, e);
         }
         String owner = internalName(target.declaringType());
         accessible(target.accessSpecifier(), target.declaringType(), "<init>");
         accessible(Type.getObjectType(owner));
         Class<?> loaded = hierarchy.load(owner);
-        if (loaded != null && (loaded.isInterface() || java.lang.reflect.Modifier.isAbstract(loaded.getModifiers()))) {
-            throw unsupported(o, "creation of an abstract class");
-        }
-        if (loaded != null && loaded.isMemberClass() && !java.lang.reflect.Modifier.isStatic(loaded.getModifiers())) {
-            throw unsupported(o, "inner class creation");
+        if (loaded != null) {
+            instantiable(loaded, o);
         }
         String descriptor = JvmTypes.descriptor(target, Type.VOID_TYPE);
-        return new Ir.New(owner, descriptor, arguments(target, descriptor, o.getArguments()));
+        return new Ir.New(owner, descriptor, arguments(target, descriptor, o.getArguments(), null));
     }
 
     // --------------------------------------------------------------------------------------- lambdas
@@ -1951,6 +2494,8 @@ public final class IrBuilder {
         String declaredDescriptor;
         /** With the type arguments of this use. */
         Type[] parameterTypes;
+        /** Which of the parameters have a type that is known only as far as erasure leaves it. */
+        boolean[] vague;
         Type returnType;
     }
 
@@ -1964,39 +2509,64 @@ public final class IrBuilder {
 
     private FunctionalTarget functionalTarget(Expression e) {
         try {
-            ResolvedType type = e.calculateResolvedType();
-            MethodUsage method = FunctionalInterfaceLogic.getFunctionalMethod(type)
-                    .orElseThrow(() -> unsupported(e, "not a functional interface: " + type.describe()));
-            // The method may be inherited, as apply is by UnaryOperator; its types are in terms of the
-            // interface that declares it.
-            ResolvedReferenceType owner = type.asReferenceType();
-            String declaring = method.declaringType().getQualifiedName();
-            if (!owner.getQualifiedName().equals(declaring)) {
-                for (ResolvedReferenceType ancestor : owner.getAllAncestors()) {
-                    if (ancestor.getQualifiedName().equals(declaring)) {
-                        owner = ancestor;
-                        break;
-                    }
+            return functionalTarget(e.calculateResolvedType(), e);
+        } catch (RuntimeException | StackOverflowError solverFailure) {
+            // The solver cannot type every lambda and method reference. The method it is passed to says
+            // what is expected.
+            Supplier<FunctionalTarget> expected = expectedTargets.get(e);
+            if (expected != null) {
+                try {
+                    return expected.get();
+                } catch (RuntimeException | StackOverflowError alsoFailed) {
+                    // report the first failure
                 }
             }
-            FunctionalTarget t = new FunctionalTarget();
-            t.interfaceType = erase(type);
-            t.methodName = method.getName();
-            t.declaredDescriptor = JvmTypes.descriptor(method.getDeclaration(), erase(method.getDeclaration().getReturnType()));
-            Type[] declared = Type.getArgumentTypes(t.declaredDescriptor);
-            t.parameterTypes = new Type[method.getNoParams()];
-            for (int i = 0; i < t.parameterTypes.length; i++) {
-                Type p = erase(withoutWildcard(owner.useThisTypeParametersOnTheGivenType(method.getParamType(i))));
-                // A primitive stays as declared; a reference may be more specific than the declaration.
-                t.parameterTypes[i] = isPrimitive(declared[i]) || !isReference(p) ? declared[i] : p;
-            }
-            Type declaredReturn = Type.getReturnType(t.declaredDescriptor);
-            Type r = erase(withoutWildcard(owner.useThisTypeParametersOnTheGivenType(method.returnType())));
-            t.returnType = isReference(declaredReturn) && isReference(r) ? r : declaredReturn;
-            return t;
-        } catch (RuntimeException | StackOverflowError ex) {
-            throw unresolved(e, ex);
+            throw unresolved(e, solverFailure);
         }
+    }
+
+    /** From a class as the JVM has it: every type is erased. */
+    private FunctionalTarget functionalTarget(Class<?> type, Node at) {
+        Method method = Overloads.functionalMethod(type);
+        if (method == null) {
+            throw unsupported(at, "not a functional interface: " + type.getName());
+        }
+        FunctionalTarget t = new FunctionalTarget();
+        t.interfaceType = Type.getType(type);
+        t.methodName = method.getName();
+        t.declaredDescriptor = Type.getMethodDescriptor(method);
+        t.parameterTypes = Type.getArgumentTypes(t.declaredDescriptor);
+        t.vague = new boolean[t.parameterTypes.length];
+        for (int i = 0; i < t.vague.length; i++) {
+            t.vague[i] = isVariable(method.getGenericParameterTypes()[i]);
+        }
+        t.returnType = Type.getReturnType(t.declaredDescriptor);
+        return t;
+    }
+
+    private FunctionalTarget functionalTarget(ResolvedType type, Node e) {
+        MethodUsage method = FunctionalInterfaceLogic.getFunctionalMethod(type)
+                .orElseThrow(() -> unsupported(e, "not a functional interface: " + type.describe()));
+        // The method may be inherited, as apply is by UnaryOperator; its types are in terms of the
+        // interface that declares it.
+        ResolvedReferenceType owner = viewedAs(type.asReferenceType(), method.declaringType().getQualifiedName());
+        FunctionalTarget t = new FunctionalTarget();
+        t.interfaceType = erase(type);
+        t.methodName = method.getName();
+        t.declaredDescriptor = JvmTypes.descriptor(method.getDeclaration(), erase(method.getDeclaration().getReturnType()));
+        Type[] declared = Type.getArgumentTypes(t.declaredDescriptor);
+        t.parameterTypes = new Type[method.getNoParams()];
+        t.vague = new boolean[method.getNoParams()];
+        for (int i = 0; i < t.parameterTypes.length; i++) {
+            Type p = erase(withoutWildcard(owner.useThisTypeParametersOnTheGivenType(method.getParamType(i))));
+            // A primitive stays as declared; a reference may be more specific than the declaration.
+            t.parameterTypes[i] = isPrimitive(declared[i]) || !isReference(p) ? declared[i] : p;
+            t.vague[i] = t.parameterTypes[i].equals(declared[i]) && isVariable(method.getDeclaration().getParam(i).getType());
+        }
+        Type declaredReturn = Type.getReturnType(t.declaredDescriptor);
+        Type r = erase(withoutWildcard(owner.useThisTypeParametersOnTheGivenType(method.returnType())));
+        t.returnType = isReference(declaredReturn) && isReference(r) ? r : declaredReturn;
+        return t;
     }
 
     private Ir.Expr lambda(LambdaExpr l) {
@@ -2080,10 +2650,24 @@ public final class IrBuilder {
         MethodContext saved = enter(def, isStatic, true);
         try {
             for (Ir.Local c : captured.values()) {
-                def.params.add(declare(c.name, c.type));
+                Ir.Local copy = declare(c.name, c.type);
+                if (vagueLocals.contains(c)) {
+                    vagueLocals.add(copy);
+                }
+                if (exactLocals.contains(c)) {
+                    exactLocals.add(copy);
+                }
+                def.params.add(copy);
             }
             for (int i = 0; i < parameterTypes.length; i++) {
-                def.params.add(declare(l.getParameter(i).getNameAsString(), parameterTypes[i]));
+                Parameter p = l.getParameter(i);
+                Ir.Local parameter = declare(p.getNameAsString(), parameterTypes[i]);
+                if (!p.getType().isUnknownType() && !isVar(p.getType())) {
+                    exactLocals.add(parameter);
+                } else if (target.vague[i]) {
+                    vagueLocals.add(parameter);
+                }
+                def.params.add(parameter);
             }
             Statement body = l.getBody();
             if (body instanceof ExpressionStmt) {
@@ -2137,30 +2721,55 @@ public final class IrBuilder {
         if (name.equals("new")) {
             throw unsupported(r, "constructor reference");
         }
-        ResolvedMethodDeclaration m;
+        // The parser gives the String of String::trim as a type or as a name, depending on the source.
+        Class<?> named = scope instanceof TypeExpr ? null : namedClass(scope);
+        boolean onType = scope instanceof TypeExpr || named != null;
+        String descriptor;
+        String owner;
+        boolean itf;
+        boolean isStatic;
         try {
-            m = r.resolve();
+            ResolvedMethodDeclaration m = r.resolve();
+            if (m.hasVariadicParameter()) {
+                throw unsupported(r, "reference to a method with variable arguments");
+            }
+            ResolvedReferenceTypeDeclaration declaring = m.declaringType();
+            descriptor = JvmTypes.descriptor(m, erase(m.getReturnType()));
+            owner = internalName(declaring);
+            itf = declaring.isInterface();
+            isStatic = m.isStatic();
+            accessible(m.accessSpecifier(), declaring, m.getName());
+        } catch (UnsupportedConstructException e) {
+            throw e;
         } catch (RuntimeException | StackOverflowError e) {
-            throw unresolved(r, e);
+            // The solver does not find String::trim, where the receiver is the first argument, among overloads.
+            Class<?> in = referenceOwner(r, named, e);
+            Method m = referencedBySignature(r, in, onType, target, e);
+            Class<?> site = m.getDeclaringClass();
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) && site != Object.class) {
+                site = in;
+            }
+            descriptor = Type.getMethodDescriptor(m);
+            owner = Type.getInternalName(site);
+            itf = site.isInterface();
+            isStatic = java.lang.reflect.Modifier.isStatic(m.getModifiers());
         }
-        if (m.hasVariadicParameter()) {
-            throw unsupported(r, "reference to a method with variable arguments");
-        }
-        ResolvedReferenceTypeDeclaration declaring = m.declaringType();
-        String descriptor = JvmTypes.descriptor(m, erase(m.getReturnType()));
-        String owner = internalName(declaring);
-        boolean itf = declaring.isInterface();
-        accessible(m.accessSpecifier(), declaring, m.getName());
         accessible(Type.getObjectType(owner));
         Type[] implementation = Type.getArgumentTypes(descriptor);
+        for (boolean vague : target.vague) {
+            Class<?> in = vague ? hierarchy.load(owner) : null;
+            if (vague && (in == null || Overloads.named(in, name).size() > 1)) {
+                throw unsupported(r, "choice of " + name + " by an argument of unknown type");
+            }
+        }
 
-        if (m.isStatic()) {
-            Handle h = new Handle(Opcodes.H_INVOKESTATIC, owner, m.getName(), descriptor, itf);
+        if (isStatic) {
+            Handle h = new Handle(Opcodes.H_INVOKESTATIC, owner, name, descriptor, itf);
             return new Ir.Dynamic(target.methodName, "()" + target.interfaceType.getDescriptor(), LAMBDA_METAFACTORY,
                                   new Object[] {declared, h, instantiated(target, implementation, r)}, List.of());
         }
-        Handle h = new Handle(itf ? Opcodes.H_INVOKEINTERFACE : Opcodes.H_INVOKEVIRTUAL, owner, m.getName(), descriptor, itf);
-        if (scope instanceof TypeExpr) {
+        Handle h = new Handle(itf ? Opcodes.H_INVOKEINTERFACE : Opcodes.H_INVOKEVIRTUAL, owner, name, descriptor, itf);
+        if (onType) {
             // Type::method, the receiver is the first argument
             Type[] withReceiver = new Type[implementation.length + 1];
             withReceiver[0] = Type.getObjectType(owner);
@@ -2178,5 +2787,61 @@ public final class IrBuilder {
                                       Type.getObjectType(owner));
         return new Ir.Dynamic(target.methodName, "(L" + owner + ";)" + target.interfaceType.getDescriptor(), LAMBDA_METAFACTORY,
                               new Object[] {declared, h, instantiated}, List.of(checked));
+    }
+
+    /** The class a method reference looks its method up in: the type before the {@code ::}, or that of the value there. */
+    private Class<?> referenceOwner(MethodReferenceExpr r, Class<?> named, Throwable solverFailure) {
+        if (named != null) {
+            return named;
+        }
+        Expression scope = r.getScope();
+        Type type;
+        if (scope instanceof TypeExpr) {
+            type = resolve(((TypeExpr) scope).getType());
+        } else if (scope instanceof ThisExpr || scope instanceof SuperExpr) {
+            throw unresolved(r, solverFailure);
+        } else {
+            type = staticType(scope, null);
+        }
+        Class<?> owner = type != null && type.getSort() == Type.OBJECT ? hierarchy.load(type.getInternalName()) : null;
+        if (owner == null) {
+            throw unresolved(r, solverFailure);
+        }
+        return owner;
+    }
+
+    /**
+     * The method a reference means, chosen by the parameter types of the interface it implements. For
+     * {@code Type::name} that is a static method taking all of them, or an instance method called on the
+     * first and taking the rest; if both fit, the reference is ambiguous and is left to javac.
+     */
+    private Method referencedBySignature(MethodReferenceExpr r, Class<?> owner, boolean onType, FunctionalTarget target, Throwable solverFailure) {
+        String name = r.getIdentifier();
+        List<Overloads.Argument> all = new ArrayList<>();
+        for (Type p : target.parameterTypes) {
+            all.add(Overloads.Argument.of(p));
+        }
+        Method chosen;
+        if (onType) {
+            Method asStatic = overloads.choose(Overloads.methods(owner, name, true), all);
+            Method onFirst = null;
+            if (!all.isEmpty() && isReference(all.get(0).type)
+                && (all.get(0).type.equals(OBJECT) || isAssignable(all.get(0).type, Type.getType(owner)))) {
+                onFirst = overloads.choose(Overloads.methods(owner, name, false), all.subList(1, all.size()));
+            }
+            if (asStatic != null && onFirst != null) {
+                throw unresolved(r, solverFailure);
+            }
+            chosen = asStatic != null ? asStatic : onFirst;
+        } else {
+            chosen = overloads.choose(Overloads.methods(owner, name, false), all);
+        }
+        if (chosen == null) {
+            throw unresolved(r, solverFailure);
+        }
+        if (chosen.isVarArgs()) {
+            throw unsupported(r, "reference to a method with variable arguments");
+        }
+        return chosen;
     }
 }
