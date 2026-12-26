@@ -2135,10 +2135,15 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitModifyStatement(Mvel3Parser.ModifyStatementContext ctx) {
-        for (Mvel3Parser.StatementContext stmt : ctx.statement()) {
-            visitStatement(stmt);
+        String name = ctx.identifier().getText();
+        if (withTarget == null && !evalContext.hasVariable(name)) {
+            throw createException("Undefined variable: " + name, ctx);
         }
-        return null;
+        Object target = evalContext.hasVariable(name) ? evalContext.getVariable(name) : getProperty(withTarget, name, ctx);
+        if (target == null) {
+            throw createException("Cannot apply modify on null", ctx);
+        }
+        return executeOnTarget(target, ctx.statement());
     }
 
     @Override
@@ -2147,10 +2152,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (target == null) {
             throw createException("Cannot apply with on null", ctx);
         }
+        return executeOnTarget(target, ctx.statement());
+    }
+
+    private Object executeOnTarget(Object target, java.util.List<Mvel3Parser.StatementContext> statements) {
         Object previousWithTarget = this.withTarget;
         this.withTarget = target;
         try {
-            for (Mvel3Parser.StatementContext stmt : ctx.statement()) {
+            for (Mvel3Parser.StatementContext stmt : statements) {
                 visitStatement(stmt);
             }
         } finally {
@@ -2158,7 +2167,6 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         return null;
     }
-
 
     @Override
     public Object visitMethodCallExpression(Mvel3Parser.MethodCallExpressionContext ctx) {

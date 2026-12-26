@@ -67,6 +67,26 @@ public class MutationBlockTest implements DualModeTest {
         assertThat(foo.getCountTest()).isEqualTo(77);
     }
 
+    // --- modify: bare names refer to the target, as in with (dual-mode) ---
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void modifyBareNameFieldAssignment(ExecutionMode mode) {
+        Foo foo = new Foo();
+        eval(mode, "{ modify (foo) { name = \"bob\"; countTest = 42; } }", new HashMap<>(Map.of("foo", foo)));
+        assertThat(foo.getName()).isEqualTo("bob");
+        assertThat(foo.getCountTest()).isEqualTo(42);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void modifyBareMethodCalls(ExecutionMode mode) {
+        Foo foo = new Foo();
+        eval(mode, "{ modify (foo) { setName(\"alice\"); setCountTest(foo.getCountTest() + 1); } }", new HashMap<>(Map.of("foo", foo)));
+        assertThat(foo.getName()).isEqualTo("alice");
+        assertThat(foo.getCountTest()).isEqualTo(1);
+    }
+
     // --- with: bare-name property assignment (dual-mode) ---
 
     @ParameterizedTest
