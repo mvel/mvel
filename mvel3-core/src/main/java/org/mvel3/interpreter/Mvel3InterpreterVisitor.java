@@ -1284,6 +1284,13 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (hashTagArgs != null) {
             System.arraycopy(hashTagArgs, 0, invokeArgs, 1, hashTagArgs.length);
         }
+        // As in compiled mode, the text of a number literal is passed if possible, to keep its exact decimal value
+        String   literalText = numberLiteralText(ctx.expression(), result);
+        Object[] literalArgs = null;
+        if (literalText != null) {
+            literalArgs    = invokeArgs.clone();
+            literalArgs[0] = literalText;
+        }
 
         // Priority 1: static method via imports (e.g. temperature#celsius → celsius(temperature))
         for (String imp : evalContext.getImports()) {
@@ -1294,6 +1301,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 if (tail.equals("*") || tail.equals(tag)) {
                     String   className = tail.equals("*") ? imp.substring(0, lastDot) : imp.substring(0, lastDot);
                     Class<?> cls       = Class.forName(className);
+                    if (literalArgs != null) {
+                        java.lang.reflect.Method m = MethodInvoker.findMostSpecificStatic(cls, tag, literalArgs);
+                        if (m != null) {
+                            return m.invoke(null, literalArgs);
+                        }
+                    }
                     java.lang.reflect.Method m = MethodInvoker.findMostSpecificStatic(cls, tag, invokeArgs);
                     if (m != null) {
                         return m.invoke(null, invokeArgs);
@@ -1317,6 +1330,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         throw createException("Cannot apply '#' modifier with tag '" + tag
                               + "' on " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
+    }
+
+    private static String numberLiteralText(Mvel3Parser.ExpressionContext exprCtx, Object value) {
+        if (!(exprCtx instanceof Mvel3Parser.PrimaryExpressionContext pec) || pec.primary().literal() == null) {
+            return null;
+        }
+        String text = exprCtx.getText();
+        if (value instanceof Integer) {return text;}
+        if (value instanceof Long) {return text.replaceFirst("[lL]$", "");}
+        if (value instanceof Double || value instanceof Float) {return text.replaceFirst("[dDfF]$", "");}
+        return null;
     }
 
     private static final Object SHADOW_NOT_MATCHED = new Object();

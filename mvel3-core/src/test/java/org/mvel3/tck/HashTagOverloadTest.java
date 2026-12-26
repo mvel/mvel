@@ -31,7 +31,7 @@ class HashTagOverloadTest {
                    .eval(new HashMap<>(vars));
     }
 
-    // Variables, not literals: compiled mode passes the text of a number literal, to keep its exact decimal value.
+    // Variables, not literals: of a number literal the text is passed, to keep its exact decimal value.
     @ParameterizedTest
     @CsvSource({"s#kind, String", "i#kind, int", "l#kind, long", "d#kind, double", "b#kind, Object", "i#wide, double 5.0"})
     void picksTheOverloadThatFits(String expression, String expected) {
@@ -41,6 +41,13 @@ class HashTagOverloadTest {
 
         assertThat(eval(Mode.COMPILED, expression, types, vars)).isEqualTo(expected);
         assertThat(eval(Mode.INTERPRETED, expression, types, vars)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"5#kind", "5L#kind", "2.5#kind", "2.5d#kind"})
+    void passesTheTextOfANumberLiteral(String expression) {
+        assertThat(eval(Mode.COMPILED, expression, Map.of(), Map.of())).isEqualTo("String");
+        assertThat(eval(Mode.INTERPRETED, expression, Map.of(), Map.of())).isEqualTo("String");
     }
 
     @Test
