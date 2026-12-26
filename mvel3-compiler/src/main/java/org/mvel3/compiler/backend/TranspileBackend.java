@@ -2,7 +2,9 @@ package org.mvel3.compiler.backend;
 
 import org.mvel3.compiler.MvelCompilationUnit;
 import org.mvel3.compiler.MvelDiagnostic;
+import org.mvel3.compiler.PositionTrackingPrinter;
 import org.mvel3.compiler.ProjectCompilationResult;
+import org.mvel3.compiler.SourcePositionMap;
 import org.mvel3.javacompiler.JavaCompilerSettings;
 import org.mvel3.javacompiler.KieMemoryCompiler;
 import org.mvel3.trait.MetaModel;
@@ -24,14 +26,16 @@ public class TranspileBackend {
         Set<String> schemaTypes = collectAllSchemaTypes(frontEnd);
         Map<String, String> companionSources = generateCompanions(
                 frontEnd.metaModel(), schemaTypes);
-        Map<String, String> mvelSources = printMvelUnits(frontEnd);
+
+        Map<String, SourcePositionMap> sourceMaps  = new LinkedHashMap<>();
+        Map<String, String>            mvelSources = printMvelUnitsWithTracking(frontEnd, sourceMaps);
 
         Map<String, String> allSources = new LinkedHashMap<>();
         allSources.putAll(companionSources);
         allSources.putAll(mvelSources);
 
         if (allSources.isEmpty()) {
-            return new Result(Map.of(), diagnostics);
+            return new Result(Map.of(), sourceMaps, diagnostics);
         }
 
         try {
@@ -40,16 +44,17 @@ public class TranspileBackend {
                     getClass().getClassLoader(),
                     new JavaCompilerSettings());
 
+            injectSmaps(bytecode, sourceMaps);
             linkCompanionClasses(frontEnd.metaModel(), companionSources.keySet(), bytecode);
 
-            return new Result(bytecode, diagnostics);
+            return new Result(bytecode, sourceMaps, diagnostics);
         } catch (Exception e) {
             diagnostics.add(new MvelDiagnostic(
                     MvelDiagnostic.Severity.ERROR,
                     MvelDiagnostic.Phase.CODEGEN,
                     "", 0, 0, "JAVAC_ERROR",
                     "Java compilation failed: " + e.getMessage()));
-            return new Result(Map.of(), diagnostics);
+            return new Result(Map.of(), sourceMaps, diagnostics);
         }
     }
 
@@ -74,13 +79,18 @@ public class TranspileBackend {
         return sources;
     }
 
-    private Map<String, String> printMvelUnits(ProjectCompilationResult frontEnd) {
-        Map<String, String> sources = new LinkedHashMap<>();
+    private Map<String, String> printMvelUnitsWithTracking(ProjectCompilationResult frontEnd,
+                                                              Map<String, SourcePositionMap> sourceMaps) {
+        PositionTrackingPrinter printer = new PositionTrackingPrinter();
+        Map<String, String>     sources = new LinkedHashMap<>();
         for (MvelCompilationUnit unit : frontEnd.units()) {
             String fqn = unit.packageName().isEmpty()
-                    ? extractClassName(unit)
-                    : unit.packageName() + "." + extractClassName(unit);
-            sources.put(fqn, PrintUtil.printNode(unit.ast()));
+                         ? extractClassName(unit)
+                         : unit.packageName() + "." + extractClassName(unit);
+            PositionTrackingPrinter.Result printResult = printer.print(
+                    unit.ast(), unit.mvelFile().toString());
+            sources.put(fqn, printResult.javaSource());
+            sourceMaps.put(fqn, printResult.sourceMap());
         }
         return sources;
     }
@@ -99,7 +109,22 @@ public class TranspileBackend {
         // by the compilation context, not the backend
     }
 
-    public record Result(Map<String, byte[]> bytecode, List<MvelDiagnostic> diagnostics) {
+    private void injectSmaps(Map<String, byte[]> bytecode,
+                             Map<String, SourcePositionMap> sourceMaps) {
+        SmapGenerator smapGen  = new SmapGenerator();
+        SmapInjector  injector = new SmapInjector();
+        for (Map.Entry<String, SourcePositionMap> entry : sourceMaps.entrySet()) {
+            String fqn        = entry.getKey();
+            byte[] classBytes = bytecode.get(fqn);
+            if (classBytes != null) {
+                String smap = smapGen.generate(entry.getValue(), fqn);
+                bytecode.put(fqn, injector.inject(classBytes, smap));
+            }
+        }
+    }
+
+
+    public record Result(Map<String, byte[]> bytecode, Map<String, SourcePositionMap> sourceMaps, List<MvelDiagnostic> diagnostics) {
         public boolean hasErrors() {
             return diagnostics.stream()
                     .anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR);

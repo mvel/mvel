@@ -39,6 +39,40 @@ class MvelFileCompilationIntegrationTest {
     }
 
     @Test
+    void smapIsPresentInCompiledBytecode() {
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                                                               .sourceRoot(Path.of("src/test/resources/projects/javacompat"))
+                                                               .build()
+                                                               .compile();
+
+        TranspileBackend        backend = new TranspileBackend();
+        TranspileBackend.Result result  = backend.compile(frontEnd);
+        assertThat(result.hasErrors()).isFalse();
+
+        byte[] calcBytecode = result.bytecode().get("com.example.Calculator");
+        assertThat(calcBytecode).isNotNull();
+
+        java.util.concurrent.atomic.AtomicReference<String> debug  = new java.util.concurrent.atomic.AtomicReference<>();
+        org.objectweb.asm.ClassReader                       reader = new org.objectweb.asm.ClassReader(calcBytecode);
+        reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override
+            public void visitSource(String source, String debugInfo) {
+                debug.set(debugInfo);
+            }
+        }, 0);
+
+        assertThat(debug.get()).isNotNull();
+        assertThat(debug.get()).startsWith("SMAP\n");
+        assertThat(debug.get()).contains("*S MVEL\n");
+        assertThat(debug.get()).contains("Calculator.mvel");
+
+        assertThat(result.sourceMaps()).containsKey("com.example.Calculator");
+        assertThat(result.sourceMaps().get("com.example.Calculator").mvelFile())
+                .endsWith("Calculator.mvel");
+    }
+
+
+    @Test
     void compileCircularReferencesAndLoad() throws Exception {
         ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
                 .sourceRoot(Path.of("src/test/resources/projects/circular"))
