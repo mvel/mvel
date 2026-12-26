@@ -74,6 +74,45 @@ class DataAccessorTest {
         public String getLabel() { return name + ":" + age; }
     }
 
+    @Test
+    void lookingUpBareNameGetterDoesNotChangePropertyNames() {
+        var accessor = new ReflectiveDataAccessor();
+        var ticket = new SupportTicket("Printer on fire");
+        var before = java.util.Set.copyOf(accessor.propertyNames(ticket));
+
+        assertThat(accessor.has(ticket, "cancel")).isTrue();
+        assertThat(accessor.get(ticket, "priority")).isEqualTo(1);
+
+        assertThat(accessor.propertyNames(ticket)).isEqualTo(before)
+                .contains("title").doesNotContain("cancel", "priority");
+    }
+
+    @Test
+    void bareNameGetterCanBeLookedUpWhileIteratingPropertyNames() {
+        var accessor = new ReflectiveDataAccessor();
+        var ticket = new SupportTicket("Printer on fire");
+        var seen = new java.util.ArrayList<String>();
+
+        for (String property : accessor.propertyNames(ticket)) {
+            assertThat(accessor.get(ticket, "priority")).isEqualTo(1);
+            seen.add(property);
+        }
+
+        assertThat(seen).containsExactlyElementsOf(accessor.propertyNames(ticket));
+    }
+
+    /** cancel() looks like a bare-name getter but has a side effect, so it must not be listed as a property. */
+    public static class SupportTicket {
+        private final String title;
+        private boolean cancelled;
+
+        public SupportTicket(String title) { this.title = title; }
+
+        public String getTitle() { return title; }
+        public int priority() { return 1; }
+        public boolean cancel() { cancelled = true; return cancelled; }
+    }
+
     public static class TestPerson {
         private String name;
         private int age;

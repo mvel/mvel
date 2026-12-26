@@ -12,6 +12,8 @@ public class ReflectiveDataAccessor implements DataAccessor {
 
     private final ConcurrentHashMap<Class<?>, Map<String, Method>> getterCache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Class<?>, Map<String, Method>> setterCache = new ConcurrentHashMap<>();
+    // Kept apart from getterCache: propertyNames() must not depend on earlier lookups.
+    private final ConcurrentHashMap<Class<?>, Map<String, Method>> bareNameGetterCache = new ConcurrentHashMap<>();
 
     @Override
     public Object get(Object target, String property) {
@@ -62,15 +64,19 @@ public class ReflectiveDataAccessor implements DataAccessor {
     private Method findGetter(Class<?> clazz, String property) {
         Method getter = resolveGetters(clazz).get(property);
         if (getter != null) {return getter;}
+        return bareNameGetterCache.computeIfAbsent(clazz, c -> new ConcurrentHashMap<>())
+                                  .computeIfAbsent(property, p -> findBareNameGetter(clazz, p));
+    }
+
+    private static Method findBareNameGetter(Class<?> clazz, String property) {
         try {
             Method m = clazz.getMethod(property);
-            if (m.getParameterCount() == 0 && m.getReturnType() != void.class) {
-                m.trySetAccessible();
-                resolveGetters(clazz).put(property, m);
-                return m;
-            }
-        } catch (NoSuchMethodException ignored) {}
-        return null;
+            if (m.getReturnType() == void.class) {return null;}
+            m.trySetAccessible();
+            return m;
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
     }
 
     private Method findSetter(Class<?> clazz, String property) {
