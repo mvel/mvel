@@ -123,6 +123,10 @@ unnamed patterns (`_` in record destructuring), and `///` markdown doc comments 
 All known syntax gaps are now closed. The visitor handles all Java 17-23 syntax
 including annotated patterns, annotated class types, and explicit generic super invocations.
 
+## Branches
+
+**Base branch:** `main` (not `master` — `master` is the upstream MVEL2 branch)
+
 ## Work Tracking
 
 **Issue tracking:** enabled
