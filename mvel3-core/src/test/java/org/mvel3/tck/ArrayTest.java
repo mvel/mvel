@@ -23,7 +23,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mvel3.test.KnownIssues.assumeCompiledLambdasWork;
 
 public class ArrayTest implements DualModeTest {
 
@@ -429,14 +428,12 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intArrayFilterE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "int[] a = [1, 2, 3, 4, 5]; return a.filter(x -> x > 3);", new int[]{4, 5});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intArrayMapE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "int[] a = [1, 2, 3]; return a.map(x -> x * 10);", new int[]{10, 20, 30});
     }
 
@@ -455,7 +452,6 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intArrayFilterMapChainE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "int[] a = [1, 2, 3, 4, 5]; return a.filter(x -> x > 2).map(x -> x * 10);", new int[]{30, 40, 50});
     }
 
@@ -480,42 +476,36 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intArrayAnyMatchE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "int[] a = [1, 2, 3]; return a.anyMatch(x -> x > 2);", true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intArrayAllMatchE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "int[] a = [2, 4, 6]; return a.allMatch(x -> x % 2 == 0);", true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intArrayNoneMatchE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "int[] a = [1, 3, 5]; return a.noneMatch(x -> x % 2 == 0);", true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringArrayFilterE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "String[] a = new String[] {\"Alice\", \"Bob\", \"Charlie\"}; return a.filter(x -> x.startsWith(\"A\"));", new String[]{"Alice"});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringArraySortedE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "String[] a = new String[] {\"Charlie\", \"Alice\", \"Bob\"}; return a.sorted();", new String[]{"Alice", "Bob", "Charlie"});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringArrayFilterSortedChainE2E(ExecutionMode mode) {
-        assumeCompiledLambdasWork(mode);
         assertEval(mode, "String[] a = new String[] {\"Charlie\", \"Alice\", \"Bob\", \"Anna\"}; return a.filter(x -> x.startsWith(\"A\")).sorted();", new String[]{"Alice", "Anna"});
     }
 

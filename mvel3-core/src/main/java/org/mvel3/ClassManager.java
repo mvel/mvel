@@ -2,6 +2,11 @@ package org.mvel3;
 
 import org.mvel3.methodutils.MethodByteCodeExtractor;
 import org.mvel3.methodutils.Murmur3F;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
@@ -14,6 +19,8 @@ import java.util.function.Supplier;
  * This defines the classes. It ensures only one class exists for an equal set of blocks.
  */
 public class ClassManager {
+    private static final boolean STATIC_LAMBDAS_WORK_IN_HIDDEN_CLASS = Runtime.version().feature() >= 25;
+
     private Map<String, Class<?>> classes;
 
     private Map<ClassEntry, ClassEntry> entries;
@@ -51,13 +58,63 @@ public class ClassManager {
                     entries.put(newEntry, newEntry);
 
                     MethodHandles.Lookup lookup = lookupSupplier.get();
-                    Class<?> c = lookup.defineHiddenClass(entry.getValue(), true).lookupClass();
+                    Class<?> c = canBeHidden(entry.getValue())
+                                 ? lookup.defineHiddenClass(entry.getValue(), true).lookupClass()
+                                 : new EvaluatorClassLoader(lookup.lookupClass()).define(entry.getValue());
 
                     classes.put(entry.getKey(), c);
                 }
             } catch (Exception e) {
                 throw new RuntimeException("Unable to instantiate Lambda", e);
             }
+        }
+    }
+
+    /**
+     * A hidden class cannot be found by name, but a lambda may need exactly that to reach its own body:
+     * <ul>
+     *     <li>before JDK 25, the JDK calls static lambda bodies by class name (mvel/mvel#721);</li>
+     *     <li>on every JDK, a lambda that uses <code>this</code> names the class in its descriptor.</li>
+     * </ul>
+     * Both fail with a NoClassDefFoundError.
+     */
+    private static boolean canBeHidden(byte[] bytes) {
+        ClassReader reader = new ClassReader(bytes);
+        String self = reader.getClassName();
+        boolean[] hidden = {true};
+        reader.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitInvokeDynamicInsn(String name, String descriptor, Handle bootstrap, Object... args) {
+                        for (Object arg : args) {
+                            if (arg instanceof Handle body && body.getOwner().equals(self)
+                                && (body.getTag() != Opcodes.H_INVOKESTATIC || !STATIC_LAMBDAS_WORK_IN_HIDDEN_CLASS)) {
+                                hidden[0] = false;
+                            }
+                        }
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return hidden[0];
+    }
+
+    /**
+     * Holds a single class, so that the class can be unloaded once it is no longer used, as a hidden class can.
+     * Unlike a hidden class it has no access to package-private members outside of itself.
+     */
+    private static final class EvaluatorClassLoader extends ClassLoader {
+        private final Class<?> host;
+
+        EvaluatorClassLoader(Class<?> host) {
+            super(host.getClassLoader());
+            this.host = host;
+        }
+
+        Class<?> define(byte[] bytes) {
+            return defineClass(null, bytes, 0, bytes.length, host.getProtectionDomain());
         }
     }
 

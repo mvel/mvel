@@ -248,6 +248,28 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
+    @Test
+    void managedOperatorInsideLambda() {
+        // the lambda reads the operator from a field of the evaluator, so it captures "this"
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("names", Type.type(List.class, "<String>"));
+        types.put("b", Type.type(String.class));
+
+        org.mvel3.operator.OperatorRegistry registry = new org.mvel3.operator.OperatorRegistry();
+        registry.register(ManagedStrsimOperator.class);
+        registry.registerInstance("msim", new ManagedStrsimOperator("exact"));
+
+        Evaluator<Map<String, Object>, Void, List> evaluator =
+                MVEL.<Object>map(Declaration.from(types))
+                    .<List>out(List.class)
+                    .expression("names.stream().map(n -> n msim(0.5) b).toList()")
+                    .imports(getOperatorTestImports())
+                    .operatorRegistry(registry)
+                    .compile();
+
+        assertThat(evaluator.eval(Map.of("names", List.of("hello", "world"), "b", "hello"))).isEqualTo(List.of(1.0, 0.0));
+    }
+
     // --- Ported temporal/in/matches operator tests (from DrlCatchAllTest #579) ---
 
     @Test
