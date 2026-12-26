@@ -7,10 +7,8 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: active
+status: drained
 active: mvel/mvel#672
-covers: mvel/mvel#704
-branch: issue-704-schema-ref-resolution
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
 ## Queue
@@ -18,7 +16,7 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#699 — zero-copy-MvelIterable (S/Med) ← done on issue-672-tck-epistemic-state-tests
 - [x] mvel/mvel#698 — MethodHandle-property-resolver ← done on issue-672-tck-epistemic-state-tests
 - [x] mvel/mvel#494 — method-property-resolution-caching (S/Med) ← done on issue-672-tck-epistemic-state-tests
-- [ ] mvel/mvel#704 — schema-ref-resolution (S/Med) ← active
+- [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
 - [x] mvel/mvel#713 — graph-pattern-consecutive-matching (M/High)
