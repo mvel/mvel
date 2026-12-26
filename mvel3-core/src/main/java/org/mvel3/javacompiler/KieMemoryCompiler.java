@@ -21,6 +21,7 @@ import org.mvel3.util.PortablePath;
 
 import java.lang.invoke.MethodHandles;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public class KieMemoryCompiler {
         int i = 0;
         for (Map.Entry<String, String> entry : classNameSourceMap.entrySet()) {
             classNames[i] = toJavaSource( entry.getKey() );
-            reader.add( classNames[i], entry.getValue().getBytes());
+            reader.add( classNames[i], entry.getValue().getBytes(StandardCharsets.UTF_8));
             i++;
         }
         JavaConfiguration javaConfiguration = new JavaConfiguration();

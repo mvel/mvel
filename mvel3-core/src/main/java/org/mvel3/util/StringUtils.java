@@ -25,6 +25,7 @@ import java.io.StringWriter;
 import java.io.Writer;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -929,7 +930,7 @@ public class StringUtils {
     public static String md5Hash(String s) {
         try {
             MessageDigest md = MessageDigest.getInstance("MD5");
-            md.update(s.getBytes());
+            md.update(s.getBytes(StandardCharsets.UTF_8));
             return bytesToHex(md.digest());
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException( e );
