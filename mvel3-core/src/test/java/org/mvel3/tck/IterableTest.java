@@ -573,4 +573,79 @@ public class IterableTest implements DualModeTest {
                 "{String} books = {\"Dune\", \"Foundation\"}.memoize().memoize(); books.toList();");
         assertThat(result).isEqualTo(List.of("Dune", "Foundation"));
     }
+
+    // === #699 External collection MvelIterable operations ===
+
+    @Test
+    void externalListFilterE2E() {
+        var vars = new java.util.HashMap<String, Object>();
+        vars.put("names", List.of("Alice", "Bob", "Charlie"));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "names", org.mvel3.Type.of(List.class, String.class));
+        Object result = eval(ExecutionMode.COMPILED,
+                             "names.filter(n -> n.length() > 3).toList()", types, vars);
+        assertThat(result).isEqualTo(List.of("Alice", "Charlie"));
+    }
+
+    @Test
+    void externalListMapE2E() {
+        var vars = new java.util.HashMap<String, Object>();
+        vars.put("names", List.of("Alice", "Bob"));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "names", org.mvel3.Type.of(List.class, String.class));
+        Object result = eval(ExecutionMode.COMPILED,
+                             "names.map(n -> n.toUpperCase()).toList()", types, vars);
+        assertThat(result).isEqualTo(List.of("ALICE", "BOB"));
+    }
+
+    @Test
+    void externalListChainedOpsE2E() {
+        var vars = new java.util.HashMap<String, Object>();
+        vars.put("names", List.of("Alice", "Bob", "Charlie", "Dave", "Eve"));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "names", org.mvel3.Type.of(List.class, String.class));
+        Object result = eval(ExecutionMode.COMPILED,
+                             "names.filter(n -> n.length() > 3).map(n -> n.toUpperCase()).take(2).toList()", types, vars);
+        assertThat(result).isEqualTo(List.of("ALICE", "CHARLIE"));
+    }
+
+    @Test
+    void externalListCountE2E() {
+        var vars = new java.util.HashMap<String, Object>();
+        vars.put("nums", List.of(1, 2, 3, 4, 5));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "nums", org.mvel3.Type.of(List.class, Integer.class));
+        Object result = eval(ExecutionMode.COMPILED,
+                             "nums.filter(n -> n > 2).count()", types, vars);
+        assertThat(result).isEqualTo(3L);
+    }
+
+    @Test
+    void externalListAnyE2E() {
+        var vars = new java.util.HashMap<String, Object>();
+        vars.put("names", List.of("Alice", "Bob", "Charlie"));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "names", org.mvel3.Type.of(List.class, String.class));
+        Object result = eval(ExecutionMode.COMPILED,
+                             "names.any(n -> n.startsWith(\"A\"))", types, vars);
+        assertThat(result).isEqualTo(true);
+    }
+
+    @Test
+    void externalListNativeMethodsStillWork() {
+        var vars = new java.util.HashMap<String, Object>();
+        vars.put("names", List.of("Alice", "Bob", "Charlie"));
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
+                "names", org.mvel3.Type.of(List.class, String.class));
+        Object result = eval(ExecutionMode.COMPILED,
+                             "names.size()", types, vars);
+        assertThat(result).isEqualTo(3);
+    }
+
 }

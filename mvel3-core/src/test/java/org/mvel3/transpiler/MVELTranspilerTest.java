@@ -2596,4 +2596,21 @@ class MVELTranspilerTest implements TranspilerTest {
              "return java.util.Objects.requireNonNull($p, \"$p\").getName();");
     }
 
+    // --- #699 External collection MvelIterable bridging ---
+
+    @Test
+    void externalListFilterBridgesToMvelIterable() {
+        test(ctx -> ctx.addDeclaration("names", List.class),
+             "names.filter(n -> n.length() > 3)",
+             "return MvelIterable.from(names).filter(n -> n.length() > 3);");
+    }
+
+    @Test
+    void externalListSizeDoesNotBridge() {
+        test(ctx -> ctx.addDeclaration("names", List.class),
+             "names.size()",
+             "return names.size();");
+    }
+
+
 }

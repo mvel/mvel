@@ -903,6 +903,14 @@ public class MVELToJavaRewriter {
 
                             wrapperMethodCall.addArgument(scope);
                         }
+
+                        if (shouldBridgeToMvelIterable(scopeType, methodCall.getNameAsString())) {
+                            MethodCallExpr fromCall = new MethodCallExpr(new NameExpr("MvelIterable"), "from");
+                            methodCall.removeScope();
+                            methodCall.setScope(fromCall);
+                            fromCall.addArgument(scope);
+                            context.getUnit().addImport("org.mvel3.collections.MvelIterable");
+                        }
                     } catch (RuntimeException e) {
                         // FQCN scope, unresolvable method reference, or type inference failure — leave as-is for javac
                     }
@@ -1221,6 +1229,33 @@ public class MVELToJavaRewriter {
 
     private static boolean isCollectionTargetType(ClassOrInterfaceType cit) {
         return COLLECTION_TYPE_MAP.containsKey(cit.getNameAsString());
+    }
+
+    private static final Set<String> MVEL_ITERABLE_METHODS = Set.of(
+            "filter", "map", "flatMap",
+            "take", "drop", "takeWhile", "dropWhile",
+            "distinct", "peek",
+            "toList", "toSet",
+            "findFirst", "findLast",
+            "count",
+            "any", "all", "none",
+            "reduce", "fold",
+            "memoize"
+                                                                   );
+
+    private boolean shouldBridgeToMvelIterable(ResolvedType scopeType, String methodName) {
+        if (!scopeType.isReferenceType() || !MVEL_ITERABLE_METHODS.contains(methodName)) {
+            return false;
+        }
+        try {
+            Class<?> scopeClass = Class.forName(
+                    scopeType.asReferenceType().getQualifiedName(), false,
+                    context.getEvaluatorInfo().classLoader());
+            return Iterable.class.isAssignableFrom(scopeClass)
+                   && !org.mvel3.collections.MvelIterable.class.isAssignableFrom(scopeClass);
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 
 
