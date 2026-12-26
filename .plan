@@ -7,15 +7,11 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
-active: mvel/mvel#672
+status: active
+active: mvel/mvel#619
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
 ## Queue
-- [x] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
-- [x] mvel/mvel#699 — zero-copy-MvelIterable (S/Med) ← done on issue-672-tck-epistemic-state-tests
-- [x] mvel/mvel#698 — MethodHandle-property-resolver ← done on issue-672-tck-epistemic-state-tests
-- [x] mvel/mvel#494 — method-property-resolution-caching (S/Med) ← done on issue-672-tck-epistemic-state-tests
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
@@ -77,7 +73,6 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#620 — null-safe-elvis-operators
 - [x] mvel/mvel#621 — compile-time-null-safety
 - [x] mvel/mvel#625 — audit-public-apis
-- [x] mvel/mvel#619 — whole-file-mvel-compilation
 - [x] mvel/mvel#618 — source-mapped-error-reporting
 - [x] mvel/mvel#628 — tuple-type-registry-lazy-reification
 - [x] mvel/mvel#626 — explicit-tuple-type-syntax
@@ -156,14 +151,8 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#716 — tuple-based-matchcontext
 - [x] mvel/mvel#715 — multi-step-negation-sub-patterns
 - [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
-- [x] mvel/mvel#726 — oopath-test-root-cause-message (XS/Low) ← done on issue-726-oopath-root-cause-msg
-- [x] mvel/mvel#725 — pathbuilder-api-parity-drools (M/Med) ← done on issue-725-pathbuilder-api-parity
-- [x] mvel/mvel#724 — pathbuilder-type-safe-entry-pattern ← done on issue-724-pathbuilder-type-safe-entry
-- [x] mvel/mvel#700 — tck-mveliterable-edge-cases (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [x] mvel/mvel#702 — tuple-signature-key-not-inferred (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [x] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
-- [x] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
+- [ ] mvel/mvel#619 — whole-file-mvel-compilation
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
