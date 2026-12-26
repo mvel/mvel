@@ -39,8 +39,8 @@ class TraitProxyTest {
     void proxyNestedAutoProxy() {
         MetaModel model = new MetaModel();
         var adapter = new InterfaceSchemaAdapter();
-        model.register(adapter.fromSource(Department.class));
-        model.register(adapter.fromSource(EmployeeWithDept.class));
+        model.register(adapter.fromSource(Department.class, Department.class.getName()));
+        model.register(adapter.fromSource(EmployeeWithDept.class, EmployeeWithDept.class.getName()));
         model.registerAccessor(Map.class, new MapDataAccessor());
 
         Map<String, Object> dept = Map.of("name", "Engineering");
@@ -102,7 +102,7 @@ class TraitProxyTest {
 
     private MetaModel buildModel() {
         MetaModel model = new MetaModel();
-        model.register(new InterfaceSchemaAdapter().fromSource(Employee.class));
+        model.register(new InterfaceSchemaAdapter().fromSource(Employee.class, Employee.class.getName()));
         model.registerAccessor(Map.class, new MapDataAccessor());
         return model;
     }

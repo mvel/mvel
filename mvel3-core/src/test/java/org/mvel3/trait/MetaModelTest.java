@@ -100,6 +100,46 @@ class MetaModelTest {
         assertThat(ifaces).contains(Employee.class, Person.class);
     }
 
+    @Test
+    void linkJavaTypeAssociatesClassWithExistingTypeDescriptor() {
+        var model = new MetaModel();
+        model.register(new TypeDescriptor("com.example.Employee", null,
+                                          Map.of("name", new PropertyDescriptor("name", "java.lang.String",
+                                                                                Cardinality.SINGLE, true, true)),
+                                          List.of()));
+
+        assertThat(model.getType("com.example.Employee").javaType()).isNull();
+
+        model.linkJavaType("com.example.Employee", java.io.Serializable.class);
+
+        TypeDescriptor linked = model.getType("com.example.Employee");
+        assertThat(linked.javaType()).isEqualTo(java.io.Serializable.class);
+        assertThat(linked.name()).isEqualTo("com.example.Employee");
+        assertThat(linked.properties()).containsKey("name");
+        assertThat(model.getTypeForClass(java.io.Serializable.class)).isNotNull();
+        assertThat(model.getTypeForClass(java.io.Serializable.class).name())
+                .isEqualTo("com.example.Employee");
+    }
+
+    @Test
+    void linkJavaTypeThrowsForUnknownType() {
+        var model = new MetaModel();
+        assertThatThrownBy(() -> model.linkJavaType("unknown", java.io.Serializable.class))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not registered");
+    }
+
+    @Test
+    void linkJavaTypeThrowsIfAlreadyLinked() {
+        var model = new MetaModel();
+        model.register(new TypeDescriptor("com.example.Foo", Runnable.class,
+                                          Map.of(), List.of()));
+        assertThatThrownBy(() -> model.linkJavaType("com.example.Foo", java.io.Serializable.class))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("already has javaType");
+    }
+
+
     interface Person {
         String name();
     }

@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,6 +68,22 @@ public class MetaModel {
         }
         typesByName.put(type.name(), type);
     }
+
+    public void linkJavaType(String name, Class<?> javaType) {
+        TypeDescriptor existing = typesByName.get(name);
+        if (existing == null) {
+            throw new IllegalArgumentException("Type not registered: " + name);
+        }
+        if (existing.javaType() != null) {
+            throw new IllegalStateException(
+                    "Type '" + name + "' already has javaType: " + existing.javaType().getName());
+        }
+        TypeDescriptor linked = new TypeDescriptor(
+                existing.name(), javaType, existing.properties(), existing.supertypes());
+        typesByName.put(name, linked);
+        typesByClass.put(javaType, linked);
+    }
+
 
     public TypeDescriptor getType(String name) {
         return typesByName.get(name);

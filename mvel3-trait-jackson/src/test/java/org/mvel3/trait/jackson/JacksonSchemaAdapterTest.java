@@ -29,24 +29,24 @@ class JacksonSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
-        assertThat(td.name()).isEqualTo("Root");
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.FlatObject");
+        assertThat(td.name()).isEqualTo("com.example.FlatObject");
         assertThat(td.properties()).hasSize(4);
 
         PropertyDescriptor name = td.properties().get("name");
-        assertThat(name.typeName()).isEqualTo("String");
+        assertThat(name.typeName()).isEqualTo("java.lang.String");
         assertThat(name.required()).isTrue();
         assertThat(name.cardinality()).isEqualTo(Cardinality.SINGLE);
 
         PropertyDescriptor age = td.properties().get("age");
-        assertThat(age.typeName()).isEqualTo("Integer");
+        assertThat(age.typeName()).isEqualTo("java.lang.Integer");
         assertThat(age.required()).isFalse();
 
         PropertyDescriptor salary = td.properties().get("salary");
-        assertThat(salary.typeName()).isEqualTo("Double");
+        assertThat(salary.typeName()).isEqualTo("java.lang.Double");
 
         PropertyDescriptor active = td.properties().get("active");
-        assertThat(active.typeName()).isEqualTo("Boolean");
+        assertThat(active.typeName()).isEqualTo("java.lang.Boolean");
     }
 
     @Test
@@ -61,8 +61,8 @@ class JacksonSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
-        assertThat(td.name()).isEqualTo("Employee");
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.Employee");
+        assertThat(td.name()).isEqualTo("com.example.Employee");
     }
 
     @Test
@@ -81,10 +81,10 @@ class JacksonSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.Department");
         PropertyDescriptor tags = td.properties().get("tags");
         assertThat(tags.cardinality()).isEqualTo(Cardinality.LIST);
-        assertThat(tags.typeName()).isEqualTo("String");
+        assertThat(tags.typeName()).isEqualTo("java.lang.String");
     }
 
     @Test
@@ -107,7 +107,7 @@ class JacksonSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.Employee");
         PropertyDescriptor address = td.properties().get("address");
         assertThat(address.typeName()).isEqualTo("Address");
         assertThat(address.cardinality()).isEqualTo(Cardinality.SINGLE);
@@ -135,7 +135,7 @@ class JacksonSchemaAdapterTest {
                                           }
                                           """);
 
-        TypeDescriptor     td      = adapter.fromSource(schema);
+        TypeDescriptor     td      = adapter.fromSource(schema, "com.example.Employee");
         PropertyDescriptor address = td.properties().get("address");
         assertThat(address.typeName()).isEqualTo("Address");
         assertThat(address.cardinality()).isEqualTo(Cardinality.SINGLE);
@@ -161,7 +161,7 @@ class JacksonSchemaAdapterTest {
                                           }
                                           """);
 
-        TypeDescriptor     td       = adapter.fromSource(schema);
+        TypeDescriptor     td       = adapter.fromSource(schema, "com.example.Order");
         PropertyDescriptor customer = td.properties().get("customer");
         assertThat(customer.typeName()).isEqualTo("Customer");
     }
@@ -189,7 +189,7 @@ class JacksonSchemaAdapterTest {
                                           }
                                           """);
 
-        TypeDescriptor     td        = adapter.fromSource(schema);
+        TypeDescriptor     td        = adapter.fromSource(schema, "com.example.Department");
         PropertyDescriptor employees = td.properties().get("employees");
         assertThat(employees.cardinality()).isEqualTo(Cardinality.LIST);
         assertThat(employees.typeName()).isEqualTo("Employee");
@@ -216,7 +216,7 @@ class JacksonSchemaAdapterTest {
                                           }
                                           """);
 
-        TypeDescriptor     td       = adapter.fromSource(schema);
+        TypeDescriptor     td       = adapter.fromSource(schema, "com.example.Root");
         PropertyDescriptor location = td.properties().get("location");
         assertThat(location.typeName()).isEqualTo("Location");
     }

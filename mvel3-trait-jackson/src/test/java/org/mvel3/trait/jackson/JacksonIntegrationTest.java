@@ -119,7 +119,7 @@ class JacksonIntegrationTest {
 
         org.mvel3.trait.MetaModel metaModel = new org.mvel3.trait.MetaModel();
         metaModel.registerAccessor(com.fasterxml.jackson.databind.JsonNode.class, new JacksonDataAccessor());
-        org.mvel3.trait.TypeDescriptor td = new JacksonSchemaAdapter().fromSource(schema);
+        org.mvel3.trait.TypeDescriptor td = new JacksonSchemaAdapter().fromSource(schema, "Patient");
         metaModel.register(td);
 
         ObjectNode data  = MAPPER.createObjectNode().put("name", "Dr. Jones").put("age", 45);

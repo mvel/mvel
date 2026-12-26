@@ -28,7 +28,7 @@ public class InterfaceSchemaAdapter implements SchemaAdapter<Class<?>> {
     }
 
     @Override
-    public TypeDescriptor fromSource(Class<?> source) {
+    public TypeDescriptor fromSource(Class<?> source, String fqn) {
         if (!source.isInterface()) {
             throw new TraitConfigurationException("InterfaceSchemaAdapter requires an interface, got: " + source.getName());
         }

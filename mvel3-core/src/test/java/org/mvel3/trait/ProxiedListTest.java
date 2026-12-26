@@ -17,7 +17,7 @@ class ProxiedListTest {
     @Test
     void lazyProxiesElementsOnGet() {
         MetaModel model = new MetaModel();
-        model.register(new InterfaceSchemaAdapter().fromSource(Item.class));
+        model.register(new InterfaceSchemaAdapter().fromSource(Item.class, Item.class.getName()));
         model.registerAccessor(Map.class, new MapDataAccessor());
 
         List<Object> backing = new ArrayList<>(List.of(
@@ -34,7 +34,7 @@ class ProxiedListTest {
     @Test
     void writeThroughViaSet() {
         MetaModel model = new MetaModel();
-        model.register(new InterfaceSchemaAdapter().fromSource(Item.class));
+        model.register(new InterfaceSchemaAdapter().fromSource(Item.class, Item.class.getName()));
         model.registerAccessor(Map.class, new MapDataAccessor());
 
         List<Object> backing = new ArrayList<>(List.of(
@@ -50,7 +50,7 @@ class ProxiedListTest {
     @Test
     void nullElementPassesThrough() {
         MetaModel model = new MetaModel();
-        model.register(new InterfaceSchemaAdapter().fromSource(Item.class));
+        model.register(new InterfaceSchemaAdapter().fromSource(Item.class, Item.class.getName()));
         model.registerAccessor(Map.class, new MapDataAccessor());
 
         List<Object> backing = new ArrayList<>();
@@ -63,7 +63,7 @@ class ProxiedListTest {
     @Test
     void sizeReflectsBacking() {
         MetaModel model = new MetaModel();
-        model.register(new InterfaceSchemaAdapter().fromSource(Item.class));
+        model.register(new InterfaceSchemaAdapter().fromSource(Item.class, Item.class.getName()));
         model.registerAccessor(Map.class, new MapDataAccessor());
 
         List<Object> backing = new ArrayList<>(List.of(

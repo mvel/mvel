@@ -15,8 +15,7 @@ import java.util.Set;
 public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
 
     @Override
-    public TypeDescriptor fromSource(JsonNode schema) {
-        String name = schema.has("title") ? schema.get("title").asText() : "Root";
+    public TypeDescriptor fromSource(JsonNode schema, String fqn) {
 
         Set<String> requiredFields = new HashSet<>();
         if (schema.has("required") && schema.get("required").isArray()) {
@@ -34,7 +33,7 @@ public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
             });
         }
 
-        return new TypeDescriptor(name, null, properties, List.of());
+        return new TypeDescriptor(fqn, null, properties, List.of());
     }
 
     private PropertyDescriptor buildPropertyDescriptor(String name, JsonNode schema, boolean required, JsonNode rootSchema) {
@@ -62,7 +61,7 @@ public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
                         items = resolved;
                     }
                     itemType = resolveTypeName(items);
-                    if ("Object".equals(itemType)) {
+                    if ("java.lang.Object".equals(itemType)) {
                         itemType = itemRefName;
                     }
                 } else {
@@ -73,7 +72,7 @@ public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
         }
 
         String typeName = resolveTypeName(schema);
-        if ("Object".equals(typeName) && refTypeName != null) {
+        if ("java.lang.Object".equals(typeName) && refTypeName != null) {
             typeName = refTypeName;
         }
         return new PropertyDescriptor(name, typeName, Cardinality.SINGLE, required, true);
@@ -83,11 +82,11 @@ public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
         if (schema.has("title")) return schema.get("title").asText();
         String type = schema.has("type") ? schema.get("type").asText() : "object";
         return switch (type) {
-            case "string" -> "String";
-            case "integer" -> "Integer";
-            case "number" -> "Double";
-            case "boolean" -> "Boolean";
-            default -> "Object";
+            case "string" -> "java.lang.String";
+            case "integer" -> "java.lang.Integer";
+            case "number" -> "java.lang.Double";
+            case "boolean" -> "java.lang.Boolean";
+            default -> "java.lang.Object";
         };
     }
 

@@ -31,7 +31,7 @@ class CoreTraitProxyTest {
         MetaModel mm = new MetaModel();
         mm.registerAccessor(Person.class, new ReflectiveDataAccessor());
         mm.registerAccessor(Map.class, new MapDataAccessor());
-        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class, Employee.class.getName()));
         return mm;
     }
 
@@ -220,7 +220,7 @@ class CoreTraitProxyTest {
         MetaModel mm = new MetaModel();
         mm.registerAccessor(MutablePerson.class, new ReflectiveDataAccessor());
         mm.registerAccessor(Map.class, new MapDataAccessor());
-        mm.register(new InterfaceSchemaAdapter().fromSource(MutableEmployee.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(MutableEmployee.class, MutableEmployee.class.getName()));
 
         MutablePerson person = new MutablePerson("Alice");
         Map<String, Object> store = new HashMap<>(Map.of("salary", 75000.0));
@@ -262,7 +262,7 @@ class CoreTraitProxyTest {
         MetaModel mm = new MetaModel();
         mm.registerAccessor(BareNamePerson.class, new ReflectiveDataAccessor());
         mm.registerAccessor(Map.class, new MapDataAccessor());
-        mm.register(new InterfaceSchemaAdapter().fromSource(Contact.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(Contact.class, Contact.class.getName()));
 
         BareNamePerson person     = new BareNamePerson("Alice", 30);
         Map<String, Object> store = new HashMap<>(Map.of("email", "alice@example.com"));

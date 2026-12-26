@@ -241,7 +241,7 @@ public class TraitTest {
     @EnumSource(Mode.class)
     void supertypePropertyAccess(Mode mode) {
         MetaModel model = new MetaModel();
-        model.register(new InterfaceSchemaAdapter().fromSource(Animal.class));
+        model.register(new InterfaceSchemaAdapter().fromSource(Animal.class, Animal.class.getName()));
         model.register(new TypeDescriptor("DomesticAnimal", null,
                 Map.of("name", new PropertyDescriptor("name", "String", Cardinality.SINGLE, false, false),
                         "owner", new PropertyDescriptor("owner", "String", Cardinality.SINGLE, false, false)),
@@ -526,7 +526,7 @@ public class TraitTest {
         MetaModel mm = new MetaModel();
         mm.registerAccessor(AnimalRecord.class, new ReflectiveDataAccessor());
         mm.registerAccessor(Map.class, new MapDataAccessor());
-        mm.register(new InterfaceSchemaAdapter().fromSource(ClinicalPatient.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(ClinicalPatient.class, ClinicalPatient.class.getName()));
         return mm;
     }
 
@@ -599,8 +599,8 @@ public class TraitTest {
         MetaModel mm = new MetaModel();
         mm.registerAccessor(AnimalRecord.class, new ReflectiveDataAccessor());
         mm.registerAccessor(Map.class, new MapDataAccessor());
-        mm.register(new InterfaceSchemaAdapter().fromSource(ClinicOwner.class));
-        mm.register(new InterfaceSchemaAdapter().fromSource(DetailedPatient.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(ClinicOwner.class, ClinicOwner.class.getName()));
+        mm.register(new InterfaceSchemaAdapter().fromSource(DetailedPatient.class, DetailedPatient.class.getName()));
         AnimalRecord buddy = new AnimalRecord("Buddy", "Dog", 5);
         Map<String, Object> obs = new HashMap<>(Map.of(
             "condition", "Broken leg",
@@ -633,7 +633,7 @@ public class TraitTest {
 
     private MetaModel petModel() {
         MetaModel m = new MetaModel();
-        m.register(new InterfaceSchemaAdapter().fromSource(Pet.class));
+        m.register(new InterfaceSchemaAdapter().fromSource(Pet.class, Pet.class.getName()));
         m.registerAccessor(Map.class, new MapDataAccessor());
         return m;
     }

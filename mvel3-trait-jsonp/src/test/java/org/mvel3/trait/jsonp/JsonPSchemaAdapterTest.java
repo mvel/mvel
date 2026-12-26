@@ -34,16 +34,16 @@ class JsonPSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
-        assertThat(td.name()).isEqualTo("Root");
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.TestType");
+        assertThat(td.name()).isEqualTo("com.example.TestType");
         assertThat(td.properties()).hasSize(4);
 
         PropertyDescriptor name = td.properties().get("name");
-        assertThat(name.typeName()).isEqualTo("String");
+        assertThat(name.typeName()).isEqualTo("java.lang.String");
         assertThat(name.required()).isTrue();
 
         PropertyDescriptor age = td.properties().get("age");
-        assertThat(age.typeName()).isEqualTo("Integer");
+        assertThat(age.typeName()).isEqualTo("java.lang.Integer");
         assertThat(age.required()).isFalse();
     }
 
@@ -59,8 +59,8 @@ class JsonPSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
-        assertThat(td.name()).isEqualTo("Employee");
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.TestType");
+        assertThat(td.name()).isEqualTo("com.example.TestType");
     }
 
     @Test
@@ -78,10 +78,10 @@ class JsonPSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.TestType");
         PropertyDescriptor tags = td.properties().get("tags");
         assertThat(tags.cardinality()).isEqualTo(Cardinality.LIST);
-        assertThat(tags.typeName()).isEqualTo("String");
+        assertThat(tags.typeName()).isEqualTo("java.lang.String");
     }
 
     @Test
@@ -102,7 +102,7 @@ class JsonPSchemaAdapterTest {
             }
             """);
 
-        TypeDescriptor td = adapter.fromSource(schema);
+        TypeDescriptor td = adapter.fromSource(schema, "com.example.TestType");
         PropertyDescriptor address = td.properties().get("address");
         assertThat(address.typeName()).isEqualTo("Address");
     }
@@ -129,7 +129,7 @@ class JsonPSchemaAdapterTest {
                                   }
                                   """);
 
-        TypeDescriptor     td      = adapter.fromSource(schema);
+        TypeDescriptor     td      = adapter.fromSource(schema, "com.example.TestType");
         PropertyDescriptor address = td.properties().get("address");
         assertThat(address.typeName()).isEqualTo("Address");
         assertThat(address.cardinality()).isEqualTo(Cardinality.SINGLE);
@@ -155,7 +155,7 @@ class JsonPSchemaAdapterTest {
                                   }
                                   """);
 
-        TypeDescriptor     td       = adapter.fromSource(schema);
+        TypeDescriptor     td       = adapter.fromSource(schema, "com.example.TestType");
         PropertyDescriptor customer = td.properties().get("customer");
         assertThat(customer.typeName()).isEqualTo("Customer");
     }
@@ -183,7 +183,7 @@ class JsonPSchemaAdapterTest {
                                   }
                                   """);
 
-        TypeDescriptor     td        = adapter.fromSource(schema);
+        TypeDescriptor     td        = adapter.fromSource(schema, "com.example.TestType");
         PropertyDescriptor employees = td.properties().get("employees");
         assertThat(employees.cardinality()).isEqualTo(Cardinality.LIST);
         assertThat(employees.typeName()).isEqualTo("Employee");
@@ -210,7 +210,7 @@ class JsonPSchemaAdapterTest {
                                   }
                                   """);
 
-        TypeDescriptor     td       = adapter.fromSource(schema);
+        TypeDescriptor     td       = adapter.fromSource(schema, "com.example.TestType");
         PropertyDescriptor location = td.properties().get("location");
         assertThat(location.typeName()).isEqualTo("Location");
     }

@@ -99,7 +99,7 @@ public final class TraitProxy {
             }
         }
         InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter(true);
-        TypeDescriptor         td      = adapter.fromSource(iface);
+        TypeDescriptor         td      = adapter.fromSource(iface, iface.getName());
         synchronized (AUTO_META_MODEL) {
             if (AUTO_META_MODEL.getTypeForClass(iface) == null) {
                 AUTO_META_MODEL.register(td);
