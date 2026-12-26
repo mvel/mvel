@@ -14,10 +14,10 @@ branch: issue-704-schema-ref-resolution
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
 ## Queue
-- [ ] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
-- [ ] mvel/mvel#699 — zero-copy-MvelIterable (S/Med) ← done on issue-672-tck-epistemic-state-tests
-- [ ] mvel/mvel#698 — MethodHandle-property-resolver ← done on issue-672-tck-epistemic-state-tests
-- [ ] mvel/mvel#494 — method-property-resolution-caching (S/Med) ← done on issue-672-tck-epistemic-state-tests
+- [x] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
+- [x] mvel/mvel#699 — zero-copy-MvelIterable (S/Med) ← done on issue-672-tck-epistemic-state-tests
+- [x] mvel/mvel#698 — MethodHandle-property-resolver ← done on issue-672-tck-epistemic-state-tests
+- [x] mvel/mvel#494 — method-property-resolution-caching (S/Med) ← done on issue-672-tck-epistemic-state-tests
 - [ ] mvel/mvel#704 — schema-ref-resolution (S/Med) ← active
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
