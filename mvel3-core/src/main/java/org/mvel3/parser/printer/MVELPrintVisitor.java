@@ -33,6 +33,7 @@ import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.printer.DefaultPrettyPrinterVisitor;
+import com.github.javaparser.printer.SourcePrinter;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration.ConfigOption;
 import com.github.javaparser.printer.configuration.PrinterConfiguration;
 import com.github.javaparser.resolution.types.ResolvedType;
@@ -82,6 +83,11 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     public MVELPrintVisitor(PrinterConfiguration prettyPrinterConfiguration) {
         super(prettyPrinterConfiguration);
     }
+
+    public MVELPrintVisitor(PrinterConfiguration prettyPrinterConfiguration, SourcePrinter printer) {
+        super(prettyPrinterConfiguration, printer);
+    }
+
 
     @Override
     public <N extends com.github.javaparser.ast.Node> void visitExtensionNode(N n, Void arg) {
