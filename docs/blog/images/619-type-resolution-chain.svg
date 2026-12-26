@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="420" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">MvelTypeSolver — Three-Source Type Resolution</text>
+
+  <!-- CombinedTypeSolver box -->
+  <rect x="180" y="50" width="360" height="50" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="360" y="80" text-anchor="middle" font-weight="600" fill="#3730a3">MvelTypeSolver (CombinedTypeSolver)</text>
+
+  <!-- Three solvers -->
+  <rect x="40" y="150" width="200" height="80" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="140" y="178" text-anchor="middle" font-weight="600" fill="#166534">MetaModelTypeSolver</text>
+  <text x="140" y="198" text-anchor="middle" font-size="11" fill="#166534">Schema types (.schema.json)</text>
+
+  <rect x="260" y="150" width="200" height="80" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="360" y="178" text-anchor="middle" font-weight="600" fill="#92400e">MvelSourceTypeSolver</text>
+  <text x="360" y="198" text-anchor="middle" font-size="11" fill="#92400e">Cross-file .mvel types</text>
+
+  <rect x="480" y="150" width="200" height="80" rx="6" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5"/>
+  <text x="580" y="178" text-anchor="middle" font-weight="600" fill="#075985">ReflectionTypeSolver</text>
+  <text x="580" y="198" text-anchor="middle" font-size="11" fill="#075985">Java classpath (JDK + app)</text>
+
+  <!-- Arrows from combined to solvers -->
+  <line x1="280" y1="100" x2="140" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="360" y1="100" x2="360" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="440" y1="100" x2="580" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <!-- What each solver wraps -->
+  <rect x="40" y="280" width="200" height="70" rx="6" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+  <text x="140" y="300" text-anchor="middle" font-size="12" fill="#374151">MetaModel</text>
+  <text x="140" y="316" text-anchor="middle" font-size="11" fill="#6b7280">TypeDescriptor → SchemaTypeDecl</text>
+  <text x="140" y="332" text-anchor="middle" font-size="11" fill="#6b7280">fields + getters + setters</text>
+
+  <rect x="260" y="280" width="200" height="70" rx="6" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+  <text x="360" y="300" text-anchor="middle" font-size="12" fill="#374151">Pass 1 Signatures</text>
+  <text x="360" y="316" text-anchor="middle" font-size="11" fill="#6b7280">ClassOrInterfaceDeclaration</text>
+  <text x="360" y="332" text-anchor="middle" font-size="11" fill="#6b7280">→ MvelSourceTypeDecl</text>
+
+  <rect x="480" y="280" width="200" height="70" rx="6" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+  <text x="580" y="300" text-anchor="middle" font-size="12" fill="#374151">java.lang.reflect</text>
+  <text x="580" y="316" text-anchor="middle" font-size="11" fill="#6b7280">Class&lt;?&gt; from classpath</text>
+  <text x="580" y="332" text-anchor="middle" font-size="11" fill="#6b7280">+ ClassLoaderTypeSolver</text>
+
+  <!-- Arrows from solvers to backing -->
+  <line x1="140" y1="230" x2="140" y2="280" stroke="#475569" stroke-width="1" marker-end="url(#arrowhead)"/>
+  <line x1="360" y1="230" x2="360" y2="280" stroke="#475569" stroke-width="1" marker-end="url(#arrowhead)"/>
+  <line x1="580" y1="230" x2="580" y2="280" stroke="#475569" stroke-width="1" marker-end="url(#arrowhead)"/>
+
+  <!-- Consumer label -->
+  <text x="360" y="390" text-anchor="middle" font-size="12" fill="#64748b">JavaParser symbol solver resolves any type name through tryToSolveType()</text>
+  <text x="360" y="408" text-anchor="middle" font-size="12" fill="#64748b">Schema types, .mvel types, and Java types resolve identically</text>
+</svg>
