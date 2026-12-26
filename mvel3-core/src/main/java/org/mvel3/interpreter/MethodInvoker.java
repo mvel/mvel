@@ -1,22 +1,33 @@
 package org.mvel3.interpreter;
 
+import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MethodInvoker {
 
-    private record MethodCacheKey(Class<?> clazz, String name, List<Class<?>> argTypes) {}
+    private record MethodCacheKey(Class<?> clazz, String name, List<Object> argTypes) {}
 
     private static final Map<MethodCacheKey, Method> METHOD_CACHE = new ConcurrentHashMap<>();
 
-    private static List<Class<?>> argTypeList(Object[] args) {
+    private static List<Object> argTypeList(Object[] args) {
         if (args.length == 0) return List.of();
-        Class<?>[] types = new Class<?>[args.length];
+        Object[] types = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            types[i] = args[i] == null ? Object.class : args[i].getClass();
+            if (args[i] == null) {
+                types[i] = Void.class;
+            } else if (args[i] instanceof InterpretedLambda lambda) {
+                types[i] = lambda.getArity(); // the overload depends on it
+            } else {
+                types[i] = args[i].getClass();
+            }
         }
         return List.of(types);
     }
@@ -25,7 +36,7 @@ public class MethodInvoker {
         var key = new MethodCacheKey(target.getClass(), name, argTypeList(args));
         Method method = METHOD_CACHE.get(key);
         if (method == null) {
-            method = findMethod(target.getClass(), name, args);
+            method = select(methods(target.getClass(), name, false), args);
             if (method == null) {
                 throw new IllegalArgumentException(
                         "No method '" + name + "' on " + target.getClass().getName()
@@ -34,7 +45,7 @@ public class MethodInvoker {
             method = findAccessibleMethod(method, target.getClass());
             METHOD_CACHE.put(key, method);
         }
-        Object[] resolvedArgs = resolveLambdaArgs(method, args);
+        Object[] resolvedArgs = resolveLambdaArgs(method.getParameterTypes(), args);
         resolvedArgs = coerceMapEnumKeysIfNeeded(method, resolvedArgs);
         try {
             return method.invoke(target, resolvedArgs);
@@ -49,85 +60,172 @@ public class MethodInvoker {
     }
 
     public static Object invokeStatic(Class<?> clazz, String name, Object[] args) {
-        for (java.lang.reflect.Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) {continue;}
-            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
-            if (m.getParameterCount() != args.length) {continue;}
-            if (isAssignableOrAutobox(m.getParameterTypes(), args)) {
-                try {
-                    return m.invoke(null, coerceMapEnumKeysIfNeeded(m, coerceArgs(m.getParameterTypes(), args)));
-                } catch (Exception e) {
-                    throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
-                }
+        Method   method = select(methods(clazz, name, true), args);
+        Object[] resolved;
+        if (method != null) {
+            Class<?>[] params = method.getParameterTypes();
+            resolved = coerceMapEnumKeysIfNeeded(method, coerceArgs(params, resolveLambdaArgs(params, args)));
+        } else {
+            method = selectVarArgs(methods(clazz, name, true), args);
+            if (method == null) {
+                throw new IllegalArgumentException(
+                        "No static method '" + name + "' on " + clazz.getName()
+                        + " with " + args.length + " argument(s)");
+            }
+            resolved = coerceVarArgs(method, args);
+        }
+        try {
+            return method.invoke(null, resolved);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
+        }
+    }
+
+    private static List<Method> methods(Class<?> clazz, String name, boolean isStatic) {
+        List<Method> result = new ArrayList<>();
+        for (Method m : clazz.getMethods()) {
+            if (m.getName().equals(name) && (!isStatic || Modifier.isStatic(m.getModifiers()))) {
+                result.add(m);
             }
         }
-        for (java.lang.reflect.Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) {continue;}
-            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
-            if (m.getParameterCount() != args.length) {continue;}
-            if (isNumericWidening(m.getParameterTypes(), args)) {
-                try {
-                    return m.invoke(null, coerceMapEnumKeysIfNeeded(m, coerceArgs(m.getParameterTypes(), args)));
-                } catch (Exception e) {
-                    throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
-                }
-            }
-        }
-        for (java.lang.reflect.Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) {continue;}
-            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {continue;}
-            if (m.isVarArgs() && m.getParameterCount() <= args.length + 1) {
-                try {
-                    Object[] coerced = coerceVarArgs(m, args);
-                    return m.invoke(null, coerced);
-                } catch (Exception e) {
-                    continue;
-                }
-            }
-        }
-        throw new IllegalArgumentException(
-                "No static method '" + name + "' on " + clazz.getName()
-                + " with " + args.length + " argument(s)");
+        return result;
     }
 
     /**
-     * Finds the static method that Java would pick for the arguments. The result does not depend on the order
-     * of {@link Class#getMethods()}, which is unspecified.
+     * How strictly the arguments must fit the parameters. An overload that fits strictly is preferred.
+     */
+    private enum Fit {
+        /** As Java converts them. A null, whose type is unknown at runtime, counts as an Object. */
+        JAVA,
+        /** A null fits any reference type, a lambda any functional interface. */
+        LENIENT,
+        /** A number fits any numeric type, even if that loses precision. */
+        NUMERIC;
+
+        boolean accepts(Class<?> param, Object arg) {
+            if (arg == null) {
+                return this == JAVA ? param == Object.class : !param.isPrimitive();
+            }
+            if (arg instanceof InterpretedLambda lambda) {
+                return isFunctionalInterface(param)
+                       ? this != JAVA || findSAMMethod(param).getParameterCount() == lambda.getArity()
+                       : this == NUMERIC && param.isInstance(arg);
+            }
+            if (arg instanceof InterpretedMethodReference) {
+                return isFunctionalInterface(param) || (this == NUMERIC && param.isInstance(arg));
+            }
+            return converts(arg.getClass(), param)
+                   || (this == NUMERIC && arg instanceof Number && Number.class.isAssignableFrom(boxType(param)));
+        }
+
+        boolean accepts(Class<?>[] params, Object[] args) {
+            if (params.length != args.length) {return false;}
+            for (int i = 0; i < params.length; i++) {
+                if (!accepts(params[i], args[i])) {return false;}
+            }
+            return true;
+        }
+    }
+
+    /**
+     * Selects the method or constructor that Java would pick, going by the types of the values. The result does not
+     * depend on the order of the candidates, as reflection lists them in an unspecified order.
+     *
+     * @return the selected candidate, or null if none accepts the arguments
+     */
+    static <E extends Executable> E select(List<E> candidates, Object[] args) {
+        for (Fit fit : Fit.values()) {
+            List<E> fitting = new ArrayList<>();
+            for (E candidate : candidates) {
+                if (fit.accepts(candidate.getParameterTypes(), args)) {
+                    fitting.add(candidate);
+                }
+            }
+            if (!fitting.isEmpty()) {
+                // where precision may be lost, the widest type loses the least
+                return best(fitting, fit == Fit.NUMERIC);
+            }
+        }
+        return null;
+    }
+
+    private static Method selectVarArgs(List<Method> candidates, Object[] args) {
+        List<Method> fitting = new ArrayList<>();
+        for (Method m : candidates) {
+            Class<?>[] params = m.getParameterTypes();
+            int        fixed  = params.length - 1;
+            if (!m.isVarArgs() || args.length < fixed) {continue;}
+            boolean accepts = true;
+            for (int i = 0; i < args.length && accepts; i++) {
+                accepts = Fit.LENIENT.accepts(i < fixed ? params[i] : params[fixed].getComponentType(), args[i]);
+            }
+            if (accepts) {
+                fitting.add(m);
+            }
+        }
+        return best(fitting, false);
+    }
+
+    /** Selects one of the candidates that fit, or null if there are none. */
+    static <E extends Executable> E best(List<E> fitting, boolean widest) {
+        if (fitting.isEmpty()) {return null;}
+        return Collections.min(unbeaten(fitting, widest), TIE_BREAK);
+    }
+
+    /**
+     * For candidates that fit equally well. The static types that Java would decide by are not known here, so all
+     * that matters is that the choice is always the same.
+     */
+    private static final Comparator<Executable> TIE_BREAK =
+            Comparator.<Executable>comparingLong(e -> Arrays.stream(e.getParameterTypes()).filter(Class::isArray).count())
+                      .thenComparingLong(e -> Arrays.stream(e.getParameterTypes()).filter(MethodInvoker::returnsNothing).count())
+                      .thenComparing(e -> Arrays.toString(e.getParameterTypes()))
+                      .thenComparing(e -> e instanceof Method m && m.isBridge());
+
+    private static boolean returnsNothing(Class<?> type) {
+        return isFunctionalInterface(type) && findSAMMethod(type).getReturnType() == void.class;
+    }
+
+    /** The candidates that no other candidate beats, going by the most specific (or the widest) parameter types. */
+    private static <E extends Executable> List<E> unbeaten(List<E> candidates, boolean widest) {
+        List<E> result = new ArrayList<>();
+        for (E candidate : candidates) {
+            Class<?>[] params = candidate.getParameterTypes();
+            boolean beaten = candidates.stream().map(Executable::getParameterTypes).anyMatch(
+                    other -> isAtLeastAsSpecific(other, params) != isAtLeastAsSpecific(params, other)
+                             && isAtLeastAsSpecific(other, params) != widest);
+            if (!beaten) {
+                result.add(candidate);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Finds the static method for <code>value#name</code>.
      *
      * @return the method, or null if none accepts the arguments
      * @throws IllegalArgumentException if several methods fit equally well
      */
     static Method findMostSpecificStatic(Class<?> clazz, String name, Object[] args) {
-        java.util.List<Method> candidates = new java.util.ArrayList<>();
-        for (Method m : clazz.getMethods()) {
-            if (m.getName().equals(name)
-                && java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                && m.getParameterCount() == args.length
-                && accepts(m.getParameterTypes(), args)) {
-                candidates.add(m);
+        List<Method> fitting = new ArrayList<>();
+        for (Method m : methods(clazz, name, true)) {
+            if (Fit.LENIENT.accepts(m.getParameterTypes(), args)) {
+                fitting.add(m);
             }
         }
-        for (Method m : candidates) {
-            if (candidates.stream().allMatch(other -> isAtLeastAsSpecific(m.getParameterTypes(), other.getParameterTypes()))) {
-                return m;
-            }
-        }
-        if (candidates.isEmpty()) {
+        if (fitting.isEmpty()) {
             return null;
         }
-        throw new IllegalArgumentException("call to '" + name + "' on " + clazz.getName() + " is ambiguous");
-    }
-
-    private static boolean accepts(Class<?>[] params, Object[] args) {
-        for (int i = 0; i < params.length; i++) {
-            if (args[i] == null ? params[i].isPrimitive() : !converts(args[i].getClass(), params[i])) {
-                return false;
-            }
+        List<Method> best = unbeaten(fitting, false);
+        if (best.size() > 1) {
+            throw new IllegalArgumentException("call to '" + name + "' on " + clazz.getName() + " is ambiguous");
         }
-        return true;
+        return best.get(0);
     }
 
     private static boolean isAtLeastAsSpecific(Class<?>[] params, Class<?>[] others) {
+        if (params.length != others.length) {return params.length > others.length;} // only with varargs
         for (int i = 0; i < params.length; i++) {
             // int is preferred over Integer, so that the order between them is defined
             boolean unboxes = others[i].isPrimitive() && params[i] == boxType(others[i]);
@@ -152,29 +250,6 @@ public class MethodInvoker {
             return wider.indexOf(to) >= wider.indexOf(int.class);
         }
         return wider.contains(from) && wider.indexOf(to) > wider.indexOf(from);
-    }
-
-    private static boolean isNumericWidening(Class<?>[] params, Object[] args) {
-        for (int i = 0; i < params.length; i++) {
-            Class<?> p = boxType(params[i]);
-            Class<?> a = args[i] == null ? Object.class : boxType(args[i].getClass());
-            if (!p.isAssignableFrom(a) && !p.equals(Object.class)
-                && !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean isAssignableOrAutobox(Class<?>[] params, Object[] args) {
-        for (int i = 0; i < params.length; i++) {
-            Class<?> p = boxType(params[i]);
-            Class<?> a = args[i] == null ? Object.class : boxType(args[i].getClass());
-            if (!p.isAssignableFrom(a) && !p.equals(Object.class)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static Object[] coerceArgs(Class<?>[] paramTypes, Object[] args) {
@@ -294,8 +369,7 @@ public class MethodInvoker {
     }
 
 
-    private static Object[] resolveLambdaArgs(Method method, Object[] args) {
-        Class<?>[] paramTypes = method.getParameterTypes();
+    static Object[] resolveLambdaArgs(Class<?>[] paramTypes, Object[] args) {
         Object[]   resolved   = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
             if (args[i] instanceof InterpretedLambda lambda && isFunctionalInterface(paramTypes[i])) {
@@ -381,7 +455,7 @@ public class MethodInvoker {
                     if (ref.getKind() == InterpretedMethodReference.Kind.BOUND) {
                         return invoke(ref.getTarget(), ref.getMethodName(), args);
                     }
-                    Method staticMethod = findStaticMethod(ref.getTargetType(), ref.getMethodName(), args.length);
+                    Method staticMethod = select(methods(ref.getTargetType(), ref.getMethodName(), true), args);
                     if (staticMethod != null) {
                         staticMethod.setAccessible(true);
                         return staticMethod.invoke(null, args);
@@ -391,80 +465,6 @@ public class MethodInvoker {
                     return invoke(receiver, ref.getMethodName(), restArgs);
                 }
                                                            );
-    }
-
-    private static Method findStaticMethod(Class<?> clazz, String name, int argCount) {
-        for (Method m : clazz.getMethods()) {
-            if (m.getName().equals(name)
-                && m.getParameterCount() == argCount
-                && java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
-                return m;
-            }
-        }
-        return null;
-    }
-
-
-    private static Method findMethod(Class<?> clazz, String name, Object[] args) {
-        Class<?>[] argTypes = Arrays.stream(args)
-                                    .map(a -> a == null ? Object.class : a.getClass())
-                                    .toArray(Class<?>[]::new);
-        for (Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) {continue;}
-            if (m.getParameterCount() != argTypes.length) {continue;}
-            if (isAssignable(m.getParameterTypes(), argTypes)) {return m;}
-        }
-        for (Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) {continue;}
-            if (m.getParameterCount() != argTypes.length) {continue;}
-            if (isLooselyAssignable(m.getParameterTypes(), argTypes)) {return m;}
-        }
-        for (Method m : clazz.getMethods()) {
-            if (!m.getName().equals(name)) {continue;}
-            if (m.getParameterCount() != argTypes.length) {continue;}
-            if (hasLambdaArgs(m.getParameterTypes(), args)) {return m;}
-        }
-        return null;
-    }
-
-    private static boolean hasLambdaArgs(Class<?>[] params, Object[] args) {
-        for (int i = 0; i < params.length; i++) {
-            if (args[i] instanceof InterpretedLambda && isFunctionalInterface(params[i])) {
-                continue;
-            }
-            if (args[i] instanceof InterpretedMethodReference && isFunctionalInterface(params[i])) {
-                continue;
-            }
-            Class<?> argType = args[i] == null ? Object.class : args[i].getClass();
-            if (!boxType(params[i]).isAssignableFrom(boxType(argType))
-                && !(Number.class.isAssignableFrom(boxType(params[i]))
-                     && Number.class.isAssignableFrom(boxType(argType)))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean isAssignable(Class<?>[] params, Class<?>[] args) {
-        for (int i = 0; i < params.length; i++) {
-            if (args[i] == Object.class && !params[i].isPrimitive()) {continue;}
-            if (!boxType(params[i]).isAssignableFrom(boxType(args[i]))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean isLooselyAssignable(Class<?>[] params, Class<?>[] args) {
-        for (int i = 0; i < params.length; i++) {
-            Class<?> p = boxType(params[i]);
-            Class<?> a = boxType(args[i]);
-            if (!p.isAssignableFrom(a) &&
-                !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     static Class<?> boxType(Class<?> c) {

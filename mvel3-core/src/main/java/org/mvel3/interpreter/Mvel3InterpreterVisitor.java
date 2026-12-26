@@ -46,38 +46,33 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     private static Object sentinel() {return null;}
 
     private static java.lang.invoke.MethodHandle resolveHandle(Class<?> leftType, String methodName, Class<?> rightType) {
-        for (java.lang.reflect.Method m : leftType.getDeclaredMethods()) {
-            if (m.getName().equals(methodName) && java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                && m.getParameterCount() == 2
-                && m.getParameterTypes()[0].isAssignableFrom(leftType)
-                && m.getParameterTypes()[1].isAssignableFrom(rightType)) {
-                try {
-                    return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
-                } catch (IllegalAccessException ignored) {}
-            }
-        }
-        for (java.lang.reflect.Method m : leftType.getMethods()) {
-            if (m.getName().equals(methodName) && !java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                && m.getParameterCount() == 1
-                && m.getParameterTypes()[0].isAssignableFrom(rightType)) {
-                try {
-                    return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
-                } catch (IllegalAccessException ignored) {}
-            }
-        }
-        return null;
+        java.lang.invoke.MethodHandle handle = resolveHandle(leftType.getDeclaredMethods(), methodName, true, leftType, rightType);
+        return handle != null ? handle : resolveHandle(leftType.getMethods(), methodName, false, rightType);
     }
 
     private static java.lang.invoke.MethodHandle resolveStaticHandle(Class<?> type, String methodName) {
-        for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
-            if (m.getName().equals(methodName) && java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                && m.getParameterCount() == 1) {
-                try {
-                    return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
-                } catch (IllegalAccessException ignored) {}
+        return resolveHandle(type.getDeclaredMethods(), methodName, true, type);
+    }
+
+    private static java.lang.invoke.MethodHandle resolveHandle(java.lang.reflect.Method[] methods, String methodName, boolean isStatic, Class<?>... argTypes) {
+        java.util.List<java.lang.reflect.Method> fitting = new java.util.ArrayList<>();
+        for (java.lang.reflect.Method m : methods) {
+            if (m.getName().equals(methodName)
+                && java.lang.reflect.Modifier.isStatic(m.getModifiers()) == isStatic
+                && java.lang.reflect.Modifier.isPublic(m.getModifiers())
+                && m.getParameterCount() == argTypes.length
+                && java.util.stream.IntStream.range(0, argTypes.length)
+                                             .allMatch(i -> m.getParameterTypes()[i].isAssignableFrom(argTypes[i]))) {
+                fitting.add(m);
             }
         }
-        return null;
+        java.lang.reflect.Method m = MethodInvoker.best(fitting, false);
+        if (m == null) {return null;}
+        try {
+            return java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
     }
 
     private static java.lang.invoke.MethodHandle lookupBinaryConvention(Class<?> leftType, String methodName, Class<?> rightType) {
@@ -2292,44 +2287,16 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
 
     private Object constructInstance(Class<?> clazz, Object[] args, org.antlr.v4.runtime.ParserRuleContext ctx) {
-        Class<?>[] argTypes = new Class<?>[args.length];
-        for (int i = 0; i < args.length; i++) {
-            argTypes[i] = args[i] == null ? Object.class : args[i].getClass();
-        }
-        for (java.lang.reflect.Constructor<?> c : clazz.getConstructors()) {
-            if (c.getParameterCount() != args.length) {continue;}
-            if (isConstructorAssignable(c.getParameterTypes(), argTypes)) {
-                try {
-                    return c.newInstance(args);
-                } catch (Exception e) {
-                    throw wrapException(e, ctx);
-                }
-            }
-        }
-        for (java.lang.reflect.Constructor<?> c : clazz.getConstructors()) {
-            if (c.getParameterCount() != args.length) {continue;}
+        java.lang.reflect.Constructor<?> c = MethodInvoker.select(java.util.List.of(clazz.getConstructors()), args);
+        if (c != null) {
             try {
-                return c.newInstance(args);
-            } catch (IllegalArgumentException e) {
-                continue;
+                return c.newInstance(MethodInvoker.resolveLambdaArgs(c.getParameterTypes(), args));
             } catch (Exception e) {
                 throw wrapException(e, ctx);
             }
         }
         throw createException("No matching constructor for " + clazz.getSimpleName()
                               + " with " + args.length + " argument(s)", ctx);
-    }
-
-    private static boolean isConstructorAssignable(Class<?>[] params, Class<?>[] args) {
-        for (int i = 0; i < params.length; i++) {
-            Class<?> p = boxType(params[i]);
-            Class<?> a = boxType(args[i]);
-            if (!p.isAssignableFrom(a) &&
-                !(Number.class.isAssignableFrom(p) && Number.class.isAssignableFrom(a))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static Class<?> boxType(Class<?> c) {
