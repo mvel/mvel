@@ -64,7 +64,8 @@ public class MvelProjectCompiler {
                         return java.nio.file.FileVisitResult.CONTINUE;
                     }
                 });
-            } catch (java.io.IOException ignored) {
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException("Failed to scan source root: " + root, e);
             }
         }
         return new MvelSourceDiscovery.Result(mvelFiles, List.of());

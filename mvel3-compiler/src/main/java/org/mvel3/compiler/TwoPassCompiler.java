@@ -9,6 +9,7 @@ import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import org.mvel3.MVELParseException;
 import org.mvel3.compiler.typesolver.MvelSourceTypeSolver;
 import org.mvel3.compiler.typesolver.MvelTypeSolver;
+import org.mvel3.compiler.typesolver.SchemaTypeDeclaration;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Antlr4ParseStart;
 
@@ -130,7 +131,7 @@ public class TwoPassCompiler {
                 try {
                     var ref = typeSolver.tryToSolveType(name);
                     if (ref.isSolved() && ref.getCorrespondingDeclaration()
-                            .getClass().getSimpleName().equals("SchemaTypeDeclaration")) {
+                            instanceof SchemaTypeDeclaration) {
                         referenced.add(name);
                     }
                 } catch (Exception ignored) {

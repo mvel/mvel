@@ -8,8 +8,14 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: drained
+<<<<<<< HEAD
 active: mvel/mvel#672
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
+=======
+active: mvel/mvel#619
+reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
+branch: 
+>>>>>>> da568af2f (feat: end-to-end .mvel file compilation and execution)
 
 ## Queue
 - [x] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
@@ -164,6 +170,29 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
+<<<<<<< HEAD
+=======
+- [ ] mvel/mvel#619 — whole-file-mvel-compilation ← done on issue-619-mvel-file-support
+  - [x] Batch 1: Core Types
+    - [x] Task 1: SchemaAdapter FQN param
+    - [x] Task 2: MetaModel linkJavaType
+    - [x] Task 3: ClassManager defineNamedClasses
+  - [x] Batch 2: Type Resolution
+    - [x] Task 4: MetaModelTypeSolver
+    - [x] Task 5: MvelSourceTypeSolver
+    - [x] Task 6: MvelTypeSolver combined
+  - [x] Batch 3: Front-End
+    - [x] Task 7: Schema and source discovery
+    - [x] Task 8: Two-pass compilation
+    - [x] Task 9: MvelProjectCompiler API
+  - [x] Batch 4: Transpile Backend
+    - [x] Task 10: Rewriter and companion gen
+    - [x] Task 11: End-to-end integration
+  - [ ] Batch 5: DX Layer
+    - [ ] Task 12: SourcePositionMap and printer
+    - [ ] Task 13: SMAP and error mapping
+    - [ ] Task 14: MvelStackTraceUtils
+>>>>>>> da568af2f (feat: end-to-end .mvel file compilation and execution)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
