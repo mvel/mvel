@@ -106,4 +106,114 @@ class JsonPSchemaAdapterTest {
         PropertyDescriptor address = td.properties().get("address");
         assertThat(address.typeName()).isEqualTo("Address");
     }
+
+    @Test
+    void refToDefsResolvesTypeName() {
+        JsonObject schema = parse("""
+                                  {
+                                    "title": "Employee",
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {"type": "string"},
+                                      "address": {"$ref": "#/$defs/Address"}
+                                    },
+                                    "$defs": {
+                                      "Address": {
+                                        "type": "object",
+                                        "properties": {
+                                          "city": {"type": "string"},
+                                          "zip": {"type": "string"}
+                                        }
+                                      }
+                                    }
+                                  }
+                                  """);
+
+        TypeDescriptor     td      = adapter.fromSource(schema);
+        PropertyDescriptor address = td.properties().get("address");
+        assertThat(address.typeName()).isEqualTo("Address");
+        assertThat(address.cardinality()).isEqualTo(Cardinality.SINGLE);
+    }
+
+    @Test
+    void refToDefinitionsResolvesTypeName() {
+        JsonObject schema = parse("""
+                                  {
+                                    "title": "Order",
+                                    "type": "object",
+                                    "properties": {
+                                      "customer": {"$ref": "#/definitions/Customer"}
+                                    },
+                                    "definitions": {
+                                      "Customer": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {"type": "string"}
+                                        }
+                                      }
+                                    }
+                                  }
+                                  """);
+
+        TypeDescriptor     td       = adapter.fromSource(schema);
+        PropertyDescriptor customer = td.properties().get("customer");
+        assertThat(customer.typeName()).isEqualTo("Customer");
+    }
+
+    @Test
+    void refInArrayItemsResolvesTypeName() {
+        JsonObject schema = parse("""
+                                  {
+                                    "title": "Department",
+                                    "type": "object",
+                                    "properties": {
+                                      "employees": {
+                                        "type": "array",
+                                        "items": {"$ref": "#/$defs/Employee"}
+                                      }
+                                    },
+                                    "$defs": {
+                                      "Employee": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {"type": "string"}
+                                        }
+                                      }
+                                    }
+                                  }
+                                  """);
+
+        TypeDescriptor     td        = adapter.fromSource(schema);
+        PropertyDescriptor employees = td.properties().get("employees");
+        assertThat(employees.cardinality()).isEqualTo(Cardinality.LIST);
+        assertThat(employees.typeName()).isEqualTo("Employee");
+    }
+
+    @Test
+    void refWithTitleUsesTitle() {
+        JsonObject schema = parse("""
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "location": {"$ref": "#/$defs/Loc"}
+                                    },
+                                    "$defs": {
+                                      "Loc": {
+                                        "title": "Location",
+                                        "type": "object",
+                                        "properties": {
+                                          "lat": {"type": "number"},
+                                          "lon": {"type": "number"}
+                                        }
+                                      }
+                                    }
+                                  }
+                                  """);
+
+        TypeDescriptor     td       = adapter.fromSource(schema);
+        PropertyDescriptor location = td.properties().get("location");
+        assertThat(location.typeName()).isEqualTo("Location");
+    }
+
+
 }

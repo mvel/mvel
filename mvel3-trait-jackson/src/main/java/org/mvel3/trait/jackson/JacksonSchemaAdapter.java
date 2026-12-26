@@ -28,27 +28,54 @@ public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
         Map<String, PropertyDescriptor> properties = new LinkedHashMap<>();
         if (schema.has("properties")) {
             schema.get("properties").fields().forEachRemaining(entry -> {
-                String propName = entry.getKey();
+                String   propName   = entry.getKey();
                 JsonNode propSchema = entry.getValue();
-                properties.put(propName, buildPropertyDescriptor(propName, propSchema, requiredFields.contains(propName)));
+                properties.put(propName, buildPropertyDescriptor(propName, propSchema, requiredFields.contains(propName), schema));
             });
         }
 
         return new TypeDescriptor(name, null, properties, List.of());
     }
 
-    private PropertyDescriptor buildPropertyDescriptor(String name, JsonNode schema, boolean required) {
+    private PropertyDescriptor buildPropertyDescriptor(String name, JsonNode schema, boolean required, JsonNode rootSchema) {
+        String refTypeName = null;
+        if (schema.has("$ref")) {
+            String ref = schema.get("$ref").asText();
+            refTypeName = ref.substring(ref.lastIndexOf('/') + 1);
+            JsonNode resolved = resolveRef(ref, rootSchema);
+            if (resolved != null) {
+                schema = resolved;
+            }
+        }
+
         String type = schema.has("type") ? schema.get("type").asText() : "object";
 
         if ("array".equals(type)) {
             String itemType = "Object";
             if (schema.has("items")) {
-                itemType = resolveTypeName(schema.get("items"));
+                JsonNode items = schema.get("items");
+                if (items.has("$ref")) {
+                    String   ref         = items.get("$ref").asText();
+                    String   itemRefName = ref.substring(ref.lastIndexOf('/') + 1);
+                    JsonNode resolved    = resolveRef(ref, rootSchema);
+                    if (resolved != null) {
+                        items = resolved;
+                    }
+                    itemType = resolveTypeName(items);
+                    if ("Object".equals(itemType)) {
+                        itemType = itemRefName;
+                    }
+                } else {
+                    itemType = resolveTypeName(items);
+                }
             }
             return new PropertyDescriptor(name, itemType, Cardinality.LIST, required, true);
         }
 
         String typeName = resolveTypeName(schema);
+        if ("Object".equals(typeName) && refTypeName != null) {
+            typeName = refTypeName;
+        }
         return new PropertyDescriptor(name, typeName, Cardinality.SINGLE, required, true);
     }
 
@@ -63,4 +90,16 @@ public class JacksonSchemaAdapter implements SchemaAdapter<JsonNode> {
             default -> "Object";
         };
     }
+
+    private JsonNode resolveRef(String ref, JsonNode rootSchema) {
+        if (!ref.startsWith("#/")) {return null;}
+        String[] segments = ref.substring(2).split("/");
+        JsonNode current  = rootSchema;
+        for (String segment : segments) {
+            if (current == null || !current.has(segment)) {return null;}
+            current = current.get(segment);
+        }
+        return current;
+    }
+
 }
