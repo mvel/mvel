@@ -70,12 +70,17 @@ public class KieMemoryCompiler {
                                                ClassLoader classLoader, JavaCompilerSettings compilerSettings,
                                                Path outputDirectory) {
         Map<String, byte[]> byteCode = compileNoLoad(classNameSourceMap, classLoader, compilerSettings);
-        List<Path> persistedFiles = persistByteCode(byteCode, outputDirectory);
+        List<Path> persistedFiles = persist(byteCode, outputDirectory);
         classManager.define(byteCode);
         return persistedFiles;
     }
 
-    private static List<Path> persistByteCode(Map<String, byte[]> byteCode, Path outputDirectory) {
+    /**
+     * Writes class files below a directory, each at the path its class name gives.
+     *
+     * @return the files written, in the order of the map
+     */
+    public static List<Path> persist(Map<String, byte[]> byteCode, Path outputDirectory) {
         List<Path> persistedFiles = new ArrayList<>();
         byteCode.forEach((className, bytes) -> {
             String fileName = className.replace('.', '/') + ".class";

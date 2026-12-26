@@ -36,6 +36,7 @@ import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.resolution.MethodUsage;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import com.github.javaparser.resolution.types.ResolvedType;
+import org.mvel3.bytecode.DirectBytecode;
 import org.mvel3.javacompiler.KieMemoryCompiler;
 import org.mvel3.javacompiler.KieMemoryCompilerException;
 import org.mvel3.lambdaextractor.ArtifactRef;
@@ -488,12 +489,55 @@ public class MVELCompiler {
     }
 
     private void compileEvaluatorClass(ClassManager classManager, ClassLoader classLoader, CompilationUnit compilationUnit, String javaFQN) {
+        if (compileStraightToBytecode(classManager, classLoader, compilationUnit, javaFQN) != null) {
+            COMPILE_INVOCATIONS.incrementAndGet();
+            return;
+        }
         Map<String, String> sources = Collections.singletonMap(
                 javaFQN,
                 PrintUtil.printNode(compilationUnit)
         );
         KieMemoryCompiler.compile(classManager, sources, classLoader);
         COMPILE_INVOCATIONS.incrementAndGet();
+    }
+
+    /**
+     * Compiles the unit without printing it as Java and without javac.
+     *
+     * @return the classes that were defined, or null if that way of compiling is off, the unit holds
+     *         something the bytecode backend cannot compile yet, or the JVM refuses what the backend
+     *         produced; the caller then compiles the unit with javac
+     */
+    private static Map<String, byte[]> compileStraightToBytecode(ClassManager classManager, ClassLoader classLoader, CompilationUnit compilationUnit, String javaFQN) {
+        if (DirectBytecode.mode() == DirectBytecode.Mode.OFF) {
+            return null;
+        }
+        String sourceFile = javaFQN.substring(javaFQN.lastIndexOf('.') + 1) + ".mvel";
+        Map<String, byte[]> classes = DirectBytecode.compile(compilationUnit, classLoader, sourceFile);
+        if (classes == null) {
+            return null;
+        }
+        try {
+            classManager.define(classes);
+            // A class that is not hidden is verified when it is first used. Use it now, while javac can
+            // still take over.
+            for (String name : classes.keySet()) {
+                Class<?> defined = classManager.getClass(name);
+                if (defined != null && !defined.isHidden()) {
+                    Class.forName(defined.getName(), true, defined.getClassLoader());
+                }
+            }
+            return classes;
+        } catch (LinkageError | ClassNotFoundException e) {
+            classManager.discard(classes);
+            LinkageError error = e instanceof LinkageError ? (LinkageError) e : new LinkageError(e.getMessage(), e);
+            DirectBytecode.rejectedByJvm(error);
+            if (DirectBytecode.mode() == DirectBytecode.Mode.REQUIRE) {
+                throw error;
+            }
+            log.warn("The JVM refused the bytecode generated for {}; compiling it with javac instead", javaFQN, e);
+            return null;
+        }
     }
 
     private String compileEvaluatorClassWithPersistence(ClassManager classManager, ClassLoader classLoader, CompilationUnit compilationUnit, String javaFQN) {
@@ -511,10 +555,16 @@ public class MVELCompiler {
                 throw new RuntimeException("Failed to load persisted lambda class from " + ref.classFile(), e);
             }
         } else {
-            String newSource = PrintUtil.printNode(compilationUnit);
-            Map<String, String> sources = Collections.singletonMap(newJavaFQN, newSource);
             log.info("Persisting lambda class {}", newJavaFQN);
-            List<Path> persistedFiles = KieMemoryCompiler.compileAndPersist(classManager, sources, classLoader, null, rt.config().persistenceRoot());
+            List<Path> persistedFiles;
+            Map<String, byte[]> direct = compileStraightToBytecode(classManager, classLoader, compilationUnit, newJavaFQN);
+            if (direct != null) {
+                persistedFiles = KieMemoryCompiler.persist(direct, rt.config().persistenceRoot());
+            } else {
+                String newSource = PrintUtil.printNode(compilationUnit);
+                Map<String, String> sources = Collections.singletonMap(newJavaFQN, newSource);
+                persistedFiles = KieMemoryCompiler.compileAndPersist(classManager, sources, classLoader, null, rt.config().persistenceRoot());
+            }
             COMPILE_INVOCATIONS.incrementAndGet();
             rt.persistenceManager().attachArtifact(physicalId, new ArtifactRef(newJavaFQN, persistedFiles.get(0)));
         }

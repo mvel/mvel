@@ -71,6 +71,17 @@ public class ClassManager {
     }
 
     /**
+     * Forgets classes that {@link #define(Map)} was given, so that other bytecode can be defined under the
+     * same names. For bytecode that turned out not to be usable.
+     */
+    public void discard(Map<String, byte[]> byteCode) {
+        for (Map.Entry<String, byte[]> entry : byteCode.entrySet()) {
+            entries.remove(new ClassEntry(entry.getKey(), entry.getValue()));
+            classes.remove(entry.getKey());
+        }
+    }
+
+    /**
      * A hidden class cannot be found by name, but a lambda may need exactly that to reach its own body:
      * <ul>
      *     <li>before JDK 25, the JDK calls static lambda bodies by class name (mvel/mvel#721);</li>
