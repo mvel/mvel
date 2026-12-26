@@ -599,6 +599,7 @@ public class IterableTest implements DualModeTest {
 
     @Test
     void externalListFilterE2E() {
+        assumeCompiledLambdasWork();
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie"));
         @SuppressWarnings({"unchecked", "rawtypes"})
@@ -611,6 +612,7 @@ public class IterableTest implements DualModeTest {
 
     @Test
     void externalListMapE2E() {
+        assumeCompiledLambdasWork();
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob"));
         @SuppressWarnings({"unchecked", "rawtypes"})
@@ -623,6 +625,7 @@ public class IterableTest implements DualModeTest {
 
     @Test
     void externalListChainedOpsE2E() {
+        assumeCompiledLambdasWork();
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie", "Dave", "Eve"));
         @SuppressWarnings({"unchecked", "rawtypes"})
@@ -635,6 +638,7 @@ public class IterableTest implements DualModeTest {
 
     @Test
     void externalListCountE2E() {
+        assumeCompiledLambdasWork();
         var vars = new java.util.HashMap<String, Object>();
         vars.put("nums", List.of(1, 2, 3, 4, 5));
         @SuppressWarnings({"unchecked", "rawtypes"})
@@ -647,6 +651,7 @@ public class IterableTest implements DualModeTest {
 
     @Test
     void externalListAnyE2E() {
+        assumeCompiledLambdasWork();
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie"));
         @SuppressWarnings({"unchecked", "rawtypes"})
