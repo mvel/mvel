@@ -1,0 +1,9 @@
+{
+    "title": "Employee",
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "salary": {"type": "number"}
+    },
+    "required": ["name"]
+}

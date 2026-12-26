@@ -1,0 +1,9 @@
+package com.example.service;
+
+import com.example.model.Employee;
+
+class PayrollService {
+    double calculateBonus(Employee emp) {
+        return emp.salary * 0.1;
+    }
+}
