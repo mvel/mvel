@@ -90,6 +90,70 @@ public class MethodInvoker {
                 + " with " + args.length + " argument(s)");
     }
 
+    /**
+     * Finds the static method that Java would pick for the arguments. The result does not depend on the order
+     * of {@link Class#getMethods()}, which is unspecified.
+     *
+     * @return the method, or null if none accepts the arguments
+     * @throws IllegalArgumentException if several methods fit equally well
+     */
+    static Method findMostSpecificStatic(Class<?> clazz, String name, Object[] args) {
+        java.util.List<Method> candidates = new java.util.ArrayList<>();
+        for (Method m : clazz.getMethods()) {
+            if (m.getName().equals(name)
+                && java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                && m.getParameterCount() == args.length
+                && accepts(m.getParameterTypes(), args)) {
+                candidates.add(m);
+            }
+        }
+        for (Method m : candidates) {
+            if (candidates.stream().allMatch(other -> isAtLeastAsSpecific(m.getParameterTypes(), other.getParameterTypes()))) {
+                return m;
+            }
+        }
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        throw new IllegalArgumentException("call to '" + name + "' on " + clazz.getName() + " is ambiguous");
+    }
+
+    private static boolean accepts(Class<?>[] params, Object[] args) {
+        for (int i = 0; i < params.length; i++) {
+            if (args[i] == null ? params[i].isPrimitive() : !converts(args[i].getClass(), params[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAtLeastAsSpecific(Class<?>[] params, Class<?>[] others) {
+        for (int i = 0; i < params.length; i++) {
+            // int is preferred over Integer, so that the order between them is defined
+            boolean unboxes = others[i].isPrimitive() && params[i] == boxType(others[i]);
+            if (unboxes || !converts(params[i], others[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether Java converts from one type to the other by subtyping, boxing or primitive widening. */
+    private static boolean converts(Class<?> from, Class<?> to) {
+        if (boxType(to).isAssignableFrom(boxType(from))) {return true;}
+        if (!to.isPrimitive()) {return false;}
+        Class<?> primitive = java.lang.invoke.MethodType.methodType(from).unwrap().returnType();
+        return primitive.isPrimitive() && widens(primitive, to);
+    }
+
+    private static boolean widens(Class<?> from, Class<?> to) {
+        java.util.List<Class<?>> wider = java.util.List.of(byte.class, short.class, int.class, long.class, float.class, double.class);
+        if (from == char.class) {
+            return wider.indexOf(to) >= wider.indexOf(int.class);
+        }
+        return wider.contains(from) && wider.indexOf(to) > wider.indexOf(from);
+    }
+
     private static boolean isNumericWidening(Class<?>[] params, Object[] args) {
         for (int i = 0; i < params.length; i++) {
             Class<?> p = boxType(params[i]);

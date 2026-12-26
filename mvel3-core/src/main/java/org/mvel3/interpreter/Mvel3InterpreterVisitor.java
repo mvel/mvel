@@ -1284,7 +1284,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             hashTagArgs = qualifiedHashTag.expressionList().expression().stream()
                                            .map(this::visit).toArray();
         }
-        int expectedParams = 1 + (hashTagArgs != null ? hashTagArgs.length : 0);
+        Object[] invokeArgs = new Object[1 + (hashTagArgs != null ? hashTagArgs.length : 0)];
+        invokeArgs[0] = result;
+        if (hashTagArgs != null) {
+            System.arraycopy(hashTagArgs, 0, invokeArgs, 1, hashTagArgs.length);
+        }
 
         // Priority 1: static method via imports (e.g. temperature#celsius → celsius(temperature))
         for (String imp : evalContext.getImports()) {
@@ -1295,23 +1299,16 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 if (tail.equals("*") || tail.equals(tag)) {
                     String   className = tail.equals("*") ? imp.substring(0, lastDot) : imp.substring(0, lastDot);
                     Class<?> cls       = Class.forName(className);
-                    for (java.lang.reflect.Method m : cls.getMethods()) {
-                        if (m.getName().equals(tag)
-                            && java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                            && m.getParameterCount() == expectedParams) {
-                            Object[] invokeArgs = new Object[expectedParams];
-                            invokeArgs[0] = result;
-                            if (hashTagArgs != null) {
-                                System.arraycopy(hashTagArgs, 0, invokeArgs, 1, hashTagArgs.length);
-                            }
-                            return m.invoke(null, invokeArgs);
-                        }
+                    java.lang.reflect.Method m = MethodInvoker.findMostSpecificStatic(cls, tag, invokeArgs);
+                    if (m != null) {
+                        return m.invoke(null, invokeArgs);
                     }
                 }
             } catch (ClassNotFoundException ignored) {
             } catch (java.lang.reflect.InvocationTargetException e) {
                 throw createException("Error invoking #" + tag + ": " + e.getCause().getMessage(), ctx);
-            } catch (Exception ignored) {
+            } catch (IllegalAccessException | IllegalArgumentException e) {
+                throw createException("Cannot invoke #" + tag + ": " + e.getMessage(), ctx);
             }
         }
 
