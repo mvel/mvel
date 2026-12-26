@@ -325,4 +325,16 @@
             <url>https://maven.pkg.github.com/mvel/permuplate</url>
         </repository>
     </repositories>
+
+    <!-- permuplate-maven-plugin: Maven does not look for plugins in <repositories>.
+         The id must match the server id that the workflows put in settings.xml. -->
+    <pluginRepositories>
+        <pluginRepository>
+            <id>github-permuplate</id>
+            <url>https://maven.pkg.github.com/mvel/permuplate</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </pluginRepository>
+    </pluginRepositories>
 </project>

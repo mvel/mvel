@@ -31,9 +31,6 @@ jobs:
           server-id: github-permuplate
           server-username: GITHUB_ACTOR
           server-password: GITHUB_TOKEN
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # mvel3 requires a custom javaparser for mvel AST nodes
       - name: Checkout javaparser-mvel
@@ -49,3 +46,7 @@ jobs:
 
       - name: Build with Maven
         run: mvn -B clean verify
+        # settings.xml only names these variables; Maven reads them when it runs
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
