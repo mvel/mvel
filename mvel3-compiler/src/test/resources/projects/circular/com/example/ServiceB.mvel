@@ -1,0 +1,9 @@
+package com.example;
+
+class ServiceB {
+    ServiceA partner;
+
+    String getLabel() {
+        return "ServiceB";
+    }
+}
