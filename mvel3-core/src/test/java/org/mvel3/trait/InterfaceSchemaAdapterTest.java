@@ -33,7 +33,7 @@ class InterfaceSchemaAdapterTest {
     @Test
     void javaBeanGetterBecomesReadProperty() {
         var adapter = new InterfaceSchemaAdapter();
-        TypeDescriptor td = adapter.fromSource(SimpleEmployee.class);
+        TypeDescriptor td = adapter.fromSource(SimpleEmployee.class, SimpleEmployee.class.getName());
         assertThat(td.name()).isEqualTo("SimpleEmployee");
         assertThat(td.javaType()).isEqualTo(SimpleEmployee.class);
 
@@ -50,7 +50,7 @@ class InterfaceSchemaAdapterTest {
     @Test
     void recordStyleMethodBecomesProperty() {
         var adapter = new InterfaceSchemaAdapter();
-        TypeDescriptor td = adapter.fromSource(RecordStyleEmployee.class);
+        TypeDescriptor td = adapter.fromSource(RecordStyleEmployee.class, RecordStyleEmployee.class.getName());
         assertThat(td.properties()).containsKeys("name", "age", "skills");
         assertThat(td.properties().get("skills").cardinality()).isEqualTo(Cardinality.LIST);
         assertThat(td.properties().get("skills").typeName()).isEqualTo("String");
@@ -59,7 +59,7 @@ class InterfaceSchemaAdapterTest {
     @Test
     void traitCommandMethodExcluded() {
         var adapter = new InterfaceSchemaAdapter();
-        TypeDescriptor td = adapter.fromSource(WithCommand.class);
+        TypeDescriptor td = adapter.fromSource(WithCommand.class, WithCommand.class.getName());
         assertThat(td.properties()).containsKey("name");
         assertThat(td.properties()).doesNotContainKey("close");
     }
@@ -67,7 +67,7 @@ class InterfaceSchemaAdapterTest {
     @Test
     void defaultMethodExcluded() {
         var adapter = new InterfaceSchemaAdapter();
-        TypeDescriptor td = adapter.fromSource(WithDefault.class);
+        TypeDescriptor td = adapter.fromSource(WithDefault.class, WithDefault.class.getName());
         assertThat(td.properties()).containsKey("name");
         assertThat(td.properties()).doesNotContainKey("greeting");
     }
@@ -75,7 +75,7 @@ class InterfaceSchemaAdapterTest {
     @Test
     void requiredDefaultsFalse() {
         var adapter = new InterfaceSchemaAdapter();
-        TypeDescriptor td = adapter.fromSource(SimpleEmployee.class);
+        TypeDescriptor td = adapter.fromSource(SimpleEmployee.class, SimpleEmployee.class.getName());
         assertThat(td.properties().get("name").required()).isFalse();
     }
 }

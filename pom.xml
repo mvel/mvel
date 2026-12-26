@@ -68,6 +68,7 @@
         <module>mvel3-ast</module>
         <module>mvel3-generators</module>
         <module>mvel3-core</module>
+        <module>mvel3-compiler</module>
         <module>mvel3-imperfect</module>
         <module>mvel3-trait-bytebuddy</module>
         <module>mvel3-trait-jackson</module>

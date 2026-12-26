@@ -29,7 +29,7 @@ class RoutingTableTest {
     void corePropertiesMarkedAsHardFields() {
         MetaModel mm = new MetaModel();
         InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter();
-        mm.register(adapter.fromSource(Employee.class));
+        mm.register(adapter.fromSource(Employee.class, Employee.class.getName()));
 
         RoutingTable rt = RoutingTable.build(
             mm.getType("Employee"), Person.class,
@@ -45,7 +45,7 @@ class RoutingTableTest {
     void methodOrdinalLookupByIdentity() throws Exception {
         MetaModel mm = new MetaModel();
         InterfaceSchemaAdapter adapter = new InterfaceSchemaAdapter();
-        mm.register(adapter.fromSource(Employee.class));
+        mm.register(adapter.fromSource(Employee.class, Employee.class.getName()));
 
         RoutingTable rt = RoutingTable.build(
             mm.getType("Employee"), Person.class,
@@ -60,7 +60,7 @@ class RoutingTableTest {
     @Test
     void allPropertiesHaveOrdinals() {
         MetaModel mm = new MetaModel();
-        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class, Employee.class.getName()));
 
         RoutingTable rt = RoutingTable.build(
             mm.getType("Employee"), Person.class,
@@ -76,7 +76,7 @@ class RoutingTableTest {
     @Test
     void unknownPropertyReturnsNegativeOrdinal() {
         MetaModel mm = new MetaModel();
-        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class, Employee.class.getName()));
 
         RoutingTable rt = RoutingTable.build(
             mm.getType("Employee"), Person.class,
@@ -88,7 +88,7 @@ class RoutingTableTest {
     @Test
     void noCoreClassMeansAllDynamic() {
         MetaModel mm = new MetaModel();
-        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class));
+        mm.register(new InterfaceSchemaAdapter().fromSource(Employee.class, Employee.class.getName()));
 
         RoutingTable rt = RoutingTable.build(
             mm.getType("Employee"), Object.class,

@@ -81,6 +81,22 @@ public class ClassManager {
         }
     }
 
+    public Map<String, Class<?>> defineNamedClasses(Map<String, byte[]> byteCode) {
+        ClassLoader           parent = lookupSupplier.get().lookupClass().getClassLoader();
+        ByteArrayClassLoader  loader = new ByteArrayClassLoader(parent, byteCode);
+        Map<String, Class<?>> result = new java.util.LinkedHashMap<>();
+        for (String name : byteCode.keySet()) {
+            try {
+                Class<?> clazz = loader.loadClass(name);
+                result.put(name, clazz);
+                classes.put(name, clazz);
+            } catch (ClassNotFoundException e) {
+                throw new RuntimeException("Failed to load compiled class: " + name, e);
+            }
+        }
+        return result;
+    }
+
     /**
      * A hidden class cannot be found by name, but a lambda may need exactly that to reach its own body:
      * <ul>
@@ -126,6 +142,24 @@ public class ClassManager {
 
         Class<?> define(byte[] bytes) {
             return defineClass(null, bytes, 0, bytes.length, host.getProtectionDomain());
+        }
+    }
+
+    static class ByteArrayClassLoader extends ClassLoader {
+        private final Map<String, byte[]> classBytes;
+
+        ByteArrayClassLoader(ClassLoader parent, Map<String, byte[]> classBytes) {
+            super(parent);
+            this.classBytes = classBytes;
+        }
+
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            byte[] bytes = classBytes.get(name);
+            if (bytes != null) {
+                return defineClass(name, bytes, 0, bytes.length);
+            }
+            throw new ClassNotFoundException(name);
         }
     }
 

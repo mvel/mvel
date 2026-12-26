@@ -119,7 +119,7 @@ class JsonPIntegrationTest {
 
         org.mvel3.trait.MetaModel metaModel = new org.mvel3.trait.MetaModel();
         metaModel.registerAccessor(jakarta.json.JsonObject.class, new JsonPDataAccessor());
-        org.mvel3.trait.TypeDescriptor td = new JsonPSchemaAdapter().fromSource(schema);
+        org.mvel3.trait.TypeDescriptor td = new JsonPSchemaAdapter().fromSource(schema, "Patient");
         metaModel.register(td);
 
         jakarta.json.JsonObject data = parse("""
