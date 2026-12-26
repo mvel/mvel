@@ -1,5 +1,7 @@
 package org.mvel3.interpreter;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -38,16 +40,34 @@ public class ReflectivePropertyResolver implements PropertyResolver {
         }
         String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
         Method method = findMethod(clazz, "get" + capitalized);
-        if (method != null) return new MethodAccessor(method);
+        if (method != null) return toMethodAccessor(method);
         method = findMethod(clazz, "is" + capitalized);
-        if (method != null) return new MethodAccessor(method);
+        if (method != null) return toMethodAccessor(method);
         method = findMethod(clazz, name);
-        if (method != null) return new MethodAccessor(method);
+        if (method != null) return toMethodAccessor(method);
         try {
             Field field = clazz.getField(name);
-            return new FieldAccessor(field);
+            return toFieldAccessor(field);
         } catch (NoSuchFieldException e) {
             return NO_ACCESSOR;
+        }
+    }
+
+    private static Accessor toMethodAccessor(Method method) {
+        try {
+            MethodHandle handle = MethodHandles.publicLookup().unreflect(method);
+            return new MethodHandleAccessor(handle, method.getName());
+        } catch (IllegalAccessException e) {
+            return new MethodAccessor(method);
+        }
+    }
+
+    private static Accessor toFieldAccessor(Field field) {
+        try {
+            MethodHandle handle = MethodHandles.publicLookup().unreflectGetter(field);
+            return new MethodHandleAccessor(handle, field.getName());
+        } catch (IllegalAccessException e) {
+            return new FieldAccessor(field);
         }
     }
 
@@ -61,6 +81,16 @@ public class ReflectivePropertyResolver implements PropertyResolver {
 
     private interface Accessor {
         Object get(Object target);
+    }
+
+    private record MethodHandleAccessor(MethodHandle handle, String name) implements Accessor {
+        public Object get(Object target) {
+            try {
+                return handle.invoke(target);
+            } catch (Throwable e) {
+                throw new RuntimeException("Failed to invoke " + name, e);
+            }
+        }
     }
 
     private record MethodAccessor(Method method) implements Accessor {

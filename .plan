@@ -9,14 +9,14 @@ design-section-hashes:
 flyway-next-v: unknown
 status: active
 active: mvel/mvel#672
-covers: mvel/mvel#699
+covers: mvel/mvel#698
 branch: issue-672-tck-epistemic-state-tests
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
 ## Queue
 - [ ] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
-- [ ] mvel/mvel#699 — zero-copy-MvelIterable (S/Med) ← active
-- [ ] mvel/mvel#698 — MethodHandle-property-resolver
+- [ ] mvel/mvel#699 — zero-copy-MvelIterable (S/Med) ← done on issue-672-tck-epistemic-state-tests
+- [ ] mvel/mvel#698 — MethodHandle-property-resolver ← active
 - [ ] mvel/mvel#494 — method-property-resolution-caching (S/Med)
 - [ ] mvel/mvel#704 — schema-ref-resolution (S/Med)
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
