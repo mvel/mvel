@@ -7,8 +7,8 @@ import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.compiler.SourcePositionMap;
 import org.mvel3.javacompiler.JavaCompilerSettings;
 import org.mvel3.javacompiler.KieMemoryCompiler;
-import org.mvel3.trait.MetaModel;
 import org.mvel3.parser.printer.PrintUtil;
+import org.mvel3.trait.MetaModel;
 import org.mvel3.trait.TypeDescriptor;
 
 import java.util.ArrayList;
@@ -34,8 +34,10 @@ public class TranspileBackend {
         allSources.putAll(companionSources);
         allSources.putAll(mvelSources);
 
+        Set<String> companionFqns = Set.copyOf(companionSources.keySet());
+
         if (allSources.isEmpty()) {
-            return new Result(Map.of(), sourceMaps, diagnostics);
+            return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
         }
 
         try {
@@ -45,16 +47,15 @@ public class TranspileBackend {
                     new JavaCompilerSettings());
 
             injectSmaps(bytecode, sourceMaps);
-            linkCompanionClasses(frontEnd.metaModel(), companionSources.keySet(), bytecode);
 
-            return new Result(bytecode, sourceMaps, diagnostics);
+            return new Result(bytecode, companionFqns, sourceMaps, diagnostics);
         } catch (Exception e) {
             diagnostics.add(new MvelDiagnostic(
                     MvelDiagnostic.Severity.ERROR,
                     MvelDiagnostic.Phase.CODEGEN,
                     "", 0, 0, "JAVAC_ERROR",
                     "Java compilation failed: " + e.getMessage()));
-            return new Result(Map.of(), sourceMaps, diagnostics);
+            return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
         }
     }
 
@@ -102,13 +103,6 @@ public class TranspileBackend {
                 .orElse(unit.mvelFile().getFileName().toString().replace(".mvel", ""));
     }
 
-    private void linkCompanionClasses(MetaModel metaModel, Set<String> companionFqns,
-                                      Map<String, byte[]> bytecode) {
-        // Companion classes will be linked after ClassManager.defineNamedClasses()
-        // loads them — the caller handles that step since ClassManager is owned
-        // by the compilation context, not the backend
-    }
-
     private void injectSmaps(Map<String, byte[]> bytecode,
                              Map<String, SourcePositionMap> sourceMaps) {
         SmapGenerator smapGen  = new SmapGenerator();
@@ -124,10 +118,11 @@ public class TranspileBackend {
     }
 
 
-    public record Result(Map<String, byte[]> bytecode, Map<String, SourcePositionMap> sourceMaps, List<MvelDiagnostic> diagnostics) {
+    public record Result(Map<String, byte[]> bytecode, Set<String> companionFqns,
+                         Map<String, SourcePositionMap> sourceMaps, List<MvelDiagnostic> diagnostics) {
         public boolean hasErrors() {
             return diagnostics.stream()
-                    .anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR);
+                              .anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR);
         }
     }
 }

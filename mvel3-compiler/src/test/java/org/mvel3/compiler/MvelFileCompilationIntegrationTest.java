@@ -120,6 +120,42 @@ class MvelFileCompilationIntegrationTest {
         assertThat(invoke(goodClass, "add", good, 5, 3)).isEqualTo(8);
     }
 
+    @Test
+    void compileSimpleProjectAndLinkCompanionClasses() throws Exception {
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                                                               .sourceRoot(Path.of("src/test/resources/projects/javacompat"))
+                                                               .build()
+                                                               .compile();
+        assertThat(frontEnd.hasErrors()).isFalse();
+
+        TranspileBackend        backend = new TranspileBackend();
+        TranspileBackend.Result result  = backend.compile(frontEnd);
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.companionFqns()).isEmpty();
+
+        ClassManager          cm      = new ClassManager();
+        Map<String, Class<?>> classes = cm.defineNamedClasses(result.bytecode());
+
+        Class<?> calcClass = classes.get("com.example.Calculator");
+        assertThat(calcClass).isNotNull();
+
+        org.mvel3.trait.MetaModel metaModel = new org.mvel3.trait.MetaModel();
+        metaModel.register(new org.mvel3.trait.TypeDescriptor(
+                "com.example.Calculator", null, Map.of(), java.util.List.of()));
+        assertThat(metaModel.getType("com.example.Calculator").javaType()).isNull();
+
+        metaModel.linkCompanionClasses(
+                java.util.Set.of("com.example.Calculator"), classes);
+
+        org.mvel3.trait.TypeDescriptor linked = metaModel.getType("com.example.Calculator");
+        assertThat(linked.javaType()).isNotNull();
+        assertThat(linked.javaType()).isEqualTo(calcClass);
+        assertThat(linked.javaType().getName()).isEqualTo("com.example.Calculator");
+    }
+
+
     private static Object newInstance(Class<?> clazz) throws Exception {
         Constructor<?> ctor = clazz.getDeclaredConstructor();
         ctor.setAccessible(true);

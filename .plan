@@ -11,6 +11,7 @@ status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
+branch: issue-730-wire-companion-class-link
 ## Queue
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)

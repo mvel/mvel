@@ -84,6 +84,15 @@ public class MetaModel {
         typesByClass.put(javaType, linked);
     }
 
+    public void linkCompanionClasses(Set<String> companionFqns, Map<String, Class<?>> loadedClasses) {
+        for (String fqn : companionFqns) {
+            Class<?> clazz = loadedClasses.get(fqn);
+            if (clazz != null) {
+                linkJavaType(fqn, clazz);
+            }
+        }
+    }
+
 
     public TypeDescriptor getType(String name) {
         return typesByName.get(name);
