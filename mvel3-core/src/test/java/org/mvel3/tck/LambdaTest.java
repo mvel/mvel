@@ -424,6 +424,12 @@ class LambdaTest implements DualModeTest {
         eval(mode, "{ staff.forEach(p -> { p.age = p.age + 1; }); }", STAFF, vars);
         eval(mode, "{ staff.forEach(p -> p.age++); }", STAFF, vars);
         assertThat((List<Person>) vars.get("staff")).extracting(Person::getAge).containsExactly(43, 9);
+
+        eval(mode, "{ staff.forEach(p -> ++p.age); }", STAFF, vars);
+        eval(mode, "{ staff.forEach(p -> p.age += 10); }", STAFF, vars);
+        assertThat((List<Person>) vars.get("staff")).extracting(Person::getAge).containsExactly(54, 20);
+        assertThat(eval(mode, "{ staff.stream().map(p -> p.age++).toList(); }", STAFF, vars)).isEqualTo(List.of(54, 20));
+        assertThat(eval(mode, "{ staff.stream().map(p -> --p.age).toList(); }", STAFF, vars)).isEqualTo(List.of(54, 20));
     }
 
     @ParameterizedTest

@@ -2035,7 +2035,12 @@ public class MVELToJavaRewriter {
         }
 
         ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
-        ResolvedType sourceType = node.getExpression().calculateResolvedType();
+        ResolvedType sourceType;
+        try {
+            sourceType = node.getExpression().calculateResolvedType();
+        } catch (com.github.javaparser.resolution.MethodAmbiguityException e) {
+            return; // javac knows which of the methods it is, as belief(T) or belief(EnumSet<T>)
+        }
 
         if (targetType.isReferenceType() && sourceType.describe().equals("java.lang.Object")
             && targetType.asReferenceType().getTypeDeclaration().isPresent()) {
@@ -2650,7 +2655,7 @@ public class MVELToJavaRewriter {
         if (isStatement(unaryExpr)) {
             unaryExpr.replace(assignExpr);
         } else if (unaryExpr.getOperator().isPrefix()) {
-            unaryExpr.replace(new EnclosedExpr(assignExpr));
+            unaryExpr.replace(isLambdaBody(unaryExpr) ? assignExpr : new EnclosedExpr(assignExpr));
         } else {
             // The arguments are evaluated from left to right, so the first has the old value.
             MethodCallExpr before = new MethodCallExpr(runtimeName(), "before", NodeList.nodeList(operand.clone(), assignExpr));
@@ -2673,8 +2678,8 @@ public class MVELToJavaRewriter {
         boolean isPostfix   = unaryExpr.getOperator().isPostfix();
         boolean isElement   = operand instanceof ArrayAccessExpr;
         // A lambda like "p -> p.age++" may have to be void, for which its body must be a statement.
-        boolean isUsed      = !isStatement(unaryExpr)
-                              && !(unaryExpr.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof LambdaExpr);
+        boolean isBody      = isLambdaBody(unaryExpr);
+        boolean isUsed      = !isStatement(unaryExpr) && !isBody;
         Expression index    = null;
         MethodCallExpr read;
 
@@ -2692,20 +2697,22 @@ public class MVELToJavaRewriter {
         ResolvedType indexType = isElement ? typeOrNull(index) : null;
 
         // Let the assignment find the setter and the conversions, in the place where the types can be resolved.
-        EnclosedExpr place = new EnclosedExpr(read);
+        // In a lambda that is void there can be no parentheses around the call.
+        Node       parent = unaryExpr.getParentNode().orElseThrow();
+        Expression place  = isBody ? read : new EnclosedExpr(read);
         unaryExpr.replace(place);
         ResolvedType valueType = typeOrNull(read);
 
         AssignExpr assignExpr = new AssignExpr(operand.clone(), new IntegerLiteralExpr("1"),
                                                isIncrement(unaryExpr) ? AssignExpr.Operator.PLUS : AssignExpr.Operator.MINUS);
-        place.setInner(assignExpr);
+        read.replace(assignExpr);
         assignPlainly = true;
         try {
             processAssignExpr(assignExpr);
         } finally {
             assignPlainly = false;
         }
-        MethodCallExpr write = place.getInner().asMethodCallExpr();
+        MethodCallExpr write = (isBody ? ((ExpressionStmt) parent).getExpression() : place.asEnclosedExpr().getInner()).asMethodCallExpr();
         Expression     value = write.getArguments().getLast().orElseThrow();
         for (MethodCallExpr call : value.findAll(MethodCallExpr.class, read::equals)) {
             call.replace(new NameExpr("__v"));
@@ -2732,7 +2739,9 @@ public class MVELToJavaRewriter {
         types.put("__v", valueType);
         declareTypes(helper, types);
 
-        if (isUsed && valueType != null && (valueType.isPrimitive() || valueType.isReferenceType())) {
+        if (isBody) {
+            ((ExpressionStmt) parent).setExpression(helper);
+        } else if (isUsed && valueType != null && (valueType.isPrimitive() || valueType.isReferenceType())) {
             // The cast tells the solver, which cannot infer it from the lambdas, what type this has.
             place.replace(new EnclosedExpr(new CastExpr(resolvedTypeToType(valueType), helper)));
         } else {
@@ -2813,6 +2822,12 @@ public class MVELToJavaRewriter {
             return new NameExpr(context.getEvaluatorInfo().withDeclaration().name());
         }
         return null;
+    }
+
+    /** Whether it is all that a lambda does, as in <code>p -> p.age++</code>. */
+    private static boolean isLambdaBody(Expression expr) {
+        return expr.getParentNode().orElse(null) instanceof ExpressionStmt statement
+               && statement.getParentNode().orElse(null) instanceof LambdaExpr;
     }
 
     /** Whether nothing uses the value. For the body of a lambda that is not known. */
@@ -3122,8 +3137,7 @@ public class MVELToJavaRewriter {
      */
     private void assignWithHelper(AssignExpr assignExpr, MethodUsage setter, Expression target,
                                   Expression value, boolean isCompound, ResolvedType targetType, ResolvedType operandType) {
-        boolean isUsed = !isStatement(assignExpr)
-                         && !(assignExpr.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof LambdaExpr);
+        boolean isUsed = !isStatement(assignExpr) && !isLambdaBody(assignExpr);
         Type    type   = targetType.isPrimitive() || targetType.isReferenceType() ? resolvedTypeToType(targetType) : null;
         Node    parent = assignExpr.getParentNode().orElseThrow();
 

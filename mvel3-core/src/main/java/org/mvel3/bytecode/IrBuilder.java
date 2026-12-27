@@ -3641,7 +3641,9 @@ public final class IrBuilder {
                 if (target.returnType.getSort() == Type.VOID) {
                     def.body.add(new Ir.ExprStmt(statementExpression(value)).at(line(value)));
                 } else {
-                    Ir.Expr result = expression(value);
+                    // Whether the type is right is told by the value before it is converted, but a conditional takes
+                    // its type from where it is used.
+                    Ir.Expr result = unwrap(value) instanceof ConditionalExpr ? initializer(value, target.returnType) : expression(value);
                     sameTypeArguments(target.writtenReturn, value);
                     sameNumber(value, result);
                     def.body.add(new Ir.Return(assigned(result, target.returnType)).at(line(value)));
