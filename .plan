@@ -7,11 +7,10 @@ date:
 design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
-status: drained
-active: mvel/mvel#619
+status: active
+active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: 
->>>>>>> da568af2f (feat: end-to-end .mvel file compilation and execution)
+branch: issue-619-mvel-file-support
 
 ## Queue
 - [x] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
@@ -182,10 +181,10 @@ branch:
   - [x] Batch 4: Transpile Backend
     - [x] Task 10: Rewriter and companion gen
     - [x] Task 11: End-to-end integration
-  - [ ] Batch 5: DX Layer
-    - [ ] Task 12: SourcePositionMap and printer
-    - [ ] Task 13: SMAP and error mapping
-    - [ ] Task 14: MvelStackTraceUtils
+  - [x] Batch 5: DX Layer
+    - [x] Task 12: SourcePositionMap and printer
+    - [x] Task 13: SMAP and error mapping
+    - [x] Task 14: MvelStackTraceUtils
 - [ ] mvel/mvel#730 — wire-companion-class-linking (XS/Low)
 - [ ] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low)
 - [ ] mvel/mvel#734 — javac-diagnostic-mapping (S/Med)
