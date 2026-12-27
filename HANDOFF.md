@@ -1,39 +1,56 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-26 — wrap)
+## Last Session (2026-12-27 — #619 complete, branch pushed)
 
-Four issues completed on stacked branch `issue-672-tck-epistemic-state-tests`. 11 done items waiting to land (7 from prior sessions + 4 from this one).
+Completed Batch 5 (DX Layer) of the file-mode compilation pipeline. Squashed the branch 34→9 commits, rebased onto origin/main, pushed to both origin and markp. Closed #619. Filed 5 follow-up issues for deferred stages.
 
-### What was done
+### What was built
 
-| # | Title | What changed |
-|---|-------|-------------|
-| 672 | TCK: EpistemicState transpiler tests | 9 transpiler tests (factory calls, ~combine/~discount rewriting, toCrisp numeric comparison) + 2 cross-type safety TCK tests with MVELCompilationException assertions |
-| 699 | Zero-copy MvelIterable bridging | `shouldBridgeToMvelIterable()` + `MVEL_ITERABLE_METHODS` set in MVELToJavaRewriter. When filter/map/etc. called on external Iterable, transpiler wraps receiver with `MvelIterable.from()`. O(1), lazy, no copies. 6 E2E tests in IterableTest + 2 transpiler tests in MVELTranspilerTest |
-| 698 | MethodHandle property resolver | `ReflectivePropertyResolver.MethodAccessor` now uses `MethodHandle` via `publicLookup().unreflect()`. FieldAccessor also converted via `unreflectGetter()`. Old accessors retained as fallback for IllegalAccessException |
-| 494 | Method/class resolution caching | Static `ConcurrentHashMap` in MethodInvoker caches `(Class, name, argTypes) → Method`. Per-context `HashMap` in EvalContext caches `resolveClass()` results |
+| Task | What | Tests |
+|------|------|-------|
+| Task 12 | SourcePositionMap + PositionTrackingPrinter — MVEL line → Java line tracking | 5 |
+| Task 13 | SmapGenerator + SmapInjector — JSR-45 SMAP injection via ASM into bytecode | 9 |
+| Task 14 | MvelStackTraceUtils — rewrite stack traces to .mvel file names and positions | 6 |
 
-### Code review findings addressed
+Total: 85 tests in mvel3-compiler, all passing.
 
-- MethodHandleAccessor: re-throws `Error` subclasses before wrapping in RuntimeException
-- Cross-type safety tests: added `.isInstanceOf(MVELCompilationException.class)` assertions
+### Key decisions
+
+- **Split package:** `TrackingSourcePrinter` placed in `com.github.javaparser.printer` within `mvel3-compiler` to access `SourcePrinter`'s package-private constructors. Works on classpath; long-term fix is a `protected` constructor in the javaparser-mvel fork.
+- **No ClassManager dependency:** Source maps live in `TranspileBackend.Result.sourceMaps()`, not on `ClassManager`, to avoid circular dependency between mvel3-core and mvel3-compiler.
+- **ANTLR range fallback:** Parser doesn't set TokenRange on CompilationUnit/ClassOrInterfaceDeclaration/MethodDeclaration. PositionTrackingPrinter falls back to output line number for these nodes.
+
+### Review fixes applied
+
+- `MvelStackTraceUtils` — added `getSuppressed()` recursion
+- `SmapGenerator` — `*F` section uses simple form for relative paths per JSR-45
 
 ### For next session
 
-`work continue` — #704 (schema-ref-resolution, S/Med) is active. No work done on it yet.
+8 follow-up issues queued in `.plan`:
 
-11 done items waiting to land — run `work end` when ready to close the branch.
+| # | Title | Scale | Complexity | Blocked by |
+|---|-------|-------|------------|------------|
+| 730 | Wire companion class linking | XS | Low | — |
+| 733 | ANTLR TokenRange on outer nodes | S | Low | — |
+| 734 | Javac diagnostic mapping | S | Med | #733 |
+| 735 | MvelFileInterpreter | L | High | #730 |
+| 736 | Maven plugin | L | Med | #730, #734 |
+| 731 | Direct-to-bytecode backend | L | High | — |
+| 500 | MVEL REPL | L | High | — |
+| 737 | LSP server | XL | High | #733, #734 |
 
-### Queue (in .plan)
+`work continue` picks up #730 (XS/Low — wire `MetaModel.linkJavaType()` into the pipeline).
 
-| # | Title | Scale | Complexity | Status |
-|---|-------|-------|------------|--------|
-| 704 | schema-ref-resolution | S | Med | Active, not started |
+### Branch state
 
-### Key context for #704
-
-Schema reference resolution — no prior work. Fresh start needed. Topic change from transpiler/interpreter performance work done this session.
+- `issue-619-mvel-file-support` — pushed to origin and markp, 12 commits (9 squashed + 3 from this session)
+- `main` — local main is behind origin/main; needs `git pull` before next `work end`
+- `backup/pre-squash-issue-619-mvel-file-support-20261226` — original 34-commit history, local only
 
 ## References
 
-- Diary: `docs/blog/2026-12-26-mdp13-when-lists-learn-to-filter.md`
+- Spec: `docs/specs/issue-619-mvel-file-support/2026-12-26-mvel-file-support-design.md`
+- Plan: `.notes/plans/2026-12-26-mvel-file-support.md`
+- Diary: `docs/blog/2026-12-27-mdp01-the-invisible-compiler.md`
+- Module: `mvel3-compiler/` (85 tests)
