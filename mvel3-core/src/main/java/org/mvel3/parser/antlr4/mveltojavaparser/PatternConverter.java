@@ -11,6 +11,7 @@ import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.type.ReferenceType;
 import com.github.javaparser.ast.type.Type;
+import com.github.javaparser.ast.type.VarType;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 
@@ -73,7 +74,15 @@ public final class PatternConverter {
     public static ComponentPatternExpr convertComponentPattern(
             final Mvel3Parser.ComponentPatternContext ctx,
             final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
-        if (ctx.pattern() != null) {
+        if (ctx.VAR() != null) {
+            NodeList<Modifier> modifiers = new NodeList<>();
+            ctx.variableModifier().stream().filter(modifier -> modifier.FINAL() != null).forEach(modifier -> modifiers.add(Modifier.finalModifier()));
+            VarType type = new VarType();
+            type.setTokenRange(TokenRangeConverter.createTokenRange(ctx.VAR().getSymbol()));
+            TypePatternExpr patternExpr = new TypePatternExpr(modifiers, type, new SimpleName(ctx.identifier().getText()));
+            patternExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+            return patternExpr;
+        } else if (ctx.pattern() != null) {
             return (ComponentPatternExpr) convertPattern(ctx.pattern(), mvel3toJavaParserVisitor);
         } else if (ctx.identifier() != null) {
             // Unnamed pattern: '_'

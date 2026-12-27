@@ -690,8 +690,9 @@ componentPatternList :
     ;
 
 componentPattern
-    : pattern
-    | identifier
+    : variableModifier* VAR identifier
+    | pattern
+    | {_input.LT(1).getText().equals("_")}? identifier
     ;
 
 lambdaExpression

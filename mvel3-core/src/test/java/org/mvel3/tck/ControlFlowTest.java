@@ -959,6 +959,39 @@ void noTrailingBlank(ExecutionMode mode) {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    // A record pattern takes a record apart: its parts get names, with a type or with var.
+
+    private static final String DELIVERY = "record Crate(String item, int count) { } record Van(Object cargo, String driver) { } Object seen = ";
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void recordPattern_namesTheComponents(ExecutionMode mode) {
+        assumeTrue(mode == ExecutionMode.INTERPRETED || Runtime.version().feature() >= 21);
+        String crate = DELIVERY + "new Crate(\"lamp\", 3); ";
+        assertThat(eval(mode, crate + "return seen instanceof Crate(String item, int count) ? item + count : \"\";", VISITOR, visitor(1))).isEqualTo("lamp3");
+        assertThat(eval(mode, crate + "return seen instanceof Crate(var item, var count) && count > 2 ? item.length() + count : 0;", VISITOR, visitor(1))).isEqualTo(7);
+        assertThat(eval(mode, crate + "return switch (seen) { case Crate(final var item, int count) -> item + count; default -> \"\"; };", VISITOR, visitor(1))).isEqualTo("lamp3");
+
+        String van = DELIVERY + "new Van(new Crate(\"lamp\", 3), null); ";
+        assertThat(eval(mode, van + "return seen instanceof Van(Crate(var item, var count), var driver) ? item + count + driver : \"\";", VISITOR, visitor(1))).isEqualTo("lamp3null");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void recordPattern_takesANullWhereTheTypeIsThatOfTheComponent(ExecutionMode mode) {
+        assumeTrue(mode == ExecutionMode.INTERPRETED || Runtime.version().feature() >= 21);
+        String van = DELIVERY + "new Van(null, null); ";
+        assertThat(eval(mode, van + "return seen instanceof Van(Object cargo, String driver) ? \"empty \" + cargo + driver : \"\";", VISITOR, visitor(1))).isEqualTo("empty nullnull");
+        assertThat(eval(mode, van + "return seen instanceof Van(String cargo, var driver);", VISITOR, visitor(1))).isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void recordPattern_needsATypeOrVar(ExecutionMode mode) {
+        String crate = DELIVERY + "new Crate(\"lamp\", 3); ";
+        assertThatThrownBy(() -> eval(mode, crate + "return seen instanceof Crate(item, count);", VISITOR, visitor(1))).hasMessageContaining("Parse errors");
+    }
+
     @Test
     void switchOnAnEnum_namesItsConstants() {
         // Interpreted only: a compiled class with an enum switch comes with a second class, which cannot be loaded yet.

@@ -1413,12 +1413,23 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw createException("The pattern does not fit the components of " + value.getClass().getName(), pattern);
         }
         for (int i = 0; i < components.length; i++) {
-            if (parts.get(i).pattern() != null
-                && !matches(parts.get(i).pattern(), MethodInvoker.invoke(value, components[i].getName(), new Object[0]))) {
+            Mvel3Parser.ComponentPatternContext part = parts.get(i);
+            if (part.VAR() == null && part.pattern() == null) {continue;}
+            Object component = MethodInvoker.invoke(value, components[i].getName(), new Object[0]);
+            if (part.VAR() != null) {
+                evalContext.declareVariable(part.identifier().getText(), component);
+            } else if (component == null && takesAny(part.pattern(), components[i].getType())) {
+                evalContext.declareVariable(part.pattern().variableDeclaratorId().getText(), null);
+            } else if (!matches(part.pattern(), component)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** Whether the pattern takes every value of the type, and so null as well. */
+    private boolean takesAny(Mvel3Parser.PatternContext pattern, Class<?> type) {
+        return pattern.variableDeclaratorId() != null && evalContext.resolveClass(pattern.typeType().getText()).isAssignableFrom(type);
     }
 
     private static boolean isPrimitiveOf(String typeName, Object value) {
