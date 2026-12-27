@@ -14,6 +14,9 @@ import java.math.BigInteger;
 
 public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     private record PackagePrefix(String prefix) {}
+
+    /** The object that code in a class runs for, seen as one of the class it extends: {@code super} before a field. */
+    private record SuperRef(InterpretedClass.ClassScope scope) {}
     private record ClassRef(Class<?> cls) {}
 
 
@@ -226,6 +229,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         if (ctx.THIS() != null && evalContext.getClassScope() != null) {
             return evalContext.getClassScope().getSelf();
+        }
+        if (ctx.SUPER() != null && evalContext.getClassScope() != null) {
+            return new SuperRef(evalContext.getClassScope());
         }
         throw createException("Unsupported primary expression: " + ctx.getText(), ctx);
     }
@@ -834,6 +840,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
      */
     @SuppressWarnings("unchecked")
     private Object setProperty(Object target, String propName, Object value, boolean isCast, ParserRuleContext ctx) {
+        if (target instanceof SuperRef parent) {
+            evalContext.checkMember(parent.scope().getSelf(), ctx, propName);
+            Object converted = toProperty(value, parent.scope().getSuperFieldType(propName), isCast);
+            parent.scope().setSuperField(propName, converted);
+            return converted;
+        }
         if (target instanceof java.util.Map map) {
             map.put(propName, value);
             return value;
@@ -873,6 +885,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private Object getProperty(Object target, String propName, ParserRuleContext ctx) {
+        if (target instanceof SuperRef) {return resolveProperty(target, propName, ctx);}
         if (target instanceof java.util.Map<?,?> map) {
             if (map.containsKey(propName)) {
                 return map.get(propName);
@@ -1781,6 +1794,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (ctx.methodCall() != null && ctx.expression().getText().equals("super")) { // super.toString()
                 return scope.callSuper(null, ctx.methodCall().identifier().getText(), evaluateArguments(ctx.methodCall().arguments()));
             }
+            if (ctx.methodCall() != null && ctx.expression().getText().equals("this") && scope.hasPrivateMethod(ctx.methodCall().identifier().getText())) {
+                Object[] args   = evaluateArguments(ctx.methodCall().arguments());
+                var      method = scope.findMethod(ctx.methodCall().identifier().getText(), args);
+                return method != null ? scope.call(method, args) : dispatchCall(scope.getSelf(), ctx, args);
+            }
             if (ctx.SUPER() != null && ctx.superSuffix().identifier() != null && ctx.superSuffix().arguments() != null) { // Iterable.super.spliterator()
                 return scope.callSuper(evalContext.resolveClass(ctx.expression().getText()), ctx.superSuffix().identifier().getText(),
                                        evaluateArguments(ctx.superSuffix().arguments()));
@@ -1935,24 +1953,27 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private static final Object ARRAY_METHOD_NOT_HANDLED = new Object();
 
+    private Object dispatchCall(Object target, Mvel3Parser.MemberReferenceExpressionContext ctx, Object[] args) {
+        String methodName = ctx.methodCall().identifier().getText();
+        if (target != null && target.getClass().isArray()) {
+            Object result = tryDispatchArrayMethod(target, methodName, TypedArgument.valuesOf(args), ctx);
+            if (result != ARRAY_METHOD_NOT_HANDLED) {
+                return result;
+            }
+        }
+        try {
+            return invokeMethod(target, methodName, args, ctx);
+        } catch (Exception e) {
+            if (e instanceof org.mvel3.collections.MVELConstraintViolationException) {
+                throw e;
+            }
+            throw wrapException(e, ctx);
+        }
+    }
+
     private Object dispatchInstance(Object target, Mvel3Parser.MemberReferenceExpressionContext ctx) {
         if (ctx.methodCall() != null) {
-            String   methodName = ctx.methodCall().identifier().getText();
-            Object[] args       = evaluateArguments(ctx.methodCall().arguments());
-            if (target != null && target.getClass().isArray()) {
-                Object result = tryDispatchArrayMethod(target, methodName, TypedArgument.valuesOf(args), ctx);
-                if (result != ARRAY_METHOD_NOT_HANDLED) {
-                    return result;
-                }
-            }
-            try {
-                return invokeMethod(target, methodName, args, ctx);
-            } catch (Exception e) {
-                if (e instanceof org.mvel3.collections.MVELConstraintViolationException) {
-                    throw e;
-                }
-                throw wrapException(e, ctx);
-            }
+            return dispatchCall(target, ctx, evaluateArguments(ctx.methodCall().arguments()));
         }
         if (ctx.identifier() != null) {
             return resolveProperty(target, ctx.identifier().getText(), ctx);
@@ -3390,6 +3411,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
 
     private Object resolveProperty(Object target, String name, ParserRuleContext ctx) {
+        if (target instanceof SuperRef parent) {
+            evalContext.checkMember(parent.scope().getSelf(), ctx, name);
+            return parent.scope().getSuperField(name);
+        }
         evalContext.checkMember(target, ctx, name, accessorName("get", name), accessorName("is", name));
         if (target instanceof java.util.Map<?, ?> map && map.containsKey(name)) {
             return map.get(name); // rather than a property of the map itself, such as its size

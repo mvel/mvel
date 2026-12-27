@@ -53,6 +53,8 @@ public final class InterpretedClass implements InterpretedObject.Code {
         boolean isCompact;
         /** The type parameters of a method or constructor that has its own, with their bounds. */
         Map<String, Type> generics = Map.of();
+        /** A private method is not overridden. The method that is made for it is public, so that all code in the script can call it. */
+        boolean isPrivate;
 
         Member(String name, List<Parameter> parameters, Type returnType, int access, Mvel3Parser.BlockContext body) {
             this.name       = name;
@@ -75,7 +77,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
         }
     }
 
-    private record FieldDeclaration(String name, Type type, String text, boolean isStatic, Mvel3Parser.VariableInitializerContext value) {}
+    private record FieldDeclaration(String name, Type type, String text, boolean isStatic, boolean isConstant, Mvel3Parser.VariableInitializerContext value) {}
 
     private static final String CODE      = Type.getInternalName(InterpretedObject.Code.class);
     private static final String CODE_DESC = Type.getDescriptor(InterpretedObject.Code.class);
@@ -132,7 +134,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
                 components.add(new Parameter(component.identifier().getText(), typeOf(text, Map.of()), text));
             }
         }
-        components.forEach(component -> fields.add(new FieldDeclaration(component.name(), component.type(), component.text(), false, null)));
+        components.forEach(component -> fields.add(new FieldDeclaration(component.name(), component.type(), component.text(), false, false, null)));
         readBody(declaration.recordBody().classBodyDeclaration());
         addRecordMembers(declaration.recordBody());
         define(declaration, Opcodes.ACC_FINAL);
@@ -179,22 +181,25 @@ public final class InterpretedClass implements InterpretedObject.Code {
             }
             Mvel3Parser.MemberDeclarationContext member = declaration.memberDeclaration();
             if (member == null) {continue;}
-            boolean isStatic = declaration.modifier().stream().anyMatch(modifier -> modifier.getText().equals("static"));
+            boolean isStatic  = declaration.modifier().stream().anyMatch(modifier -> modifier.getText().equals("static"));
+            boolean isPrivate = declaration.modifier().stream().anyMatch(modifier -> modifier.getText().equals("private"));
+            boolean isFinal   = declaration.modifier().stream().anyMatch(modifier -> modifier.getText().equals("final"));
             if (member.fieldDeclaration() != null) {
                 String written = member.fieldDeclaration().typeType().getText();
                 for (Mvel3Parser.VariableDeclaratorContext variable : member.fieldDeclaration().variableDeclarators().variableDeclarator()) {
                     String text = written + "[]".repeat(variable.variableDeclaratorId().LBRACK().size());
                     FieldDeclaration field = new FieldDeclaration(variable.variableDeclaratorId().identifier().getText(), typeOf(text, Map.of()),
-                                                                  text, isStatic, variable.variableInitializer());
+                                                                  text, isStatic, isFinal && isConstant(variable.variableInitializer()),
+                                                                  variable.variableInitializer());
                     fields.add(field);
                     initializers.add(field);
                 }
             } else if (member.methodDeclaration() != null) {
-                addMethod(member.methodDeclaration(), Map.of(), isStatic);
+                addMethod(member.methodDeclaration(), Map.of(), isStatic, isPrivate);
             } else if (member.genericMethodDeclaration() != null) {
                 Map<String, Type> generics = new HashMap<>();
                 readTypeParameters(member.genericMethodDeclaration().typeParameters(), generics);
-                addMethod(member.genericMethodDeclaration().methodDeclaration(), generics, isStatic);
+                addMethod(member.genericMethodDeclaration().methodDeclaration(), generics, isStatic, isPrivate);
             } else if (member.constructorDeclaration() != null) {
                 addConstructor(member.constructorDeclaration(), Map.of());
             } else if (member.genericConstructorDeclaration() != null) {
@@ -207,7 +212,20 @@ public final class InterpretedClass implements InterpretedObject.Code {
         }
     }
 
-    private void addMethod(Mvel3Parser.MethodDeclarationContext method, Map<String, Type> generics, boolean isStatic) {
+    /** Whether the value of a field is made of literals only. Java then knows it before the class is initialised. */
+    private static boolean isConstant(Mvel3Parser.VariableInitializerContext value) {
+        return value != null && value.expression() != null && isLiteral(value.expression());
+    }
+
+    private static boolean isLiteral(ParserRuleContext expression) {
+        return expression instanceof Mvel3Parser.LiteralContext
+               || (expression instanceof Mvel3Parser.PrimaryExpressionContext || expression instanceof Mvel3Parser.PrimaryContext
+                   || expression instanceof Mvel3Parser.UnaryOperatorExpressionContext || expression instanceof Mvel3Parser.BinaryOperatorExpressionContext)
+                  && expression.getRuleContexts(ParserRuleContext.class).stream().allMatch(InterpretedClass::isLiteral)
+                  && expression.getRuleContexts(ParserRuleContext.class).size() > 0;
+    }
+
+    private void addMethod(Mvel3Parser.MethodDeclarationContext method, Map<String, Type> generics, boolean isStatic, boolean isPrivate) {
         boolean isVoid = method.typeTypeOrVoid().VOID() != null;
         String  type   = isVoid ? "void" : method.typeTypeOrVoid().getText() + "[]".repeat(method.LBRACK().size());
         int     access = Opcodes.ACC_PUBLIC | (isStatic ? Opcodes.ACC_STATIC : 0) | varArgs(method.formalParameters())
@@ -216,6 +234,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
                                    isVoid ? Type.VOID_TYPE : typeOf(type, generics), access, method.methodBody().block());
         member.returnText = isVoid ? null : type;
         member.generics   = generics;
+        member.isPrivate  = isPrivate;
         methods.add(member);
     }
 
@@ -723,6 +742,10 @@ public final class InterpretedClass implements InterpretedObject.Code {
 
     private void runInitializers(Object self) {
         ClassScope inside = new ClassScope(scope, this, self);
+        if (self == null) {
+            fields.stream().filter(field -> field.isStatic() && field.isConstant()).forEach(
+                    field -> inside.setVariable(field.name(), visitor().initializerValue(field.value(), classOf(field.type()), inside)));
+        }
         for (Object initializer : initializers) {
             if (initializer instanceof FieldDeclaration field) {
                 if (field.isStatic() == (self == null) && field.value() != null) {
@@ -818,6 +841,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
             this.owner = owner;
             this.self  = self;
             declareTypeVariables(owner.classesOf(owner.typeParameters));
+            if (!owner.isAnonymous) {declareClass(owner);} // its own code can name it before the script can
         }
 
         Object getSelf() {
@@ -886,7 +910,8 @@ public final class InterpretedClass implements InterpretedObject.Code {
 
         /** Calls a method of the class by its name alone. */
         Object call(MethodInvoker.Target<Method> method, Object[] args) {
-            return owner.access(() -> owner.lookup.unreflect(method.executable()).asFixedArity(),
+            return owner.access(() -> (owner.isPrivate(method.executable()) ? owner.lookup.unreflectSpecial(method.executable(), owner.type)
+                                                                            : owner.lookup.unreflect(method.executable())).asFixedArity(),
                                 Modifier.isStatic(method.executable().getModifiers()) ? null : self, method.arguments(args));
         }
 
@@ -900,6 +925,10 @@ public final class InterpretedClass implements InterpretedObject.Code {
             return MethodInvoker.Target.select(candidates, args);
         }
 
+        boolean hasPrivateMethod(String name) {
+            return owner.methods.stream().anyMatch(method -> method.isPrivate && method.name.equals(name));
+        }
+
         /** Calls super.name(...), or Type.super.name(...) for the method of an interface. */
         Object callSuper(Class<?> from, String name, Object[] args) {
             Class<?> parent = from == null ? owner.superType : from;
@@ -909,7 +938,33 @@ public final class InterpretedClass implements InterpretedObject.Code {
             if (method == null) {
                 throw new IllegalArgumentException("No method '" + name + "' on " + parent.getName() + " with " + args.length + " argument(s)");
             }
-            return owner.access(() -> owner.lookup.unreflectSpecial(method.executable(), owner.type).asFixedArity(), self, method.arguments(args));
+            boolean isStatic = Modifier.isStatic(method.executable().getModifiers());
+            return owner.access(() -> (isStatic ? owner.lookup.unreflect(method.executable())
+                                                : owner.lookup.unreflectSpecial(method.executable(), owner.type)).asFixedArity(),
+                                isStatic ? null : self, method.arguments(args));
+        }
+
+        /** What {@code super.name} is. */
+        Object getSuperField(String name) {
+            Field field = superField(name);
+            return owner.access(() -> owner.lookup.unreflectGetter(field), isStatic(field) ? null : self);
+        }
+
+        Class<?> getSuperFieldType(String name) {
+            return superField(name).getType();
+        }
+
+        void setSuperField(String name, Object value) {
+            Field field = superField(name);
+            owner.access(() -> owner.lookup.unreflectSetter(field), isStatic(field) ? null : self, value);
+        }
+
+        private Field superField(String name) {
+            Field field = findField(owner.superType, name);
+            if (field == null) {
+                throw new IllegalArgumentException("No field '" + name + "' in " + owner.superType.getSimpleName());
+            }
+            return field;
         }
 
         /** The candidates are ordered from the closest class to the furthest, so the first with the same parameters counts. */
@@ -926,7 +981,17 @@ public final class InterpretedClass implements InterpretedObject.Code {
                : Stream.of(type.getFields()).filter(field -> field.getName().equals(name)).findFirst().orElse(null);
     }
 
+    private boolean isPrivate(Method method) {
+        return method.getDeclaringClass() == type && !Modifier.isStatic(method.getModifiers())
+               && methods.stream().anyMatch(member -> member.isPrivate && member.name.equals(method.getName())
+                                                      && member.descriptor().equals(Type.getMethodDescriptor(method)));
+    }
+
     private Field findField(String name) {
+        return findField(type, name);
+    }
+
+    private static Field findField(Class<?> type, String name) {
         for (Class<?> c = type; c != null; c = c.getSuperclass()) {
             for (Field field : c.getDeclaredFields()) {
                 if (field.getName().equals(name) && (field.getModifiers() & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0) {return field;}

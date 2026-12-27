@@ -112,6 +112,34 @@ public class ScriptClassTest {
 
     @ParameterizedTest
     @EnumSource(Mode.class)
+    void superReachesTheFieldsAndStaticMethodsOfTheParent(Mode mode) {
+        String employee = "class Employee { int days = 25; static int retirement() { return 67; } } ";
+        check(mode, employee + "class Manager extends Employee { int days = 30; int extra() { return days - super.days; } } return new Manager().extra();", 5);
+        check(mode, employee + "class Manager extends Employee { int promote() { super.days += 3; super.days++; return days; } } return new Manager().promote();", 29);
+        check(mode, employee + "class Pilot extends Employee { static int retirement() { return 60; } int gap() { return super.retirement() - retirement(); } } return new Pilot().gap();", 7);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void aClassCanNameItselfInItsStaticMembers(Mode mode) {
+        check(mode, "class Badge { static int last = 100; static { Badge.last = 200; } static int next() { return ++Badge.last; } } Badge.next(); return Badge.next();", 202);
+        // A constant is known before the class is initialised, any other field is not.
+        check(mode, "class Shift { static final int WEEK = Shift.DAY * 5; static final int DAY = 8; } return Shift.WEEK;", 40);
+        check(mode, "class Shift { static int week = Shift.day * 5; static int day = 8; } return Shift.week;", 0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void aPrivateMethodIsNotOverridden(Mode mode) {
+        String employee = "class Employee { private int bonus() { return 100; } int pay() { return 2000 + bonus(); } int payAgain() { return 2000 + this.bonus(); } } "
+                          + "class Manager extends Employee { int bonus() { return 900; } } ";
+        check(mode, employee + "return new Manager().pay();", 2100);
+        check(mode, employee + "return new Manager().payAgain();", 2100);
+        check(mode, employee + "return new Manager().bonus();", 900);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
     void records(Mode mode) {
         check(mode, "record P(int x) { } return new P(3).x();", 3);
         check(mode, "record P(int x) { } var p = new P(3); return p.x + 1;", 4);
