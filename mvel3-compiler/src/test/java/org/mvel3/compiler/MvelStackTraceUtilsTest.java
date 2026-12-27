@@ -119,4 +119,34 @@ class MvelStackTraceUtilsTest {
         assertThat(outer.getCause().getStackTrace()[0].getFileName()).isEqualTo("Outer.mvel");
         assertThat(outer.getCause().getStackTrace()[0].getLineNumber()).isEqualTo(3);
     }
+
+    @Test
+    void sanitizesSuppressedExceptions() {
+        Map<String, SourcePositionMap> sourceMaps = Map.of(
+                "com.example.Resource",
+                new SourcePositionMap("com/example/Resource.mvel",
+                                      new int[]{0, 1, 2, 3, 4, 5}));
+
+        Exception suppressed = new IllegalStateException("close failed");
+        suppressed.setStackTrace(new StackTraceElement[]{
+                new StackTraceElement("com.example.Resource",
+                                      "close", "Resource.java", 4)
+        });
+
+        Exception primary = new RuntimeException("try body failed");
+        primary.setStackTrace(new StackTraceElement[]{
+                new StackTraceElement("com.example.Resource",
+                                      "process", "Resource.java", 2)
+        });
+        primary.addSuppressed(suppressed);
+
+        MvelStackTraceUtils.sanitize(primary, sourceMaps);
+
+        assertThat(primary.getStackTrace()[0].getFileName()).isEqualTo("Resource.mvel");
+        assertThat(primary.getSuppressed()[0].getStackTrace()[0].getFileName())
+                .isEqualTo("Resource.mvel");
+        assertThat(primary.getSuppressed()[0].getStackTrace()[0].getLineNumber())
+                .isEqualTo(4);
+    }
+
 }

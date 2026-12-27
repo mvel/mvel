@@ -28,5 +28,8 @@ public final class MvelStackTraceUtils {
         if (t.getCause() != null) {
             sanitize(t.getCause(), sourceMaps);
         }
+        for (Throwable suppressed : t.getSuppressed()) {
+            sanitize(suppressed, sourceMaps);
+        }
     }
 }

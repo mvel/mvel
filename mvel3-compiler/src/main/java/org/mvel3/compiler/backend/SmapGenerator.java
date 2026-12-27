@@ -19,8 +19,7 @@ public class SmapGenerator {
         sb.append("*S MVEL\n");
 
         sb.append("*F\n");
-        sb.append("+ 1 ").append(mvelFileName).append("\n");
-        sb.append(map.mvelFile()).append("\n");
+        sb.append("1 ").append(mvelFileName).append("\n");
 
         sb.append("*L\n");
         appendLineMappings(sb, map);
