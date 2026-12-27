@@ -84,3 +84,4 @@
 | [2026-12-26-mdp13-when-lists-learn-to-filter.md](2026-12-26-mdp13-when-lists-learn-to-filter.md) | 2026-12-26 | Zero-copy MvelIterable bridging for external collections, MethodHandle property resolver, interpreter method/class resolution caching |
 | [2026-12-26-mdp02-mvel-becomes-a-language.md](2026-12-26-mdp02-mvel-becomes-a-language.md) | 2026-12-26 | Designing MVEL file-mode compilation — shared front-end, three backends, schema types as full citizens, source mapping for first-class DX |
 | [2026-12-26-mdp14-when-the-compiler-compiles.md](2026-12-26-mdp14-when-the-compiler-compiles.md) | 2026-12-26 | Built the file-mode compilation front-end and proved end-to-end: .mvel to bytecode to execution |
+| [2026-12-27-mdp01-the-invisible-compiler.md](2026-12-27-mdp01-the-invisible-compiler.md) | 2026-12-27 | DX layer completes #619: SMAP injection, source position tracking, stack trace sanitisation make the file-mode compiler invisible |

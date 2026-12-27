@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">DX Layer: Making the Compiler Invisible</text>
+
+  <!-- Source file -->
+  <rect x="30" y="60" width="140" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="100" y="82" text-anchor="middle" font-weight="600" fill="#1e40af">Calculator.mvel</text>
+  <text x="100" y="98" text-anchor="middle" font-size="11" fill="#3b82f6">line 5: return a + b</text>
+
+  <!-- PositionTrackingPrinter -->
+  <rect x="220" y="55" width="180" height="60" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="310" y="77" text-anchor="middle" font-weight="600" fill="#92400e">PositionTrackingPrinter</text>
+  <text x="310" y="95" text-anchor="middle" font-size="11" fill="#b45309">Java line 6 → MVEL line 5</text>
+  <text x="310" y="108" text-anchor="middle" font-size="11" fill="#b45309">SourcePositionMap</text>
+
+  <!-- Generated Java -->
+  <rect x="450" y="60" width="130" height="50" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+  <text x="515" y="82" text-anchor="middle" font-weight="600" fill="#334155">Calculator.java</text>
+  <text x="515" y="98" text-anchor="middle" font-size="11" fill="#64748b">generated source</text>
+
+  <!-- Arrows: source → printer → java -->
+  <line x1="170" y1="85" x2="218" y2="85" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="400" y1="85" x2="448" y2="85" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- javac -->
+  <rect x="450" y="150" width="130" height="45" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+  <text x="515" y="172" text-anchor="middle" font-weight="600" fill="#334155">javac</text>
+  <text x="515" y="187" text-anchor="middle" font-size="11" fill="#64748b">in-memory</text>
+
+  <!-- Arrow: java → javac -->
+  <line x1="515" y1="110" x2="515" y2="148" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Bytecode -->
+  <rect x="450" y="235" width="130" height="45" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+  <text x="515" y="257" text-anchor="middle" font-weight="600" fill="#334155">.class bytecode</text>
+  <text x="515" y="272" text-anchor="middle" font-size="11" fill="#64748b">no SMAP yet</text>
+
+  <!-- Arrow: javac → bytecode -->
+  <line x1="515" y1="195" x2="515" y2="233" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- SmapGenerator -->
+  <rect x="220" y="150" width="180" height="55" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="310" y="172" text-anchor="middle" font-weight="600" fill="#166534">SmapGenerator</text>
+  <text x="310" y="190" text-anchor="middle" font-size="11" fill="#15803d">JSR-45 SMAP string</text>
+  <text x="310" y="202" text-anchor="middle" font-size="10" fill="#15803d">*S MVEL / *F / *L / *E</text>
+
+  <!-- Arrow: printer → SmapGenerator (position map feeds SMAP) -->
+  <line x1="310" y1="115" x2="310" y2="148" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- SmapInjector -->
+  <rect x="220" y="245" width="180" height="50" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="310" y="267" text-anchor="middle" font-weight="600" fill="#166534">SmapInjector</text>
+  <text x="310" y="283" text-anchor="middle" font-size="11" fill="#15803d">ASM: SourceDebugExtension</text>
+
+  <!-- Arrow: SmapGenerator → SmapInjector -->
+  <line x1="310" y1="205" x2="310" y2="243" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Arrow: bytecode → injector -->
+  <line x1="450" y1="257" x2="402" y2="262" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Final bytecode with SMAP -->
+  <rect x="220" y="330" width="180" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="310" y="352" text-anchor="middle" font-weight="600" fill="#1e40af">.class + SMAP</text>
+  <text x="310" y="368" text-anchor="middle" font-size="11" fill="#3b82f6">debugger sees .mvel</text>
+
+  <!-- Arrow: injector → final -->
+  <line x1="310" y1="295" x2="310" y2="328" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- MvelStackTraceUtils -->
+  <rect x="30" y="330" width="160" height="50" rx="6" fill="#fce7f3" stroke="#ec4899" stroke-width="1.5"/>
+  <text x="110" y="352" text-anchor="middle" font-weight="600" fill="#9d174d">MvelStackTraceUtils</text>
+  <text x="110" y="368" text-anchor="middle" font-size="11" fill="#be185d">Foo.java:6 → Foo.mvel:5</text>
+
+  <!-- Arrow: final bytecode → stack trace (at runtime) -->
+  <line x1="220" y1="355" x2="192" y2="355" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Runtime label -->
+  <text x="110" y="315" text-anchor="middle" font-size="10" font-style="italic" fill="#94a3b8">at runtime</text>
+
+  <!-- Error mapping -->
+  <rect x="540" y="330" width="155" height="50" rx="6" fill="#fce7f3" stroke="#ec4899" stroke-width="1.5"/>
+  <text x="617" y="352" text-anchor="middle" font-weight="600" fill="#9d174d">Error Mapping</text>
+  <text x="617" y="368" text-anchor="middle" font-size="11" fill="#be185d">javac errors → .mvel pos</text>
+
+  <!-- Arrow: position map → error mapping -->
+  <path d="M 400 90 C 500 90, 650 150, 617 328" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="600" y="315" text-anchor="middle" font-size="10" font-style="italic" fill="#94a3b8">planned (#734)</text>
+</svg>
