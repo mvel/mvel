@@ -11,6 +11,8 @@ import java.util.Map;
  * <p>
  * Subtype-overload reuse: a new {@link LambdaKey} whose parameter types are
  * subtypes of an existing key's parameters reuses the existing physical ID.
+ * <p>
+ * Safe for use by several threads, as rules can be compiled in parallel.
  */
 public final class LambdaCatalog {
 
@@ -20,7 +22,7 @@ public final class LambdaCatalog {
     private int nextPhysicalId = 0;
     private int nextLogicalId = 0;
 
-    public RegistrationResult register(LambdaKey key) {
+    public synchronized RegistrationResult register(LambdaKey key) {
         int logicalId = nextLogicalId++;
 
         Integer existingExact = physicalIdByKey.get(key);
@@ -69,12 +71,12 @@ public final class LambdaCatalog {
     }
 
     /** Test/facade-only helper. */
-    public Integer physicalForLogical(int logicalId) {
+    public synchronized Integer physicalForLogical(int logicalId) {
         return physicalByLogical.get(logicalId);
     }
 
     /** Test/internal: clears all in-memory state. */
-    public void clear() {
+    public synchronized void clear() {
         physicalIdByKey.clear();
         keysByHash.clear();
         physicalByLogical.clear();
@@ -83,7 +85,7 @@ public final class LambdaCatalog {
     }
 
     /** Used by LambdaRuntime to rehydrate from a loaded snapshot. */
-    void applySnapshot(CatalogSnapshot snapshot) {
+    synchronized void applySnapshot(CatalogSnapshot snapshot) {
         clear();
         this.nextPhysicalId = snapshot.nextPhysicalId();
         this.nextLogicalId = snapshot.nextLogicalId();
@@ -96,7 +98,7 @@ public final class LambdaCatalog {
     }
 
     /** Used by LambdaRuntime to produce a snapshot for serialization. */
-    CatalogSnapshot toSnapshot() {
+    synchronized CatalogSnapshot toSnapshot() {
         List<CatalogEntry> entries = new ArrayList<>();
         for (Map.Entry<LambdaKey, Integer> e : physicalIdByKey.entrySet()) {
             entries.add(new CatalogEntry(e.getValue(), e.getKey().getMethodSignature(), e.getKey().getNormalisedBody(),

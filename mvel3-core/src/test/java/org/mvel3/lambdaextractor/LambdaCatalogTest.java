@@ -150,4 +150,35 @@ class LambdaCatalogTest {
         assertThat(r2.reused()).isFalse();
         assertThat(r2.physicalId()).isNotEqualTo(r1.physicalId());
     }
+
+    @Test
+    void severalThreadsCanUseTheCatalog() throws Exception {
+        int threads = 4;
+        int perThread = 500;
+        java.util.List<LambdaKey> keys = new java.util.ArrayList<>();
+        for (int i = 0; i < threads * perThread; i++) {
+            keys.add(createLambdaKeyFromMethodDeclarationString("public int eval(int a) { return a + " + i + "; }"));
+        }
+        java.util.Set<Integer> ids = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        try {
+            java.util.List<java.util.concurrent.Future<?>> tasks = new java.util.ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                java.util.List<LambdaKey> own = keys.subList(t * perThread, (t + 1) * perThread);
+                tasks.add(executor.submit(() -> own.forEach(key -> {
+                    ids.add(catalog.register(key).physicalId());
+                    if (own.indexOf(key) % 10 == 0) {
+                        catalog.toSnapshot();
+                    }
+                })));
+            }
+            for (var task : tasks) {
+                task.get(); // throws what the task threw
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+        assertThat(ids).hasSize(keys.size());
+        assertThat(catalog.toSnapshot().entries()).hasSize(keys.size());
+    }
 }

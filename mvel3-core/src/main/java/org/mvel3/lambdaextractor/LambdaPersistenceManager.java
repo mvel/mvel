@@ -1,8 +1,8 @@
 package org.mvel3.lambdaextractor;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Owns the {@code physicalId → ArtifactRef} association. Coordinates with
@@ -17,7 +17,7 @@ public final class LambdaPersistenceManager {
 
     private final LambdaArtifactStore artifactStore;
     private final LambdaRuntime runtime;     // for persistSnapshot()
-    private final Map<Integer, ArtifactRef> artifacts = new HashMap<>();
+    private final Map<Integer, ArtifactRef> artifacts = new ConcurrentHashMap<>();
 
     LambdaPersistenceManager(LambdaArtifactStore artifactStore, LambdaRuntime runtime) {
         this.artifactStore = artifactStore;

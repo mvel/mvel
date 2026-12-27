@@ -65,7 +65,7 @@ public final class LambdaRuntime {
      * is false. Save-per-attach matches today's behavior; batched flushing is a future
      * optimization. Not intended as long-term external API.
      */
-    public void persistSnapshot() {
+    public synchronized void persistSnapshot() {
         if (!config.persistenceEnabled()) return;
         try {
             registryStore.save(new LambdaPersistenceSnapshot(catalog.toSnapshot(), persistenceManager.snapshot()));
