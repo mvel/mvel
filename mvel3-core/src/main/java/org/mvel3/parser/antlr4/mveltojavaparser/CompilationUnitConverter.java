@@ -45,7 +45,7 @@ public final class CompilationUnitConverter {
             for (Mvel3Parser.TypeDeclarationContext typeDecl : ctx.typeDeclaration()) {
                 Node node = TypeConverter.convertTypeDeclaration(typeDecl, mvel3toJavaParserVisitor);
                 if (node instanceof TypeDeclaration) {
-                    cu.addType((TypeDeclaration<?>) node);
+                    cu.getTypes().add((TypeDeclaration<?>) node); // cu.addType takes the parent from the types before it
                 }
             }
         }

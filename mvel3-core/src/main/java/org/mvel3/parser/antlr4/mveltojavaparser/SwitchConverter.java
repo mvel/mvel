@@ -19,6 +19,9 @@ import com.github.javaparser.ast.type.ReferenceType;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class SwitchConverter {
 
     private SwitchConverter() {
@@ -57,7 +60,7 @@ public final class SwitchConverter {
         // Process switchBlockStatementGroups
         if (ctx.switchBlockStatementGroup() != null) {
             for (Mvel3Parser.SwitchBlockStatementGroupContext groupCtx : ctx.switchBlockStatementGroup()) {
-                addSwitchBlockStatementGroup(groupCtx, mvel3toJavaParserVisitor, entries);
+                entries.addAll(processSwitchBlockStatementGroup(groupCtx, mvel3toJavaParserVisitor));
             }
         }
 
@@ -108,7 +111,11 @@ public final class SwitchConverter {
         if (outcomeCtx.block() != null) {
             entryType = isArrow ? SwitchEntry.Type.BLOCK : SwitchEntry.Type.STATEMENT_GROUP;
             BlockStmt block = (BlockStmt) BlockConverter.convertBlock(outcomeCtx.block(), mvel3toJavaParserVisitor);
-            statements.addAll(block.getStatements());
+            if (isArrow) {
+                statements.add(block); // "case 1 -> { ... }" is not Java without its braces
+            } else {
+                statements.addAll(block.getStatements());
+            }
         } else {
             // blockStatement*
             if (isArrow) {
@@ -138,6 +145,10 @@ public final class SwitchConverter {
         }
 
         SwitchEntry entry = new SwitchEntry(labels, entryType, statements);
+        entry.setDefault(ruleCtx.NULL_LITERAL() != null && ruleCtx.DEFAULT() != null); // case null, default ->
+        if (ruleCtx.guard() != null) {
+            entry.setGuard((Expression) mvel3toJavaParserVisitor.visit(ruleCtx.guard().expression()));
+        }
         entry.setTokenRange(TokenRangeConverter.createTokenRange(ruleCtx));
         return entry;
     }
@@ -156,32 +167,24 @@ public final class SwitchConverter {
         }
     }
 
-    /** Adds an entry for each label of the group, as in <code>case 1: case 2: ...</code>. The last has the statements. */
-    private static void addSwitchBlockStatementGroup(
+    /** Each label is an entry. As in Java, those before the last one have no statements and fall through to it. */
+    private static List<SwitchEntry> processSwitchBlockStatementGroup(
             final Mvel3Parser.SwitchBlockStatementGroupContext groupCtx,
-            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor,
-            final NodeList<SwitchEntry> entries) {
-        // switchBlockStatementGroup: switchLabel+ blockStatement*
-        SwitchEntry last = null;
-        for (Mvel3Parser.SwitchLabelContext label : groupCtx.switchLabel()) {
-            SwitchEntry entry = processSwitchLabel(label, mvel3toJavaParserVisitor);
-            if (entry != null) {
-                entries.add(entry);
-                last = entry;
-            }
-        }
-        if (last == null) {
-            return;
+            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+        // switchBlockStatementGroup: (switchLabel ':')+ blockStatement+
+        List<SwitchEntry> entries = new ArrayList<>();
+        for (Mvel3Parser.SwitchLabelContext labelCtx : groupCtx.switchLabel()) {
+            entries.add(processSwitchLabel(labelCtx, mvel3toJavaParserVisitor));
         }
 
         NodeList<Statement> statements = new NodeList<>();
         for (Mvel3Parser.BlockStatementContext blockStmtCtx : groupCtx.blockStatement()) {
-            Node stmt = BlockConverter.convertBlockStatement(blockStmtCtx, mvel3toJavaParserVisitor);
-            if (stmt instanceof Statement) {
-                statements.add((Statement) stmt);
+            if (BlockConverter.convertBlockStatement(blockStmtCtx, mvel3toJavaParserVisitor) instanceof Statement statement) {
+                statements.add(statement);
             }
         }
-        last.setStatements(statements);
+        entries.get(entries.size() - 1).setStatements(statements);
+        return entries;
     }
 
     private static SwitchEntry processSwitchLabel(

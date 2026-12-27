@@ -26,6 +26,7 @@ These rules override the imported JavaParser rules:
 | `literal` | Adds BigDecimalLiteral, BigIntegerLiteral, temporalLiteral |
 | `expression` | Adds list/map creation, compact with, inline cast, null-safe, power operator |
 | `statement` | Adds modifyStatement, withStatement |
+| `formalParameters` | Accepts the list of parameters once, so that it can be read in one way only |
 | `block` | Re-declared for ANTLR plugin convenience |
 
 MVEL-only rules (not overrides): `mvelStart`, `mvelExpression`, `mvelCompilationUnit`,

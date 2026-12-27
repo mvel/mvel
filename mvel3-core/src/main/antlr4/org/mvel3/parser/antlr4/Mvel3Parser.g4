@@ -247,6 +247,14 @@ localVariableDeclaration
       )
     ;
 
+// Override formalParameters to accept one list only. The rule of JavaParser repeats the list, so that it can read
+// more than two parameters in several ways.
+formalParameters
+    : '(' (
+       ( receiverParameter | formalParameter ) (',' formalParameterList)?
+    )? ')'
+    ;
+
 // Override block without any changes. Just for ANTLR plugin convenience. We may remove this later.
 block
     : '{' blockStatement* '}'
