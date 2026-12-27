@@ -61,7 +61,7 @@ The source maps live in the `TranspileBackend.Result` alongside the bytecode. Th
 
 JavaParser's `SourcePrinter` has package-private constructors. To inject a tracking printer into `MVELPrintVisitor`, I needed either reflection or same-package access. I chose the latter: `TrackingSourcePrinter` lives in `com.github.javaparser.printer` inside the `mvel3-compiler` module. On the classpath this works — the classloader merges the packages. On the module path it would break.
 
-Since `javaparser-mvel` is a controlled fork, the right long-term fix is adding a `protected` constructor to `SourcePrinter` in the fork. The split package is a pragmatic interim choice, not a permanent fixture.
+in
 
 ## What's Ahead
 
