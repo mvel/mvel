@@ -4,6 +4,7 @@ import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.Type;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 
@@ -21,19 +22,13 @@ public final class CreatedNameConverter {
             // Handle class/interface type creation - build qualified name with type arguments
             ClassOrInterfaceType type = null;
 
-            // Build the qualified name from all identifiers with their type arguments
-            for (int i = 0; i < ctx.identifier().size(); i++) {
-                String name = ctx.identifier(i).getText();
-
-                // Check if this identifier has type arguments or diamond operator
-                NodeList<Type> typeArguments = null;
-                if (i < ctx.typeArgumentsOrDiamond().size() && ctx.typeArgumentsOrDiamond(i) != null) {
-                    typeArguments = handleTypeArgumentsOrDiamond(ctx.typeArgumentsOrDiamond(i), mvel3toJavaParserVisitor);
-                }
-
-                type = new ClassOrInterfaceType(type, name);
-                if (typeArguments != null) {
-                    type.setTypeArguments(typeArguments);
+            // Any part of the name may have type arguments or a diamond, so each belongs to the identifier
+            // it follows: in java.util.HashMap<> that is the third one.
+            for (ParseTree child : ctx.children) {
+                if (child instanceof Mvel3Parser.IdentifierContext) {
+                    type = new ClassOrInterfaceType(type, child.getText());
+                } else if (child instanceof Mvel3Parser.TypeArgumentsOrDiamondContext) {
+                    type.setTypeArguments(handleTypeArgumentsOrDiamond((Mvel3Parser.TypeArgumentsOrDiamondContext) child, mvel3toJavaParserVisitor));
                 }
             }
 

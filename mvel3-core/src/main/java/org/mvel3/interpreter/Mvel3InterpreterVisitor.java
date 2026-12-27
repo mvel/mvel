@@ -2314,11 +2314,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     public Object visitObjectCreationExpression(Mvel3Parser.ObjectCreationExpressionContext ctx) {
         Mvel3Parser.CreatorContext creator = ctx.creator();
         if (creator.classCreatorRest() != null) {
-            String className = creator.createdName().getText();
-            int    diamond   = className.indexOf('<');
-            if (diamond > 0) {
-                className = className.substring(0, diamond);
-            }
+            // The name without its type arguments, which may follow any part of it: Outer<String>.Inner<Long>
+            String className = creator.createdName().identifier().stream()
+                                      .map(org.antlr.v4.runtime.RuleContext::getText)
+                                      .collect(java.util.stream.Collectors.joining("."));
             Class<?> clazz = evalContext.resolveClass(className);
             Object[] args  = evaluateArguments(creator.classCreatorRest().arguments());
             return constructInstance(clazz, args, ctx);

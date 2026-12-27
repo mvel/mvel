@@ -64,6 +64,29 @@ public class ImportTest implements DualModeTest {
         assertThat(result).isEqualTo(3);
     }
 
+    /** A class can be created by its full name, without an import; the type arguments belong to the last part of it. */
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void fullyQualifiedGenericClassWithDiamond(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>();
+        Object stock = eval(mode, "new java.util.TreeMap<>(java.util.Map.of(\"apples\", 12))", vars);
+        assertThat(stock).isInstanceOf(java.util.TreeMap.class).isEqualTo(Map.of("apples", 12));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void fullyQualifiedGenericClassWithTypeArguments(ExecutionMode mode) {
+        Object basket = eval(mode, "new java.util.ArrayList<String>(java.util.List.of(\"pears\", \"plums\"))", new HashMap<>());
+        assertThat(basket).isInstanceOf(ArrayList.class).isEqualTo(List.of("pears", "plums"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void nestedGenericClassNamedThroughItsOuterClass(ExecutionMode mode) {
+        Object entry = eval(mode, "new java.util.AbstractMap.SimpleEntry<String, Integer>(\"apples\", 12)", new HashMap<>());
+        assertThat(entry).isEqualTo(Map.entry("apples", 12));
+    }
+
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unresolvedFqcnThrows(ExecutionMode mode) {
