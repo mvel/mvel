@@ -431,8 +431,19 @@ public class MVELBuilder<C, W, O> {
         if (shadowRegistry != null) {eval.withShadowRegistry(shadowRegistry);}
         if (metaModel != null) {eval.withMetaModel(metaModel);}
         if (variableDeclarations != null && !variableDeclarations.isEmpty()) {
-            eval.withDeclarations(variableDeclarations);
+            eval.withDeclarations((List) variableDeclarations);
         }
+        eval.withContextType(contextType);
+        eval.withClassLoader(classLoader);
+        if (outType != null && !outType.isVoid()) {eval.withOutType(outType.getClazz());}
+        org.mvel3.operator.OperatorRegistry operators = operatorRegistry;
+        if (operators == null && operatorClasses != null) {
+            operators = new org.mvel3.operator.OperatorRegistry();
+            operatorClasses.forEach(operators::register);
+        }
+        eval.withOperators(operators);
+        eval.withClassFilter(classFilter);
+        eval.validate(staticImports != null ? staticImports : Set.of());
         return eval;
     }
 

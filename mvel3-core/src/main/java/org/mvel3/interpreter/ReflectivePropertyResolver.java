@@ -40,11 +40,11 @@ public class ReflectivePropertyResolver implements PropertyResolver {
         }
         String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
         Method method = findMethod(clazz, "get" + capitalized);
-        if (method != null) return toMethodAccessor(method);
+        if (method != null) return toMethodAccessor(MethodInvoker.findAccessibleMethod(method, clazz));
         method = findMethod(clazz, "is" + capitalized);
-        if (method != null) return toMethodAccessor(method);
+        if (method != null) return toMethodAccessor(MethodInvoker.findAccessibleMethod(method, clazz));
         method = findMethod(clazz, name);
-        if (method != null) return toMethodAccessor(method);
+        if (method != null) return toMethodAccessor(MethodInvoker.findAccessibleMethod(method, clazz));
         try {
             Field field = clazz.getField(name);
             return toFieldAccessor(field);
@@ -88,8 +88,7 @@ public class ReflectivePropertyResolver implements PropertyResolver {
             try {
                 return handle.invoke(target);
             } catch (Throwable e) {
-                if (e instanceof Error err) throw err;
-                throw new RuntimeException("Failed to invoke " + name, e);
+                throw MethodInvoker.sneaky(e); // as the getter throws it
             }
         }
     }
@@ -98,6 +97,8 @@ public class ReflectivePropertyResolver implements PropertyResolver {
         public Object get(Object target) {
             try {
                 return method.invoke(target);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw MethodInvoker.sneaky(e.getCause());
             } catch (Exception e) {
                 throw new RuntimeException("Failed to invoke " + method.getName(), e);
             }

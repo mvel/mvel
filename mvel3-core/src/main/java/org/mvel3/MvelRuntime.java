@@ -18,6 +18,80 @@ public class MvelRuntime {
         return types;
     }
 
+    /** The value of a list literal that a for loop goes through, whose variable needs the type of the elements. */
+    @SafeVarargs
+    public static <T> java.util.ArrayList<T> typedListOf(T... elements) {
+        return new java.util.ArrayList<>(java.util.Arrays.asList(elements));
+    }
+
+    /** As {@link #typedListOf}, for one element, which can be null or an array. */
+    public static <T> java.util.ArrayList<T> typedListOfOne(T element) {
+        java.util.ArrayList<T> list = new java.util.ArrayList<>();
+        list.add(element);
+        return list;
+    }
+
+    /** The value of any other list literal. It fits every type of list. */
+    @SuppressWarnings("rawtypes")
+    public static java.util.ArrayList listOf(Object... elements) {
+        return typedListOf(elements);
+    }
+
+    /** As {@link #listOf}, for one element, which can be null or an array. */
+    @SuppressWarnings("rawtypes")
+    public static java.util.ArrayList listOfOne(Object element) {
+        return typedListOfOne(element);
+    }
+
+    /** The value of a map literal: it can be changed, holds null and keeps the order, as a list literal does. */
+    @SafeVarargs
+    public static <K, V> Map<K, V> mapOf(Map.Entry<? extends K, ? extends V>... entries) {
+        Map<K, V> map = new java.util.LinkedHashMap<>();
+        for (Map.Entry<? extends K, ? extends V> entry : entries) {
+            map.put(entry.getKey(), entry.getValue());
+        }
+        return map;
+    }
+
+    public static <K, V> Map.Entry<K, V> entry(K key, V value) {
+        return new java.util.AbstractMap.SimpleEntry<>(key, value);
+    }
+
+    /** What <code>throw value;</code> throws: the value itself, or an exception with its text if it is not one. */
+    public static RuntimeException toThrow(Object value) {
+        if (value instanceof Throwable t) {
+            throw MvelRuntime.<RuntimeException>unchecked(t);
+        }
+        if (value == null) {
+            throw new NullPointerException("Cannot throw null");
+        }
+        return new RuntimeException(String.valueOf(value));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> RuntimeException unchecked(Throwable t) throws T {
+        throw (T) t;
+    }
+
+    /** <code>left op right</code> for an order operator. The result is false if either value is null. */
+    public static boolean relational(Object left, String op, Object right) {
+        return org.mvel3.interpreter.ArithmeticOps.relational(left, op, right);
+    }
+
+    /** <code>value in container</code> for a range or a collection. */
+    public static boolean in(Object value, Object container) {
+        if (container instanceof org.mvel3.units.Range<?> range) {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            boolean result = ((org.mvel3.units.Range) range).contains((Comparable) value);
+            return result;
+        }
+        if (container instanceof java.util.Collection<?> collection) {
+            return collection.contains(value);
+        }
+        throw new IllegalArgumentException("Unsupported 'in' target: "
+                                           + (container == null ? "null" : container.getClass().getName()));
+    }
+
     private static String inferGenerics(Object value, Class<?> rawType) {
         if (value instanceof java.util.Collection<?> col && !col.isEmpty()) {
             Object first = col.iterator().next();

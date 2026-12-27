@@ -22,7 +22,7 @@ public class InterpretedLambda {
     public Object invoke(Mvel3InterpreterVisitor visitor, Object... args) {
         EvalContext childScope = new EvalContext(capturedScope);
         for (int i = 0; i < parameterNames.size() && i < args.length; i++) {
-            childScope.setVariable(parameterNames.get(i), args[i]);
+            childScope.declareVariable(parameterNames.get(i), args[i]);
         }
         try {
             return visitor.evaluate(body, childScope);

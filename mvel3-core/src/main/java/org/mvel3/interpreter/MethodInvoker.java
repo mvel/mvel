@@ -1,5 +1,7 @@
 package org.mvel3.interpreter;
 
+import org.mvel3.collections.MvelIterable;
+
 import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -15,7 +17,31 @@ public class MethodInvoker {
 
     private record MethodCacheKey(Class<?> clazz, String name, List<Object> argTypes) {}
 
-    private static final Map<MethodCacheKey, Method> METHOD_CACHE = new ConcurrentHashMap<>();
+    /** A selected method or constructor, and whether the last arguments go into an array. */
+    record Target<E extends Executable>(E executable, boolean varArgs) {
+
+        static <E extends Executable> Target<E> select(List<E> candidates, Object[] args) {
+            E selected = MethodInvoker.select(candidates, args);
+            if (selected != null) {return new Target<>(selected, false);}
+            selected = selectVarArgs(candidates, args);
+            return selected == null ? null : new Target<>(selected, true);
+        }
+
+        /** The arguments as the method or constructor takes them. */
+        Object[] arguments(Object[] args) {
+            Class<?>[] params = executable.getParameterTypes();
+            if (varArgs) {return coerceVarArgs(executable, args);}
+            return coerceMapEnumKeysIfNeeded(executable, coerceArgs(params, resolveLambdaArgs(params, args)));
+        }
+    }
+
+    private static final Map<MethodCacheKey, Target<Method>> METHOD_CACHE = new ConcurrentHashMap<>();
+
+    /** Throws any exception or error as it is, so that a script can catch it by its own type. */
+    @SuppressWarnings("unchecked")
+    static <T extends Throwable> RuntimeException sneaky(Throwable t) throws T {
+        throw (T) t;
+    }
 
     private static List<Object> argTypeList(Object[] args) {
         if (args.length == 0) return List.of();
@@ -34,48 +60,41 @@ public class MethodInvoker {
 
     public static Object invoke(Object target, String name, Object[] args) {
         var key = new MethodCacheKey(target.getClass(), name, argTypeList(args));
-        Method method = METHOD_CACHE.get(key);
+        Target<Method> method = METHOD_CACHE.get(key);
         if (method == null) {
-            method = select(methods(target.getClass(), name, false), args);
+            method = Target.select(methods(target.getClass(), name, false), args);
+            if (method == null && target instanceof Iterable<?> iterable && !(target instanceof MvelIterable)
+                && !methods(MvelIterable.class, name, false).isEmpty()) {
+                return invoke(MvelIterable.from(iterable), name, args); // as in compiled mode
+            }
             if (method == null) {
                 throw new IllegalArgumentException(
                         "No method '" + name + "' on " + target.getClass().getName()
                         + " with " + args.length + " argument(s)");
             }
-            method = findAccessibleMethod(method, target.getClass());
+            method = new Target<>(findAccessibleMethod(method.executable(), target.getClass()), method.varArgs());
             METHOD_CACHE.put(key, method);
         }
-        Object[] resolvedArgs = resolveLambdaArgs(method.getParameterTypes(), args);
-        resolvedArgs = coerceMapEnumKeysIfNeeded(method, resolvedArgs);
         try {
-            return method.invoke(target, resolvedArgs);
+            return method.executable().invoke(target, method.arguments(args));
         } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException re) {
-                throw re;
-            }
-            throw new RuntimeException("Failed to invoke " + name + " on " + target.getClass().getName(), e);
+            throw sneaky(e.getCause());
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke " + name + " on " + target.getClass().getName(), e);
         }
     }
 
     public static Object invokeStatic(Class<?> clazz, String name, Object[] args) {
-        Method   method = select(methods(clazz, name, true), args);
-        Object[] resolved;
-        if (method != null) {
-            Class<?>[] params = method.getParameterTypes();
-            resolved = coerceMapEnumKeysIfNeeded(method, coerceArgs(params, resolveLambdaArgs(params, args)));
-        } else {
-            method = selectVarArgs(methods(clazz, name, true), args);
-            if (method == null) {
-                throw new IllegalArgumentException(
-                        "No static method '" + name + "' on " + clazz.getName()
-                        + " with " + args.length + " argument(s)");
-            }
-            resolved = coerceVarArgs(method, args);
+        Target<Method> method = Target.select(methods(clazz, name, true), args);
+        if (method == null) {
+            throw new IllegalArgumentException(
+                    "No static method '" + name + "' on " + clazz.getName()
+                    + " with " + args.length + " argument(s)");
         }
         try {
-            return method.invoke(null, resolved);
+            return method.executable().invoke(null, method.arguments(args));
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw sneaky(e.getCause());
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke static " + clazz.getName() + "." + name, e);
         }
@@ -149,9 +168,9 @@ public class MethodInvoker {
         return null;
     }
 
-    private static Method selectVarArgs(List<Method> candidates, Object[] args) {
-        List<Method> fitting = new ArrayList<>();
-        for (Method m : candidates) {
+    private static <E extends Executable> E selectVarArgs(List<E> candidates, Object[] args) {
+        List<E> fitting = new ArrayList<>();
+        for (E m : candidates) {
             Class<?>[] params = m.getParameterTypes();
             int        fixed  = params.length - 1;
             if (!m.isVarArgs() || args.length < fixed) {continue;}
@@ -272,22 +291,25 @@ public class MethodInvoker {
         return result;
     }
 
-    private static Object[] coerceVarArgs(java.lang.reflect.Method m, Object[] args) {
+    private static Object[] coerceVarArgs(Executable m, Object[] args) {
         Class<?>[] paramTypes = m.getParameterTypes();
         int        fixedCount = paramTypes.length - 1;
         Object[]   result     = new Object[paramTypes.length];
-        System.arraycopy(args, 0, result, 0, fixedCount);
-        Class<?> varArgType  = paramTypes[fixedCount].getComponentType();
-        Object   varArgArray = java.lang.reflect.Array.newInstance(varArgType, args.length - fixedCount);
+        Class<?>   varArgType = paramTypes[fixedCount].getComponentType();
+        Class<?>[] argTypes   = Arrays.copyOf(paramTypes, args.length);
+        Arrays.fill(argTypes, fixedCount, args.length, varArgType);
+        Object[] coerced = coerceArgs(argTypes, resolveLambdaArgs(argTypes, args));
+        System.arraycopy(coerced, 0, result, 0, fixedCount);
+        Object varArgArray = java.lang.reflect.Array.newInstance(varArgType, args.length - fixedCount);
         for (int i = fixedCount; i < args.length; i++) {
-            java.lang.reflect.Array.set(varArgArray, i - fixedCount, args[i]);
+            java.lang.reflect.Array.set(varArgArray, i - fixedCount, coerced[i]);
         }
         result[fixedCount] = varArgArray;
         return result;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object[] coerceMapEnumKeysIfNeeded(Method method, Object[] args) {
+    private static Object[] coerceMapEnumKeysIfNeeded(Executable method, Object[] args) {
         java.lang.reflect.Type[] genericParams = method.getGenericParameterTypes();
         boolean                  changed       = false;
         Object[]                 result        = args;
@@ -325,7 +347,7 @@ public class MethodInvoker {
     }
 
 
-    private static Method findAccessibleMethod(Method method, Class<?> targetClass) {
+    static Method findAccessibleMethod(Method method, Class<?> targetClass) {
         if (java.lang.reflect.Modifier.isPublic(method.getDeclaringClass().getModifiers())) {
             return method;
         }
@@ -348,6 +370,23 @@ public class MethodInvoker {
         }
         method.trySetAccessible();
         return method;
+    }
+
+    /** The class and the interfaces of a value that declare a method. */
+    static List<Class<?>> typesDeclaring(Method method, Class<?> targetClass) {
+        List<Class<?>> result = new ArrayList<>(List.of(method.getDeclaringClass()));
+        List<Class<?>> types  = new ArrayList<>(getAllInterfaces(targetClass));
+        for (Class<?> c = targetClass.getSuperclass(); c != null; c = c.getSuperclass()) {
+            types.add(c);
+        }
+        for (Class<?> type : types) {
+            try {
+                type.getDeclaredMethod(method.getName(), method.getParameterTypes());
+                result.add(type);
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        return result;
     }
 
     private static java.util.Set<Class<?>> getAllInterfaces(Class<?> clazz) {
@@ -381,6 +420,12 @@ public class MethodInvoker {
             }
         }
         return resolved;
+    }
+
+    /** A lambda or method reference as an instance of the functional interface that it is assigned to. */
+    static Object asFunctional(Object value, Class<?> type) {
+        boolean isFunction = value instanceof InterpretedLambda || value instanceof InterpretedMethodReference;
+        return isFunction ? resolveLambdaArgs(new Class<?>[]{type}, new Object[]{value})[0] : value;
     }
 
     static boolean isFunctionalInterface(Class<?> type) {

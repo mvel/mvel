@@ -201,7 +201,7 @@ public class MVEL {
     public <R> Evaluator<Map<String, Object>, Void, R> compileExpression(final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
         MvelValidation.validateNotEmpty(expr);
         if (interpreted) {
-            return new org.mvel3.interpreter.InterpretedEvaluator<>(expr, imports);
+            return new org.mvel3.interpreter.InterpretedEvaluator<Map<String, Object>, Void, R>(expr, imports).withOutType(outClass);
         }
         Map<String, Type<?>> types = getTypeMap(vars);
         ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types))
@@ -265,7 +265,7 @@ public class MVEL {
         Evaluator<Map<String, Object>, Void, R> evaluator = mvelBuilder.imports(imports)
                                                                        .classManager(clsManager)
                                                                        .classLoader(classLoader)
-                                                                       .compile();
+                                                                       .compile(interpreted ? Mode.INTERPRETED : Mode.COMPILED);
 
         return evaluator.eval(vars);
     }
