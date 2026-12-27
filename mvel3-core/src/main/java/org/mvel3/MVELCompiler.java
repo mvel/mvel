@@ -49,6 +49,7 @@ import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.transpiler.EvalPre;
 import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.MVELTranspiler;
+import org.mvel3.transpiler.Reachability;
 import org.mvel3.transpiler.TranspiledResult;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.util.StringUtils;
@@ -134,6 +135,10 @@ public class MVELCompiler {
     }
 
     public <T, K, R> TranspiledResult transpile(CompilerParameters<T, K, R> info) {
+        return transpile(info, false);
+    }
+
+    private <T, K, R> TranspiledResult transpile(CompilerParameters<T, K, R> info, boolean returnsLastValue) {
         EvalPre  evalPre;
         if ( info.contextDeclaration().type().isVoid()) {
             evalPre = (evalInfo, context, statements) -> statements;
@@ -236,7 +241,7 @@ public class MVELCompiler {
     }
 
     private <T, K, R> CompilationUnit compileNoLoad(CompilerParameters<T, K, R> info) {
-        TranspiledResult input = transpile(info);
+        TranspiledResult input = transpile(info, true);
 
         if (info.contentType() == ContentType.BLOCK) {
             injectBlockReturn(input.getBlock(), info);
@@ -270,7 +275,7 @@ public class MVELCompiler {
         }
 
         Statement last = stmts.get(stmts.size() - 1);
-        if (last.isBlockStmt()) {
+        while (last != null && last.isBlockStmt()) {
             com.github.javaparser.ast.stmt.BlockStmt innerBlock = last.asBlockStmt();
             stmts.remove(stmts.size() - 1);
             stmts.addAll(innerBlock.getStatements());
@@ -285,7 +290,7 @@ public class MVELCompiler {
         stripUnreachable(body);
         last = stmts.get(stmts.size() - 1);
 
-        if (definitelyReturns(last)) {
+        if (Reachability.isEnd(last)) {
             return;
         }
 
@@ -296,9 +301,8 @@ public class MVELCompiler {
             if (expr.isVariableDeclarationExpr()) {
                 String varName = expr.asVariableDeclarationExpr().getVariable(0).getNameAsString();
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
-            } else if (expr.isAssignExpr()) {
-                com.github.javaparser.ast.expr.Expression target  = expr.asAssignExpr().getTarget();
-                String                                    varName = target.isNameExpr() ? target.asNameExpr().getNameAsString() : PrintUtil.printNode(target);
+            } else if (expr.isAssignExpr() && expr.asAssignExpr().getTarget().isNameExpr()) {
+                String varName = expr.asAssignExpr().getTarget().asNameExpr().getNameAsString();
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new NameExpr(varName)));
             } else if (isVoidExpression(expr)) {
                 body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
@@ -313,6 +317,18 @@ public class MVELCompiler {
     private static boolean isVoidExpression(com.github.javaparser.ast.expr.Expression expr) {
         try {
             return expr.calculateResolvedType().isVoid();
+        } catch (Exception e) {
+            return expr.isMethodCallExpr() && isVoidWhateverTheOverload(expr.asMethodCallExpr());
+        }
+    }
+
+    /** For a call that cannot be resolved, as the type of one of its arguments, such as a lambda, is not known. */
+    private static boolean isVoidWhateverTheOverload(MethodCallExpr call) {
+        try {
+            var methods = call.getScope().orElseThrow().calculateResolvedType().asReferenceType().getAllMethods().stream()
+                              .filter(m -> m.getName().equals(call.getNameAsString()) && m.getNumberOfParams() == call.getArguments().size())
+                              .toList();
+            return !methods.isEmpty() && methods.stream().allMatch(m -> m.getReturnType().isVoid());
         } catch (Exception e) {
             return false;
         }
@@ -352,87 +368,6 @@ public class MVELCompiler {
         }
     }
 
-    /** Whether nothing after the statement is ever reached, by the rules of Java. */
-    static boolean definitelyReturns(Statement stmt) {
-        if (stmt.isReturnStmt() || stmt.isThrowStmt() || stmt.isYieldStmt() || stmt.isBreakStmt() || stmt.isContinueStmt()) {
-            return true;
-        }
-        if (stmt.isBlockStmt()) {
-            NodeList<Statement> stmts = stmt.asBlockStmt().getStatements();
-            return !stmts.isEmpty() && definitelyReturns(stmts.get(stmts.size() - 1));
-        }
-        if (stmt.isIfStmt()) {
-            com.github.javaparser.ast.stmt.IfStmt ifStmt = stmt.asIfStmt();
-            return ifStmt.getElseStmt().isPresent()
-                   && definitelyReturns(ifStmt.getThenStmt()) && definitelyReturns(ifStmt.getElseStmt().get());
-        }
-        if (stmt.isTryStmt()) {
-            com.github.javaparser.ast.stmt.TryStmt tryStmt = stmt.asTryStmt();
-            if (tryStmt.getFinallyBlock().filter(MVELCompiler::definitelyReturns).isPresent()) {
-                return true;
-            }
-            return definitelyReturns(tryStmt.getTryBlock())
-                   && tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
-        }
-        if (stmt.isSynchronizedStmt()) {
-            return definitelyReturns(stmt.asSynchronizedStmt().getBody());
-        }
-        if (stmt.isLabeledStmt()) {
-            String label = stmt.asLabeledStmt().getLabel().getIdentifier();
-            return definitelyReturns(stmt.asLabeledStmt().getStatement())
-                   && stmt.findAll(com.github.javaparser.ast.stmt.BreakStmt.class).stream()
-                          .noneMatch(b -> b.getLabel().filter(l -> l.getIdentifier().equals(label)).isPresent());
-        }
-        if (stmt.isWhileStmt()) {
-            return isTrue(stmt.asWhileStmt().getCondition()) && !hasOwnBreak(stmt);
-        }
-        if (stmt.isDoStmt()) {
-            return isTrue(stmt.asDoStmt().getCondition()) && !hasOwnBreak(stmt);
-        }
-        if (stmt.isForStmt()) {
-            return stmt.asForStmt().getCompare().map(MVELCompiler::isTrue).orElse(true) && !hasOwnBreak(stmt);
-        }
-        if (stmt.isSwitchStmt()) {
-            return switchReturns(stmt.asSwitchStmt());
-        }
-        return false;
-    }
-
-    private static boolean switchReturns(com.github.javaparser.ast.stmt.SwitchStmt switchStmt) {
-        var entries = switchStmt.getEntries();
-        if (hasOwnBreak(switchStmt) || entries.stream().noneMatch(e -> e.getLabels().isEmpty() || e.isDefault())) {
-            return false;
-        }
-        java.util.function.Predicate<com.github.javaparser.ast.stmt.SwitchEntry> returns =
-                e -> !e.getStatements().isEmpty() && definitelyReturns(e.getStatements().get(e.getStatements().size() - 1));
-        // the statements of one case run on into the next, but those after an arrow do not
-        boolean isGroup = entries.get(0).getType() == com.github.javaparser.ast.stmt.SwitchEntry.Type.STATEMENT_GROUP;
-        return isGroup ? returns.test(entries.get(entries.size() - 1)) : entries.stream().allMatch(returns);
-    }
-
-    private static boolean isTrue(com.github.javaparser.ast.expr.Expression condition) {
-        while (condition.isEnclosedExpr()) {
-            condition = condition.asEnclosedExpr().getInner();
-        }
-        return condition.isBooleanLiteralExpr() && condition.asBooleanLiteralExpr().getValue();
-    }
-
-    /** Whether a break without a label ends this loop or switch, and not one inside it. */
-    private static boolean hasOwnBreak(Statement stmt) {
-        return stmt.findAll(com.github.javaparser.ast.stmt.BreakStmt.class).stream()
-                   .filter(b -> b.getLabel().isEmpty())
-                   .anyMatch(b -> enclosingBreakTarget(b) == stmt);
-    }
-
-    private static com.github.javaparser.ast.Node enclosingBreakTarget(com.github.javaparser.ast.Node node) {
-        do {
-            node = node.getParentNode().orElse(null);
-        } while (node instanceof Statement s
-                 ? !(s.isWhileStmt() || s.isDoStmt() || s.isForStmt() || s.isForEachStmt() || s.isSwitchStmt())
-                 : node != null);
-        return node;
-    }
-
     static void stripUnreachable(com.github.javaparser.ast.stmt.BlockStmt block) {
         NodeList<Statement> stmts = block.getStatements();
         for (int i = 0; i < stmts.size(); i++) {
@@ -440,7 +375,7 @@ public class MVELCompiler {
             if (stmt.isBlockStmt()) {
                 stripUnreachable(stmt.asBlockStmt());
             }
-            if (definitelyReturns(stmt)) {
+            if (Reachability.isEnd(stmt)) {
                 while (stmts.size() > i + 1) {
                     stmts.remove(stmts.size() - 1);
                 }
@@ -645,7 +580,10 @@ public class MVELCompiler {
                 DirectBytecode.compiledByJavacInstead();
             }
             COMPILE_INVOCATIONS.incrementAndGet();
-            rt.persistenceManager().attachArtifact(physicalId, new ArtifactRef(newJavaFQN, persistedFiles.get(0)));
+            // There may be more files: those of the classes nested in the evaluator.
+            String fileName = newJavaFQN.substring(newJavaFQN.lastIndexOf('.') + 1) + ".class";
+            Path classFile = persistedFiles.stream().filter(file -> file.endsWith(fileName)).findFirst().orElseThrow();
+            rt.persistenceManager().attachArtifact(physicalId, new ArtifactRef(newJavaFQN, classFile));
         }
 
         return newJavaFQN;

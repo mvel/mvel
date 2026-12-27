@@ -1,8 +1,6 @@
 package org.mvel3.lambdaextractor;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.util.Map;
 
 import org.mvel3.ClassManager;
 
@@ -19,8 +17,7 @@ public final class LambdaArtifactLoader {
         if (cm.getClasses().containsKey(ref.fqn())) {
             return cm.getClass(ref.fqn());
         }
-        byte[] bytes = Files.readAllBytes(ref.classFile());
-        cm.define(Map.of(ref.fqn(), bytes));
+        cm.define(LambdaArtifactStore.readAll(ref));
         return cm.getClass(ref.fqn());
     }
 }

@@ -213,6 +213,66 @@ public class MVELCompilerPersistenceTest {
         assertThat(b).isInstanceOf(B.Thing.class);
     }
 
+    /** javac adds a class of its own for the switch on an enum, and one for the comparator. */
+    private static final String SHIFT_RULE = """
+            java.util.Comparator<String> latestFirst = new java.util.Comparator<String>() {
+                public int compare(String a, String b) { return b.compareTo(a); }
+            };
+            switch (day) {
+                case SATURDAY: case SUNDAY: return "weekend " + latestFirst.compare("08:00", "20:00");
+                default: return "weekday";
+            }""";
+
+    private static String shiftOn(java.time.DayOfWeek day) {
+        return new MVEL().compileMapBlock(SHIFT_RULE, String.class, Set.of(),
+                Map.of("day", org.mvel3.Type.type(java.time.DayOfWeek.class))).eval(new java.util.HashMap<>(Map.of("day", day)));
+    }
+
+    @Test
+    void aRuleWithClassesOfItsOwnIsReadBackWithThem() {
+        assertThat(shiftOn(java.time.DayOfWeek.SUNDAY)).isEqualTo("weekend 2");
+        int compiled = MVELCompiler.compileInvocationCount();
+
+        assertThat(shiftOn(java.time.DayOfWeek.SUNDAY)).isEqualTo("weekend 2");
+        assertThat(shiftOn(java.time.DayOfWeek.MONDAY)).isEqualTo("weekday");
+        assertThat(MVELCompiler.compileInvocationCount()).isEqualTo(compiled);
+    }
+
+    @Test
+    void aRuleIsCompiledAgainIfOneOfItsClassesIsMissing() throws Exception {
+        shiftOn(java.time.DayOfWeek.SUNDAY);
+        int compiled = MVELCompiler.compileInvocationCount();
+        for (Path file : persistedClasses()) {
+            if (file.getFileName().toString().contains("$")) {
+                Files.delete(file);
+            }
+        }
+
+        assertThat(shiftOn(java.time.DayOfWeek.SUNDAY)).isEqualTo("weekend 2");
+        assertThat(MVELCompiler.compileInvocationCount()).isEqualTo(compiled + 1);
+    }
+
+    @Test
+    void aRuleCompiledByANewerJavaIsCompiledAgain() throws Exception {
+        Map<String, org.mvel3.Type<?>> types = Map.of("age", org.mvel3.Type.type(Integer.class));
+        assertThat(new MVEL().compileMapExpression("age > 20", Boolean.class, Set.of(), types).eval(Map.of("age", 30))).isTrue();
+        int compiled = MVELCompiler.compileInvocationCount();
+        for (Path file : persistedClasses()) {
+            byte[] bytes = Files.readAllBytes(file);
+            bytes[7] = (byte) (44 + Runtime.version().feature() + 1); // the major version of the class file
+            Files.write(file, bytes);
+        }
+
+        assertThat(new MVEL().compileMapExpression("age > 20", Boolean.class, Set.of(), types).eval(Map.of("age", 30))).isTrue();
+        assertThat(MVELCompiler.compileInvocationCount()).isEqualTo(compiled + 1);
+    }
+
+    private static java.util.List<Path> persistedClasses() throws java.io.IOException {
+        try (java.util.stream.Stream<Path> files = Files.walk(LambdaRuntime.defaultPersistencePath())) {
+            return files.filter(file -> file.toString().endsWith(".class")).toList();
+        }
+    }
+
     public static class A {
         public static class Thing {}
     }
