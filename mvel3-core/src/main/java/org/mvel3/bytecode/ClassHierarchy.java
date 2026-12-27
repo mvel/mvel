@@ -87,6 +87,11 @@ public final class ClassHierarchy {
         return a != null && b != null && b.isAssignableFrom(a);
     }
 
+    /** Whether an exception must be caught or declared. */
+    public boolean isChecked(String exception) {
+        return !isSubtype(exception, "java/lang/RuntimeException") && !isSubtype(exception, "java/lang/Error");
+    }
+
     /**
      * The nearest class that both are or extend. The verifier asks this where two branches meet with values
      * of different classes; it does not check interfaces, so for those, and for anything unknown, Object is

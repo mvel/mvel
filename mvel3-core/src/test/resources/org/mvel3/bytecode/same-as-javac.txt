@@ -1,0 +1,358 @@
+# Programs and their outcome, with javac and compiled straight to bytecode. See SameAsJavacTest.
+# The variables are skus (["a", "b"]), picked ([1000, 2000]), onHand (5), sku ("str"), price (2.5), weight (9L),
+# notes ({x=y}) and depot (a new Depot). See DepotRun and Depot.
+#
+# An outcome says what was returned and its class, or thrown; what was logged; and which variables changed.
+
+# ---- Numbers, strings and operators
+
+return "a" + "b" == "ab"; ==> true Boolean
+final String p = "a"; return p + "b" == "ab"; ==> true Boolean
+String p = "a"; return p + "b" == "ab"; ==> true Boolean
+byte b = 1 + 2; return b; ==> 3 Byte
+final int q = 10; byte b = q; return b; ==> 10 Byte
+short h = 'a'; return h; ==> 97 Short
+char c = 97; return c; ==> a Character
+int x = 'a' + 1; return x; ==> 98 Integer
+char c = 'a'; c += 1; return c; ==> b Character
+char c = 'a'; c++; return c; ==> b Character
+byte b = 127; b++; return b; ==> -128 Byte
+short h = 1; h += 70000; return h; ==> 4465 Short
+int x = 5; x += 3.7; return x; ==> 8 Integer
+int x = 5; x *= 2L; return x; ==> 10 Integer
+long y = 1L << 40; int z = (int) y; return z; ==> 0 Integer
+return (byte) 300; ==> 44 Byte
+return (char) 98; ==> b Character
+return (int) 3.99e10; ==> 2147483647 Integer
+return (long) Double.NaN; ==> 0 Long
+return 7 / 2 * 2.0; ==> 6.0 Double
+return -7 % 3; ==> -1 Integer
+return -7 >> 1; ==> -4 Integer
+return -7 >>> 28; ==> 15 Integer
+return ~onHand & 0xFF | 1 ^ 3; ==> 250 Integer
+return 5 / 0.0; ==> Infinity Double
+return 0.0 == -0.0; ==> true Boolean
+return Double.NaN == Double.NaN; ==> false Boolean
+return Double.NaN < 1.0 || !(Double.NaN >= 1.0); ==> true Boolean
+return 0.1f + 0.2; ==> 0.30000000149011613 Double
+return 1.0f * 3; ==> 3.0 Float
+return Integer.MAX_VALUE + 1; ==> -2147483648 Integer
+return Integer.MIN_VALUE; ==> -2147483648 Integer
+return -2147483648; ==> -2147483648 Integer
+return -9223372036854775808L; ==> -9223372036854775808 Long
+return 0x7fffffff; ==> 2147483647 Integer
+return 0b1010 + 1_000; ==> 1010 Integer
+return onHand++ + ++onHand; ==> 11 Integer changes {onHand=6}
+int x = 1; x = x++ + x++; return x; ==> 3 Integer
+return 1 + 2 + "x" + 1 + 2; ==> 3x12 String
+return 'a' + 'b' + "c"; ==> 195c String
+String t = null; t += "a"; return t; ==> nulla String
+Integer a = 1000; Integer b = 1000; return a == b; ==> true Boolean
+Integer a = 1000; return a == 1000; ==> true Boolean
+Integer a = 5; a++; return a; ==> 6 Integer
+Integer a = 5; a += 2; return a; ==> 7 Integer
+Long a = 5L; return a + 1; ==> 6 Long
+Object o = onHand; return o instanceof Integer; ==> true Boolean
+Character c = 'a'; return c + 1; ==> 98 Integer
+Double x = 1.0; return x / 2; ==> 0.5 Double
+Boolean b = true; if (b) { return 1; } return 2; ==> 1 Integer
+Boolean b = null; if (b) { return 1; } return 2; ==> throws NullPointerException
+Integer n = null; int m = n; return m; ==> throws NullPointerException
+return !(onHand > 3 && onHand < 10); ==> false Boolean
+assert onHand > 0; return onHand; ==> 5 Integer
+assert onHand < 0 : "negative"; return onHand; ==> throws AssertionError negative
+Object o = 5; return (int) o + 1; ==> 6 Integer
+Object o = "a"; return (Integer) o; ==> throws ClassCastException
+int x; if (onHand > 3) { x = 1; } else { x = 2; } return x; ==> 1 Integer
+int x; if (onHand > 3 && (x = onHand) > 2) { return x; } return 0; ==> 5 Integer
+final int x; x = 4; return x; ==> 4 Integer
+if (onHand > 0) { return 1; } else { return 2; } ==> 1 Integer
+if (true) { return 1; } return 2; ==> 1 Integer
+Object x = onHand; synchronized (x) { onHand++; } return onHand; ==> 6 Integer changes {onHand=6}
+return weight + 1; ==> 10 Long
+return price * 2 + onHand; ==> 10.0 Double
+int x = (int) price; return x; ==> 2 Integer
+;; return 1; ==> 1 Integer
+sku += (price += 1); return sku; ==> str3.5 String changes {price=3.5, sku=str3.5}
+int j = onHand = 4; return j; ==> 4 Integer changes {onHand=4}
+return onHand == (onHand -= 1); ==> false Boolean changes {onHand=4}
+return "a" + null + 1 + 2L + 'c' + 1.5f + true; ==> anull12c1.5true String
+String x = 5; return x; ==> 5 String
+int x = weight; return x; ==> 9 Integer
+return 1; return 2; ==> 1 Integer
+if (onHand > 3) { return 1; } ==> 1 Integer
+return (Integer) "a"; ==> throws NumberFormatException For input string: "a"
+return "a" == 5; ==> false Boolean
+return onHand = "a"; ==> throws NumberFormatException For input string: "a"
+onHand += "a"; return onHand; ==> throws NumberFormatException For input string: "a"
+return onHand instanceof Integer; ==> true Boolean
+return (Object) onHand instanceof Character; ==> false Boolean
+
+# ---- Conditional expressions
+
+return true ? 'a' : 0; ==> a Character
+char c = 'x'; return onHand > 0 ? c : 1; ==> x Character
+char c = 'x'; return onHand > 0 ? c : onHand; ==> 120 Integer
+byte b = 1; short h = 2; return onHand > 0 ? b : h; ==> 1 Short
+return onHand > 0 ? 1 : 2.0; ==> 1.0 Double
+Integer n = null; return onHand > 0 ? n : "x"; ==> null
+return sku.length() > 2 ? sku.toUpperCase() : null; ==> STR String
+return sku == null ? "n" : sku.isEmpty() ? "e" : "v"; ==> v String
+sku += onHand > 9 ? (Object) 100 : (Object) '0'; return sku; ==> str0 String changes {sku=str0}
+return onHand > 9 ? (Object) 1 : (Object) 2.5; ==> 2.5 Double
+return Depot.kindOf(onHand > 3 ? skus : new java.util.LinkedList<String>()); ==> Object String
+Number n = onHand > 3 ? Integer.valueOf(3) : new java.math.BigDecimal("2.5"); return n; ==> 3 Integer
+return (onHand > 3 ? new ArrayList<String>(skus) : new LinkedList<String>(skus)).size(); ==> 2 Integer
+Object o = onHand > 3 ? sku : weight; return o; ==> str String
+Collection<String> c = onHand > 3 ? new ArrayList<String>(skus) : new HashSet<String>(skus); return c; ==> [a, b]
+for (String s : onHand > 3 ? new ArrayList<String>(skus) : new HashSet<String>(skus)) { return s; } return 0; ==> a String
+
+# ---- Arrays, blocks and definite assignment
+
+int[] a = {1,2,3}; int j = 0; a[j++] = a[j] + 10; return a[0] * 100 + j; ==> 1201 Integer
+int[] a = {1,2,3}; int j = 0; a[j] = j = 2; return a[0] + "" + j; ==> 22 String
+int[] a = {1,2,3}; a[1] += 5; a[2]++; return a[1] * 10 + a[2]; ==> 74 Integer
+int[][] m = new int[3][4]; m[1][2] = 7; return m[1][2] + m.length + m[0].length; ==> 14 Integer
+int[][] m = {{1},{2,3}}; return m[1].length; ==> 2 Integer
+Object[] o = new String[2]; return o.length; ==> 2 Integer
+long[] a = new long[2]; a[0] += 3; a[1] = a[0]++; return a[0] + ":" + a[1]; ==> 4:3 String
+String[] a = new String[1]; a[0] += "x"; return a[0]; ==> nullx String
+char[] cs = {'a','b'}; return "x" + cs.length; ==> x2 String
+depot.shelves[1] = 9; depot.shelves[Depot.book("i", 0)] += Depot.book("v", 4); return depot.shelves[0] + depot.shelves[1]; ==> 14 Integer log iv
+Object o = new int[]{4}; return ((int[]) o)[0]; ==> 4 Integer
+return new int[]{1,2}.length; ==> 2 Integer
+return int[].class.getName() + String.class.getSimpleName() + int.class; ==> [IStringint String
+int[] a = {3,1,2}; Arrays.sort(a); return a[0]; ==> 1 Integer
+
+# ---- Loops and jumps
+
+while (true) { onHand++; if (onHand > 10) break; } return onHand; ==> 11 Integer changes {onHand=11}
+do { onHand++; if (onHand == 7) continue; } while (onHand < 10); return onHand; ==> 10 Integer changes {onHand=10}
+int t = 0; for (int x = 0, y = 10; x < y; x++, y--) { t += y - x; } return t; ==> 30 Integer
+int t = 0; outer: for (int x = 0; x < 5; x++) { for (int y = 0; y < 5; y++) { if (y == 3) continue outer; if (x == 3) break outer; t += x * y; } } return t; ==> 9 Integer
+lab: { if (onHand > 3) break lab; return 1; } return 2; ==> 2 Integer
+int t = 0; for (String x : skus) { t += x.length(); } return t; ==> 2 Integer
+int t = 0; for (int x : new int[]{1,2,3}) { t += x; } return t; ==> 6 Integer
+long t = 0; for (int x : picked) { t += x; } return t; ==> 3000 Long
+for (Map.Entry<String, String> e : new TreeMap<String, String>(Map.of("k", "v")).entrySet()) { return e.getKey() + e.getValue(); } return null; ==> kv String
+var l = new ArrayList<Integer>(); l.add(3); int t = 0; for (var x : l) { t += x; } return t; ==> 3 Integer
+int x; while (true) { x = 3; break; } return x; ==> 3 Integer
+StringBuilder sb = new StringBuilder(); for (char c = 'a'; c < 'e'; c++) { sb.append(c); } return sb.toString(); ==> abcd String
+Iterator<String> it = skus.iterator(); while (it.hasNext()) { if (it.next().equals("a")) { it.remove(); } } return skus; ==> [b] changes {skus=[b]}
+while (onHand > 3) { onHand--; } ==> null changes {onHand=3}
+
+# ---- Switch
+
+switch (onHand) { case 1: return "one"; case 5: onHand++; case 6: onHand++; break; default: onHand = 0; } return onHand; ==> 7 Integer changes {onHand=7}
+switch (onHand) { default: onHand = 1; case 1: onHand += 10; } return onHand; ==> 11 Integer changes {onHand=11}
+switch (onHand) { case 1000: return 1; case -5: return 2; case 5: return 3; } return 4; ==> 3 Integer
+switch ('b') { case 'a': return 1; case 'b': return 2; } return 3; ==> 2 Integer
+switch (sku) { case "Aa": return 1; case "BB": return 2; case "str": sku = "z"; default: sku += "!"; } return sku; ==> z! String changes {sku=z!}
+String t = "BB"; switch (t) { case "Aa": return 1; case "BB": return 2; } return 0; ==> 2 Integer
+String t = null; switch (t) { case "a": return 1; } return 0; ==> throws NullPointerException
+String t = "x"; switch (t) { case "a": return 1; } return 0; ==> 0 Integer
+int r = 0; while (r < 10) { switch (sku) { case "str": r++; continue; default: break; } r += 100; } return r; ==> 10 Integer
+switch (onHand) { case 1: int q = 5; break; case 5: q = 7; return q; } return 0; ==> 7 Integer
+Integer n = 5; switch (n) { case 5: return "five"; } return null; ==> five String
+int x; switch (onHand) { case 5: x = 1; break; default: x = 2; } return x; ==> 1 Integer
+
+# ---- Exceptions, finally and resources
+
+try { return Integer.parseInt("x"); } catch (NumberFormatException e) { return "nfe"; } finally { Depot.book("f", 0); } ==> nfe String log f
+try { return Depot.book("t", 1); } finally { Depot.book("f", 0); } ==> 1 Integer log tf
+int x = 1; try { return x; } finally { x = 2; } ==> 1 Integer
+try { throw new IllegalStateException("a"); } catch (IllegalArgumentException | IllegalStateException e) { return e.getMessage(); } ==> a String
+for (int x = 0; x < 3; x++) { try { if (x == 1) continue; Depot.book("b" + x, 0); } finally { Depot.book("f" + x, 0); } } return 0; ==> 0 Integer log b0f0f1b2f2
+try { try { throw new RuntimeException("1"); } finally { Depot.book("in", 0); } } catch (RuntimeException e) { return e.getMessage(); } ==> 1 String log in
+try { Depot.unload(); } catch (java.io.IOException e) { return 1; } return 2; ==> 2 Integer
+try { Depot.unload(); return 1; } catch (Exception e) { return 2; } ==> 1 Integer
+try { throw new java.io.IOException("x"); } catch (java.io.IOException e) { return e.getMessage(); } ==> x String
+try (Door a = new Door("1"); Door b = new Door("2")) { Depot.book("body;", 0); return 5; } ==> 5 Integer log open 1;open 2;body;close 2;close 1;
+try (Door a = new Door("bad")) { throw new RuntimeException("x"); } ==> throws RuntimeException x, suppressed bad jams log open bad;close bad;
+try (Door a = new Door("bad")) { Depot.book("b;", 0); } catch (IllegalStateException e) { return e.getMessage(); } return 0; ==> bad jams String log open bad;b;close bad;
+try (Door a = null) { return 1; } ==> 1 Integer
+for (int x = 0; x < 2; x++) { try (Door a = new Door("r" + x)) { continue; } } return 1; ==> 1 Integer log open r0;close r0;open r1;close r1;
+int x; try { x = 1; } finally { Depot.book("f", 0); } return x; ==> 1 Integer log f
+throw new RuntimeException("x"); return 2; ==> throws RuntimeException x
+throw null; ==> throws NullPointerException
+
+# ---- Members of objects
+
+Long a = 5L; return a.equals(5); ==> false Boolean
+Object o = 5; return o.equals(5); ==> true Boolean
+return Depot.check("a", false) && Depot.check("b", true); ==> false Boolean log a
+return Depot.check("a", true) || Depot.check("b", true); ==> true Boolean log a
+return Depot.check("a", false) & Depot.check("b", true); ==> false Boolean log ab
+return Depot.check("a", true) ^ Depot.check("b", true); ==> false Boolean log ab
+return Depot.book("a", 1) + Depot.book("b", 2) * Depot.book("c", 3); ==> 7 Integer log abc
+depot.bays = 5; depot.bays += 2; depot.bays++; return depot.bays; ==> 8 Integer
+depot.name += "z"; return depot.name; ==> northz String
+depot.staff++; return depot.staff; ==> 8 Integer
+Depot.gates += 3; return Depot.gates++; ==> 8 Integer
+depot.neighbour = new Depot(8); return depot.neighbour.bays; ==> 8 Integer
+return new Depot("q").name; ==> q String
+return picked.stream().sorted(Comparator.reverseOrder()).toList(); ==> [2000, 1000]
+skus.sort(null); return skus; ==> [a, b]
+Object o = "abc"; return ((String) o).length(); ==> 3 Integer
+CharSequence c = "abc"; return c.length() + c.toString(); ==> 3abc String
+Number n = 5; return n.intValue(); ==> 5 Integer
+return Zone.valueOf("RED").ordinal() + Zone.values().length; ==> 3 Integer
+return Zone.RED == Zone.valueOf("RED"); ==> true Boolean
+return notes.get("x").toString().length(); ==> 1 Integer
+String x = (String) notes.get("x"); return x; ==> y String
+{ int x = 1; Depot.book("" + x, 0); } int x = 2; return x; ==> 2 Integer log 1
+StringBuilder sb = new StringBuilder(); sb.append(1).append("a").append('c').append(2.0); return sb.length(); ==> 6 Integer
+return String.format("%d-%s", onHand, sku) + String.join(",", skus) + String.valueOf(onHand); ==> 5-stra,b5 String
+return Arrays.asList(1, 2, 3).get(1) + 1; ==> 3 Integer
+return Arrays.asList(3, 1, 2).stream().sorted().toList(); ==> [1, 2, 3]
+return Collections.max(picked); ==> 2000 Integer
+return Math.max(onHand, price) + Math.abs(-3) + Math.round(2.6); ==> 11.0 Double
+return Integer.compare(3, 5) + Long.hashCode(weight); ==> 8 Integer
+Depot.gates = (++onHand); return Depot.gates; ==> 6 Integer changes {onHand=6}
+Depot.gates = ++onHand; return Depot.gates; ==> 6 Integer changes {onHand=6}
+Depot.book("x", (onHand *= 3)); return onHand; ==> 15 Integer log x changes {onHand=15}
+byte b = 3; return List.of(b + b, b << 1L, +b).get(0); ==> 6 Integer
+return "a" == Integer.valueOf(5); ==> false Boolean
+return sku == depot; ==> false Boolean
+
+# ---- Which overload is called
+
+return Depot.kindOf(true ? 'a' : 0); ==> char String
+return Depot.count(); ==> 0 things String
+return Depot.count(1, 2); ==> 2 things String
+return Depot.count((Object[]) null); ==> no array String
+return Depot.count((Object) null); ==> 1 things String
+return Depot.count(new Object[]{1,2,3}); ==> 3 things String
+return Depot.count(new int[]{1}); ==> 1 things String
+return Depot.count(null, null); ==> 2 things String
+return Depot.kindOf(5); ==> int String
+return Depot.kindOf('a'); ==> char String
+return Depot.kindOf(5L); ==> long String
+return Depot.kindOf(5f); ==> double String
+return Depot.kindOf((short) 5); ==> int String
+return Depot.kindOf((Object) "a"); ==> Object String
+return Depot.kindOf("a" + 1); ==> String String
+return Depot.kindOf(skus.get(0)); ==> String String
+return Depot.kindOf(picked.get(0)); ==> Integer String
+return Depot.kindOf(notes.get("x")); ==> Object String
+return Depot.kindOf(true ? 1 : 2L); ==> long String
+return Depot.kindOf(true ? 0 : 'a'); ==> char String
+int x = Depot.kindOf(1); return x; ==> throws NumberFormatException For input string: "int"
+return Depot.kindOf((Object) onHand); ==> Object String
+
+# ---- Generic types and inference
+
+return Depot.same(5) + 1; ==> 6 Integer
+return Depot.kindOf(Depot.same("x")); ==> String String
+return Depot.<String>same("x").length(); ==> 1 Integer
+Map<String, Integer> m = new HashMap<>(); m.put("a", 1); int v = m.get("a"); return v + 1; ==> 2 Integer
+Map<String, Integer> m = new HashMap<>(); return m.getOrDefault("a", 3) + 1; ==> 4 Integer
+var m = new HashMap<String, Integer>(); m.put("a", 4); return m.get("a") * 2; ==> 8 Integer
+var b = new Crate<>("x"); return Depot.kindOf(b.get()); ==> String String
+var b = new Crate<>(1); return b.get() + 1; ==> 2 Integer
+var b = new Crate<>(1); int n = b.content + 2; return n; ==> 3 Integer
+var p = new Order<>(1, "z"); return p.getItem() + p.getAmount(); ==> 1z String
+var p = new Order<>(1 + 2, 3 * 4); return p.getItem() + p.getAmount(); ==> 15 Integer
+var p = new Order<>(1, 2L); return p.getItem() + p.getAmount(); ==> 3 Long
+var b = new Crate<>(new Crate<>(5)); return b.get().get() + 1; ==> 6 Integer
+return new Crate<>("abc").get().length(); ==> 3 Integer
+Crate<Object> b = new Crate<>("x"); return Depot.kindOf(b.get()); ==> Object String
+Crate<Integer> b = new Crate<>(4); b.set(b.get() + 1); return b.get(); ==> 5 Integer
+List<String> l = new ArrayList<>(skus); return l.get(0).length(); ==> 1 Integer
+Comparable<String> c = "a"; return c.compareTo("b"); ==> -1 Integer
+int n = Depot.same(5); return n + 1; ==> 6 Integer
+long n = Depot.same(5); return n; ==> 5 Long
+var b = Depot.same(new Crate<>(5)); return b.get() + 1; ==> 6 Integer
+Object o = Depot.same(5); return o; ==> 5 Integer
+Number o = Depot.same(5); return Depot.kindOf(o); ==> Object String
+return Depot.kindOf(Depot.same(onHand)); ==> Integer String
+return Depot.kindOf(Depot.same(Depot.same("x"))); ==> String String
+return Depot.same(skus).get(0).length(); ==> 1 Integer
+var x = Depot.same(depot); return x.bays; ==> 3 Integer
+return Depot.same(onHand > 0 ? 1 : "a"); ==> 1 Integer
+return Depot.same(~(short) 5); ==> -6 Integer
+var b = new Crate<>(-(byte) 5); return Depot.kindOf(b.get()); ==> Integer String
+Object o = onHand > 0 ? Depot.same(5) : 2; return o; ==> 5 Integer
+Object o = onHand < 0 ? 2 : Depot.same((Integer) null); return o; ==> null
+return "" + (true ? Depot.same(5) : 2.5); ==> 5.0 String
+var v = true ? Depot.same(5) : 2.5; return v; ==> 5.0 Double
+String x = Depot.same(5); return x; ==> 5 String
+
+# ---- Lambdas and method references
+
+Supplier<String> f = () -> "z"; return f.get(); ==> z String
+Function<Integer, Integer> f = x -> x + 1; return f.apply(4); ==> 5 Integer
+BiFunction<Integer, Integer, Integer> f = Math::max; return f.apply(4, 9); ==> 9 Integer
+Runnable r = () -> Depot.book("run", 1); r.run(); return 0; ==> 0 Integer log run
+int base = 10; IntUnaryOperator f = x -> x + base; return f.applyAsInt(5); ==> 15 Integer
+long base = 10; double e = 0.5; ToDoubleFunction<Integer> f = x -> x + base + e; return f.applyAsDouble(5); ==> 15.5 Double
+Function<Object, String> f = Object::toString; return f.apply(12); ==> 12 String
+Function<String, Integer> f = Integer::valueOf; return f.apply("12"); ==> 12 Integer
+Supplier<Integer> f = "hello"::length; return f.get(); ==> 5 Integer
+Supplier<List<String>> f = ArrayList::new; return f.get(); ==> []
+Supplier<Depot> f = Depot::new; return f.get().bays; ==> 3 Integer
+Function<Integer, Depot> f = Depot::new; return f.apply(6).bays; ==> 6 Integer
+IntFunction<int[]> f = int[]::new; return f.apply(3).length; ==> 3 Integer
+return skus.stream().toArray(String[]::new); ==> [a, b] String[]
+return skus.stream().collect(Collectors.toCollection(TreeSet::new)); ==> [a, b] TreeSet
+return skus.stream().collect(Collectors.toMap(x -> x, String::length)); ==> {a=1, b=1}
+return skus.stream().collect(Collectors.groupingBy(String::length)); ==> {1=[a, b]}
+return skus.stream().collect(Collectors.groupingBy(x -> x.length(), Collectors.counting())); ==> {1=2}
+return picked.stream().mapToInt(Integer::intValue).sum(); ==> 3000 Integer
+return picked.stream().mapToInt(x -> x).max().getAsInt(); ==> 2000 Integer
+return picked.stream().reduce(0, Integer::sum); ==> 3000 Integer
+return picked.stream().reduce(0, (a, b) -> a + b); ==> 3000 Integer
+return skus.stream().sorted(Comparator.comparing(String::length).thenComparing(Comparator.reverseOrder())).toList(); ==> [b, a]
+return IntStream.range(0, 5).map(x -> x * x).boxed().collect(Collectors.toList()); ==> [0, 1, 4, 9, 16]
+return IntStream.rangeClosed(1, 3).mapToObj(x -> "n" + x).collect(Collectors.joining(",")); ==> n1,n2,n3 String
+return skus.stream().flatMap(x -> Stream.of(x, x + x)).toList(); ==> [a, aa, b, bb]
+return skus.stream().anyMatch("a"::equals); ==> true Boolean
+return picked.stream().filter(x -> x > 1000).findFirst().map(x -> x / 2).orElse(-1); ==> 1000 Integer
+return Optional.of(5).map(x -> x + 1).orElseThrow(IllegalStateException::new); ==> 6 Integer
+return Optional.empty().orElseThrow(() -> new IllegalStateException("none")); ==> throws IllegalStateException none
+skus.forEach(x -> Depot.book(x, 0)); return 0; ==> 0 Integer log ab
+picked.removeIf(x -> x > 1000); return picked; ==> [1000] changes {picked=[1000]}
+picked.replaceAll(x -> x * 2); return picked; ==> [2000, 4000] changes {picked=[2000, 4000]}
+Map<String, Integer> m = new HashMap<>(); m.merge("a", 1, Integer::sum); m.merge("a", 1, Integer::sum); return m; ==> {a=2}
+Map<String, List<Integer>> m = new TreeMap<>(); m.computeIfAbsent("a", x -> new ArrayList<>()).add(3); return m; ==> {a=[3]}
+
+# ---- Checked exceptions, which a script may throw
+
+throw new java.io.IOException("x"); ==> throws IOException x
+throw new Exception("x"); ==> throws Exception x
+throw "x"; ==> throws RuntimeException x
+throw onHand > 3 ? "too many" : "few"; ==> throws RuntimeException too many
+Depot.unload(); return 1; ==> 1 Integer
+return Depot.unloadPallet(3); ==> 3 Integer
+try { Depot.unload(); } finally { onHand++; } return 1; ==> 1 Integer changes {onHand=6}
+try (Lorry x = new Lorry()) { } return 1; ==> 1 Integer
+try { Depot.unload(); } finally { throw new java.io.IOException("late"); } ==> throws IOException late
+try { throw new java.io.IOException("first"); } catch (java.io.IOException e) { throw new Exception("then", e); } ==> throws Exception then
+java.util.concurrent.Callable<Integer> r = () -> Depot.unloadPallet(3); return r.call(); ==> 3 Integer
+
+# ---- What MVEL adds to Java
+
+return sku > "a"; ==> true Boolean
+return; ==> null
+if (onHand > 3) { return; } return 1; ==> null
+return [1, 2, 3].size(); ==> 3 Integer
+return ["a": 1, "b": 2]; ==> {a=1, b=2}
+var l = [1, 2]; l.add(3); return l; ==> [1, 2, 3]
+return 5B.add(2B); ==> 7 BigDecimal
+return ~5I; ==> -6 BigInteger
+return sku in ["str", "x"]; ==> true Boolean
+boolean b = false; b |= onHand > 3; return b; ==> true Boolean
+boolean b = true; b &= false; return b; ==> false Boolean
+
+# ---- Statements that return, or never end
+
+for (;;) { onHand++; if (onHand > 10) return onHand; } ==> 11 Integer changes {onHand=11}
+switch (onHand) { case 1: return 2; default: return 3; } ==> 3 Integer
+synchronized (depot) { return depot.bays; } ==> 3 Integer
+switch (onHand) { case 4: case 5: return "pair"; default: return "other"; } ==> pair String
+switch (sku) { case "a": case "str": return 1; } return 2; ==> 1 Integer
+Supplier<Object> f = () -> { for (;;) { } }; return 0; ==> 0 Integer
+Runnable r = () -> { while (true) { } }; return 0; ==> 0 Integer
+var l = [new Depot.Crate<String>("a"), new Depot.Crate<String>("b")]; return [l.get(0), l.get(1)].size(); ==> 2 Integer
+var l = [1, 2]; return Depot.count(l.get(0), l.get(1)); ==> 2 things String
+var l = [1, 2]; return String.format("%s-%s", l.get(0), l.get(1)); ==> 1-2 String

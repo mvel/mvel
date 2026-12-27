@@ -452,26 +452,7 @@ public final class IrEmitter {
                 lastLine = -1;
             };
             return protect(() -> stmt(t.body), t.catches, onExit,
-                           t.finallyBlock == null || completes(t.finallyBlock));
-        }
-
-        /** Whether a finally block can complete normally, found by a dry structural check rather than by emitting it. */
-        private static boolean completes(Ir.Stmt s) {
-            if (s instanceof Ir.Block b) {
-                for (Ir.Stmt c : b.statements) {
-                    if (!completes(c)) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-            if (s instanceof Ir.Return || s instanceof Ir.Throw || s instanceof Ir.Break || s instanceof Ir.Continue) {
-                return false;
-            }
-            if (s instanceof Ir.If i) {
-                return i.elseStmt == null || completes(i.thenStmt) || completes(i.elseStmt);
-            }
-            return true;
+                           t.finallyCompletes);
         }
 
         private interface Body {
@@ -1095,6 +1076,9 @@ public final class IrEmitter {
             mv.visitJumpInsn(Opcodes.GOTO, end);
             mv.visitLabel(no);
             mv.visitInsn(Opcodes.POP);
+            // Nothing reads the variable where the test fails, but the verifier only sees that both ways meet.
+            mv.visitInsn(Opcodes.ACONST_NULL);
+            mv.visitVarInsn(Opcodes.ASTORE, i.binding.slot);
             mv.visitInsn(Opcodes.ICONST_0);
             mv.visitLabel(end);
         }

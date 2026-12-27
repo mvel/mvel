@@ -158,28 +158,36 @@ compiles the same tree with javac. A user of `prefer` mode sees no difference ex
 information.
 
 **A program javac would reject must not get past the backend.** The backend has no diagnostics, so an invalid
-program that it compiled anyway would *run* where it should fail to compile. Wherever the builder notices
-that a program is invalid, it throws `UnsupportedConstructException` and javac produces the message. Checked
-today: a variable declared twice, a private or otherwise inaccessible member or class, assignment to a final
-field, a narrowing conversion that needs a cast, `new` of an abstract class, `var` without a usable type,
-arithmetic on operands that are not numbers.
+program that it compiled anyway would *run* where it should fail to compile. Wherever the backend notices that a
+program is invalid, it throws `UnsupportedConstructException` and javac produces the message. Two parts look:
 
-This is the weakest part of the design. The checks are the ones the existing tests exposed plus the obvious
-neighbours; they are not a type checker. Known holes: definite assignment, unreachable code, checked
-exceptions, and reference assignments that only generics forbid (`String s = rawMap.get(k)` compiles with a
-cast inserted). Closing them means either a real checking pass over the IR or keeping javac in the loop for
-validation; see section 13.
+- The **builder**, while it gives types: assignment, method and casting conversions including type arguments,
+  duplicate and hidden variables, access, assignment to a final field, labels of a `switch`, what a `return` gives
+  back, operators on operands they do not take.
+- **`Flow`**, on the finished IR: statements that cannot be reached and a missing `return` (JLS 14.22), variables
+  read before they are set (16), assignment to final variables and to ones a lambda has captured (4.12.4), checked
+  exceptions that a lambda does not catch, or that are caught and never thrown (11.2). A script itself may throw
+  any exception. `Constants` tells it which conditions are
+  constant expressions (15.29), since `while (1 < 2)` never ends and `while (n < 2)` may.
+
+This is not a type checker, and there is no proof that it is complete. What it is measured against is in
+section 8. Where the backend cannot tell, it declines.
 
 **Nothing is decided by a type that is not known.** The builder works with erased types and with what the
-solver infers, and the solver infers less than javac. Given `var bin = new Bin<>("washer")`, javac knows that
-`bin.content()` is a String; here it is an Object. Calling `print(bin.content())` with overloads for both would
-silently print the wrong label. So the builder marks such values as vague, and where the type of a vague value
+solver infers, and the solver infers less than javac. After `skus.stream().map(sku -> { return sku; })` javac knows
+that this is a stream of Strings; the solver does not. Calling `print(sku)` on its elements with overloads for
+String and Object would silently print the wrong label. So the builder marks such values as vague, and where the type of a vague value
 decides the meaning, the unit goes to javac: the choice of an overload, a conversion to a primitive, a
 conditional whose other branch is a number. Passing the value on is fine.
 
 The solver can also be wrong, not only silent: for `x -> print(x)` it at times picks `print(Object)` where x is
 a String. Each choice it makes between overloads is therefore made a second time by `Overloads`, and if the two
 differ the unit goes to javac.
+
+Two things the solver gets wrong are written into the copy of the tree before it is asked: the type arguments of
+`new Bin<>("washer")` where nothing around the expression has a say in them (`Diamonds`), and the type of a
+calculation, since the solver says that `~flags` is a short for a short `flags` (`Promotions`). The builder checks
+each of the latter against the type it finds itself.
 
 **When the solver finds nothing**, `Overloads` chooses the method or constructor by reflection, in the three
 phases of JLS 15.12.2. It judges a generic method by the bounds of its type variables, so it can accept a call
@@ -221,39 +229,57 @@ hand units to javac on purpose (with them: 1746 of 1794 direct, 48 handed to jav
 |---|---|---|---|---|---|
 | first version | 1742 | 1616 (92.8%) | 126 | not counted | not counted |
 | solver gaps closed | 1777 | 1735 (97.6%) | 42 | 13 | 29 |
+| 2026-12-27, all modules | 1988 | 1957 (98.4%) | 31 | 0 | 31 |
 
-The two rows are from different states of main, so the totals differ. Of the 1748 units that are valid
-programs, 1735 (99.3%) were compiled directly. The JVM refused none.
+The rows are from different states of main, so the totals differ. The last one is without the backend's own three
+test classes. Every unit in it that is a valid program is compiled directly. The JVM refused none.
 
 What these numbers say and do not say:
 
 - They count *units the test suite compiles*, not language features, and a unit falls back whole if one node
   in it is unsupported.
 - A passing test shows that the backend's class gave the answer the test expects. The suite was not written
-  to probe a bytecode generator; corner cases of the emitter that no test reaches are unchecked.
+  to probe a bytecode generator, which is what the comparison below is for.
 - The first `prefer` run had 6 failing tests. Three were backend defects: a typed `null` as a varargs
   argument, a method reference used through a raw type, and `assert`, which the first version dropped
   instead of handing to javac. Three were programs javac rejects that the backend accepted (a variable
   declared twice, and a private method called in two tests), which led to the rule in section 6.
 - The table is from JDK 21. On 2026-12-27 `mvn clean verify` with `prefer` was run over all modules on JDK 17,
-  21 and 25: no failures, and the same counts on each (1868 units, 1818 direct, 19 compiled by javac, 31
-  rejected by javac too, none refused by the JVM).
+  21 and 25: no failures, and the same counts on each. With the backend's own tests they are 2406 units, 2368
+  direct, 3 compiled by javac (handed over by a test on purpose), 35 rejected by javac too, none refused by the JVM.
+
+### Compared with javac
+
+Two tests compile a program both ways, run both classes and compare all that can be seen: the result and its
+class, what was thrown, what was logged and in which order, and which variables changed.
+
+- `SameAsJavacTest` reads programs from text files, one on a line: 314 valid ones with their outcome, 128 that javac
+  rejects and the backend must decline, and 7 valid ones that are still left to javac.
+- `RandomProgramsTest` makes programs up from a seed, 100 in a normal build. `-Dmvel3.bytecode.random.programs` and
+  `-Dmvel3.bytecode.random.seed` make it search further.
+
+The first run of the hand-written programs found 50 of about 130 invalid programs accepted, and 4 of about 250 valid
+ones with a wrong result. Made-up programs then found errors that nobody had thought of writing down:
+
+- `(Object) 100` was still taken for a number, so `rush ? (Object) 100 : (Object) '0'` gave 48;
+- `List.of(~flags)` was a list of Short, and reading from it failed;
+- `(rush ? sku : 1f) instanceof Character` was accepted, which javac refuses;
+- a variable in `value instanceof String text` made a class that the JVM refused.
+
+After these were fixed, 3898 valid made-up programs gave the same result both ways and 1286 invalid ones were all
+declined; 170 valid ones were left to javac. That is evidence, not proof: the generator writes only the constructs it knows.
 
 ### In CI
 
 Both workflows run the tests a second time with `prefer`, on JDK 17, 21 and 25 on Linux. The job summary shows
-the coverage. The job fails if the JVM refuses a class, which no test would show because javac then compiles
-the unit again, and if nothing was compiled directly. It does not fail when coverage drops. On main the run
-does not hold back the snapshot, since the backend is off by default.
+the coverage. The job fails if
 
-The 13 valid units that still went to javac:
+- the JVM refuses a class, which no test would show because javac then compiles the unit again;
+- javac compiled more units than the number in `check-bytecode-report.sh`, that is, if coverage drops. The log then
+  shows each with its code;
+- nothing was compiled directly.
 
-```
-   6  constructor reference (String[]::new)
-   4  + between two values of unknown type (elements of a tuple made with <>)
-   2  assert
-   1  switch on a string
-```
+On main the run does not hold back the snapshot, since the backend is off by default.
 
 ### What the solver gaps were
 
@@ -264,6 +290,7 @@ The 13 valid units that still went to javac:
   has its parent.
 - In `String::trim` MVEL's parser says String is a name, not a type, and the solver then looks for a `trim` that
   takes an argument. In the copy it is a type.
+- The solver does not infer the type arguments of `new Tuple2<>(1, 2)` (section 6).
 - `Arrays.stream(int[])` is ambiguous to the solver, and it does not find some nested generic calls. These go to
   `Overloads` (section 6).
 
@@ -271,16 +298,21 @@ The tree handed to javac is the original. The solver itself is not changed.
 
 ### Not supported yet (falls back)
 
-`assert`; try-with-resources; switch on strings and enums, arrow-form switch with patterns or guards; switch
-*expressions*; constructor references and `super::method`; anonymous and nested classes, records, enums and
-interfaces as compiled units; inner-class creation; qualified `this`/`super`; cast to an intersection type;
-record patterns.
+- `switch` with arrows, several labels or a value. javac takes these only if it is asked for Java 14 or later, and
+  MVEL asks for Java 11 on most JDKs (`JavaConfiguration.findJavaVersion`).
+- A resource of `try` that is not declared there: `try (door)`.
+- `super::method`, and references to a method with variable arguments.
+- A conditional between a number and the result of a generic method, as an argument or with different number types.
+- Local and anonymous classes, nested classes, records, enums and interfaces as compiled units; inner-class creation.
+- Qualified `this` and `super`; a cast to an intersection type; record patterns.
+- What the solver cannot infer: the result of a lambda with a block, where an overload depends on it.
 
 ### Differences from javac's output that are not defects
 
 - String concatenation uses `StringBuilder`, not `invokedynamic` `makeConcatWithConstants`.
 - No generic `Signature` attributes, so reflection on an evaluator class sees raw types.
-- Constant expressions are not folded, except a negated literal.
+- Constant expressions are not folded, except a negated literal and conditions. MVEL compares strings with `equals`, so
+  this cannot be seen with `==`.
 
 ## 9. File mode (mvel/mvel#619)
 
@@ -377,15 +409,16 @@ is delegated to Maven or a JPS builder plugin runs the same compiler.
 
 In order of value:
 
-1. **Solver gaps** — done for what the test suite contains (section 8). Left: inferring the type arguments of
-   `<>`, which would settle most of what section 6 calls vague.
-2. **A differential test in the build**: run the TCK in `require` mode over an explicit list of expressions
-   known to be supported, so a regression in coverage fails CI instead of silently falling back.
-3. **Bytecode verification in tests** with ASM's `CheckClassAdapter` (`asm-util`, test scope), so emitter
-   defects show up as a precise message rather than a `VerifyError`.
+1. **Solver gaps** — done for what the test suite contains (section 8).
+2. **A differential test in the build** — done: `SameAsJavacTest`, `RandomProgramsTest`, and a limit in CI on what
+   may go to javac (section 8).
+3. **Bytecode verification in tests** with ASM's `CheckClassAdapter` — dropped. The JVM verifies every class when it
+   is defined, each test that compiles also defines, and a refused class fails the tests in `require` mode and the CI
+   job in `prefer` mode. All it would add is a clearer message.
 4. **JDK 17 and 25** runs — done, in CI (section 8).
-5. **Decide the validation strategy** (section 6): an IR checking pass, or javac kept as validator in
-   development builds.
+5. **Validation** (section 6) — a pass over the IR now checks reachability, variables that may not be set, and
+   exceptions. Whether that is enough to make `prefer` the default, or javac should stay on as a check in development
+   builds, is still to be decided.
 6. **`MVELBatchCompiler`** on the backend.
 7. **The unsupported constructs** in section 8, by frequency in real rule bases.
 8. **File mode**: the two-step multi-unit API, generic signatures, nested declarations (section 9).

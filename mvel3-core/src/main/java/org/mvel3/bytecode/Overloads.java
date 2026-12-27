@@ -125,15 +125,76 @@ final class Overloads {
             if (!fixed && !(candidate.isVarArgs() && argumentCount >= parameters.length - 1)) {
                 continue;
             }
+            Class<?> parameter;
             if (candidate.isVarArgs() && argument >= parameters.length - 1) {
-                return true; // the array itself, or one of its elements
+                if (fixed) {
+                    return true; // the array itself, or its only element
+                }
+                parameter = parameters[parameters.length - 1].getComponentType();
+            } else {
+                parameter = parameters[argument];
             }
-            if (seen != null && seen != parameters[argument]) {
+            if (seen != null && seen != parameter) {
                 return true;
             }
-            seen = parameters[argument];
+            seen = parameter;
         }
         return false;
+    }
+
+    /**
+     * Those of the candidates that take the arguments whose types are known.
+     *
+     * @param known the type of each argument, null where it is not known
+     */
+    List<Executable> possible(List<? extends Executable> candidates, List<Type> known) {
+        List<Executable> result = new ArrayList<>();
+        for (Executable candidate : candidates) {
+            Class<?>[] parameters = candidate.getParameterTypes();
+            boolean takesAll = parameters.length == known.size() || (candidate.isVarArgs() && known.size() >= parameters.length - 1);
+            for (int i = 0; takesAll && i < known.size(); i++) {
+                Type type = known.get(i);
+                takesAll = type == null
+                           || (parameters.length == known.size() && converts(type, Type.getType(parameters[i]), true))
+                           || (candidate.isVarArgs() && converts(type, Type.getType(parameterAt(parameters, i, true)), true));
+            }
+            if (takesAll) {
+                result.add(candidate);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * The method or constructor with the given erased parameters, as the class has it; of several, declared in
+     * the class and in what it extends, the one furthest down. Null if there is none.
+     */
+    static Executable find(Class<?> owner, String name, String descriptor) {
+        Type[] wanted = Type.getArgumentTypes(descriptor);
+        List<Executable> all = new ArrayList<>();
+        if (name.equals("<init>")) {
+            all.addAll(Arrays.asList(owner.getDeclaredConstructors()));
+        } else {
+            all.addAll(Arrays.asList(owner.getMethods()));
+            for (Class<?> c = owner; c != null; c = c.getSuperclass()) {
+                all.addAll(Arrays.asList(c.getDeclaredMethods()));
+            }
+            if (owner.isInterface()) {
+                all.addAll(Arrays.asList(Object.class.getMethods()));
+            }
+        }
+        Executable found = null;
+        for (Executable e : all) {
+            Class<?>[] parameters = e.getParameterTypes();
+            boolean same = !e.isSynthetic() && (e instanceof Constructor || e.getName().equals(name)) && parameters.length == wanted.length;
+            for (int i = 0; same && i < wanted.length; i++) {
+                same = Type.getType(parameters[i]).equals(wanted[i]);
+            }
+            if (same && (found == null || found.getDeclaringClass().isAssignableFrom(e.getDeclaringClass()))) {
+                found = e;
+            }
+        }
+        return found;
     }
 
     static List<Constructor<?>> constructors(Class<?> owner) {

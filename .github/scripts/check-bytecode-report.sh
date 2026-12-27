@@ -5,7 +5,14 @@
 # In prefer mode a class that the JVM refuses is compiled again by javac, so the tests pass although the
 # backend is at fault. This script fails then, and also when there is no report or nothing was compiled
 # straight to bytecode, because the run has tested nothing.
+#
+# It fails as well when javac compiled more units than expected: then the backend has lost something it could
+# do, or a new test uses something it cannot do yet. In the second case raise the number below, or better,
+# teach the backend.
 set -euo pipefail
+
+# What javac compiles instead in the whole test suite. DirectBytecodeTest hands these over on purpose.
+expected_gaps=3
 
 report="${1:?usage: check-bytecode-report.sh <report file>}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
@@ -44,4 +51,13 @@ if (( refused > 0 )); then
     echo "::error::The JVM refused $refused units that the backend produced. javac compiled them again, so no test failed"
     grep -F 'rejected by the JVM:' "$report" || true
     exit 1
+fi
+if (( gaps > expected_gaps )); then
+    echo "::error::javac compiled $gaps units that the backend does not compile, and $expected_gaps are expected"
+    # Each is followed by its code, indented.
+    awk '/^javac compiled it:/ { show = 1; print; next } /^ / { if (show) print; next } { show = 0 }' "$report"
+    exit 1
+fi
+if (( gaps < expected_gaps )); then
+    echo "::notice::javac compiled only $gaps units, and $expected_gaps are expected: lower the number in check-bytecode-report.sh"
 fi

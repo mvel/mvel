@@ -181,6 +181,9 @@ public final class DirectBytecode {
         Detail detail = HANDED_OVER.get();
         if (detail != null) {
             HANDED_OVER.remove();
+            if (mode == Mode.OFF) {
+                return; // another unit: with the backend off nothing is handed over
+            }
             detail.compiledByJavac = true;
             FALLBACK_COMPILED.incrementAndGet();
         }

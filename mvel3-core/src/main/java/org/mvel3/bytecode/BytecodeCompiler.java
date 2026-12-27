@@ -17,6 +17,7 @@
 package org.mvel3.bytecode;
 
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.DataKey;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodReferenceExpr;
@@ -92,8 +93,7 @@ public final class BytecodeCompiler {
      * </ul>
      */
     private static CompilationUnit solvable(CompilationUnit unit) {
-        CompilationUnit copy = (CompilationUnit) unit.accept(new MvelCloneVisitor(), null);
-        copy.printer(new DefaultPrettyPrinter(MVELPrintVisitor::new, new DefaultPrinterConfiguration()));
+        CompilationUnit copy = copy(unit);
         for (MethodReferenceExpr reference : copy.findAll(MethodReferenceExpr.class)) {
             Expression scope = reference.getScope();
             ClassOrInterfaceType type = typeNamedBy(scope);
@@ -106,6 +106,30 @@ public final class BytecodeCompiler {
                 reference.setScope(typeExpr);
             }
         }
+        // The solver has by now looked at the tree as it was before a change, so it gets a new one.
+        if (Promotions.write(copy)) {
+            copy = copy(copy);
+        }
+        while (Diamonds.fillOne(copy)) {
+            copy = copy(copy);
+        }
+        return copy;
+    }
+
+    /**
+     * A copy without the types that the solver has worked out so far. It keeps them in the nodes, a copy of
+     * a node takes them over, and they are wrong where the tree was changed since.
+     */
+    private static CompilationUnit copy(CompilationUnit unit) {
+        CompilationUnit copy = (CompilationUnit) unit.accept(new MvelCloneVisitor(), null);
+        copy.walk(node -> {
+            for (DataKey<?> key : List.copyOf(node.getDataKeys())) {
+                if (node.getData(key) instanceof ResolvedType) {
+                    node.removeData(key);
+                }
+            }
+        });
+        copy.printer(new DefaultPrettyPrinter(MVELPrintVisitor::new, new DefaultPrinterConfiguration()));
         return copy;
     }
 

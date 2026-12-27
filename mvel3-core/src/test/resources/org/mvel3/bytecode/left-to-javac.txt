@@ -1,0 +1,18 @@
+# Valid programs the bytecode backend does not compile yet, and their outcome with javac. See SameAsJavacTest.
+# One that the backend learns to compile belongs in same-as-javac.txt.
+
+# ---- Conditional expressions
+
+return picked.isEmpty() ? 0 : Collections.max(picked); ==> 2000 Integer
+return Depot.kindOf(true ? 1 : "a"); ==> Object String
+Comparable<?> c = onHand > 3 ? sku : weight; return c; ==> str String
+return Depot.kindOf(onHand > 3 ? sku : weight); ==> Object String
+
+# ---- Generic types and inference
+
+Object o = true ? Depot.same(5) : 2.5; return o; ==> 5 Integer
+
+# ---- Lambdas and method references
+
+return picked.stream().map(x -> (byte) 3).map(b -> ~b).map(n -> Depot.kindOf(n)).toList(); ==> [Integer, Integer]
+Supplier<Object> q = () -> true ? Depot.same(5) : 2; return q.get(); ==> 5 Integer

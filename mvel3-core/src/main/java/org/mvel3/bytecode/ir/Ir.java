@@ -70,6 +70,8 @@ public final class Ir {
         public final List<String> exceptions = new ArrayList<>();
         /** The parameters, not including {@code this}. */
         public final List<Local> params = new ArrayList<>();
+        /** For the body of a lambda: the checked exceptions that the interface method allows. Null for a method. */
+        public List<String> lambdaExceptions;
         /** Null for an abstract method. */
         public Block body;
         public int line;
@@ -84,6 +86,10 @@ public final class Ir {
         public final int slot;
         /** A temporary has no entry in the table of local variables that a debugger reads. */
         public final boolean synthetic;
+        /** Declared final, or a copy that a lambda has of a variable around it. */
+        public boolean isFinal;
+        /** The value of a constant variable: one that is final and starts with a constant (JLS 4.12.4). Otherwise null. */
+        public Const constant;
 
         public Local(String name, Type type, int slot, boolean synthetic) {
             this.name = name;
@@ -168,6 +174,8 @@ public final class Ir {
         /** Null for a static field. */
         public final Expr receiver;
         public final Type fieldType;
+        /** For a static final field, whose value may be a constant that the compiler of its class knows. */
+        public boolean mayBeConstant;
 
         public FieldLoad(String owner, String name, Type fieldType, Expr receiver) {
             super(fieldType);
@@ -260,6 +268,8 @@ public final class Ir {
         /** Null for a static call. */
         public final Expr receiver;
         public final List<Expr> args;
+        /** The exceptions the call declares, as internal names. */
+        public List<String> exceptions = List.of();
 
         public Call(CallKind kind, String owner, String name, String descriptor, boolean ownerIsInterface,
                     Expr receiver, List<Expr> args) {
@@ -278,6 +288,8 @@ public final class Ir {
         public final String owner;
         public final String descriptor;
         public final List<Expr> args;
+        /** The exceptions the constructor declares, as internal names. */
+        public List<String> exceptions = List.of();
 
         public New(String owner, String descriptor, List<Expr> args) {
             super(Type.getObjectType(owner));
@@ -572,9 +584,16 @@ public final class Ir {
 
     public static final class Break extends Stmt {
         public final JumpTarget target;
+        /** Not in the source: the end of a case with an arrow. */
+        public final boolean implicit;
 
         public Break(JumpTarget target) {
+            this(target, false);
+        }
+
+        public Break(JumpTarget target, boolean implicit) {
             this.target = target;
+            this.implicit = implicit;
         }
     }
 
@@ -621,6 +640,8 @@ public final class Ir {
         public final List<Catch> catches;
         /** May be null. */
         public final Block finallyBlock;
+        /** Whether the finally block can complete normally. Worked out by the flow check. */
+        public boolean finallyCompletes = true;
 
         public Try(Block body, List<Catch> catches, Block finallyBlock) {
             this.body = body;

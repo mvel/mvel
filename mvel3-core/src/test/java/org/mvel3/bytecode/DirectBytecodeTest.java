@@ -240,25 +240,30 @@ class DirectBytecodeTest {
 
     // ----------------------------------------------------------------- what is left to javac, and how
 
-    private static final String STOCK_CHECK = "assert onHand >= 0 : \"negative stock\"; return onHand * 2;";
+    /** The backend does not work out what a choice between the result of a generic method and another number is. */
+    private static final String SMALLEST_PICK = "Object pick = onHand == 0 ? 0.0 : java.util.Collections.min(picked); return pick;";
+
+    private static CompilerParameters<Map<String, Object>, Void, Object> smallestPick() {
+        return MVEL.map().var("onHand", int.class).var("picked", List.class, "<Integer>").out(Object.class).block(SMALLEST_PICK).build();
+    }
 
     @Test
     void aRuleTheBackendCannotCompileYetIsCompiledByJavacInstead() {
         DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
 
-        Object doubled = evaluate(MVEL.map().var("onHand", int.class).out(Object.class).block(STOCK_CHECK).build(), warehouse());
+        Object pick = evaluate(smallestPick(), warehouse());
 
-        assertThat(doubled).isEqualTo(80);
+        assertThat(pick).isEqualTo(3); // and not 3.0
         assertThat(direct()).isZero();
         assertThat(fallback()).isEqualTo(1);
-        assertThat(fallback("AssertStmt")).isEqualTo(1);
+        assertThat(fallback("ConditionalExpr")).isEqualTo(1);
     }
 
     @Test
     void inRequireModeSuchARuleIsAnError() {
-        assertThatThrownBy(() -> evaluate(MVEL.map().var("onHand", int.class).out(Object.class).block(STOCK_CHECK).build(), warehouse()))
+        assertThatThrownBy(() -> evaluate(smallestPick(), warehouse()))
                 .isInstanceOf(UnsupportedConstructException.class)
-                .hasMessageContaining("AssertStmt");
+                .hasMessageContaining("ConditionalExpr");
     }
 
     @Test
@@ -363,22 +368,31 @@ class DirectBytecodeTest {
 
     static Stream<Arguments> rulesThatHangOnAnInferredType() {
         return Stream.of(
-                // javac infers a Bin<String>, and with it which label is printed
+                // a Bin<String>, and with it which label is printed
                 Arguments.of("var bin = new Bin<>(\"washer\"); return ShelfLabels.print(bin.content());", "SKU washer"),
-                Arguments.of("return skus.stream().map(sku -> { return sku; }).map(sku -> ShelfLabels.print(sku)).findFirst().get();", "SKU bolt-m6"),
-                // javac infers a Bin<Character>, which is unboxed before it becomes an int
+                // a Bin<Character>, which is unboxed before it becomes an int
                 Arguments.of("var bin = new Bin<>('A'); int code = bin.content(); return code;", 65),
-                // javac infers a Bin<Integer>, and a choice between two numbers makes both a double
+                // a Bin<Integer>, and a choice between two numbers makes both a double
                 Arguments.of("var bin = new Bin<>(1); return true ? bin.content() : 2.5;", 1.0));
     }
 
-    /** Where the backend does not know a type as well as javac does, it must not guess what the rule means. */
+    /** What {@code new Bin<>(..)} is a bin of is nowhere in the rule, but it decides what the rule means. */
     @ParameterizedTest
     @MethodSource("rulesThatHangOnAnInferredType")
-    void aRuleWhoseMeaningHangsOnATypeOnlyJavacKnowsIsLeftToJavac(String rule, Object expected) {
+    void theTypeOfWhatIsInABinIsInferred(String rule, Object expected) {
+        assertThat(evaluate(labelRule(rule), warehouse())).isEqualTo(expected);
+        assertThat(direct()).isEqualTo(1);
+    }
+
+    /** A lambda with a block: the backend does not know as well as javac does what comes out of it, so it must not guess. */
+    private static final String LABEL_OF_A_BLOCK_LAMBDA =
+            "return skus.stream().map(sku -> { return sku; }).map(sku -> ShelfLabels.print(sku)).findFirst().get();";
+
+    @Test
+    void aRuleWhoseMeaningHangsOnATypeOnlyJavacKnowsIsLeftToJavac() {
         DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
 
-        assertThat(evaluate(labelRule(rule), warehouse())).isEqualTo(expected);
+        assertThat(evaluate(labelRule(LABEL_OF_A_BLOCK_LAMBDA), warehouse())).isEqualTo("SKU bolt-m6");
         assertThat(direct()).isZero();
         assertThat(fallback()).isEqualTo(1);
     }
@@ -387,12 +401,74 @@ class DirectBytecodeTest {
     void theStatisticsTellAGapInTheBackendFromARuleNobodyCanCompile() {
         DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
 
-        evaluate(labelRule("var bin = new Bin<>(\"washer\"); return ShelfLabels.print(bin.content());"), warehouse());
+        evaluate(labelRule(LABEL_OF_A_BLOCK_LAMBDA), warehouse());
         assertThatThrownBy(() -> evaluate(labelRule("return skus.weigh();"), warehouse())).isInstanceOf(MVELCompilationException.class);
 
         DirectBytecode.Statistics now = DirectBytecode.statistics();
         assertThat(now.fallbackCompiled() - before.fallbackCompiled()).isEqualTo(1);
         assertThat(now.fallbackRejected() - before.fallbackRejected()).isEqualTo(1);
+    }
+
+    @Test
+    void aRuleCompiledWithTheBackendOffIsNotCountedAsHandedToJavac() {
+        DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
+        assertThatThrownBy(() -> evaluate(labelRule("return skus.weigh();"), warehouse())).isInstanceOf(MVELCompilationException.class);
+        DirectBytecode.setMode(DirectBytecode.Mode.OFF);
+        assertThat(evaluate(labelRule("return skus.size();"), warehouse())).isEqualTo(5);
+
+        // javac rejected the first rule, and the second was never offered to the backend
+        assertThat(DirectBytecode.statistics().fallbackCompiled()).isEqualTo(before.fallbackCompiled());
+        assertThat(fallback()).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------------ statements beyond the basics
+
+    @Test
+    void aSwitchOnAProductCodeFallsThroughLikeJava() {
+        // "Aa" and "BB" have the same hash code, so a switch that looked only at that would mix up the two shelves
+        String rule = "int shelf = 0;\n" +
+                      "switch (skus.get(0)) {\n" +
+                      "    case \"Aa\": shelf = 1; break;\n" +
+                      "    case \"BB\": shelf = 2; break;\n" +
+                      "    case \"bolt-m6\": shelf = 3;\n" +
+                      "    case \"nut-m6\": shelf += 10; break;\n" +
+                      "    default: shelf = 99;\n" +
+                      "}\n" +
+                      "return shelf;";
+        Map<String, Object> vars = warehouse();
+
+        assertThat(evaluate(labelRule(rule), vars)).isEqualTo(13);
+        vars.put("skus", List.of("BB"));
+        assertThat(evaluate(labelRule(rule), vars)).isEqualTo(2);
+        vars.put("skus", List.of("Aa"));
+        assertThat(evaluate(labelRule(rule), vars)).isEqualTo(1);
+        vars.put("skus", List.of("rivet"));
+        assertThat(evaluate(labelRule(rule), vars)).isEqualTo(99);
+        assertThat(fallback()).isZero();
+    }
+
+    @Test
+    void anAssertionIsCheckedOnlyWhereAssertionsAreEnabled() {
+        CompilerParameters<Map<String, Object>, Void, Object> rule = MVEL.map().var("onHand", int.class).out(Object.class)
+                .block("assert onHand >= 0 : \"negative stock\"; return onHand * 2;").build();
+        Map<String, Object> vars = warehouse();
+
+        assertThat(evaluate(rule, vars)).isEqualTo(80);
+        vars.put("onHand", -1);
+        // surefire runs tests with assertions enabled
+        assertThatThrownBy(() -> evaluate(rule, vars)).isInstanceOf(AssertionError.class).hasMessage("negative stock");
+        assertThat(fallback()).isZero();
+    }
+
+    /** javac says that the variable might not have been set; the backend must not compile it to a wrong value or a broken class. */
+    @Test
+    void aRuleThatReadsAVariableItMayNotHaveSetIsRefusedByJavac() {
+        DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
+
+        assertThatThrownBy(() -> evaluate(labelRule("int shelf; if (skus.size() > 9) { shelf = 1; } return shelf;"), warehouse()))
+                .isInstanceOf(MVELCompilationException.class)
+                .hasMessageContaining("might not have been initialized");
+        assertThat(direct()).isZero();
     }
 
     private static CompilerParameters<Map<String, Object>, Void, Object> stockRule(String expression) {
