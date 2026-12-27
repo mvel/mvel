@@ -3045,4 +3045,54 @@ class Antlr4MvelParserJavaParserASTTest {
     private String toString(Node n) {
         return PrintUtil.printNode(n);
     }
+
+    @Test
+    void testObjectCreation_typeArgumentsBelongToTheClassNotToItsPackage() {
+        ObjectCreationExpr creation = new Antlr4MvelParser().parseExpression("new java.util.ArrayList<String>()").getResult().get().asObjectCreationExpr();
+
+        assertThat(creation.getType().asString()).isEqualTo("java.util.ArrayList<String>");
+        assertThat(creation.getType().getTypeArguments().get()).hasSize(1);
+        assertThat(creation.getType().getScope().get().getTypeArguments()).isEmpty();
+    }
+
+    @Test
+    void testObjectCreation_eachClassHasItsOwnTypeArguments() {
+        ObjectCreationExpr creation = new Antlr4MvelParser().parseExpression("new Outer<String>.Inner<>()").getResult().get().asObjectCreationExpr();
+
+        assertThat(creation.getType().getTypeArguments().get()).isEmpty();
+        assertThat(creation.getType().getScope().get().asString()).isEqualTo("Outer<String>");
+    }
+
+    @Test
+    void testCompilationUnit_everyTypeKnowsItsCompilationUnit() {
+        CompilationUnit unit = new Antlr4MvelParser()
+                .parse("class Order {} class Invoice {} class Payment {}").getResult().get();
+
+        assertThat(unit.getTypes()).extracting(type -> type.getNameAsString()).containsExactly("Order", "Invoice", "Payment");
+        assertThat(unit.getTypes()).allSatisfy(type -> assertThat(type.getParentNode()).contains(unit));
+    }
+
+    @Test
+    void testFormalParameters_canBeReadInOneWayOnly() {
+        String source = "class Order { void add(String sku, int count, double price, boolean gift) {} }";
+        Mvel3Parser parser = new Mvel3Parser(new org.antlr.v4.runtime.CommonTokenStream(
+                new Mvel3Lexer(org.antlr.v4.runtime.CharStreams.fromString(source))));
+        java.util.Set<String> ambiguous = new java.util.TreeSet<>();
+        parser.getInterpreter().setPredictionMode(org.antlr.v4.runtime.atn.PredictionMode.LL_EXACT_AMBIG_DETECTION);
+        parser.addErrorListener(new org.antlr.v4.runtime.BaseErrorListener() {
+            @Override
+            public void reportAmbiguity(org.antlr.v4.runtime.Parser recognizer, org.antlr.v4.runtime.dfa.DFA dfa, int start, int stop,
+                                        boolean exact, java.util.BitSet alternatives, org.antlr.v4.runtime.atn.ATNConfigSet configs) {
+                ambiguous.add(recognizer.getRuleNames()[dfa.atnStartState.ruleIndex]);
+            }
+        });
+        parser.compilationunit();
+
+        assertThat(parser.getNumberOfSyntaxErrors()).isZero();
+        assertThat(ambiguous).doesNotContain("formalParameters", "formalParameterList");
+
+        CompilationUnit unit = new Antlr4MvelParser().parse(source).getResult().get();
+        assertThat(unit.getType(0).getMethods().get(0).getParameters())
+                .extracting(parameter -> parameter.getNameAsString()).containsExactly("sku", "count", "price", "gift");
+    }
 }

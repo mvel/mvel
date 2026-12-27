@@ -29,9 +29,7 @@ public final class ParametersConverter {
             parameters.add((Parameter) convertFormalParameter(ctx.formalParameter(), mvel3toJavaParserVisitor));
         }
         if (ctx.formalParameterList() != null) {
-            for (Mvel3Parser.FormalParameterListContext listCtx : ctx.formalParameterList()) {
-                parameters.addAll(convertFormalParameterList(listCtx, mvel3toJavaParserVisitor));
-            }
+            parameters.addAll(convertFormalParameterList(ctx.formalParameterList(), mvel3toJavaParserVisitor));
         }
         return parameters;
     }
