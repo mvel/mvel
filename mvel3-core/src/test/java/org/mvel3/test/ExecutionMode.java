@@ -12,11 +12,6 @@ public enum ExecutionMode {
         public Object eval(String expr, Set<String> imports, Map<String, Object> vars) {
             return MVEL.executeExpression(Mode.COMPILED, expr, imports, vars);
         }
-
-        @Override
-        public Object eval(String expr, Set<String> imports, Map<String, org.mvel3.Type<?>> types, Map<String, Object> vars) {
-            return MVEL.executeExpression(Mode.COMPILED, expr, imports, types, org.mvel3.Type.OBJECT, vars);
-        }
     },
     INTERPRETED {
         @Override
@@ -28,7 +23,7 @@ public enum ExecutionMode {
     public abstract Object eval(String expr, Set<String> imports, Map<String, Object> vars);
 
     public Object eval(String expr, Set<String> imports, Map<String, org.mvel3.Type<?>> types, Map<String, Object> vars) {
-        return eval(expr, imports, vars);
+        return MVEL.executeExpression(Mode.valueOf(name()), expr, imports, types, org.mvel3.Type.OBJECT, vars);
     }
 
 }

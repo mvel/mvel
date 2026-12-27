@@ -16,8 +16,10 @@
 
 package org.mvel3.tck;
 
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.mvel3.Mode;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.mvel3.ClassFilter;
 import org.mvel3.ClassFilterException;
 import org.mvel3.ClassManager;
@@ -42,11 +44,11 @@ class ClassFilterTest {
     static void enableAntlrParser() {
     }
 
-    private Evaluator<Map<String, Object>, Void, Object> compile(String expression, ClassFilter filter) {
-        return compile(expression, filter, Set.of());
+    private Evaluator<Map<String, Object>, Void, Object> compile(Mode mode, String expression, ClassFilter filter) {
+        return compile(mode, expression, filter, Set.of());
     }
 
-    private Evaluator<Map<String, Object>, Void, Object> compile(String expression, ClassFilter filter, Set<String> imports) {
+    private Evaluator<Map<String, Object>, Void, Object> compile(Mode mode, String expression, ClassFilter filter, Set<String> imports) {
         MVELBuilder<Map<String, Object>, Void, Object> b = MVEL.<Object>map()
                                                                .<Object>out(Object.class)
                                                                .expression(expression)
@@ -56,14 +58,14 @@ class ClassFilterTest {
         if (filter != null) {
             b.classFilter(filter);
         }
-        return b.compile();
+        return b.compile(mode);
     }
 
-    private Evaluator<Map<String, Object>, Void, Object> compileBlock(String block, ClassFilter filter, Set<String> imports) {
-        return compileBlock(block, filter, imports, Set.of());
+    private Evaluator<Map<String, Object>, Void, Object> compileBlock(Mode mode, String block, ClassFilter filter, Set<String> imports) {
+        return compileBlock(mode, block, filter, imports, Set.of());
     }
 
-    private Evaluator<Map<String, Object>, Void, Object> compileBlock(String block, ClassFilter filter,
+    private Evaluator<Map<String, Object>, Void, Object> compileBlock(Mode mode, String block, ClassFilter filter,
                                                                       Set<String> imports, Set<String> staticImports) {
         MVELBuilder<Map<String, Object>, Void, Object> b = MVEL.<Object>map()
                 .<Object>out(Object.class)
@@ -75,22 +77,24 @@ class ClassFilterTest {
         if (filter != null) {
             b.classFilter(filter);
         }
-        return b.compile();
+        return b.compile(mode);
     }
 
     // 1. no filter configured → no restriction (regression check)
-    @Test
-    void noFilter_allowsEverything() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void noFilter_allowsEverything(Mode mode) {
         assertThatNoException().isThrownBy(() ->
-                compile("new java.util.ArrayList()", null));
+                compile(mode, "new java.util.ArrayList()", null));
     }
 
     // 2. blocklist rejects Runtime
-    @Test
-    void blocklist_rejectsRuntime() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blocklist_rejectsRuntime(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("Runtime.getRuntime()", filter))
+                .isThrownBy(() -> compile(mode, "Runtime.getRuntime()", filter))
                 .satisfies(ex -> {
                     assertThat(ex.getMessage()).contains("java.lang.Runtime");
                     assertThat(ex.getViolations()).isNotEmpty();
@@ -98,84 +102,92 @@ class ClassFilterTest {
     }
 
     // 3. blocklistWithSubtypes rejects subtypes
-    @Test
-    void blocklistWithSubtypes_rejectsSubtype() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blocklistWithSubtypes_rejectsSubtype(Mode mode) {
         // URLClassLoader extends ClassLoader -> blocked
         ClassFilter filter = ClassFilter.blocklistWithSubtypes(ClassLoader.class);
         Set<String> imports = new HashSet<>();
         imports.add("java.net.URLClassLoader");
         imports.add("java.net.URL");
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("new URLClassLoader(new URL[0])", filter, imports));
+                .isThrownBy(() -> compile(mode, "new URLClassLoader(new URL[0])", filter, imports));
     }
 
     // 4. allowlist — allowed class works, unlisted class rejected
-    @Test
-    void allowlist_allowsListedAndRejectsOthers() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void allowlist_allowsListedAndRejectsOthers(Mode mode) {
         ClassFilter filter = ClassFilter.allowlist(ArrayList.class, String.class, Object.class);
 
         assertThatNoException().isThrownBy(() ->
-                compile("new ArrayList()", filter, Set.of("java.util.ArrayList")));
+                compile(mode, "new ArrayList()", filter, Set.of("java.util.ArrayList")));
 
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("new HashMap()", filter, Set.of("java.util.HashMap")));
+                .isThrownBy(() -> compile(mode, "new HashMap()", filter, Set.of("java.util.HashMap")));
     }
 
     // 5. SAFE_PRESET — normal code works, dangerous code blocked
-    @Test
-    void safePreset_blocksRuntimeAllowsCollections() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void safePreset_blocksRuntimeAllowsCollections(Mode mode) {
         Set<String> imports = Set.of("java.util.ArrayList");
         assertThatNoException().isThrownBy(() ->
-                compile("new ArrayList()", ClassFilter.SAFE_PRESET, imports));
+                compile(mode, "new ArrayList()", ClassFilter.SAFE_PRESET, imports));
 
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("Runtime.getRuntime()", ClassFilter.SAFE_PRESET));
+                .isThrownBy(() -> compile(mode, "Runtime.getRuntime()", ClassFilter.SAFE_PRESET));
     }
 
     // 6. Import-level rejection. Note: JavaParser silently drops java.lang
     // imports because java.lang is auto-imported, so we test with java.io.File.
-    @Test
-    void importOfBlockedClass_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void importOfBlockedClass_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(java.io.File.class);
         Set<String> imports = Set.of("java.io.File");
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("1", filter, imports))
+                .isThrownBy(() -> compile(mode, "1", filter, imports))
                 .satisfies(ex -> assertThat(ex.getMessage()).contains("java.io.File"));
     }
 
     // 7. .class literal rejection
-    @Test
-    void classLiteral_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void classLiteral_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("java.lang.Runtime.class", filter));
+                .isThrownBy(() -> compile(mode, "java.lang.Runtime.class", filter));
     }
 
     // 8. array-of-blocked-type rejection
-    @Test
-    void arrayOfBlockedClass_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void arrayOfBlockedClass_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("new java.lang.Runtime[0]", filter));
+                .isThrownBy(() -> compile(mode, "new java.lang.Runtime[0]", filter));
     }
 
     // 9. instanceof rejection
-    @Test
-    void instanceofBlockedClass_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void instanceofBlockedClass_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklistWithSubtypes(ClassLoader.class);
         Map<String, Object> vars = new HashMap<>();
         vars.put("x", "hello");
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("x instanceof java.lang.ClassLoader", filter));
+                .isThrownBy(() -> compile(mode, "x instanceof java.lang.ClassLoader", filter));
     }
 
     // 10. Batched error output — multiple violations in one exception
-    @Test
-    void batchedErrors_reportedTogether() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void batchedErrors_reportedTogether(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class, java.io.File.class);
         assertThatExceptionOfType(ClassFilterException.class)
                 .isThrownBy(() -> compileBlock(
-                        "java.lang.Runtime r = null; java.io.File f = null; return r;",
+                        mode, "java.lang.Runtime r = null; java.io.File f = null; return r;",
                         filter, Set.of()))
                 .satisfies(ex -> {
                     assertThat(ex.getViolations()).hasSizeGreaterThanOrEqualTo(2);
@@ -186,54 +198,59 @@ class ClassFilterTest {
     }
 
     // 11. Blocklist exact-match does NOT reject subtypes unintentionally
-    @Test
-    void blocklistExactMatch_doesNotRejectUnrelated() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blocklistExactMatch_doesNotRejectUnrelated(Mode mode) {
         // blocklist Runtime but don't touch Object/ArrayList/etc. Every
         // method call's declaringType() chain passes through Object, so a
         // broken implementation would flag this.
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatNoException().isThrownBy(() ->
-                compile("new java.util.ArrayList().toString()", filter));
+                compile(mode, "new java.util.ArrayList().toString()", filter));
     }
 
     // 12. Exact blocklist does NOT reject Runtime's supertype Object
-    @Test
-    void blocklistExactMatch_doesNotRejectSupertype() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blocklistExactMatch_doesNotRejectSupertype(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(ArrayList.class);
         // HashMap uses Object in its method chain; must still compile
         assertThatNoException().isThrownBy(() ->
-                compile("new java.util.HashMap().toString()", filter));
+                compile(mode, "new java.util.HashMap().toString()", filter));
     }
 
     // 13. blocklistPackage rejects members of the package
-    @Test
-    void blocklistPackage_rejectsPackageMember() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blocklistPackage_rejectsPackageMember(Mode mode) {
         ClassFilter filter = ClassFilter.blocklistPackage("java.lang.reflect.");
         Set<String> imports = Set.of("java.lang.reflect.Method");
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("1", filter, imports));
+                .isThrownBy(() -> compile(mode, "1", filter, imports));
     }
 
     // 14. Composed filter: allowlist AND blocklist must BOTH pass
-    @Test
-    void composedFilter_allowlistAndBlocklist() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void composedFilter_allowlistAndBlocklist(Mode mode) {
         ClassFilter filter = ClassFilter.allowlistWithSubtypes(Object.class)
                 .and(ClassFilter.blocklist(Runtime.class));
         // ArrayList -> accepted by allowlist, not in blocklist -> OK
         Set<String> imports = Set.of("java.util.ArrayList");
         assertThatNoException().isThrownBy(() ->
-                compile("new ArrayList()", filter, imports));
+                compile(mode, "new ArrayList()", filter, imports));
         // Runtime -> accepted by allowlist but in blocklist -> rejected
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("Runtime.getRuntime()", filter));
+                .isThrownBy(() -> compile(mode, "Runtime.getRuntime()", filter));
     }
 
     // 15. Violations carry source position
-    @Test
-    void violation_hasSourcePosition() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void violation_hasSourcePosition(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compile("Runtime.getRuntime()", filter))
+                .isThrownBy(() -> compile(mode, "Runtime.getRuntime()", filter))
                 .satisfies(ex -> {
                     List<ClassFilterException.Violation> vs = ex.getViolations();
                     assertThat(vs).isNotEmpty();
@@ -242,66 +259,73 @@ class ClassFilterTest {
     }
 
     // 16. Normal evaluator execution works end-to-end with filter configured
-    @Test
-    void endToEnd_evalRunsWithFilter() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void endToEnd_evalRunsWithFilter(Mode mode) {
         Evaluator<Map<String, Object>, Void, Object> eval = compile(
-                "1 + 2", ClassFilter.SAFE_PRESET);
+                mode, "1 + 2", ClassFilter.SAFE_PRESET);
         assertThat(eval.eval(new HashMap<>())).isEqualTo(3);
     }
 
     // 17. A blocked class named in a generic type argument is rejected
-    @Test
-    void typeArgumentOfBlockedClass_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void typeArgumentOfBlockedClass_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatExceptionOfType(ClassFilterException.class)
                 .isThrownBy(() -> compileBlock(
-                        "java.util.List<java.lang.Runtime> l = null; return l;", filter, Set.of()))
+                        mode, "java.util.List<java.lang.Runtime> l = null; return l;", filter, Set.of()))
                 .satisfies(ex -> assertThat(ex.getMessage()).contains("java.lang.Runtime"));
     }
 
     // 18. Type arguments are checked at every nesting depth
-    @Test
-    void nestedTypeArgumentOfBlockedClass_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void nestedTypeArgumentOfBlockedClass_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(java.io.File.class);
         assertThatExceptionOfType(ClassFilterException.class)
                 .isThrownBy(() -> compileBlock(
-                        "java.util.Map<java.lang.String, java.util.List<java.io.File>> m = null; return m;",
+                        mode, "java.util.Map<java.lang.String, java.util.List<java.io.File>> m = null; return m;",
                         filter, Set.of()))
                 .satisfies(ex -> assertThat(ex.getMessage()).contains("java.io.File"));
     }
 
     // 19. Package scope prefixes are still not treated as class references
-    @Test
-    void packageScopePrefix_notReported() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void packageScopePrefix_notReported(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(Runtime.class);
         assertThatNoException().isThrownBy(() -> compileBlock(
-                "java.util.List<java.lang.String> l = null; return l;", filter, Set.of()));
+                mode, "java.util.List<java.lang.String> l = null; return l;", filter, Set.of()));
     }
 
     // 20. A static star import of a blocked class is rejected. Its members
     // are readable unqualified, so no node in the body names the class.
-    @Test
-    void staticStarImportOfBlockedClass_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void staticStarImportOfBlockedClass_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(java.io.File.class);
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compileBlock("return separator;", filter, Set.of(), Set.of("java.io.File.*")))
+                .isThrownBy(() -> compileBlock(mode, "return separator;", filter, Set.of(), Set.of("java.io.File.*")))
                 .satisfies(ex -> assertThat(ex.getMessage()).contains("java.io.File"));
     }
 
     // 21. Same for a class caught by a package prefix filter
-    @Test
-    void staticStarImportOfBlockedPackage_rejected() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void staticStarImportOfBlockedPackage_rejected(Mode mode) {
         ClassFilter filter = ClassFilter.blocklistPackage("java.lang.reflect.");
         assertThatExceptionOfType(ClassFilterException.class)
-                .isThrownBy(() -> compileBlock("return 1;", filter, Set.of(), Set.of("java.lang.reflect.Array.*")))
+                .isThrownBy(() -> compileBlock(mode, "return 1;", filter, Set.of(), Set.of("java.lang.reflect.Array.*")))
                 .satisfies(ex -> assertThat(ex.getMessage()).contains("java.lang.reflect.Array"));
     }
 
     // 22. A static star import of a permitted class still compiles
-    @Test
-    void staticStarImportOfAllowedClass_accepted() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void staticStarImportOfAllowedClass_accepted(Mode mode) {
         ClassFilter filter = ClassFilter.blocklist(java.io.File.class);
         assertThatNoException().isThrownBy(() ->
-                compileBlock("return emptyList();", filter, Set.of(), Set.of("java.util.Collections.*")));
+                compileBlock(mode, "return emptyList();", filter, Set.of(), Set.of("java.util.Collections.*")));
     }
 }

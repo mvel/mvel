@@ -1,5 +1,8 @@
 package org.mvel3.tck;
 
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.mvel3.Mode;
 import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
@@ -35,15 +38,16 @@ public class WeightedFuzzyOperatorTest {
         return imports;
     }
 
-    @Test
-    void blend_compiledExpression() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blend_expression(Mode mode) {
         Evaluator<Map<String, Object>, Void, FuzzyValue> evaluator =
                 MVEL.<Object>map(Declaration.from(TYPES))
                     .<FuzzyValue>out(FuzzyValue.class)
                     .expression("a blend(0.7) b")
                     .imports(imports())
                     .addOperator(BlendOperator.class)
-                    .compile();
+                    .compile(mode);
 
         var a = new FuzzyValue(0.8, "hot");
         var b = new FuzzyValue(0.3, "cold");
@@ -53,15 +57,16 @@ public class WeightedFuzzyOperatorTest {
         assertThat(result.degree()).isCloseTo(0.45, within(1e-10));
     }
 
-    @Test
-    void blend_withImportanceWeights_compiledExpression() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blend_withImportanceWeights_expression(Mode mode) {
         Evaluator<Map<String, Object>, Void, FuzzyValue> evaluator =
                 MVEL.<Object>map(Declaration.from(TYPES))
                     .<FuzzyValue>out(FuzzyValue.class)
                     .expression("a blend(1.0, 0.8, 0.2) b")
                     .imports(imports())
                     .addOperator(BlendOperator.class)
-                    .compile();
+                    .compile(mode);
 
         var a = new FuzzyValue(0.6, "hot");
         var b = new FuzzyValue(0.9, "cold");
@@ -72,15 +77,16 @@ public class WeightedFuzzyOperatorTest {
         assertThat(result.degree()).isCloseTo(0.68, within(1e-10));
     }
 
-    @Test
-    void cand_noArgs_compiledExpression() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void cand_noArgs_expression(Mode mode) {
         Evaluator<Map<String, Object>, Void, FuzzyValue> evaluator =
                 MVEL.<Object>map(Declaration.from(TYPES))
                     .<FuzzyValue>out(FuzzyValue.class)
                     .expression("a cand b")
                     .imports(imports())
                     .addOperator(CompensatoryAndOperator.class)
-                    .compile();
+                    .compile(mode);
 
         var a = new FuzzyValue(0.64, "hot");
         var b = new FuzzyValue(1.0, "cold");
@@ -90,15 +96,16 @@ public class WeightedFuzzyOperatorTest {
         assertThat(result.degree()).isCloseTo(0.8, within(1e-10));
     }
 
-    @Test
-    void cand_withGamma_compiledExpression() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void cand_withGamma_expression(Mode mode) {
         Evaluator<Map<String, Object>, Void, FuzzyValue> evaluator =
                 MVEL.<Object>map(Declaration.from(TYPES))
                     .<FuzzyValue>out(FuzzyValue.class)
                     .expression("a cand(1.0) b")
                     .imports(imports())
                     .addOperator(CompensatoryAndOperator.class)
-                    .compile();
+                    .compile(mode);
 
         var a = new FuzzyValue(0.8, "hot");
         var b = new FuzzyValue(0.5, "cold");

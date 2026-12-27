@@ -103,9 +103,7 @@ public final class ForConverter {
         if (!initialization.isEmpty()) {
             forStmt.setInitialization(initialization);
         }
-        if (compare != null) {
-            forStmt.setCompare(compare);
-        }
+        forStmt.setCompare(compare); // the default is not empty, but false
         if (!update.isEmpty()) {
             forStmt.setUpdate(update);
         }

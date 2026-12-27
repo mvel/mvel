@@ -304,7 +304,6 @@ public class ListTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void setLiteralE2E(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode == ExecutionMode.COMPILED);
         assertEval(mode, "Set<String> x = [\"a\", \"b\"]; return x;", new LinkedHashSet<>(Arrays.asList("a", "b")));
     }
 

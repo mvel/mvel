@@ -106,8 +106,8 @@ type system. It dispatches on AST node type and handles:
   and enums.
 - **Increment/decrement write-back**: `x++`/`--x` on context variables
   writes the updated value back to the context map/list/pojo.
-- **List/map literals**: `[1, 2]` → `Arrays.asList(1, 2)`,
-  `["a": 1]` → `Map.of("a", 1)`.
+- **List/map literals**: `[1, 2]` → `MvelRuntime.listOf(1, 2)`,
+  `["a": 1]` → `MvelRuntime.mapOf(...)`, a changeable map that keeps the order.
 - **Temporal literals**: `3h30m` → `Duration.ofHours(3).plusMinutes(30)`.
 - **Method call scoping**: Bare method calls are scoped to the root/with
   object; primitives auto-boxed for method dispatch.

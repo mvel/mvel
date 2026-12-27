@@ -107,6 +107,46 @@ public class KieMemoryCompiler {
      * @return
      */
     public static Map<String, byte[]> compileNoLoad(Map<String, String> classNameSourceMap, ClassLoader classLoader, JavaCompilerSettings compilerSettings) {
+        try {
+            return compileOnce(classNameSourceMap, classLoader, compilerSettings);
+        } catch (KieMemoryCompilerException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("unreported exception")) {
+                throw e;
+            }
+            Map<String, String> sources = new HashMap<>(classNameSourceMap);
+            sources.replaceAll((name, source) -> passOnCheckedExceptions(source));
+            return compileOnce(sources, classLoader, compilerSettings);
+        }
+    }
+
+    /**
+     * Lets the scripts in an evaluator throw checked exceptions. A script cannot declare them, and
+     * <code>Evaluator.eval</code> does not. Any other class is left as it is.
+     */
+    private static String passOnCheckedExceptions(String source) {
+        var unit = new com.github.javaparser.JavaParser(new com.github.javaparser.ParserConfiguration()
+                .setLanguageLevel(com.github.javaparser.ParserConfiguration.LanguageLevel.BLEEDING_EDGE))
+                .parse(source).getResult().orElse(null);
+        if (unit == null) {
+            return source;
+        }
+        for (var type : unit.findAll(com.github.javaparser.ast.body.ClassOrInterfaceDeclaration.class)) {
+            if (type.getImplementedTypes().stream().noneMatch(t -> t.getNameWithScope().equals("org.mvel3.Evaluator"))) {
+                continue;
+            }
+            for (var method : type.getMethods()) {
+                if (method.getNameAsString().startsWith("eval") && method.getBody().isPresent()) {
+                    var wrapped = com.github.javaparser.StaticJavaParser.parseBlock(
+                            "{ try { } catch (Throwable $thrown) { throw org.mvel3.MvelRuntime.toThrow($thrown); } }");
+                    wrapped.getStatement(0).asTryStmt().setTryBlock(method.getBody().get());
+                    method.setBody(wrapped);
+                }
+            }
+        }
+        return unit.toString();
+    }
+
+    private static Map<String, byte[]> compileOnce(Map<String, String> classNameSourceMap, ClassLoader classLoader, JavaCompilerSettings compilerSettings) {
         MemoryResourceReader reader = new MemoryResourceReader();
         MemoryResourceStore store = new MemoryResourceStore();
         String[] classNames = new String[classNameSourceMap.size()];

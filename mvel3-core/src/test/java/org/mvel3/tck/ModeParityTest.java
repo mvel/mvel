@@ -1,0 +1,435 @@
+package org.mvel3.tck;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.ClassFilter;
+import org.mvel3.ClassFilterException;
+import org.mvel3.MVEL;
+import org.mvel3.Mode;
+import org.mvel3.Type;
+import org.mvel3.transpiler.context.Declaration;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Scripts that once worked, or gave the same answer, in only one of the two modes. The variables have declared types,
+ * as in rules.
+ */
+public class ModeParityTest {
+
+    public static class Person {
+        private int    age  = 5;
+        private String name = "Ann";
+
+        public Person() {}
+
+        public Person(String name, String... nicknames) {
+            this.name = name + String.join("", nicknames);
+        }
+
+        public int getAge() {return age;}
+
+        public void setAge(int age) {this.age = age;}
+
+        public String getName() {return name;}
+
+        public void setName(String name) {this.name = name;}
+
+        public String join(String... parts) {return String.join("+", parts);}
+    }
+
+    private final Map<String, Object>      values = new HashMap<>();
+    private final Map<String, Declaration<?>> types = new HashMap<>();
+
+    @AfterEach
+    void clear() {
+        values.clear();
+        types.clear();
+    }
+
+    private void variable(String name, Class<?> type, Object value) {
+        types.put(name, Declaration.of(name, type));
+        values.put(name, value);
+    }
+
+    private void variable(String name, Class<?> type, String generics, Object value) {
+        types.put(name, Declaration.of(name, Type.type(type, generics)));
+        values.put(name, value);
+    }
+
+    private Object eval(Mode mode, String script) {
+        return eval(mode, script, Object.class);
+    }
+
+    private <T> T eval(Mode mode, String script, Class<T> out) {
+        var target = MVEL.<Object>map(types.values().toArray(new Declaration[0])).out(out);
+        var content = script.endsWith(";") || script.endsWith("}") ? target.block(script) : target.expression(script);
+        return content.imports(Set.of(Person.class.getCanonicalName(), "java.math.BigDecimal", "java.math.BigInteger"))
+                      .compile(mode).eval(values);
+    }
+
+    private void check(Mode mode, String script, Object expected) {
+        assertThat(eval(mode, script)).as("%s: %s", mode, script).isEqualTo(expected);
+    }
+
+    // --- numbers ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void mixedNumbersKeepTheWiderType(Mode mode) {
+        variable("amount", BigDecimal.class, new BigDecimal("5.50"));
+        variable("count", long.class, 7L);
+        variable("rate", double.class, 2.5);
+        variable("part", float.class, 2.5f);
+        variable("big", BigInteger.class, BigInteger.valueOf(9));
+        variable("i", int.class, 7);
+
+        check(mode, "amount + count", new BigDecimal("12.50"));
+        check(mode, "count - amount", new BigDecimal("1.50"));
+        check(mode, "amount * count", new BigDecimal("38.50"));
+        check(mode, "amount + rate", new BigDecimal("8.00"));
+        check(mode, "big + count", BigInteger.valueOf(16));
+        check(mode, "part + i", 9.5f);
+        check(mode, "part * part", 6.25f);
+        check(mode, "amount += count; return amount;", new BigDecimal("12.50"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void bigNumbersAreComparedExactly(Mode mode) {
+        variable("a", BigDecimal.class, new BigDecimal("100000000000000000001"));
+        variable("b", BigDecimal.class, new BigDecimal("100000000000000000000"));
+
+        check(mode, "a > b", true);
+        check(mode, "a == b", false);
+        check(mode, "a <= b", false);
+        check(mode, "0.0 == -0.0", true);
+        check(mode, "Double.NaN == Double.NaN", false);
+        check(mode, "Double.NaN >= 1.0", false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void bigLiteralsNeedNoImport(Mode mode) {
+        assertThat((Object) MVEL.map().out(Object.class).expression("5B").compile(mode).eval(new HashMap<>())).isEqualTo(new BigDecimal("5"));
+        assertThat((Object) MVEL.map().out(Object.class).expression("5I").compile(mode).eval(new HashMap<>())).isEqualTo(BigInteger.valueOf(5));
+        check(mode, "100000000000000000001B", new BigDecimal("100000000000000000001"));
+        check(mode, "12345678901I", new BigInteger("12345678901"));
+        check(mode, "1_000", 1000);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void charactersCountAsNumbers(Mode mode) {
+        variable("ch", char.class, 'a');
+
+        check(mode, "ch + 1", 98);
+        check(mode, "ch < 98", true);
+        check(mode, "ch == 97", true);
+        check(mode, "ch == \"a\"", true);
+        check(mode, "ch == \"b\"", false);
+        check(mode, "-ch", -97);
+        check(mode, "ch + \"b\"", "ab");
+        check(mode, "ch++; return ch;", 'b');
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void bitOperators(Mode mode) {
+        variable("i", int.class, 5);
+        variable("n", long.class, 2L);
+
+        check(mode, "i << n", 20);
+        check(mode, "i <<= 2; return i;", 20);
+        check(mode, "i = 5; i >>= 1; return i;", 2);
+        check(mode, "i = -5; i >>>= 28; return i;", 15);
+        check(mode, "true & false", false);
+        check(mode, "true | false", true);
+        check(mode, "true ^ true", false);
+        check(mode, "boolean q = true; q &= false; return q;", false);
+        assertThatThrownBy(() -> eval(mode, "1.5 & 1")).isInstanceOf(RuntimeException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void numbersInStrings(Mode mode) {
+        variable("i", int.class, 5);
+        variable("amount", BigDecimal.class, new BigDecimal("2.50"));
+
+        check(mode, "i == \"5\"", true);
+        check(mode, "\"5\" == i", true);
+        check(mode, "i != \"5\"", false);
+        check(mode, "amount == \"2.5\"", true);
+        check(mode, "int x = \"5\"; return x;", 5);
+        check(mode, "i += \"8\"; return i;", 13);
+        check(mode, "i = \"8\"; return i;", 8);
+        check(mode, "amount = \"8.5\"; return amount;", new BigDecimal("8.5"));
+    }
+
+    // --- declared types ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void declaredTypesConvert(Mode mode) {
+        variable("i", int.class, 5);
+
+        check(mode, "long x = 5; return x;", 5L);
+        check(mode, "double x = i; return x;", 5.0);
+        check(mode, "int x = 1; x += 1.7; return x;", 2);
+        check(mode, "BigDecimal x = 5; return x;", new BigDecimal("5"));
+        check(mode, "String x = 5; return x;", "5");
+        check(mode, "(int) 2.7", 2);
+        assertThat(eval(mode, "i + 1", Long.class)).isEqualTo(6L);
+        assertThat(eval(mode, "i + 1", Double.class)).isEqualTo(6.0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void collectionLiteralsTakeTheDeclaredType(Mode mode) {
+        assertThat(eval(mode, "Set<Integer> x = [2, 1, 2]; return x;")).isInstanceOf(HashSet.class).isEqualTo(Set.of(1, 2));
+        assertThat(eval(mode, "java.util.TreeSet<Integer> x = [2, 1]; return x;")).isInstanceOf(TreeSet.class);
+        assertThat(eval(mode, "java.util.Deque<Integer> x = [2, 1]; return x;")).isInstanceOf(ArrayDeque.class);
+        assertThat(eval(mode, "java.util.TreeMap<String, Integer> x = [\"b\" : 1, \"a\" : 2]; return x;"))
+                .isInstanceOf(TreeMap.class).hasToString("{a=2, b=1}");
+        assertThat(eval(mode, "java.util.HashMap<String, Integer> x = [\"b\" : 1]; return x;")).isEqualTo(Map.of("b", 1));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void listLiteralsWithOneElement(Mode mode) {
+        variable("a", String[].class, new String[] {"x", "y"});
+
+        check(mode, "[null].size()", 1);
+        check(mode, "[a].size()", 1);
+        check(mode, "int x = 0; for (int i : [4]) { x += i; } return x;", 4);
+        check(mode, "int x = 0; for (int i : [1, 2]) { x += i; } return x;", 3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void collectionLiteralsCanBeChanged(Mode mode) {
+        check(mode, "var x = []; x.add(1); return x;", List.of(1));
+        check(mode, "var x = [:]; x.put(1, 2); return x;", Map.of(1, 2));
+        check(mode, "var x = [\"a\" : 1]; x.put(\"b\", 2); return x;", Map.of("a", 1, "b", 2));
+        check(mode, "m = [\"a\" : 1]; m[\"b\"] = 2; return m;", Map.of("a", 1, "b", 2));
+        check(mode, "q = [1]; q[0] = 2; return q;", List.of(2));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void mapLiteralsHoldNullAndKeepTheOrder(Mode mode) {
+        check(mode, "[\"a\" : null].containsKey(\"a\")", true);
+        check(mode, "[\"z\":1, \"a\":2, \"m\":3, \"b\":4, \"y\":5, \"c\":6, \"x\":7, \"d\":8, \"w\":9, \"e\":10, \"v\":11].toString()",
+              "{z=1, a=2, m=3, b=4, y=5, c=6, x=7, d=8, w=9, e=10, v=11}");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void arrays(Mode mode) {
+        check(mode, "char[] c = new char[2]; c[0] = 'x'; return c[0];", 'x');
+        check(mode, "char[] c = {'a', 'b'}; return c[1];", 'b');
+        check(mode, "Object c = new char[1]; return c instanceof char[];", true);
+        check(mode, "Object c = \"a\"; return c instanceof String[];", false);
+        check(mode, "(int[]) null", null);
+        check(mode, "int[].class", int[].class);
+    }
+
+    // --- order operators ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void orderOfStringsAndDates(Mode mode) {
+        variable("s", String.class, "b");
+        variable("none", String.class, null);
+        variable("from", java.time.LocalDate.class, java.time.LocalDate.of(2026, 1, 1));
+        variable("to", java.time.LocalDate.class, java.time.LocalDate.of(2026, 2, 1));
+        variable("o", Object.class, "a");
+
+        check(mode, "s > \"a\"", true);
+        check(mode, "s <= \"a\"", false);
+        check(mode, "o < s", true);
+        check(mode, "none < s", false);
+        check(mode, "s >= none", false);
+        check(mode, "from < to", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void orderWithNullIsFalse(Mode mode) {
+        variable("amount", BigDecimal.class, null);
+        variable("o", Object.class, null);
+
+        check(mode, "amount > 1", false);
+        check(mode, "amount < 1", false);
+        check(mode, "o < 1", false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void in(Mode mode) {
+        variable("i", int.class, 5);
+        variable("l", List.class, "<Integer>", List.of(5, 6));
+
+        check(mode, "i in l", true);
+        check(mode, "7 in l", false);
+        check(mode, "i in [1, 5]", true);
+        check(mode, "i in 1..10", true);
+    }
+
+    // --- statements ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void severalLabelsForOneCase(Mode mode) {
+        variable("i", int.class, 5);
+
+        check(mode, "switch (i) { case 4: case 5: i = 1; break; default: i = 0; } return i;", 1);
+        variable("i", int.class, 5);
+        check(mode, "switch (\"q\") { case \"x\": case \"y\": case \"q\": return 1; } return 0;", 1);
+        check(mode, "switch (i) { case 1: return 1; case 5: return 2; default: return 3; }", 2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void endlessLoops(Mode mode) {
+        variable("i", int.class, 5);
+
+        check(mode, "int x = 0; for (;;) { x++; if (x > 3) { break; } } return x;", 4);
+        check(mode, "int x = 0; for (;;) { x++; if (x > 3) { return x; } }", 4);
+        check(mode, "while (true) { i++; if (i > 8) return i; }", 9);
+        check(mode, "i = 5; do { i++; if (i > 8) return i; } while (true);", 9);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void labels(Mode mode) {
+        String loops = "int x = 0; outer: for (int a = 0; a < 3; a++) { for (int b = 0; b < 3; b++) { if (b == 1) %s outer; x++; } } return x;";
+        check(mode, String.format(loops, "continue"), 3);
+        check(mode, String.format(loops, "break"), 1);
+        check(mode, "int x = 0; outer: while (true) { while (true) { x++; if (x == 4) break outer; } } return x;", 4);
+        check(mode, "int x = 0; outer: for (int a : [1, 2, 3]) { switch (a) { case 2: break outer; default: x++; } } return x;", 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void throwAnything(Mode mode) {
+        variable("i", int.class, 5);
+
+        check(mode, "try { throw \"boom\"; } catch (RuntimeException e) { return e.getMessage(); }", "boom");
+        assertThatThrownBy(() -> eval(mode, "throw i;")).hasMessageContaining("5");
+        assertThatThrownBy(() -> eval(mode, "Object o = new IllegalStateException(\"q\"); throw o;")).hasMessageContaining("q");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void checkedExceptions(Mode mode) {
+        check(mode, "Thread.sleep(1); return 1;", 1);
+        check(mode, "try { new java.io.FileInputStream(\"/no/such/file\"); } catch (java.io.IOException e) { return \"caught\"; } return null;", "caught");
+        assertThatThrownBy(() -> eval(mode, "throw new java.io.IOException(\"q\");")).hasMessageContaining("q");
+        assertThatThrownBy(() -> eval(mode, "new java.io.FileInputStream(\"/no/such/file\")")).hasMessageContaining("/no/such/file");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void otherStatements(Mode mode) {
+        variable("i", int.class, 5);
+
+        check(mode, "synchronized (\"lock\") { i = 2; } return i;", 2);
+        check(mode, "if (i == 2) return; return 1;", null);
+        check(mode, "; return 1;", 1);
+        assertThatThrownBy(() -> eval(mode, "assert i == 6 : \"bad\"; return 1;")).isInstanceOf(AssertionError.class).hasMessage("bad");
+    }
+
+    // --- variables ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void scriptVariablesStayInTheScript(Mode mode) {
+        variable("i", int.class, 5);
+
+        check(mode, "int x = 1; y = 2; i = 6; return x + y + i;", 9);
+        assertThat(values).containsOnlyKeys("i").containsEntry("i", 6);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void unchangedVariablesAreNotWritten(Mode mode) {
+        var evaluator = MVEL.<Object>map(Declaration.of("i", int.class)).out(Object.class)
+                            .block("int x = i + 1; return x;").compile(mode);
+        assertThat((Object) evaluator.eval(Map.of("i", 5))).isEqualTo(6);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void lambdas(Mode mode) {
+        variable("i", int.class, 5);
+        variable("l", List.class, "<Integer>", new ArrayList<>(List.of(3, 1, 2)));
+        variable("p", Person.class, new Person());
+
+        check(mode, "java.util.function.Function<Integer, Integer> g = x -> x + 1; return g.apply(1);", 2);
+        check(mode, "java.util.function.Supplier<Integer> g = () -> i; return g.get();", 5);
+        check(mode, "Runnable r = () -> p.setAge(8); r.run(); return p.age;", 8);
+        check(mode, "java.util.Comparator<Integer> c = (a, b) -> b - a; l.sort(c); return l;", List.of(3, 2, 1));
+        check(mode, "l.stream().map(x -> { if (x > 2) return 0; return x; }).toList()", List.of(0, 2, 1));
+    }
+
+    // --- calls ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void variableArguments(Mode mode) {
+        variable("p", Person.class, new Person());
+
+        check(mode, "p.join(\"a\", \"b\", \"c\")", "a+b+c");
+        check(mode, "p.join()", "");
+        check(mode, "new Person(\"a\", \"b\", \"c\").name", "abc");
+        check(mode, "String.format(\"%s-%s\", 1, 2)", "1-2");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void propertyOfAHiddenClass(Mode mode) {
+        variable("l", List.class, "<Integer>", List.of());
+        variable("a", List.class, "<Integer>", Arrays.asList(1, 2));
+
+        check(mode, "l.empty", true);
+        check(mode, "a.empty", false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void classFilterAppliesToValues(Mode mode) {
+        ClassFilter noFiles = ClassFilter.blocklist(java.io.File.class);
+        Map<String, Object> vars = new HashMap<>(Map.of("f", new java.io.File("x")));
+        for (String script : List.of("f.delete()", "f.name", "f.getName()")) {
+            assertThatThrownBy(() -> MVEL.<Object>map(Declaration.of("f", java.io.File.class)).out(Object.class)
+                                         .expression(script).classFilter(noFiles).compile(mode).eval(vars))
+                    .as("%s: %s", mode, script).isInstanceOf(ClassFilterException.class);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void classFilterAllowsLiteralsAndOperators(Mode mode) {
+        ClassFilter strings = ClassFilter.allowlist(String.class);
+        for (String script : List.of("\"a\" < \"b\"", "\"a\" + \"b\"", "[1, 2]", "[\"a\" : 1]", "[]")) {
+            assertThat((Object) MVEL.map().out(Object.class).expression(script).classFilter(strings).compile(mode)
+                                    .eval(new HashMap<>())).as("%s: %s", mode, script).isNotNull();
+        }
+    }
+}

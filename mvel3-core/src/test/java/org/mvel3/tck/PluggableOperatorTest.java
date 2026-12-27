@@ -1,7 +1,7 @@
 package org.mvel3.tck;
 
+import org.mvel3.Mode;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Evaluator;
@@ -68,8 +68,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void infixContainsOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void infixContainsOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("list", Type.type(List.class, "<String>"));
         types.put("item", Type.type(String.class));
@@ -80,15 +81,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("list contains item")
                     .imports(getOperatorTestImports())
                     .addOperator(ContainsOperatorFixture.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isTrue();
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "z"))).isFalse();
     }
 
 
-    @Test
-    void unregisteredOperatorError() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void unregisteredOperatorError(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -98,7 +100,7 @@ public class PluggableOperatorTest implements DualModeTest {
                 .<Boolean>out(Boolean.class)
                 .expression("a foo b")
                 .imports(getOperatorTestImports())
-                .compile();
+                .compile(mode);
             fail("Expected exception for unregistered operator");
         } catch (Exception e) {
             assertThat(e.getMessage()).contains("Unknown operator 'foo'");
@@ -106,8 +108,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void parameterizedInfixOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void parameterizedInfixOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -118,7 +121,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a strsim(0.5) b")
                     .imports(getOperatorTestImports())
                     .addOperator(StaticStrsimOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(1.0);
@@ -126,8 +129,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void multiArgInfixOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void multiArgInfixOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -138,15 +142,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a multisim(0.5, \"exact\") b")
                     .imports(getOperatorTestImports())
                     .addOperator(MultiArgStrsimOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(0.0);
     }
 
 
-    @Test
-    void instanceOperatorPerCall() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void instanceOperatorPerCall(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -157,7 +162,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a isim(0.5) b")
                     .imports(getOperatorTestImports())
                     .addOperator(InstanceStrsimOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "world"))).isEqualTo(0.0);
@@ -165,8 +170,9 @@ public class PluggableOperatorTest implements DualModeTest {
 
 
 
-    @Test
-    void instanceOperatorWithVariableArg() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void instanceOperatorWithVariableArg(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -178,15 +184,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a isim(threshold) b")
                     .imports(getOperatorTestImports())
                     .addOperator(InstanceStrsimOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO", "threshold", 0.5))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "world", "threshold", 0.5))).isEqualTo(0.0);
     }
 
 
-    @Test
-    void imperfectNamedOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void imperfectNamedOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("list", Type.type(List.class, "<String>"));
         types.put("item", Type.type(String.class));
@@ -198,7 +205,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .imports(getOperatorTestImports())
                     .addOperator(ContainsOperatorFixture.class)
                     .addOperator(ImperfectContainsOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "b"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("list", List.of("a", "b", "c"), "item", "z"))).isEqualTo(0.0);
@@ -206,8 +213,9 @@ public class PluggableOperatorTest implements DualModeTest {
 
 
 
-    @Test
-    void imperfectSymbolicOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void imperfectSymbolicOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -218,15 +226,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a ~==(0.5) b")
                     .imports(getOperatorTestImports())
                     .addOperator(ImperfectEqualsOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "world"))).isEqualTo(0.0);
     }
 
 
-    @Test
-    void managedOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void managedOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(String.class));
         types.put("b", Type.type(String.class));
@@ -241,15 +250,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a msim(0.5) b")
                     .imports(getOperatorTestImports())
                     .operatorRegistry(registry)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "hello"))).isEqualTo(1.0);
         assertThat(evaluator.eval(Map.of("a", "hello", "b", "HELLO"))).isEqualTo(0.0);
     }
 
 
-    @Test
-    void managedOperatorInsideLambda() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void managedOperatorInsideLambda(Mode mode) {
         // the lambda reads the operator from a field of the evaluator, so it captures "this"
         Map<String, Type<?>> types = new HashMap<>();
         types.put("names", Type.type(List.class, "<String>"));
@@ -265,15 +275,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("names.stream().map(n -> n msim(0.5) b).toList()")
                     .imports(getOperatorTestImports())
                     .operatorRegistry(registry)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("names", List.of("hello", "world"), "b", "hello"))).isEqualTo(List.of(1.0, 0.0));
     }
 
     // --- Ported temporal/in/matches operator tests (from DrlCatchAllTest #579) ---
 
-    @Test
-    void temporalAfterOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void temporalAfterOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -284,7 +295,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a after b")
                     .imports(getOperatorTestImports())
                     .addOperator(AfterOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isTrue();
         assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isFalse();
@@ -292,8 +303,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void temporalBeforeOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void temporalBeforeOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -304,15 +316,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a before b")
                     .imports(getOperatorTestImports())
                     .addOperator(BeforeOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isTrue();
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isFalse();
     }
 
 
-    @Test
-    void temporalAfterWithOr() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void temporalAfterWithOr(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -324,15 +337,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("(a after b) || (a after c)")
                     .imports(getOperatorTestImports())
                     .addOperator(AfterOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L, "c", 20L))).isTrue();
         assertThat(evaluator.eval(Map.of("a", 1L, "b", 5L, "c", 10L))).isFalse();
     }
 
 
-    @Test
-    void temporalAfterWithArgs() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void temporalAfterWithArgs(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -343,7 +357,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a after(3L, 10L) b")
                     .imports(getOperatorTestImports())
                     .addOperator(AfterOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isTrue();
         assertThat(evaluator.eval(Map.of("a", 100L, "b", 5L))).isFalse();
@@ -351,8 +365,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void matchesOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void matchesOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -362,15 +377,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name matches \"[a-z]+\"")
                     .imports(getOperatorTestImports())
                     .addOperator(MatchesOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "hello"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "Hello123"))).isFalse();
     }
 
 
-    @Test
-    void inOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void inOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("item", Type.type(String.class));
         types.put("items", Type.type(List.class, "<String>"));
@@ -381,15 +397,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("item in items")
                     .imports(getOperatorTestImports())
                     .addOperator(ContainsOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("item", "b", "items", List.of("a", "b", "c")))).isTrue();
         assertThat(evaluator.eval(Map.of("item", "z", "items", List.of("a", "b", "c")))).isFalse();
     }
 
 
-    @Test
-    void inOperatorWithListLiteral() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void inOperatorWithListLiteral(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -399,15 +416,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name in [\"alice\", \"bob\", \"charlie\"]")
                     .imports(getOperatorTestImports())
                     .addOperator(ContainsOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "bob"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "dave"))).isFalse();
     }
 
 
-    @Test
-    void startsWithOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void startsWithOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -417,15 +435,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name startsWith \"M\"")
                     .imports(getOperatorTestImports())
                     .addOperator(StartsWithOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "John"))).isFalse();
     }
 
 
-    @Test
-    void endsWithOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void endsWithOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -435,15 +454,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name endsWith \"K\"")
                     .imports(getOperatorTestImports())
                     .addOperator(EndsWithOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "MarK"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isFalse();
     }
 
 
-    @Test
-    void strLengthOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void strLengthOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -453,15 +473,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name strLength 4")
                     .imports(getOperatorTestImports())
                     .addOperator(StrLengthOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "Jonathan"))).isFalse();
     }
 
 
-    @Test
-    void strOperatorStartsWith() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void strOperatorStartsWith(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -471,15 +492,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name str(\"startsWith\") \"M\"")
                     .imports(getOperatorTestImports())
                     .addOperator(StrOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "John"))).isFalse();
     }
 
 
-    @Test
-    void strOperatorEndsWith() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void strOperatorEndsWith(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -489,15 +511,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name str(\"endsWith\") \"rk\"")
                     .imports(getOperatorTestImports())
                     .addOperator(StrOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "John"))).isFalse();
     }
 
 
-    @Test
-    void strOperatorLength() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void strOperatorLength(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -507,15 +530,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("name str(\"length\") 4")
                     .imports(getOperatorTestImports())
                     .addOperator(StrOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isTrue();
         assertThat(evaluator.eval(Map.of("name", "Jonathan"))).isFalse();
     }
 
 
-    @Test
-    void includesOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void includesOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -526,7 +550,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("a includes(5L) b")
                     .imports(getOperatorTestImports())
                     .addOperator(IncludesOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 12L))).isTrue();
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 20L))).isFalse();
@@ -534,8 +558,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void notStartsWithOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void notStartsWithOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("name", Type.type(String.class));
 
@@ -545,15 +570,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("!(name startsWith \"M\")")
                     .imports(getOperatorTestImports())
                     .addOperator(StartsWithOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("name", "Mark"))).isFalse();
         assertThat(evaluator.eval(Map.of("name", "John"))).isTrue();
     }
 
 
-    @Test
-    void negatedOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void negatedOperator(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -564,15 +590,16 @@ public class PluggableOperatorTest implements DualModeTest {
                     .expression("!(a after b)")
                     .imports(getOperatorTestImports())
                     .addOperator(AfterOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 10L, "b", 5L))).isFalse();
         assertThat(evaluator.eval(Map.of("a", 5L, "b", 10L))).isTrue();
     }
 
 
-    @Test
-    void temporalAfterWithUnitArgs() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void temporalAfterWithUnitArgs(Mode mode) {
         Map<String, Type<?>> types = new HashMap<>();
         types.put("a", Type.type(long.class));
         types.put("b", Type.type(long.class));
@@ -596,7 +623,7 @@ public class PluggableOperatorTest implements DualModeTest {
                     .imports(imports)
                     .staticImports(staticImports)
                     .addOperator(AfterTemporalOperator.class)
-                    .compile();
+                    .compile(mode);
 
         assertThat(evaluator.eval(Map.of("a", 10000L, "b", 3000L))).isTrue();
         assertThat(evaluator.eval(Map.of("a", 100000L, "b", 3000L))).isFalse();
@@ -605,29 +632,31 @@ public class PluggableOperatorTest implements DualModeTest {
 
 
 
-    private static Object executeExpression(String expression, Map<String, Object> vars) {
-        return new MVEL().executeExpression(expression, getOperatorTestImports(), vars);
+    private static Object executeExpression(Mode mode, String expression, Map<String, Object> vars) {
+        return MVEL.executeExpression(mode, expression, getOperatorTestImports(), vars);
     }
 
 
-    private static Evaluator<Map<String, Object>, Void, Object> compileBlock(String expression, Declaration<?>... declarations) {
-        return MVEL.map(declarations).out(Type.OBJECT).block(expression).imports(getOperatorTestImports()).compile();
+    private static Evaluator<Map<String, Object>, Void, Object> compileBlock(Mode mode, String expression, Declaration<?>... declarations) {
+        return MVEL.map(declarations).out(Type.OBJECT).block(expression).imports(getOperatorTestImports()).compile(mode);
     }
 
 
-    private static Evaluator<Map<String, Object>, Void, Object> compileExpression(String expression, Declaration<?>... declarations) {
-        return MVEL.map(declarations).out(Type.OBJECT).expression(expression).imports(getOperatorTestImports()).compile();
+    private static Evaluator<Map<String, Object>, Void, Object> compileExpression(Mode mode, String expression, Declaration<?>... declarations) {
+        return MVEL.map(declarations).out(Type.OBJECT).expression(expression).imports(getOperatorTestImports()).compile(mode);
     }
 
 
-    @Test
-    void chor() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void chor(Mode mode) {
         assertThat(evalWithComparisonTestMap("a != null ? a : (b != null ? b : c)")).isEqualTo("cat");
     }
 
 
-    @Test
-    void chorWithLiteral() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void chorWithLiteral(Mode mode) {
         assertThat(evalWithComparisonTestMap("a != null ? a : \"fubar\"")).isEqualTo("fubar");
     }
 
@@ -639,8 +668,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void blankVariableIsEmpty() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void blankVariableIsEmpty(Mode mode) {
         assertThat(evalWithComparisonTestMap("BWAH.isEmpty()")).isEqualTo(true);
     }
 
@@ -673,116 +703,135 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void containsHappy() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsHappy(Mode mode) {
         assertThat(evalWithComparisonTestMap("list.contains(\"Happy!\")")).isEqualTo(true);
     }
 
 
-    @Test
-    void containsFoobie() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsFoobie(Mode mode) {
         assertThat(evalWithComparisonTestMap("list.contains(\"Foobie\")")).isEqualTo(false);
     }
 
 
-    @Test
-    void containsFox() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsFox(Mode mode) {
         assertThat(evalWithComparisonTestMap("sentence.contains(\"fox\")")).isEqualTo(true);
     }
 
 
-    @Test
-    void containsMike() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsMike(Mode mode) {
         assertThat(evalWithComparisonTestMap("sentence.contains(\"mike\")")).isEqualTo(false);
     }
 
 
-    @Test
-    void containsMikeNegated() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsMikeNegated(Mode mode) {
         assertThat(evalWithComparisonTestMap("!(sentence.contains(\"mike\"))")).isEqualTo(true);
     }
 
 
-    @Test
-    void containsWithBlockVar() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsWithBlockVar(Mode mode) {
         assertThat(evalWithComparisonTestMap("var bwahbwah = \"mikebrock\"; var testVar10 = \"mike\"; return bwahbwah.contains(testVar10);")).isEqualTo(true);
     }
 
 
-    @Test
-    void containsFoxDuplicate() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void containsFoxDuplicate(Mode mode) {
         assertThat(evalWithComparisonTestMap("sentence.contains(\"fox\")")).isEqualTo(true);
     }
 
 
-    @Test
-    void soundex() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void soundex(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"Robert\", \"Rupert\")")).isEqualTo(true);
     }
 
 
-    @Test
-    void soundex2() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void soundex2(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"cat\", \"kat\")")).isEqualTo(true);
     }
 
 
-    @Test
-    void soundex3() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void soundex3(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"Mark\", \"Marque\")")).isEqualTo(true);
     }
 
 
-    @Test
-    void similarity1() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void similarity1(Mode mode) {
         assertThat((float) evalWithComparisonTestMap("Operators.strsim(\"foobar\", \"fubar\")")).isGreaterThan(0.0f);
     }
 
 
-    @Test
-    void soundex4() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void soundex4(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"cat\", \"dog\")")).isEqualTo(false);
     }
 
 
-    @Test
-    void soundex5() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void soundex5(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.soundslike(\"hello\", \"jello\")")).isEqualTo(false);
     }
 
 
-    @Test
-    void isDefOperator() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void isDefOperator(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx)")).isEqualTo(true);
     }
 
 
-    @Test
-    void isDefOperator2() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void isDefOperator2(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.isdef(\"nonexistent\", ctx)")).isEqualTo(false);
     }
 
 
-    @Test
-    void isDefOperator3() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void isDefOperator3(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx) && data == \"cat\"")).isEqualTo(true);
     }
 
 
-    @Test
-    void isDefOperator4() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void isDefOperator4(Mode mode) {
         assertThat(evalWithComparisonTestMap("!Operators.isdef(\"nonexistent\", ctx)")).isEqualTo(true);
     }
 
 
-    @Test
-    void isDefOperator5() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void isDefOperator5(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx) ? data : \"default\"")).isEqualTo("cat");
     }
 
 
-    @Test
-    void isDefOperator6() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void isDefOperator6(Mode mode) {
         assertThat(evalWithComparisonTestMap("Operators.isdef(\"data\", ctx) && Operators.isdef(\"sentence\", ctx)")).isEqualTo(true);
     }
 
@@ -795,8 +844,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void operatorPrecedenceWithContains() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void operatorPrecedenceWithContains(Mode mode) {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
                 "var list = [1, 2, 3]; var x = 10; return list.contains(x) || x == 20;",
                 Boolean.class, Set.of(), Map.of());
@@ -804,8 +854,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void emptyOperatorOnStrings() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void emptyOperatorOnStrings(Mode mode) {
         Evaluator<Map<String, Object>, Void, Boolean> evalNull = new MVEL().compileMapExpression(
                 "nullString == null || nullString.trim().isEmpty()", Boolean.class, Set.of(),
                 Map.of("nullString", Type.type(String.class)));
@@ -832,8 +883,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void emptyOperatorOnList() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void emptyOperatorOnList(Mode mode) {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "list == null || list.isEmpty()", Boolean.class, Set.of(),
                 Map.of("list", Type.type(List.class)));
@@ -841,8 +893,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void emptyOperatorOnMap() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void emptyOperatorOnMap(Mode mode) {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "map == null || map.isEmpty()", Boolean.class, Set.of(),
                 Map.of("map", Type.type(Map.class)));
@@ -850,8 +903,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void emptyOperatorOnBoolean() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void emptyOperatorOnBoolean(Mode mode) {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "b == null || !b", Boolean.class, Set.of(),
                 Map.of("b", Type.type(Boolean.class)));
@@ -864,8 +918,9 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
-    @Test
-    void emptyOperatorOnInteger() {
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void emptyOperatorOnInteger(Mode mode) {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "i == null || i == 0", Boolean.class, Set.of(),
                 Map.of("i", Type.type(Integer.class)));

@@ -243,6 +243,7 @@ public class MVELCompiler {
         }
 
         fixVoidReturns(input.getBlock());
+        org.mvel3.transpiler.MVELToJavaRewriter.finishCollectionLiterals(input.getBlock());
 
         java.util.Set<String> modifiedVars = input.getTranspilerContext().getModifiedContextVars();
         if (!modifiedVars.isEmpty()) {
@@ -251,6 +252,9 @@ public class MVELCompiler {
         }
 
         CompilationUnit unit = new CompilationUnitGenerator(input.getTranspilerContext().getParser()).createCompilationUnit(input, info);
+
+        importBigNumber(unit, "BigDecimal");
+        importBigNumber(unit, "BigInteger");
 
         ClassFilterValidator.validate(unit, info.classFilter(), info.classLoader());
 
@@ -315,6 +319,10 @@ public class MVELCompiler {
     }
 
     static void fixVoidReturns(com.github.javaparser.ast.stmt.BlockStmt body) {
+        body.findAll(com.github.javaparser.ast.stmt.ReturnStmt.class).stream()
+            .filter(ret -> ret.getExpression().isEmpty()
+                           && ret.findAncestor(com.github.javaparser.ast.expr.LambdaExpr.class).isEmpty())
+            .forEach(ret -> ret.setExpression(new com.github.javaparser.ast.expr.NullLiteralExpr()));
         NodeList<Statement> stmts = body.getStatements();
         for (int i = 0; i < stmts.size(); i++) {
             Statement stmt = stmts.get(i);
@@ -331,8 +339,22 @@ public class MVELCompiler {
     }
 
 
+    /** Imports the class if a literal such as <code>5B</code>, or a sum with one, uses it and the script does not import it. */
+    private static void importBigNumber(CompilationUnit unit, String name) {
+        boolean isImported = unit.getImports().stream()
+                                 .anyMatch(i -> !i.isStatic() && i.getName().getIdentifier().equals(name));
+        boolean isUsed = !isImported
+                         && (!unit.findAll(NameExpr.class, n -> n.getNameAsString().equals(name)).isEmpty()
+                             || !unit.findAll(com.github.javaparser.ast.type.ClassOrInterfaceType.class,
+                                              t -> t.getNameAsString().equals(name) && t.getScope().isEmpty()).isEmpty());
+        if (isUsed) {
+            unit.addImport("java.math." + name);
+        }
+    }
+
+    /** Whether nothing after the statement is ever reached, by the rules of Java. */
     static boolean definitelyReturns(Statement stmt) {
-        if (stmt.isReturnStmt() || stmt.isThrowStmt()) {
+        if (stmt.isReturnStmt() || stmt.isThrowStmt() || stmt.isYieldStmt() || stmt.isBreakStmt() || stmt.isContinueStmt()) {
             return true;
         }
         if (stmt.isBlockStmt()) {
@@ -341,19 +363,74 @@ public class MVELCompiler {
         }
         if (stmt.isIfStmt()) {
             com.github.javaparser.ast.stmt.IfStmt ifStmt = stmt.asIfStmt();
-            if (ifStmt.getElseStmt().isEmpty()) {
-                return false;
-            }
-            return definitelyReturns(ifStmt.getThenStmt()) && definitelyReturns(ifStmt.getElseStmt().get());
+            return ifStmt.getElseStmt().isPresent()
+                   && definitelyReturns(ifStmt.getThenStmt()) && definitelyReturns(ifStmt.getElseStmt().get());
         }
         if (stmt.isTryStmt()) {
             com.github.javaparser.ast.stmt.TryStmt tryStmt = stmt.asTryStmt();
-            if (!definitelyReturns(tryStmt.getTryBlock())) {
-                return false;
+            if (tryStmt.getFinallyBlock().filter(MVELCompiler::definitelyReturns).isPresent()) {
+                return true;
             }
-            return tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
+            return definitelyReturns(tryStmt.getTryBlock())
+                   && tryStmt.getCatchClauses().stream().allMatch(c -> definitelyReturns(c.getBody()));
+        }
+        if (stmt.isSynchronizedStmt()) {
+            return definitelyReturns(stmt.asSynchronizedStmt().getBody());
+        }
+        if (stmt.isLabeledStmt()) {
+            String label = stmt.asLabeledStmt().getLabel().getIdentifier();
+            return definitelyReturns(stmt.asLabeledStmt().getStatement())
+                   && stmt.findAll(com.github.javaparser.ast.stmt.BreakStmt.class).stream()
+                          .noneMatch(b -> b.getLabel().filter(l -> l.getIdentifier().equals(label)).isPresent());
+        }
+        if (stmt.isWhileStmt()) {
+            return isTrue(stmt.asWhileStmt().getCondition()) && !hasOwnBreak(stmt);
+        }
+        if (stmt.isDoStmt()) {
+            return isTrue(stmt.asDoStmt().getCondition()) && !hasOwnBreak(stmt);
+        }
+        if (stmt.isForStmt()) {
+            return stmt.asForStmt().getCompare().map(MVELCompiler::isTrue).orElse(true) && !hasOwnBreak(stmt);
+        }
+        if (stmt.isSwitchStmt()) {
+            return switchReturns(stmt.asSwitchStmt());
         }
         return false;
+    }
+
+    private static boolean switchReturns(com.github.javaparser.ast.stmt.SwitchStmt switchStmt) {
+        var entries = switchStmt.getEntries();
+        if (hasOwnBreak(switchStmt) || entries.stream().noneMatch(e -> e.getLabels().isEmpty() || e.isDefault())) {
+            return false;
+        }
+        java.util.function.Predicate<com.github.javaparser.ast.stmt.SwitchEntry> returns =
+                e -> !e.getStatements().isEmpty() && definitelyReturns(e.getStatements().get(e.getStatements().size() - 1));
+        // the statements of one case run on into the next, but those after an arrow do not
+        boolean isGroup = entries.get(0).getType() == com.github.javaparser.ast.stmt.SwitchEntry.Type.STATEMENT_GROUP;
+        return isGroup ? returns.test(entries.get(entries.size() - 1)) : entries.stream().allMatch(returns);
+    }
+
+    private static boolean isTrue(com.github.javaparser.ast.expr.Expression condition) {
+        while (condition.isEnclosedExpr()) {
+            condition = condition.asEnclosedExpr().getInner();
+        }
+        return condition.isBooleanLiteralExpr() && condition.asBooleanLiteralExpr().getValue();
+    }
+
+    /** Whether a break without a label ends this loop or switch, and not one inside it. */
+    private static boolean hasOwnBreak(Statement stmt) {
+        return stmt.findAll(com.github.javaparser.ast.stmt.BreakStmt.class).stream()
+                   .filter(b -> b.getLabel().isEmpty())
+                   .anyMatch(b -> enclosingBreakTarget(b) == stmt);
+    }
+
+    private static com.github.javaparser.ast.Node enclosingBreakTarget(com.github.javaparser.ast.Node node) {
+        do {
+            node = node.getParentNode().orElse(null);
+        } while (node instanceof Statement s
+                 ? !(s.isWhileStmt() || s.isDoStmt() || s.isForStmt() || s.isForEachStmt() || s.isSwitchStmt())
+                 : node != null);
+        return node;
     }
 
     static void stripUnreachable(com.github.javaparser.ast.stmt.BlockStmt block) {

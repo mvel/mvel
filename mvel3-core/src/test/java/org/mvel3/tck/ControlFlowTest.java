@@ -415,7 +415,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchExceptionVariableAccessible(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "throw string not valid Java");
         Map<String, Object> vars = new HashMap<>(Map.of("msg", ""));
         eval(mode, 
                 "{ try { throw \"boom\"; } catch (Exception e) { msg = e.getMessage(); } }", vars);
@@ -446,7 +445,6 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenCatchBodyThrows(ExecutionMode mode) {
-        org.junit.jupiter.api.Assumptions.assumeTrue(mode != ExecutionMode.COMPILED, "throw string not valid Java");
         Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "outerCaught", false));
         vars.put("obj", null);
         eval(mode, 

@@ -57,10 +57,7 @@ public final class SwitchConverter {
         // Process switchBlockStatementGroups
         if (ctx.switchBlockStatementGroup() != null) {
             for (Mvel3Parser.SwitchBlockStatementGroupContext groupCtx : ctx.switchBlockStatementGroup()) {
-                SwitchEntry entry = processSwitchBlockStatementGroup(groupCtx, mvel3toJavaParserVisitor);
-                if (entry != null) {
-                    entries.add(entry);
-                }
+                addSwitchBlockStatementGroup(groupCtx, mvel3toJavaParserVisitor, entries);
             }
         }
 
@@ -159,33 +156,32 @@ public final class SwitchConverter {
         }
     }
 
-    private static SwitchEntry processSwitchBlockStatementGroup(
+    /** Adds an entry for each label of the group, as in <code>case 1: case 2: ...</code>. The last has the statements. */
+    private static void addSwitchBlockStatementGroup(
             final Mvel3Parser.SwitchBlockStatementGroupContext groupCtx,
-            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor,
+            final NodeList<SwitchEntry> entries) {
         // switchBlockStatementGroup: switchLabel+ blockStatement*
-        if (groupCtx.switchLabel() == null || groupCtx.switchLabel().isEmpty()) {
-            return null;
-        }
-
-        // Process the first switch label
-        Mvel3Parser.SwitchLabelContext firstLabel = groupCtx.switchLabel(0);
-        SwitchEntry entry = processSwitchLabel(firstLabel, mvel3toJavaParserVisitor);
-
-        if (entry != null) {
-            // Process statements in this switch block
-            NodeList<Statement> statements = new NodeList<>();
-            if (groupCtx.blockStatement() != null) {
-                for (Mvel3Parser.BlockStatementContext blockStmtCtx : groupCtx.blockStatement()) {
-                    Node stmt = BlockConverter.convertBlockStatement(blockStmtCtx, mvel3toJavaParserVisitor);
-                    if (stmt instanceof Statement) {
-                        statements.add((Statement) stmt);
-                    }
-                }
+        SwitchEntry last = null;
+        for (Mvel3Parser.SwitchLabelContext label : groupCtx.switchLabel()) {
+            SwitchEntry entry = processSwitchLabel(label, mvel3toJavaParserVisitor);
+            if (entry != null) {
+                entries.add(entry);
+                last = entry;
             }
-            entry.setStatements(statements);
+        }
+        if (last == null) {
+            return;
         }
 
-        return entry;
+        NodeList<Statement> statements = new NodeList<>();
+        for (Mvel3Parser.BlockStatementContext blockStmtCtx : groupCtx.blockStatement()) {
+            Node stmt = BlockConverter.convertBlockStatement(blockStmtCtx, mvel3toJavaParserVisitor);
+            if (stmt instanceof Statement) {
+                statements.add((Statement) stmt);
+            }
+        }
+        last.setStatements(statements);
     }
 
     private static SwitchEntry processSwitchLabel(

@@ -96,6 +96,9 @@ public final class ClassFilterValidator {
         //    code, and would cause false positives under a strict allowlist.
         List<BlockStmt> userCodeBlocks = new ArrayList<>();
         for (MethodDeclaration method : unit.findAll(MethodDeclaration.class)) {
+            if (method.getNameAsString().equals("getReturnType") && method.getParameters().isEmpty()) {
+                continue; // from Evaluator: names the type that the host asked for
+            }
             method.getBody().ifPresent(userCodeBlocks::add);
         }
         for (BlockStmt body : userCodeBlocks) {
@@ -272,6 +275,9 @@ public final class ClassFilterValidator {
             case "boolean": case "byte": case "short": case "int":
             case "long": case "float": case "double": case "char": case "void":
                 return;
+        }
+        if (name.equals(MvelRuntime.class.getName())) {
+            return; // the compiler adds calls to it for literals and operators
         }
         String dedupKey = name + "@" + positionKey(node);
         if (!seen.add(dedupKey)) {

@@ -269,25 +269,28 @@ public class ImportTest implements DualModeTest {
                 .isEqualTo(Triangle.Foo.OBTUSE);
     }
 
-    @Test
-    void classRefUnwrappedInMethodArgument() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void classRefUnwrappedInMethodArgument(ExecutionMode mode) {
+        assertThat(mode.eval(
                 "Triangle.className(Triangle.Foo)",
                 imports(Triangle.class.getCanonicalName()), new HashMap<>()))
                 .isEqualTo("Foo");
     }
 
-    @Test
-    void classRefUnwrappedInVarDeclaration() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void classRefUnwrappedInVarDeclaration(ExecutionMode mode) {
+        assertThat(mode.eval(
                 "var x = Triangle.Foo; Triangle.className(x);",
                 imports(Triangle.class.getCanonicalName()), new HashMap<>()))
                 .isEqualTo("Foo");
     }
 
-    @Test
-    void classRefUnwrappedInAssignment() {
-        assertThat(ExecutionMode.INTERPRETED.eval(
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void classRefUnwrappedInAssignment(ExecutionMode mode) {
+        assertThat(mode.eval(
                 "x = Triangle.Foo; Triangle.className(x);",
                 imports(Triangle.class.getCanonicalName()), new HashMap<>()))
                 .isEqualTo("Foo");

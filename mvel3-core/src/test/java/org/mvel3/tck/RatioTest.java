@@ -1,5 +1,6 @@
 package org.mvel3.tck;
 
+import org.mvel3.Mode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.ClassManager;
@@ -36,7 +37,7 @@ public class RatioTest implements DualModeTest {
     }
 
     @SuppressWarnings("unchecked")
-    private Object compiledEval(String expr, Map<String, Object> vars,
+    private Object evalTyped(ExecutionMode mode, String expr, Map<String, Object> vars,
                                 org.mvel3.transpiler.context.Declaration<?>... declarations) {
         var builder = MVEL.map(declarations).out(Type.OBJECT)
                     .expression(expr)
@@ -44,12 +45,12 @@ public class RatioTest implements DualModeTest {
                     .staticImports(STATIC_IMPORTS)
                     .classManager(new ClassManager())
                     .classLoader(ClassLoader.getSystemClassLoader());
-        Evaluator<Map<String, Object>, Void, Object> evaluator = builder.compile();
+        Evaluator<Map<String, Object>, Void, Object> evaluator = builder.compile(Mode.valueOf(mode.name()));
         return evaluator.eval(new HashMap<>(vars));
     }
 
     @SuppressWarnings("unchecked")
-    private Object compiledEvalBlock(String expr, Map<String, Object> vars,
+    private Object evalTypedBlock(ExecutionMode mode, String expr, Map<String, Object> vars,
                                      org.mvel3.transpiler.context.Declaration<?>... declarations) {
         var builder = MVEL.map(declarations).out(Type.OBJECT)
                           .block(expr)
@@ -57,42 +58,42 @@ public class RatioTest implements DualModeTest {
                           .staticImports(STATIC_IMPORTS)
                           .classManager(new ClassManager())
                           .classLoader(ClassLoader.getSystemClassLoader());
-        Evaluator<Map<String, Object>, Void, Object> evaluator = builder.compile();
+        Evaluator<Map<String, Object>, Void, Object> evaluator = builder.compile(Mode.valueOf(mode.name()));
         return evaluator.eval(new HashMap<>(vars));
     }
 
 
     @ParameterizedTest
-    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    @EnumSource(ExecutionMode.class)
     void percentBareSuffix(ExecutionMode mode) {
-        Object result = compiledEval("20pct", Map.of());
+        Object result = evalTyped(mode, "20pct", Map.of());
         assertThat(result).isInstanceOf(org.mvel3.units.Quantity.class);
         org.mvel3.units.Quantity<?> q = (org.mvel3.units.Quantity<?>) result;
         assertThat(q.siValue()).isEqualByComparingTo(new BigDecimal("0.20"));
     }
 
     @ParameterizedTest
-    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    @EnumSource(ExecutionMode.class)
     void perMilleBareSuffix(ExecutionMode mode) {
-        Object result = compiledEval("5permille", Map.of());
+        Object result = evalTyped(mode, "5permille", Map.of());
         assertThat(result).isInstanceOf(org.mvel3.units.Quantity.class);
         org.mvel3.units.Quantity<?> q = (org.mvel3.units.Quantity<?>) result;
         assertThat(q.siValue()).isEqualByComparingTo(new BigDecimal("0.005"));
     }
 
     @ParameterizedTest
-    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    @EnumSource(ExecutionMode.class)
     void ppmBareSuffix(ExecutionMode mode) {
-        Object result = compiledEval("100ppm", Map.of());
+        Object result = evalTyped(mode, "100ppm", Map.of());
         assertThat(result).isInstanceOf(org.mvel3.units.Quantity.class);
         org.mvel3.units.Quantity<?> q = (org.mvel3.units.Quantity<?>) result;
         assertThat(q.siValue()).isEqualByComparingTo(new BigDecimal("0.000100"));
     }
 
     @ParameterizedTest
-    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    @EnumSource(ExecutionMode.class)
     void bigDecimalTimesPercent(ExecutionMode mode) {
-        Object result = compiledEval("price * 20pct",
+        Object result = evalTyped(mode, "price * 20pct",
                 Map.of("price", new BigDecimal("100.00")),
                 org.mvel3.transpiler.context.Declaration.of("price", BigDecimal.class));
         assertThat(result).isInstanceOf(BigDecimal.class);
@@ -100,9 +101,9 @@ public class RatioTest implements DualModeTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    @EnumSource(ExecutionMode.class)
     void priceWithTax(ExecutionMode mode) {
-        Object result = compiledEvalBlock("BigDecimal taxAmount = price * 20pct; return price + taxAmount;",
+        Object result = evalTypedBlock(mode, "BigDecimal taxAmount = price * 20pct; return price + taxAmount;",
                 Map.of("price", new BigDecimal("100.00")),
                 org.mvel3.transpiler.context.Declaration.of("price", BigDecimal.class));
         assertThat(result).isInstanceOf(BigDecimal.class);
@@ -110,9 +111,9 @@ public class RatioTest implements DualModeTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = ExecutionMode.class, names = "COMPILED")
+    @EnumSource(ExecutionMode.class)
     void percentIsDimensionless(ExecutionMode mode) {
-        Object result = compiledEval("20pct", Map.of());
+        Object result = evalTyped(mode, "20pct", Map.of());
         org.mvel3.units.Quantity<?> q = (org.mvel3.units.Quantity<?>) result;
         assertThat(q.dims().isDimensionless()).isTrue();
     }

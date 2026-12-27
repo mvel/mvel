@@ -413,49 +413,55 @@ public class IterableTest implements DualModeTest {
 
     // === #700 Empty collection operations on List/Set ===
 
-    @Test
-    void emptyListFilterE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListFilterE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = []; " +
                              "names.filter(n -> n.length() > 3).toList();");
         assertThat(result).isEqualTo(List.of());
     }
 
-    @Test
-    void emptyListMapE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListMapE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = []; " +
                              "names.map(n -> n.toUpperCase()).toList();");
         assertThat(result).isEqualTo(List.of());
     }
 
-    @Test
-    void emptyListTakeE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListTakeE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = []; " +
                              "names.take(5).toList();");
         assertThat(result).isEqualTo(List.of());
     }
 
-    @Test
-    void emptyListDistinctE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListDistinctE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = []; " +
                              "names.distinct().toList();");
         assertThat(result).isEqualTo(List.of());
     }
 
-    @Test
-    void emptyListFindFirstE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptyListFindFirstE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = []; " +
                              "names.findFirst().isEmpty();");
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void emptySetMapE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void emptySetMapE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "Set<String> tags = []; " +
                              "tags.map(t -> t.toUpperCase()).toList();");
         assertThat(result).isEqualTo(List.of());
@@ -463,41 +469,46 @@ public class IterableTest implements DualModeTest {
 
 // === #674 Collection operations on List/Set ===
 
-    @Test
-    void listFilterE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listFilterE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = [\"Alice\", \"Bob\", \"Charlie\"]; " +
                              "names.filter(n -> n.length() > 3).toList();");
         assertThat(result).isEqualTo(List.of("Alice", "Charlie"));
     }
 
-    @Test
-    void listMapE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listMapE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = [\"Alice\", \"Bob\"]; " +
                              "names.map(n -> n.toUpperCase()).toList();");
         assertThat(result).isEqualTo(List.of("ALICE", "BOB"));
     }
 
-    @Test
-    void listChainedOpsE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listChainedOpsE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = [\"Alice\", \"Bob\", \"Charlie\", \"Dave\", \"Eve\"]; " +
                              "names.filter(n -> n.length() > 3).map(n -> n.toUpperCase()).take(2).toList();");
         assertThat(result).isEqualTo(List.of("ALICE", "CHARLIE"));
     }
 
-    @Test
-    void listCountE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listCountE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<Integer> nums = [1, 2, 3, 4, 5]; " +
                              "nums.filter(n -> n > 2).count();");
         assertThat(result).isEqualTo(3L);
     }
 
-    @Test
-    void setFilterE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void setFilterE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "Set<String> tags = [\"java\", \"kotlin\", \"go\"]; " +
                              "tags.filter(t -> t.length() > 2).toList();");
         @SuppressWarnings("unchecked")
@@ -505,17 +516,19 @@ public class IterableTest implements DualModeTest {
         assertThat(list).containsExactlyInAnyOrder("java", "kotlin");
     }
 
-    @Test
-    void listDistinctE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listDistinctE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = [\"a\", \"b\", \"a\", \"c\"]; " +
                              "names.distinct().toList();");
         assertThat(result).isEqualTo(List.of("a", "b", "c"));
     }
 
-    @Test
-    void listFindFirstE2E() {
-        Object result = eval(ExecutionMode.COMPILED,
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void listFindFirstE2E(ExecutionMode mode) {
+        Object result = eval(mode,
                              "List<String> names = [\"Alice\", \"Bob\"]; " +
                              "names.filter(n -> n.length() > 3).findFirst().get();");
         assertThat(result).isEqualTo("Alice");
@@ -576,74 +589,80 @@ public class IterableTest implements DualModeTest {
 
     // === #699 External collection MvelIterable operations ===
 
-    @Test
-    void externalListFilterE2E() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void externalListFilterE2E(ExecutionMode mode) {
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie"));
         @SuppressWarnings({"unchecked", "rawtypes"})
         java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
                 "names", org.mvel3.Type.of(List.class, String.class));
-        Object result = eval(ExecutionMode.COMPILED,
+        Object result = eval(mode,
                              "names.filter(n -> n.length() > 3).toList()", types, vars);
         assertThat(result).isEqualTo(List.of("Alice", "Charlie"));
     }
 
-    @Test
-    void externalListMapE2E() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void externalListMapE2E(ExecutionMode mode) {
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob"));
         @SuppressWarnings({"unchecked", "rawtypes"})
         java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
                 "names", org.mvel3.Type.of(List.class, String.class));
-        Object result = eval(ExecutionMode.COMPILED,
+        Object result = eval(mode,
                              "names.map(n -> n.toUpperCase()).toList()", types, vars);
         assertThat(result).isEqualTo(List.of("ALICE", "BOB"));
     }
 
-    @Test
-    void externalListChainedOpsE2E() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void externalListChainedOpsE2E(ExecutionMode mode) {
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie", "Dave", "Eve"));
         @SuppressWarnings({"unchecked", "rawtypes"})
         java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
                 "names", org.mvel3.Type.of(List.class, String.class));
-        Object result = eval(ExecutionMode.COMPILED,
+        Object result = eval(mode,
                              "names.filter(n -> n.length() > 3).map(n -> n.toUpperCase()).take(2).toList()", types, vars);
         assertThat(result).isEqualTo(List.of("ALICE", "CHARLIE"));
     }
 
-    @Test
-    void externalListCountE2E() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void externalListCountE2E(ExecutionMode mode) {
         var vars = new java.util.HashMap<String, Object>();
         vars.put("nums", List.of(1, 2, 3, 4, 5));
         @SuppressWarnings({"unchecked", "rawtypes"})
         java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
                 "nums", org.mvel3.Type.of(List.class, Integer.class));
-        Object result = eval(ExecutionMode.COMPILED,
+        Object result = eval(mode,
                              "nums.filter(n -> n > 2).count()", types, vars);
         assertThat(result).isEqualTo(3L);
     }
 
-    @Test
-    void externalListAnyE2E() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void externalListAnyE2E(ExecutionMode mode) {
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie"));
         @SuppressWarnings({"unchecked", "rawtypes"})
         java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
                 "names", org.mvel3.Type.of(List.class, String.class));
-        Object result = eval(ExecutionMode.COMPILED,
+        Object result = eval(mode,
                              "names.any(n -> n.startsWith(\"A\"))", types, vars);
         assertThat(result).isEqualTo(true);
     }
 
-    @Test
-    void externalListNativeMethodsStillWork() {
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void externalListNativeMethodsStillWork(ExecutionMode mode) {
         var vars = new java.util.HashMap<String, Object>();
         vars.put("names", List.of("Alice", "Bob", "Charlie"));
         @SuppressWarnings({"unchecked", "rawtypes"})
         java.util.Map<String, org.mvel3.Type<?>> types = java.util.Map.of(
                 "names", org.mvel3.Type.of(List.class, String.class));
-        Object result = eval(ExecutionMode.COMPILED,
+        Object result = eval(mode,
                              "names.size()", types, vars);
         assertThat(result).isEqualTo(3);
     }
