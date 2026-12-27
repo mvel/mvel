@@ -329,8 +329,7 @@ public class MVELCompiler {
 
     static void fixVoidReturns(com.github.javaparser.ast.stmt.BlockStmt body) {
         body.findAll(com.github.javaparser.ast.stmt.ReturnStmt.class).stream()
-            .filter(ret -> ret.getExpression().isEmpty()
-                           && ret.findAncestor(com.github.javaparser.ast.expr.LambdaExpr.class).isEmpty())
+            .filter(ret -> ret.getExpression().isEmpty() && isReturnOf(body, ret))
             .forEach(ret -> ret.setExpression(new com.github.javaparser.ast.expr.NullLiteralExpr()));
         NodeList<Statement> stmts = body.getStatements();
         for (int i = 0; i < stmts.size(); i++) {
@@ -354,7 +353,7 @@ public class MVELCompiler {
         Class<?>     type   = outType.getClazz();
         boolean      isConverted = type == String.class || type == Character.class || Number.class.isAssignableFrom(type) && type.getName().startsWith("java.");
         ResolvedType target      = isConverted ? context.getFacade().getSymbolSolver().classToResolvedType(type) : null;
-        body.findAll(com.github.javaparser.ast.stmt.ReturnStmt.class, MVELCompiler::isReturnOfCode).forEach(ret -> {
+        body.findAll(com.github.javaparser.ast.stmt.ReturnStmt.class, ret -> ret.getExpression().isPresent() && isReturnOf(body, ret)).forEach(ret -> {
             com.github.javaparser.ast.expr.Expression expr = ret.getExpression().orElseThrow();
             if (LastValue.isStored(expr)) {
                 ret.setExpression(new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), "convert", NodeList.nodeList(expr,
@@ -382,11 +381,16 @@ public class MVELCompiler {
         });
     }
 
-    private static boolean isReturnOfCode(com.github.javaparser.ast.stmt.ReturnStmt ret) {
-        return ret.getExpression().isPresent()
-               && ret.findAncestor(com.github.javaparser.ast.expr.LambdaExpr.class).isEmpty()
-               && ret.findAncestor(com.github.javaparser.ast.body.BodyDeclaration.class)
-                     .filter(member -> member.getParentNode().orElse(null) instanceof com.github.javaparser.ast.expr.ObjectCreationExpr).isEmpty();
+    /** Whether it returns from the code itself, and not from a lambda or a method of a class in it. */
+    private static boolean isReturnOf(com.github.javaparser.ast.stmt.BlockStmt code, com.github.javaparser.ast.stmt.ReturnStmt ret) {
+        com.github.javaparser.ast.Node node = ret;
+        while (node != null && node != code) {
+            if (node instanceof com.github.javaparser.ast.expr.LambdaExpr || node instanceof com.github.javaparser.ast.body.BodyDeclaration) {
+                return false;
+            }
+            node = node.getParentNode().orElse(null);
+        }
+        return true;
     }
 
     /** Imports the class if a literal such as <code>5B</code>, or a sum with one, uses it and the script does not import it. */
