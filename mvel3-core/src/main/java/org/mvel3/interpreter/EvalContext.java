@@ -9,7 +9,7 @@ import java.util.Set;
 public class EvalContext {
 
     private final Map<String, Object>    variables;
-    private final Map<String, Class<?>>  variableTypes = new java.util.HashMap<>();
+    private final Map<String, java.lang.reflect.Type> variableTypes = new java.util.HashMap<>();
     private Map<String, String>          typeTexts;
     private final List<PropertyResolver> resolvers;
     private final EvalContext            parent;
@@ -104,7 +104,7 @@ public class EvalContext {
     /** The type by which Java selects a method for the variable as an argument, or null if it is not known. */
     Class<?> getStaticType(String name) {
         if (!variables.containsKey(name)) {return parent == null ? null : parent.getStaticType(name);}
-        Class<?> type = variableTypes.get(name);
+        Class<?> type = FunctionalTypes.rawClass(variableTypes.get(name));
         return type != null || staticTypes == null ? type : staticTypes.get(name);
     }
 
@@ -166,7 +166,7 @@ public class EvalContext {
     }
 
     /** Declares a variable that only takes values of the given type. */
-    public Object declareVariable(String name, Class<?> type, Object value) {
+    public Object declareVariable(String name, java.lang.reflect.Type type, Object value) {
         Object converted = Conversions.assign(value, type);
         variables.put(name, converted);
         variableTypes.put(name, type);
@@ -174,7 +174,7 @@ public class EvalContext {
     }
 
     /** Sets the declared type of a variable whose value is already in this context. */
-    void setVariableType(String name, Class<?> type) {
+    void setVariableType(String name, java.lang.reflect.Type type) {
         variableTypes.put(name, type);
     }
 
@@ -212,7 +212,7 @@ public class EvalContext {
     /** The declared type of a variable, or null if it is not known. */
     Class<?> getVariableType(String name) {
         if (variables.containsKey(name) || parent == null) {
-            return variableTypes.get(name);
+            return FunctionalTypes.rawClass(variableTypes.get(name));
         }
         return parent.getVariableType(name);
     }
@@ -387,6 +387,37 @@ public class EvalContext {
         }
         classCache.put(simpleName, resolved);
         return resolved;
+    }
+
+    /**
+     * Resolves the name of a type. If it is a functional interface, the type has its type arguments: a lambda that it
+     * takes or returns may stand for another functional interface.
+     */
+    public java.lang.reflect.Type resolveType(String name) {
+        Class<?> raw   = resolveClass(name);
+        int      start = name.indexOf('<');
+        if (start < 0 || !name.endsWith(">") || !MethodInvoker.isFunctionalInterface(raw)) {return raw;}
+        List<java.lang.reflect.Type> arguments = new java.util.ArrayList<>();
+        int depth = 0;
+        int from  = start + 1;
+        for (int i = from; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (depth == 0 && (c == ',' || i == name.length() - 1)) {
+                arguments.add(resolveTypeArgument(name.substring(from, i).trim()));
+                from = i + 1;
+            }
+            depth += c == '<' ? 1 : c == '>' ? -1 : 0;
+        }
+        return new FunctionalTypes.Parameterized(raw, arguments);
+    }
+
+    /** A type argument, or Object if it is not known. A wildcard stands for its bound. */
+    private java.lang.reflect.Type resolveTypeArgument(String name) {
+        try {
+            return resolveType(name.replaceFirst("^\\?\\s*(extends|super)", "").trim());
+        } catch (RuntimeException e) {
+            return Object.class;
+        }
     }
 
     private Class<?> resolveClassUncached(String simpleName) {

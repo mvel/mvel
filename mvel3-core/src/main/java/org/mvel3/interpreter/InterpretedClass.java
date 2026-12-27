@@ -44,6 +44,8 @@ public final class InterpretedClass implements InterpretedObject.Code {
         final String          name;
         final List<Parameter> parameters;
         final Type            returnType;
+        /** The return type as it is written, or null if it is not. */
+        String                returnText;
         final int             access;
         final Mvel3Parser.BlockContext body;
         BiFunction<Object, Object[], Object> builtIn;
@@ -208,8 +210,10 @@ public final class InterpretedClass implements InterpretedObject.Code {
         String  type   = isVoid ? "void" : method.typeTypeOrVoid().getText() + "[]".repeat(method.LBRACK().size());
         int     access = Opcodes.ACC_PUBLIC | (isStatic ? Opcodes.ACC_STATIC : 0) | varArgs(method.formalParameters())
                          | (method.methodBody().block() == null ? Opcodes.ACC_ABSTRACT : 0);
-        methods.add(new Member(method.identifier().getText(), parameters(method.formalParameters(), generics),
-                               isVoid ? Type.VOID_TYPE : typeOf(type, generics), access, method.methodBody().block()));
+        Member member = new Member(method.identifier().getText(), parameters(method.formalParameters(), generics),
+                                   isVoid ? Type.VOID_TYPE : typeOf(type, generics), access, method.methodBody().block());
+        member.returnText = isVoid ? null : type;
+        methods.add(member);
     }
 
     private void addConstructor(Mvel3Parser.ConstructorDeclarationContext constructor, Map<String, Type> generics) {
@@ -245,6 +249,36 @@ public final class InterpretedClass implements InterpretedObject.Code {
         if (typeParameters.containsKey(name)) {return typeParameters.get(name);}
         if (name.equals(simpleName)) {return Type.getObjectType(internalName);}
         return Type.getType(scope.resolveClass(name));
+    }
+
+    /** The type with its type arguments, if it is a functional interface that has any, or null. */
+    private java.lang.reflect.Type functionalType(String text) {
+        if (text == null || text.indexOf('<') < 0) {return null;}
+        try {
+            return scope.resolveType(text) instanceof FunctionalTypes.Parameterized functional ? functional : null;
+        } catch (IllegalArgumentException e) {
+            return null; // such as the class itself, or an array
+        }
+    }
+
+    /** The type as a class file describes it. With its type arguments, a lambda for it can take and return others. */
+    private String signature(Type type, String text) {
+        java.lang.reflect.Type functional = functionalType(text);
+        return functional == null ? type.getDescriptor() : signature(functional);
+    }
+
+    private static String signature(java.lang.reflect.Type type) {
+        Class<?> raw = FunctionalTypes.rawClass(type);
+        if (InterpretedObject.class.isAssignableFrom(raw)) {return "Ljava/lang/Object;";} // a class of the script has no name to find it by
+        return type instanceof FunctionalTypes.Parameterized functional
+               ? "L" + Type.getInternalName(raw) + "<" + functional.arguments().stream().map(InterpretedClass::signature).collect(Collectors.joining()) + ">;"
+               : Type.getDescriptor(raw);
+    }
+
+    private String signature(Member member) {
+        return "(" + (member.name.equals("<init>") ? CODE_DESC : "")
+               + member.parameters.stream().map(parameter -> signature(parameter.type(), parameter.text())).collect(Collectors.joining())
+               + ")" + signature(member.returnType, member.returnText);
     }
 
     private void addRecordMembers(Mvel3Parser.RecordBodyContext body) {
@@ -380,14 +414,15 @@ public final class InterpretedClass implements InterpretedObject.Code {
         writer.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, FIELD, CODE_DESC, null, null).visitEnd();
         writer.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, STATICS, CODE_DESC, null, null).visitEnd();
         for (FieldDeclaration field : fields) {
-            writer.visitField(Opcodes.ACC_PUBLIC | (field.isStatic() ? Opcodes.ACC_STATIC : 0), field.name(), field.type().getDescriptor(), null, null).visitEnd();
+            writer.visitField(Opcodes.ACC_PUBLIC | (field.isStatic() ? Opcodes.ACC_STATIC : 0), field.name(), field.type().getDescriptor(),
+                              signature(field.type(), field.text()), null).visitEnd();
         }
         writeLookup(writer);
         if (isAnonymous) {
-            writeConstructor(writer, 0, new Type[]{Type.getType(Object[].class)}, Opcodes.ACC_PUBLIC, false);
+            writeConstructor(writer, 0, new Type[]{Type.getType(Object[].class)}, null, Opcodes.ACC_PUBLIC, false);
         }
         for (int i = 0; i < constructors.size(); i++) {
-            writeConstructor(writer, i, constructors.get(i).types(), constructors.get(i).access, callsThis(constructors.get(i)));
+            writeConstructor(writer, i, constructors.get(i).types(), signature(constructors.get(i)), constructors.get(i).access, callsThis(constructors.get(i)));
         }
         Set<String> written = new java.util.HashSet<>();
         for (Member method : methods) {
@@ -419,9 +454,9 @@ public final class InterpretedClass implements InterpretedObject.Code {
     }
 
     /** The arguments for super(...) are only known when the code runs, and so is which constructor they fit. */
-    private void writeConstructor(ClassWriter writer, int number, Type[] parameters, int access, boolean callsThis) {
+    private void writeConstructor(ClassWriter writer, int number, Type[] parameters, String signature, int access, boolean callsThis) {
         Type[] all = Stream.concat(Stream.of(Type.getType(InterpretedObject.Code.class)), Stream.of(parameters)).toArray(Type[]::new);
-        MethodVisitor code = writer.visitMethod(access, "<init>", Type.getMethodDescriptor(Type.VOID_TYPE, all), null, null);
+        MethodVisitor code = writer.visitMethod(access, "<init>", Type.getMethodDescriptor(Type.VOID_TYPE, all), signature, null);
         code.visitCode();
         int arguments = Type.getArgumentsAndReturnSizes(Type.getMethodDescriptor(Type.VOID_TYPE, all)) >> 2;
         code.visitVarInsn(Opcodes.ALOAD, 0);
@@ -478,7 +513,8 @@ public final class InterpretedClass implements InterpretedObject.Code {
     }
 
     private void writeMethod(ClassWriter writer, int number, Member method, String descriptor, int access) {
-        MethodVisitor code = writer.visitMethod(access, method.name, descriptor, null, null);
+        String        signature = (access & Opcodes.ACC_BRIDGE) == 0 ? signature(method) : null;
+        MethodVisitor code      = writer.visitMethod(access, method.name, descriptor, signature, null);
         if ((access & Opcodes.ACC_ABSTRACT) != 0) {
             code.visitEnd();
             return;
@@ -710,8 +746,9 @@ public final class InterpretedClass implements InterpretedObject.Code {
             result = returned.getValue();
         }
         if (method.returnType == Type.VOID_TYPE) {return null;}
-        Class<?> returnType = classOf(method.returnType);
-        return Conversions.assign(MethodInvoker.asFunctional(result, returnType), returnType);
+        java.lang.reflect.Type functional = functionalType(method.returnText);
+        Class<?>               returnType = classOf(method.returnType);
+        return Conversions.assign(MethodInvoker.asFunctional(result, functional == null ? returnType : functional), returnType);
     }
 
     private void construct(Object self, Member constructor, Object[] args) {
@@ -807,7 +844,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
         public Object setVariable(String name, Object value) {
             Field field = field(name);
             if (field == null) {return super.setVariable(name, value);}
-            Object converted = Conversions.assign(MethodInvoker.asFunctional(value, field.getType()), field.getType());
+            Object converted = Conversions.assign(value, field.getGenericType());
             owner.access(() -> owner.lookup.unreflectSetter(field), isStatic(field) ? null : self, converted);
             return converted;
         }

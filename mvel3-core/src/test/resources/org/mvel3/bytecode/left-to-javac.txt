@@ -6,6 +6,7 @@
 return Depot.kindOf(true ? 1 : "a"); ==> Object String
 Comparable<?> c = onHand > 3 ? sku : weight; return c; ==> str String
 return Depot.kindOf(onHand > 3 ? sku : weight); ==> Object String
+int j = picked.isEmpty() ? 0 : Collections.max(picked); return j; ==> 2000 Integer
 
 # ---- Lambdas and method references
 

@@ -454,6 +454,129 @@ public class ModeParityTest {
 
     // --- calls ---
 
+    /** The branches of a conditional may have different types, and a box or a type variable next to a primitive. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void conditionalWithBranchesOfDifferentTypes(Mode mode) {
+        variable("onHand", int.class, 5);
+        variable("picked", List.class, "<Integer>", List.of(1000, 2000));
+        variable("none", List.class, "<Integer>", List.of());
+
+        check(mode, "Object o = onHand > 0 ? 1 : \"sold out\"; return o;", 1);
+        check(mode, "Object o = onHand > 9 ? 1 : \"sold out\"; return o;", "sold out");
+        check(mode, "return onHand > 9 ? 1 : \"sold out\";", "sold out");
+        check(mode, "int most = picked.isEmpty() ? 0 : java.util.Collections.max(picked); return most;", 2000);
+        check(mode, "int most = none.isEmpty() ? 0 : java.util.Collections.max(none); return most;", 0);
+        check(mode, "int first = picked.isEmpty() ? 0 : picked.get(0); return first + 1;", 1001);
+        check(mode, "Integer first = none.isEmpty() ? null : none.get(0); return first;", null);
+        check(mode, "Object o = onHand > 0 ? (onHand > 3 ? 'm' : 2.5) : \"none\"; return o;", 109.0);
+        check(mode, "Object o = onHand > 0 ? onHand : 2.5; return o;", 5.0);
+        check(mode, "Object o = onHand > 0 ? 7 : 2L; return o;", 7L);
+        check(mode, "var half = 0.5; Object o = onHand > 0 ? 7 : half; return o;", 7.0);
+        check(mode, "Object o = onHand > 0 ? (int) 7.9 : onHand * 1.5; return o;", 7.0);
+        check(mode, "Object o = onHand > 0 ? 'm' : 0; return o;", 'm');
+        check(mode, "Object o = onHand > 0 ? 'm' : onHand; return o;", 109);
+        check(mode, "Object o = onHand > 0 ? -onHand : 0.5; return o;", -5.0);
+        check(mode, "var o = onHand > 0 ? \"in stock\" : 0; return o;", "in stock");
+        check(mode, "String s = \"\" + (onHand > 0 ? 1 : \"x\"); return s;", "1");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void lambdaThatDoesNothing(Mode mode) {
+        variable("log", List.class, "<String>", new ArrayList<>());
+
+        check(mode, "Runnable r = () -> { }; r.run(); return 1;", 1);
+        check(mode, "Runnable r = () -> {}; r.run(); return 1;", 1);
+        check(mode, "java.util.function.Consumer<String> c = s -> { }; c.accept(\"a\"); return 1;", 1);
+        check(mode, "java.util.function.BiConsumer<String, String> c = (s, t) -> { }; c.accept(\"a\", \"b\"); return 1;", 1);
+        check(mode, "java.util.List.of(1, 2).forEach(n -> { }); return 1;", 1);
+        check(mode, "Runnable r = () -> { }; r = () -> { log.add(\"ran\"); }; r.run(); return log.size();", 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void lambdaWithACast(Mode mode) {
+        variable("price", int.class, 42);
+
+        check(mode, "return ((java.util.function.Supplier<Integer>) () -> 42).get();", 42);
+        check(mode, "return ((java.util.function.Supplier<Integer>) () -> price + 1).get();", 43);
+        check(mode, "return ((java.util.function.Function<Integer, Integer>) x -> x * 2).apply(21);", 42);
+        check(mode, "return ((java.util.function.BiFunction<Integer, Integer, Integer>) (a, b) -> a - b).apply(5, 3);", 2);
+        check(mode, "return ((java.util.function.Function<String, Integer>) String::length).apply(\"four\");", 4);
+        check(mode, "Object o = (Runnable) () -> { }; return o instanceof Runnable;", true);
+        check(mode, "var f = (java.util.function.Function<String, String>) s -> s + \"!\"; return f.apply(\"a\");", "a!");
+        check(mode, "return ((java.util.function.Supplier<String>) () -> { return \"b\"; }).get();", "b");
+    }
+
+    /** <code>(Integer) o + 1</code> is a cast, and <code>(a) o (b)</code> may be an operator with the name o. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void castBeforeAnOperator(Mode mode) {
+        variable("o", Object.class, 41);
+        variable("s", Object.class, "ab");
+        variable("rows", List.class, "<Object>", List.of(10, 20));
+        variable("n", int.class, 7);
+        variable("m", int.class, 2);
+
+        check(mode, "return (Integer) o + 1;", 42);
+        check(mode, "return (Integer) o - 1;", 40);
+        check(mode, "return (Integer) o * 2;", 82);
+        check(mode, "return (Integer) o > 40;", true);
+        check(mode, "return (Integer) o == 41;", true);
+        check(mode, "return 1 + (Integer) o + 1;", 43);
+        check(mode, "return (String) s + 1;", "ab1");
+        check(mode, "return (java.lang.Integer) o + 1;", 42);
+        check(mode, "return (Integer) rows[1] + 1;", 21);
+        check(mode, "return (Integer) rows.get(1) - 1;", 19);
+        check(mode, "return -(Integer) o + 1;", -40);
+        check(mode, "return (Integer) (o) + 1;", 42);
+        check(mode, "return (int) n + 1;", 8);
+        check(mode, "return (double) n / m;", 3.5);
+        check(mode, "int i = (Integer) o + 1; return i;", 42);
+        check(mode, "return (n) + 1;", 8);
+        check(mode, "return (n) - 1;", 6);
+        check(mode, "return (n) - (m);", 5);
+        check(mode, "return (n) * -m;", -14);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void lambdaThatReturnsALambda(Mode mode) {
+        String function = "java.util.function.Function";
+        check(mode, function + "<Integer, " + function + "<Integer, Integer>> f = x -> y -> x * y; return f.apply(4).apply(5);", 20);
+        check(mode, function + "<Integer, " + function + "<Integer, Integer>> f = x -> { return y -> x - y; }; return f.apply(4).apply(5);", -1);
+        check(mode, function + "<Integer, java.util.function.Supplier<Integer>> f = x -> () -> x + 1; return f.apply(4).get();", 5);
+        check(mode, function + "<Integer, " + function + "<Integer, " + function + "<Integer, Integer>>> f = a -> b -> c -> a * b + c;"
+                    + " return f.apply(2).apply(3).apply(4);", 10);
+        check(mode, function + "<String, " + function + "<String, String>> greet = a -> b -> a + \" \" + b;"
+                    + " var hello = greet.apply(\"Hello\"); return hello.apply(\"Ann\") + hello.apply(\"Bob\");", "Hello AnnHello Bob");
+        check(mode, "java.util.function.Supplier<Runnable> s = () -> () -> { }; s.get().run(); return 1;", 1);
+    }
+
+    /** What a lambda takes or returns is a functional interface too if the declared type says so. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void lambdaThatTakesOrReturnsAFunction(Mode mode) {
+        String function = "java.util.function.Function";
+        String supplier = "java.util.function.Supplier";
+        check(mode, function + "<" + function + "<Integer, Integer>, Integer> f = g -> g.apply(3); return f.apply(x -> x * 2);", 6);
+        check(mode, function + "<Integer, " + function + "<Integer, Integer>> f = null; f = x -> y -> x * y; return f.apply(4).apply(5);", 20);
+        check(mode, "java.util.function.UnaryOperator<" + supplier + "<String>> twice = s -> () -> s.get() + s.get();"
+                    + " return twice.apply(() -> \"ho\").get();", "hoho");
+        check(mode, "return ((" + function + "<Integer, " + function + "<Integer, Integer>>) x -> y -> x * y).apply(4).apply(5);", 20);
+        check(mode, supplier + "<" + supplier + "<String>> s = () -> \"box\"::toUpperCase; return s.get().get();", "BOX");
+        check(mode, supplier + "<" + supplier + "<String>> s = new " + supplier + "<" + supplier + "<String>>() {"
+                    + " public " + supplier + "<String> get() { return () -> \"inner\"; } }; return s.get().get();", "inner");
+        check(mode, "class Adder { " + function + "<Integer, " + function + "<Integer, Integer>> plus() { return x -> y -> x + y; } }"
+                    + " return new Adder().plus().apply(1).apply(2);", 3);
+        check(mode, "class Adder { " + function + "<Integer, " + function + "<Integer, Integer>> plus = x -> y -> x + y; }"
+                    + " return new Adder().plus.apply(1).apply(2);", 3);
+        check(mode, "class Caller { int call(" + function + "<Integer, " + function + "<Integer, Integer>> f) { return f.apply(1).apply(2); } }"
+                    + " return new Caller().call(x -> y -> x - y);", -1);
+        check(mode, function + "<Integer, ? extends " + function + "<Integer, Integer>> f = x -> y -> x + y; return f.apply(1).apply(2);", 3);
+    }
+
     @ParameterizedTest
     @EnumSource(Mode.class)
     void variableArguments(Mode mode) {

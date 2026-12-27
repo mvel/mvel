@@ -87,6 +87,11 @@ return onHand = "a"; ==> throws NumberFormatException For input string: "a"
 onHand += "a"; return onHand; ==> throws NumberFormatException For input string: "a"
 return onHand instanceof Integer; ==> true Boolean
 return (Object) onHand instanceof Character; ==> false Boolean
+Object o = 41; return (Integer) o + 1; ==> 42 Integer
+Object o = 41; return (Integer) o - 1; ==> 40 Integer
+Object o = 41; return 1 + (Integer) o + 1; ==> 43 Integer
+return (onHand) + 1; ==> 6 Integer
+return (onHand) - (onHand); ==> 0 Integer
 
 # ---- Conditional expressions
 
@@ -131,6 +136,8 @@ char n = onHand > 3 ? Depot.same('a') : 98; return n; ==> a Character
 Number n = onHand > 3 ? Depot.same(5) : 2.5; return n; ==> 5 Integer
 Object o = onHand > 9 ? Depot.same(5) : (sku != null ? 1 : 2.5); return o; ==> 1.0 Double
 Object o = (onHand > 3 ? Depot.same(5) : (sku == null ? 1 : 2.5)); return o; ==> 5 Integer
+Object o = onHand > 0 ? 1 : "x"; return o; ==> 1 Integer
+Object o = onHand > 0 ? (onHand > 3 ? 'm' : 2.5) : "none"; return o; ==> 109.0 Double
 
 # ---- Arrays, blocks and definite assignment
 
@@ -420,6 +427,19 @@ Runnable r = Depot::count; r.run(); return 1; ==> 1 Integer
 String s = "%s-%s"; BiFunction<Integer, Integer, String> f = s::formatted; return f.apply(1, 2); ==> 1-2 String
 String s = null; BiFunction<Integer, Integer, String> f = s::formatted; return 1; ==> throws NullPointerException
 Supplier<List<String>> f = Arrays::asList; return f.get(); ==> []
+Runnable r = () -> { }; r.run(); return 1; ==> 1 Integer
+Consumer<String> c = s -> { }; c.accept(sku); return 1; ==> 1 Integer
+skus.forEach(s -> { }); return 1; ==> 1 Integer
+return ((Supplier<Integer>) () -> 42).get(); ==> 42 Integer
+Object o = (Runnable) () -> { }; return o instanceof Runnable; ==> true Boolean
+Function<Integer, Function<Integer, Integer>> f = x -> y -> x * y; return f.apply(4).apply(5); ==> 20 Integer
+Function<Integer, Function<Integer, Integer>> f = x -> { return y -> x - y; }; return f.apply(4).apply(5); ==> -1 Integer
+Function<Integer, Supplier<Integer>> f = x -> () -> x + 1; return f.apply(4).get(); ==> 5 Integer
+Supplier<Runnable> s = () -> () -> { }; s.get().run(); return 1; ==> 1 Integer
+Function<Function<Integer, Integer>, Integer> f = g -> g.apply(3); return f.apply(x -> x * 2); ==> 6 Integer
+UnaryOperator<String> u = s -> s.trim(); return u.apply(" a "); ==> a String
+UnaryOperator<Supplier<String>> t = s -> () -> s.get() + s.get(); return t.apply(() -> "ho").get(); ==> hoho String
+List<String> l = new ArrayList<>(skus); l.replaceAll(s -> s.toUpperCase()); return l; ==> [A, B]
 
 # ---- Checked exceptions, which a script may throw
 

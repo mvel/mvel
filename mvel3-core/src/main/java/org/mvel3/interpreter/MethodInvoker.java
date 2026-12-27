@@ -40,7 +40,7 @@ public class MethodInvoker {
             args = TypedArgument.valuesOf(args);
             Class<?>[] params = executable.getParameterTypes();
             if (varArgs) {return coerceVarArgs(executable, args);}
-            return coerceMapEnumKeysIfNeeded(executable, coerceArgs(params, resolveLambdaArgs(params, args)));
+            return coerceMapEnumKeysIfNeeded(executable, coerceArgs(params, resolveLambdaArgs(genericParameterTypes(executable), args)));
         }
     }
 
@@ -360,7 +360,11 @@ public class MethodInvoker {
         Class<?>   varArgType = paramTypes[fixedCount].getComponentType();
         Class<?>[] argTypes   = Arrays.copyOf(paramTypes, args.length);
         Arrays.fill(argTypes, fixedCount, args.length, varArgType);
-        Object[] coerced = coerceArgs(argTypes, resolveLambdaArgs(argTypes, args));
+        java.lang.reflect.Type[] generic      = genericParameterTypes(m);
+        java.lang.reflect.Type[] genericTypes = Arrays.copyOf(generic, args.length);
+        Arrays.fill(genericTypes, fixedCount, args.length,
+                    generic[fixedCount] instanceof java.lang.reflect.GenericArrayType array ? array.getGenericComponentType() : varArgType);
+        Object[] coerced = coerceArgs(argTypes, resolveLambdaArgs(genericTypes, args));
         System.arraycopy(coerced, 0, result, 0, fixedCount);
         Object varArgArray = java.lang.reflect.Array.newInstance(varArgType, args.length - fixedCount);
         for (int i = fixedCount; i < args.length; i++) {
@@ -470,28 +474,46 @@ public class MethodInvoker {
     }
 
 
-    static Object[] resolveLambdaArgs(Class<?>[] paramTypes, Object[] args) {
-        Object[]   resolved   = new Object[args.length];
+    /** The types with their type arguments. The classes, if the compiler added parameters that have none. */
+    static java.lang.reflect.Type[] genericParameterTypes(Executable executable) {
+        java.lang.reflect.Type[] generic = executable.getGenericParameterTypes();
+        return generic.length == executable.getParameterCount() ? generic : executable.getParameterTypes();
+    }
+
+    static Object[] resolveLambdaArgs(java.lang.reflect.Type[] paramTypes, Object[] args) {
+        Object[] resolved = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            if (args[i] instanceof InterpretedLambda lambda && isFunctionalInterface(paramTypes[i])) {
-                resolved[i] = createSAMProxy(paramTypes[i], lambda);
-            } else if (args[i] instanceof InterpretedMethodReference ref && isFunctionalInterface(paramTypes[i])) {
-                resolved[i] = createMethodRefProxy(paramTypes[i], ref);
-            } else {
-                resolved[i] = args[i];
-            }
+            resolved[i] = asFunctional(args[i], paramTypes[i]);
         }
         return resolved;
     }
 
     /** A lambda or method reference as an instance of the functional interface that it is assigned to. */
-    static Object asFunctional(Object value, Class<?> type) {
+    static Object asFunctional(Object value, java.lang.reflect.Type type) {
         boolean isFunction = value instanceof InterpretedLambda || value instanceof InterpretedMethodReference;
-        return isFunction ? resolveLambdaArgs(new Class<?>[]{type}, new Object[]{value})[0] : value;
+        if (!isFunction || !isFunctionalInterface(FunctionalTypes.rawClass(type))) {return value;}
+        return value instanceof InterpretedLambda lambda
+               ? createSAMProxy(type, lambda)
+               : createMethodRefProxy(type, (InterpretedMethodReference) value);
     }
 
+    /** The result of an interpreted method, as the interface returns it. */
+    private static Object result(Object value, java.lang.reflect.Type iface, Method method) {
+        return Conversions.argument(asFunctional(value, FunctionalTypes.returnType(iface, method)), method.getReturnType());
+    }
+
+    private static final ClassValue<Boolean> FUNCTIONAL = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return hasOneAbstractMethod(type);
+        }
+    };
+
     static boolean isFunctionalInterface(Class<?> type) {
-        if (!type.isInterface()) {return false;}
+        return type.isInterface() && FUNCTIONAL.get(type);
+    }
+
+    private static boolean hasOneAbstractMethod(Class<?> type) {
         int abstractCount = 0;
         for (Method m : type.getMethods()) {
             if (java.lang.reflect.Modifier.isAbstract(m.getModifiers())
@@ -521,9 +543,9 @@ public class MethodInvoker {
         return null;
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T createSAMProxy(Class<T> iface, InterpretedLambda lambda) {
-        return (T) java.lang.reflect.Proxy.newProxyInstance(
+    private static Object createSAMProxy(java.lang.reflect.Type type, InterpretedLambda lambda) {
+        Class<?> iface = FunctionalTypes.rawClass(type);
+        return java.lang.reflect.Proxy.newProxyInstance(
                 iface.getClassLoader(),
                 new Class<?>[]{iface},
                 (proxy, method, invokeArgs) -> {
@@ -539,16 +561,16 @@ public class MethodInvoker {
                     if (method.isDefault()) { // such as Comparator.reversed()
                         return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, invokeArgs);
                     }
-                    Object[]                args    = invokeArgs != null ? invokeArgs : new Object[0];
-                    Mvel3InterpreterVisitor visitor = new Mvel3InterpreterVisitor("");
-                    return Conversions.argument(lambda.invoke(visitor, method.getParameterTypes(), args), method.getReturnType());
+                    Object[] args = invokeArgs != null ? invokeArgs : new Object[0];
+                    args = resolveLambdaArgs(FunctionalTypes.parameterTypes(type, method), args);
+                    return result(lambda.invoke(new Mvel3InterpreterVisitor(""), method.getParameterTypes(), args), type, method);
                 }
                                                            );
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T createMethodRefProxy(Class<T> iface, InterpretedMethodReference ref) {
-        return (T) java.lang.reflect.Proxy.newProxyInstance(
+    private static Object createMethodRefProxy(java.lang.reflect.Type type, InterpretedMethodReference ref) {
+        Class<?> iface = FunctionalTypes.rawClass(type);
+        return java.lang.reflect.Proxy.newProxyInstance(
                 iface.getClassLoader(),
                 new Class<?>[]{iface},
                 (proxy, method, invokeArgs) -> {
@@ -565,7 +587,8 @@ public class MethodInvoker {
                         return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, invokeArgs);
                     }
                     Object[] args = invokeArgs != null ? invokeArgs : new Object[0];
-                    return Conversions.argument(call(ref, args), method.getReturnType());
+                    args = resolveLambdaArgs(FunctionalTypes.parameterTypes(type, method), args);
+                    return result(call(ref, args), type, method);
                 }
                                                            );
     }

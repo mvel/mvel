@@ -848,7 +848,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         var setter = InterpretedClass.findOwnField(target.getClass(), propName) != null
                      ? null : MethodInvoker.find(target, setterName, new Object[]{value});
         if (setter != null) {
-            Object converted = toProperty(value, setter.executable().getParameterTypes()[0], isCast);
+            Object converted = toProperty(MethodInvoker.asFunctional(value, MethodInvoker.genericParameterTypes(setter.executable())[0]),
+                                          setter.executable().getParameterTypes()[0], isCast);
             MethodInvoker.invoke(target, setter, new Object[]{converted});
             return converted;
         }
@@ -858,7 +859,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     private Object setField(Object target, Class<?> type, String propName, Object value, boolean isCast, ParserRuleContext ctx) {
         try {
             java.lang.reflect.Field f = type.getField(propName);
-            Object converted = toProperty(value, f.getType(), isCast);
+            Object converted = toProperty(MethodInvoker.asFunctional(value, f.getGenericType()), f.getType(), isCast);
             f.set(target, converted);
             return converted;
         } catch (Exception e) {
@@ -1527,7 +1528,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         Class<?> type = evalContext.resolveClass(typeName);
         if (value == null) {return null;}
-        value = Conversions.cast(value, type);
+        value = Conversions.cast(MethodInvoker.asFunctional(value, evalContext.resolveType(typeName)), type);
         if (type == String.class) {return String.valueOf(value);}
         Object autoProxied = org.mvel3.trait.TraitProxy.autoCast(type, value);
         if (autoProxied != null) {return autoProxied;}
@@ -1732,12 +1733,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitTernaryExpression(Mvel3Parser.TernaryExpressionContext ctx) {
-        Object condition = visit(ctx.expression(0));
-        if (toBoolean(condition)) {
-            return visit(ctx.expression(1));
-        } else {
-            return visit(ctx.expression(2));
-        }
+        Object value = visit(ctx.expression(toBoolean(visit(ctx.expression(0))) ? 1 : 2));
+        boolean isNumeric = value instanceof Number || value instanceof Character;
+        Class<?> type = isNumeric ? new NumericTypes(evalContext).of(ctx) : null;
+        return type == null ? value : Conversions.cast(value, type);
     }
 
     @Override
@@ -3138,7 +3137,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             boolean                     isIterableType     = typeCtx != null && typeCtx.mvelIterableType() != null;
             boolean                     isNonEmpty         = isIterableType && hasNonEmptyConstraint(typeCtx.mvelIterableType());
 
-            Class<?> declaredType = resolveDeclaredType(typeCtx);
+            java.lang.reflect.Type declaredType = resolveDeclaredType(typeCtx) == null ? null : evalContext.resolveType(typeCtx.getText());
             Object lastValue = null;
             for (Mvel3Parser.VariableDeclaratorContext decl : ctx.variableDeclarators().variableDeclarator()) {
                 String name  = decl.variableDeclaratorId().identifier().getText();

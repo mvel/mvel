@@ -12,6 +12,11 @@ final class Conversions {
     private Conversions() {
     }
 
+    /** Converts for a plain assignment to a type that may have type arguments. */
+    static Object assign(Object value, java.lang.reflect.Type type) {
+        return assign(type == null ? value : MethodInvoker.asFunctional(value, type), FunctionalTypes.rawClass(type));
+    }
+
     /**
      * Converts for a plain assignment. A number that the type cannot hold is rejected.
      *
