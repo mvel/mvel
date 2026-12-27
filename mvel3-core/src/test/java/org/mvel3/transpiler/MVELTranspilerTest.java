@@ -79,7 +79,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testPostfixIncrementInReturn() {
         test(ctx -> ctx.addDeclaration("i", Integer.class),
              "return i++;",
-             "return org.mvel3.MvelRuntime.postIncrementMap(" + MVELBuilder.CONTEXT_NAME + ", \"i\", i);");
+             "return org.mvel3.MvelRuntime.postIncrementMap(" + MVELBuilder.CONTEXT_NAME + ", \"i\", i++);");
     }
 
     @Test

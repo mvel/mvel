@@ -3241,15 +3241,13 @@ public class MVELToJavaRewriter {
                 unaryExpr.replace(putMethod);
                 putMethod.setArguments(NodeList.nodeList(new StringLiteralExpr(name), unaryExpr));
             } else if (isPostfix) {
-                Expression varRef = unaryExpr.getExpression().clone();
                 Expression scope = handleParserResult(context.getParser().parseExpression(MvelRuntime.class.getCanonicalName()));
                 String helperName = isIncrement ? "postIncrementMap" : "postDecrementMap";
                 MethodCallExpr helper = new MethodCallExpr(scope, helperName);
                 unaryExpr.replace(helper);
                 helper.addArgument(new NameExpr(context.getEvaluatorInfo().contextDeclaration().name()));
                 helper.addArgument(new StringLiteralExpr(name));
-                helper.addArgument(varRef);
-                syncLocalVarAfterPostfixOp(helper, name, isIncrement);
+                helper.addArgument(unaryExpr); // changes the variable, and is the value before that
             } else {
                 ensurePrefixForm(unaryExpr);
                 Expression scope = handleParserResult(context.getParser().parseExpression(MvelRuntime.class.getCanonicalName()));
@@ -3267,15 +3265,13 @@ public class MVELToJavaRewriter {
                 setMethod.setArguments(NodeList.nodeList(new IntegerLiteralExpr(context.getEvaluatorInfo().indexOf(name)),
                                                          unaryExpr));
             } else if (isPostfix) {
-                Expression varRef = unaryExpr.getExpression().clone();
                 Expression scope = handleParserResult(context.getParser().parseExpression(MvelRuntime.class.getCanonicalName()));
                 String helperName = isIncrement ? "postIncrementList" : "postDecrementList";
                 MethodCallExpr helper = new MethodCallExpr(scope, helperName);
                 unaryExpr.replace(helper);
                 helper.addArgument(MVELBuilder.CONTEXT_NAME);
                 helper.addArgument(new IntegerLiteralExpr(context.getEvaluatorInfo().indexOf(name)));
-                helper.addArgument(varRef);
-                syncLocalVarAfterPostfixOp(helper, name, isIncrement);
+                helper.addArgument(unaryExpr); // changes the variable, and is the value before that
             } else {
                 ensurePrefixForm(unaryExpr);
                 Expression scope = handleParserResult(context.getParser().parseExpression(MvelRuntime.class.getCanonicalName()));
@@ -3286,31 +3282,6 @@ public class MVELToJavaRewriter {
                 setMethod.addArgument(unaryExpr);
             }
         }
-    }
-
-    private static void syncLocalVarAfterPostfixOp(Node node, String varName, boolean isIncrement) {
-        Node current = node;
-        while (current != null && !(current instanceof Statement)) {
-            current = current.getParentNode().orElse(null);
-        }
-        if (current == null) return;
-
-        Statement stmt = (Statement) current;
-        if (stmt instanceof ReturnStmt) return;
-
-        Node parent = stmt.getParentNode().orElse(null);
-        if (!(parent instanceof BlockStmt)) return;
-
-        BlockStmt block = (BlockStmt) parent;
-        int idx = block.getStatements().indexOf(stmt);
-        if (idx < 0) return;
-
-        AssignExpr.Operator assignOp = isIncrement ? AssignExpr.Operator.PLUS : AssignExpr.Operator.MINUS;
-        AssignExpr syncExpr = new AssignExpr(
-                new NameExpr(varName),
-                new IntegerLiteralExpr("1"),
-                assignOp);
-        block.addStatement(idx + 1, new ExpressionStmt(syncExpr));
     }
 
     private static void ensurePrefixForm(UnaryExpr unaryExpr) {
