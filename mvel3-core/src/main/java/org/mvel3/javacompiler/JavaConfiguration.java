@@ -14,8 +14,6 @@
 
 package org.mvel3.javacompiler;
 
-import java.util.Arrays;
-
 /**
  * 
  * There are options to use various flavours of runtime compilers.
@@ -33,44 +31,26 @@ import java.util.Arrays;
  */
 public class JavaConfiguration {
 
-    // This should be in alphabetic order to search with BinarySearch
-    protected static final String[]  LANGUAGE_LEVELS = new String[]{"1.5", "1.6", "1.7", "1.8", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "9"};
-
     public static final String JAVA_COMPILER_PROPERTY = "org.mvel.compiler";
     public static final String JAVA_LANG_LEVEL_PROPERTY = "org.mvel3.lnglevel";
 
     private String                      languageLevel;
 
+    /** The newest Java whose syntax MVEL knows, and whose class files ASM reads. */
+    private static final int NEWEST_LEVEL = 23;
+
+    /** The level that is set with the system property, or else that of the running JVM. */
     public static String findJavaVersion() {
         return findJavaVersion( System.getProperty( JAVA_LANG_LEVEL_PROPERTY, System.getProperty("java.version") ) );
     }
 
-    public static String findJavaVersion(String level) {
-        if (level.startsWith("1.5")) {
-            return "1.5";
-        } else if (level.startsWith("1.6")) {
-            return "1.6";
-        } else if (level.startsWith("1.7")) {
-            return "1.7";
-        } else if (level.startsWith("1.8")) {
-            return "1.8";
-        } else if (level.startsWith("9")) {
-            return "9";
-        } else if (level.startsWith("10")) {
-            return "10";
-        } else if (level.startsWith("15")) {
-            return "15";
-        } else if (level.startsWith("16")) {
-            return "16";
-        } else if (level.startsWith("17")) {
-            return "17";
-        } else if (level.startsWith("18")) {
-            return "18";
-        } else if (level.startsWith("19")) {
-            return "19";
+    /** The language level for a Java version: "1.8" for "1.8.0_402", "17" for "17.0.9", "21" for "21-ea". */
+    public static String findJavaVersion(String version) {
+        String[] parts = version.split("[^0-9]");
+        if (parts[0].equals("1") && parts.length > 1) {
+            return "1." + parts[1];
         }
-
-        return "11";
+        return String.valueOf(Math.min(Integer.parseInt(parts[0]), NEWEST_LEVEL));
     }
 
     public String getJavaLanguageLevel() {
@@ -82,7 +62,7 @@ public class JavaConfiguration {
      * @param languageLevel
      */
     public void setJavaLanguageLevel(final String languageLevel) {
-        if ( Arrays.binarySearch( LANGUAGE_LEVELS, languageLevel ) < 0 ) {
+        if ( !languageLevel.matches( "1\\.[5-8]|9|[1-9][0-9]" ) ) {
             throw new RuntimeException( "value '" + languageLevel + "' is not a valid language level" );
         }
         this.languageLevel = languageLevel;
