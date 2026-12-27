@@ -28,7 +28,7 @@ public final class LambdaPersistenceManager {
         return Optional.ofNullable(artifacts.get(physicalId));
     }
 
-    /** True iff an artifact is attached to {@code physicalId} AND its classfile exists on disk. */
+    /** True iff an artifact is attached to {@code physicalId} AND this JVM can load its classes from disk. */
     public boolean artifactExists(int physicalId) {
         ArtifactRef ref = artifacts.get(physicalId);
         return ref != null && artifactStore.exists(ref);

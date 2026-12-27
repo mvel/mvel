@@ -173,12 +173,15 @@ startup cost across hundreds of expressions. Supports two modes:
 
 ### Class deduplication in ClassManager
 
-`ClassManager.define()` hashes the extracted `eval` method bytecode
-(via ASM's `MethodByteCodeExtractor` + Murmur3) for each class. It skips
-definition when an equivalent entry already exists. Other methods,
-including `getReadProperties()`, are not part of this comparison, and
-a skipped class's FQN is not registered as an alias. Compiler-level
-deduplication therefore needs to retain the existing evaluator FQN.
+`ClassManager.define()` takes the bytecode of one or more evaluators, each
+with the classes nested in it: anonymous and local classes of the rule, and
+those javac adds, such as the one for a `switch` on an enum. An evaluator
+without such classes is defined as a hidden class; one with them gets a class
+loader of its own, because they find each other by name.
+
+An evaluator is equal to a known one if all of its bytecode and that of its
+nested classes is equal, apart from its own name and the debug information.
+It is then not defined again: its name becomes another name of the known class.
 
 ## Lambda subsystem (content-addressed persistence)
 
@@ -263,9 +266,10 @@ Persistence stores evaluator bytecode and lookup information, not
 captured values, evaluator instances, or rule-session state. The
 compile-versus-load decision remains in `MVELCompiler` and
 `MVELBatchCompiler`: an attached artifact whose classfile exists is
-loaded; a missing artifact or classfile is compiled and persisted.
-Existing but unreadable or invalid classfiles cause a load error rather
-than automatic recompilation.
+loaded; a missing artifact or classfile (its own, or that of a class nested
+in it) is compiled and persisted, and so is one that a newer Java compiled than
+the one running. Invalid classfiles cause a load error rather than automatic
+recompilation.
 
 ### Registry format and lifecycle
 
