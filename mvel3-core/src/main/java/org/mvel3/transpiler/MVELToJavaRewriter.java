@@ -1137,8 +1137,8 @@ public class MVELToJavaRewriter {
                     if (result != null) {
                         declr.setInitializer(result);
                     }
-                } catch (UnsupportedOperationException | com.github.javaparser.resolution.MethodAmbiguityException e) {
-                    // unresolvable method reference or ambiguous generated stream call — leave as-is for javac
+                } catch (UnsupportedOperationException e) {
+                    // unresolvable method reference — leave as-is for javac
                 }
             }
         }
@@ -2035,12 +2035,7 @@ public class MVELToJavaRewriter {
         }
 
         ResolvedType targetType = context.getFacade().convertToUsage(node.getType());
-        ResolvedType sourceType;
-        try {
-            sourceType = node.getExpression().calculateResolvedType();
-        } catch (com.github.javaparser.resolution.MethodAmbiguityException e) {
-            return; // javac knows which of the methods it is, as belief(T) or belief(EnumSet<T>)
-        }
+        ResolvedType sourceType = node.getExpression().calculateResolvedType();
 
         if (targetType.isReferenceType() && sourceType.describe().equals("java.lang.Object")
             && targetType.asReferenceType().getTypeDeclaration().isPresent()) {

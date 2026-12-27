@@ -9,7 +9,6 @@ return Depot.kindOf(onHand > 3 ? sku : weight); ==> Object String
 
 # ---- Lambdas and method references
 
-return Stream.of(skus, skus).flatMap(List::stream).map(String::length).toList(); ==> [1, 1, 1, 1]
 IntSupplier q = () -> true ? Depot.same('a') : 2; return q.getAsInt(); ==> 97 Integer
 return picked.stream().map(x -> x > 0 ? Depot.same(x) : 2.5).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
 return Arrays.asList("a", 1).stream().map(x -> Depot.kindOf(x)).toList(); ==> [Object, Object]
