@@ -8,10 +8,6 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: drained
-<<<<<<< HEAD
-active: mvel/mvel#672
-reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-=======
 active: mvel/mvel#619
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 branch: 
@@ -170,8 +166,6 @@ branch:
 - [x] mvel/mvel#686 — routingtable-hasgetter-mismatch (XS/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#685 — routingtable-supertype-properties (S/Low) ← done on issue-700-tck-mveliterable-edge-cases
 - [x] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
-<<<<<<< HEAD
-=======
 - [ ] mvel/mvel#619 — whole-file-mvel-compilation ← done on issue-619-mvel-file-support
   - [x] Batch 1: Core Types
     - [x] Task 1: SchemaAdapter FQN param
@@ -192,7 +186,14 @@ branch:
     - [ ] Task 12: SourcePositionMap and printer
     - [ ] Task 13: SMAP and error mapping
     - [ ] Task 14: MvelStackTraceUtils
->>>>>>> da568af2f (feat: end-to-end .mvel file compilation and execution)
+- [ ] mvel/mvel#730 — wire-companion-class-linking (XS/Low)
+- [ ] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low)
+- [ ] mvel/mvel#734 — javac-diagnostic-mapping (S/Med)
+- [ ] mvel/mvel#735 — mvel-file-interpreter (L/High)
+- [ ] mvel/mvel#736 — mvel3-maven-plugin (L/Med)
+- [ ] mvel/mvel#731 — direct-to-bytecode-backend (L/High)
+- [ ] mvel/mvel#500 — mvel-repl (L/High)
+- [ ] mvel/mvel#737 — mvel-lsp-server (XL/High)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
