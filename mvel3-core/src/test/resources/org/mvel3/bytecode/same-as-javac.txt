@@ -330,6 +330,8 @@ Map<String, Number> m = Map.of("a", 1, "b", 2.5); return m.get("b"); ==> 2.5 Dou
 Optional<Number> o = Optional.of(1); return o.get(); ==> 1 Integer
 Integer n = Depot.same("a"); return n; ==> throws NumberFormatException For input string: "a"
 Integer n = List.of("a").get(0); return n; ==> throws NumberFormatException For input string: "a"
+Integer n = Collections.max(skus); return n; ==> throws NumberFormatException For input string: "b"
+var b = new Crate<>(5); String s2 = b.get(); return s2; ==> 5 String
 String n = List.of("a").get(0); return n; ==> a String
 String n = Optional.of("a").orElse(1); return n; ==> a String
 picked.addAll(List.of(3)); return picked; ==> [1000, 2000, 3] changes {picked=[1000, 2000, 3]}
@@ -440,6 +442,7 @@ return skus.stream().map(List::of).map(l -> l.get(0)).toList(); ==> [a, b]
 return skus.stream().collect(Collectors.toMap(Function.identity(), Depot::same)); ==> {a=a, b=b}
 return skus.stream().map(Depot::same).map(String::length).toList(); ==> [1, 1]
 return Stream.of(skus, skus).flatMap(Collection::stream).collect(Collectors.toCollection(TreeSet::new)); ==> [a, b] TreeSet
+return Stream.of(skus, skus).flatMap(List::stream).map(String::length).toList(); ==> [1, 1, 1, 1]
 return skus.stream().map(Depot.Crate::new).map(Depot.Crate::get).toList(); ==> [a, b]
 List<Integer> l = skus.stream().map(String::length).toList(); return l; ==> [1, 1]
 List<Integer> l = skus.stream().map(x -> x.length()).toList(); return l; ==> [1, 1]
