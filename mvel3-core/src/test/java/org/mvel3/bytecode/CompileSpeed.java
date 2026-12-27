@@ -16,7 +16,9 @@
 
 package org.mvel3.bytecode;
 
+import org.mvel3.ClassManager;
 import org.mvel3.CompilerParameters;
+import org.mvel3.MVELBatchCompiler;
 import org.mvel3.MVELCompiler;
 import org.mvel3.lambdaextractor.LambdaRuntime;
 
@@ -49,12 +51,30 @@ public final class CompileSpeed {
         double[] all = medians(programs, CompileSpeed::compile);
         double[] front = medians(programs, p -> new MVELCompiler().transpileToCompilationUnit(p));
 
+        double[] batches = new double[MEASURED];
+        for (int round = 0; round < MEASURED; round++) {
+            batches[round] = batch(programs);
+        }
+        Arrays.sort(batches);
+
         System.out.printf("%s, %d programs, milliseconds for each%n", DirectBytecode.mode(), programs.size());
         System.out.printf("the first in this JVM     %8.1f%n", first);
         System.out.printf("all of them once          %8.1f%n", cold);
         System.out.printf("warm, mean                %8.1f%n", Arrays.stream(all).average().orElseThrow());
         System.out.printf("warm, nine of ten below   %8.1f%n", all[all.length * 9 / 10]);
         System.out.printf("parsing and rewriting     %8.1f%n", Arrays.stream(front).average().orElseThrow());
+        System.out.printf("warm, all in one batch    %8.1f%n", batches[MEASURED / 2] / programs.size());
+    }
+
+    /** How long it takes to compile all programs with one {@link MVELBatchCompiler}. */
+    private static double batch(List<String> programs) {
+        LambdaRuntime.getInstance().resetAndRemoveAllPersistedFiles();
+        List<CompilerParameters<Map<String, Object>, Void, Object>> parameters = programs.stream().map(DepotRun::parameters).collect(Collectors.toList());
+        long start = System.nanoTime();
+        MVELBatchCompiler batch = new MVELBatchCompiler(new ClassManager());
+        parameters.forEach(batch::add);
+        batch.compile(CompileSpeed.class.getClassLoader());
+        return (System.nanoTime() - start) / 1e6;
     }
 
     private static void compile(CompilerParameters<Map<String, Object>, Void, Object> program) {

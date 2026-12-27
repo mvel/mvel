@@ -92,6 +92,9 @@ Object o = 41; return (Integer) o - 1; ==> 40 Integer
 Object o = 41; return 1 + (Integer) o + 1; ==> 43 Integer
 return (onHand) + 1; ==> 6 Integer
 return (onHand) - (onHand); ==> 0 Integer
+Object o = 5; return (Integer) o + 1; ==> 6 Integer
+Object o = "k"; return (String) o + 1; ==> k1 String
+Object o = 5; return -(Integer) o - 1; ==> -6 Integer
 
 # ---- Conditional expressions
 
@@ -331,6 +334,27 @@ String n = List.of("a").get(0); return n; ==> a String
 String n = Optional.of("a").orElse(1); return n; ==> a String
 picked.addAll(List.of(3)); return picked; ==> [1000, 2000, 3] changes {picked=[1000, 2000, 3]}
 List<Comparable> l = List.of(1, "a"); return l; ==> [1, a]
+for (Object i : List.of("a")) { return 2; } return 1; ==> 2 Integer
+for (String i : List.of("a")) { return i; } return 1; ==> a String
+for (Number i : List.of(1, 2.5)) { return i; } return 1; ==> 1 Integer
+for (int i : List.of(1, 2)) { return i; } return 1; ==> 1 Integer
+for (String i : Depot.same(skus)) { return i; } return 1; ==> a String
+for (Map.Entry<String, Integer> i : Map.of("a", 1).entrySet()) { return i.getKey(); } return 1; ==> a String
+for (String i : skus.stream().collect(Collectors.toList())) { return i; } return 1; ==> a String
+Collection<String> l = skus.stream().collect(Collectors.toSet()); return l.size(); ==> 2 Integer
+String l = skus.stream().collect(Collectors.joining()); return l; ==> ab String
+List<String> l = new ArrayList<>(); l.addAll(skus.stream().collect(Collectors.toList())); return l; ==> [a, b]
+Map<String, Integer> m = skus.stream().collect(Collectors.toMap(s -> s, s -> s.length())); return m; ==> {a=1, b=1}
+Map<Integer, Long> m = skus.stream().collect(Collectors.groupingBy(String::length, Collectors.counting())); return m; ==> {1=2}
+Map<Boolean, List<String>> m = skus.stream().collect(Collectors.partitioningBy(s -> s.length() > 1)); return m; ==> {false=[a, b], true=[]}
+Comparator<String> c = Comparator.comparing((String s) -> s.length()); return c.compare("a", "b"); ==> 0 Integer
+Comparator<Integer> c = Comparator.comparing(Integer::doubleValue); return c.compare(1, 2); ==> -1 Integer
+Comparator<Integer> c = Comparator.comparing(Object::hashCode); return c.compare(1, 2); ==> -1 Integer
+Comparator<Integer> c = Comparator.comparingInt(Integer::intValue); return c.compare(1, 2); ==> -1 Integer
+Comparator<String> c = Comparator.comparing(String::length, Comparator.reverseOrder()); return c.compare("a", "bb"); ==> 1 Integer
+Comparator<Map.Entry<String, Integer>> c = Comparator.comparing(Map.Entry::getValue); return 1; ==> 1 Integer
+Comparator<Map.Entry<String, Integer>> c = Map.Entry.comparingByValue(); return 1; ==> 1 Integer
+Map<String, Integer> m = new TreeMap<>(Map.of("a", 1)); for (Integer v : m.values()) { return v; } return 0; ==> 1 Integer
 
 # ---- Lambdas and method references
 
@@ -440,6 +464,18 @@ Function<Function<Integer, Integer>, Integer> f = g -> g.apply(3); return f.appl
 UnaryOperator<String> u = s -> s.trim(); return u.apply(" a "); ==> a String
 UnaryOperator<Supplier<String>> t = s -> () -> s.get() + s.get(); return t.apply(() -> "ho").get(); ==> hoho String
 List<String> l = new ArrayList<>(skus); l.replaceAll(s -> s.toUpperCase()); return l; ==> [A, B]
+skus.forEach(x -> { }); return skus; ==> [a, b]
+Function<Integer, Function<Integer, Integer>> f = x -> { return y -> { return x * y; }; }; return f.apply(4).apply(5); ==> 20 Integer
+Supplier<Supplier<Integer>> f = () -> () -> 5; return f.get().get(); ==> 5 Integer
+Function<Integer, Function<Integer, Function<Integer, Integer>>> f = x -> y -> z -> x * y + z; return f.apply(4).apply(5).apply(6); ==> 26 Integer
+Function<Integer, UnaryOperator<Integer>> f = x -> y -> x * y; return f.apply(4).apply(5); ==> 20 Integer
+Function<Integer, Predicate<String>> f = n -> s -> s.length() > n; return skus.stream().filter(f.apply(0)).count(); ==> 2 Long
+Supplier<? extends Function<String, Integer>> f = () -> s -> s.length(); return f.get().apply("abc"); ==> 3 Integer
+return ((Function<Integer, Function<Integer, Integer>>) x -> y -> x * y).apply(4).apply(5); ==> 20 Integer
+Function<Integer, Supplier<String>> f = x -> sku::trim; return f.apply(1).get(); ==> str String
+Function<Integer, Function<Integer, Integer>> f = x -> y -> x * y; return f.apply(4).andThen(z -> z + 1).apply(5); ==> 21 Integer
+List<Supplier<Integer>> l = new ArrayList<>(); l.add(() -> 5); return l.get(0).get(); ==> 5 Integer
+Supplier<Object> f = () -> ({}); return f.get() != null; ==> true Boolean
 
 # ---- Checked exceptions, which a script may throw
 
@@ -501,3 +537,77 @@ int x = 1; Runnable r = () -> { x = 3; }; r.run(); return x; ==> 3 Integer
 int x = 1; Runnable r = () -> x++; r.run(); return x; ==> 2 Integer
 int t = 0; for (int x : picked) { t += x; } Supplier<Integer> f = () -> t; return f.get(); ==> 3000 Integer
 for (int x = 0; x < 3; x++) { Supplier<Integer> f = () -> x; } return 1; ==> 1 Integer
+# ---- Switch expressions
+
+return switch (onHand) { case 5 -> "five"; default -> "other"; }; ==> five String
+return switch (onHand) { case 1, 2 -> "few"; case 5, 6 -> "some"; default -> "other"; }; ==> some String
+int n = switch (onHand) { case 5 -> 1; default -> 2; }; return n; ==> 1 Integer
+long n = switch (onHand) { case 5 -> 1; default -> 2L; }; return n; ==> 1 Long
+double n = switch (onHand) { case 5 -> 1; default -> 2L; }; return n; ==> 1.0 Double
+Object n = switch (onHand) { case 5 -> 1; default -> 2.5; }; return n; ==> 1 Integer
+return switch (onHand) { case 5 -> 1; default -> 2.5; }; ==> 1 Integer
+var n = switch (onHand) { case 5 -> 1; default -> 2; }; return n; ==> 1 Integer
+var n = switch (onHand) { case 5 -> 1; default -> 2.5; }; return n; ==> 1.0 Double
+return 1 + switch (onHand) { case 5 -> 1; default -> 2.5; }; ==> 2.0 Double
+return "n" + switch (onHand) { case 5 -> 1; default -> 2; }; ==> n1 String
+return "n" + switch (onHand) { case 5 -> 1; default -> 2L; }; ==> n1 String
+return Depot.kindOf(switch (onHand) { case 5 -> 1; default -> 2; }); ==> int String
+return Depot.kindOf(switch (onHand) { case 5 -> "a"; default -> "b"; }); ==> String String
+return switch (sku) { case "str" -> 1; case "x" -> 2; default -> 3; }; ==> 1 Integer
+return switch (sku) { case "Aa", "BB" -> 1; default -> { int a = sku.length(); yield a * 2; } }; ==> 6 Integer
+Zone z = Zone.RED; return switch (z) { case RED -> 1; default -> 2; }; ==> 1 Integer
+Zone z = Zone.RED; return switch (z) { case RED -> 1; case GREEN, BLUE -> 2; }; ==> 1 Integer
+Zone z = Zone.RED; int n = switch (z) { case RED -> 1; case GREEN, BLUE -> 2; }; return n; ==> 1 Integer
+int n = switch (onHand) { case 5: yield 1; default: yield 2; }; return n; ==> 1 Integer
+int n = switch (onHand) { case 4: case 5: int q = 3; yield q; default: yield 2; }; return n; ==> 3 Integer
+int n = switch (onHand) { case 5: System.out.print(""); default: yield 2; }; return n; ==> 2 Integer
+int n = switch (onHand) { case 5 -> throw new IllegalStateException("five"); default -> 2; }; return n; ==> throws IllegalStateException five
+int n = switch (onHand) { case 4 -> throw new IllegalStateException("five"); default -> 2; }; return n; ==> 2 Integer
+int n = switch (onHand) { case 5 -> { for (int i = 0; ; i++) { if (i > 3) { yield i; } } } default -> 2; }; return n; ==> 4 Integer
+int n = switch (onHand) { case 5 -> { for (int i = 0; i < 9; i++) { if (i > 3) { break; } } yield 7; } default -> 2; }; return n; ==> 7 Integer
+int n = switch (onHand) { case 5 -> { switch (sku) { case "str": yield 8; default: break; } yield 7; } default -> 2; }; return n; ==> 8 Integer
+int n = switch (onHand) { case 5 -> switch (sku) { case "str" -> 8; default -> 9; }; default -> 2; }; return n; ==> 8 Integer
+int n = switch (onHand) { case 5 -> { int a = switch (sku) { case "str" -> 8; default -> 9; }; yield a + 1; } default -> 2; }; return n; ==> 9 Integer
+return onHand + switch (onHand) { case 5 -> { int s = 0; for (int i : picked) { s += i; } yield s; } default -> 2; } + onHand; ==> 3010 Integer
+int n = switch (onHand) { case 5 -> { try { yield Integer.parseInt("x"); } catch (NumberFormatException e) { yield -1; } } default -> 2; }; return n; ==> -1 Integer
+int n = switch (onHand) { case 5 -> { try { yield 1; } finally { depot.bays = 9; } } default -> 2; }; return n + depot.bays; ==> 10 Integer
+return switch (onHand) { case 5 -> { try { yield 1; } finally { depot.bays = 9; } } default -> 2; }; ==> 1 Integer
+int n = switch (onHand) { case 5 -> { synchronized (depot) { yield 1; } } default -> 2; }; return n; ==> 1 Integer
+Supplier<Integer> s = switch (onHand) { case 5 -> () -> 7; default -> () -> 8; }; return s.get(); ==> 7 Integer
+Supplier<Integer> s = () -> switch (onHand) { case 5 -> 7; default -> 8; }; return s.get(); ==> 7 Integer
+return skus.stream().map(x -> switch (x) { case "a" -> 1; default -> 2; }).toList(); ==> [1, 2]
+return skus.stream().map(x -> switch (x) { case "a" -> 1; default -> 2; }).map(n -> Depot.kindOf(n)).toList(); ==> [Integer, Integer]
+return skus.stream().map(x -> { return switch (x) { case "a" -> 1; default -> 2; }; }).map(n -> n + 1).toList(); ==> [2, 3]
+return skus.stream().mapToInt(x -> switch (x) { case "a" -> 1; default -> 2; }).sum(); ==> 3 Integer
+IntUnaryOperator f = x -> switch (x) { case 1 -> 10; default -> x * 2; }; return f.applyAsInt(4); ==> 8 Integer
+List<Integer> l = switch (onHand) { case 5 -> List.of(1); default -> new ArrayList<>(); }; return l; ==> [1]
+boolean b = switch (onHand) { case 5 -> true; default -> false; }; return b; ==> true Boolean
+if (switch (onHand) { case 5 -> true; default -> false; }) { return 1; } return 2; ==> 1 Integer
+return !switch (onHand) { case 5 -> true; default -> false; }; ==> false Boolean
+int[] a = { 1, 2 }; a[switch (onHand) { case 5 -> 1; default -> 0; }] = 7; return a[1]; ==> 7 Integer
+int x; int n = switch (onHand) { case 5 -> { x = 3; yield 1; } default -> { x = 4; yield 2; } }; return n + x; ==> 4 Integer
+Integer w = 5; return switch (w) { case 5 -> "five"; default -> "other"; }; ==> five String
+char c = 'b'; return switch (c) { case 'a' -> 1; case 'b' -> 2; default -> 3; }; ==> 2 Integer
+String s = null; return switch (s) { case "a" -> 1; default -> 2; }; ==> throws NullPointerException
+Object o = "k"; Object n = switch (onHand) { case 5 -> o; default -> 2; }; return n; ==> k String
+int n = 0; n = switch (onHand) { case 5 -> 4; default -> 2; }; return n; ==> 4 Integer
+int n = 1; n += switch (onHand) { case 5 -> 4; default -> 2; }; return n; ==> 5 Integer
+return (switch (onHand) { case 5 -> "five"; default -> "other"; }).length(); ==> 4 Integer
+return (Object) switch (onHand) { case 5 -> 1; default -> 2; }; ==> 1 Integer
+byte b = switch (onHand) { case 5 -> 1; default -> 2; }; return b; ==> 1 Byte
+throw switch (onHand) { case 5 -> new IllegalStateException("a"); default -> new IllegalStateException("b"); }; ==> throws IllegalStateException a
+String t = switch (onHand) { case 5 -> null; default -> "a"; }; return t; ==> null
+return new StringBuilder("a").append(switch (onHand) { case 5 -> 'c'; default -> 'd'; }).toString(); ==> ac String
+return List.of(switch (onHand) { case 5 -> 'c'; default -> 'd'; }, 2); ==> [c, 2]
+int n = switch (onHand) { default -> 2; }; return n; ==> 2 Integer
+int n = switch (onHand) { case 5 -> { if (!(sku instanceof String s)) { yield 0; } yield s.length(); } default -> 2; }; return n; ==> 3 Integer
+int n = switch (onHand) { case 5 -> depot.bays = 3; default -> 2; }; return n; ==> 3 Integer
+switch (onHand) { case 5 -> 1; default -> 2; } ==> 1 Integer
+int v = switch (onHand) { case 5 -> { Supplier<Object> s = () -> 1; yield 1; } default -> 2; }; return v; ==> 1 Integer
+int v = switch (onHand) { case 5 -> { yield (switch (onHand) { case 5, 6 -> 3; default -> 2; }); } default -> 2; }; return v; ==> 3 Integer
+int v = switch (onHand) { case 5: yield ((switch (onHand) { case 5, 6 -> 3; default -> 2; })); default: yield (2); }; return v; ==> 3 Integer
+Supplier<Object> q = () -> { var v = switch (onHand) { case 5 -> 1; default -> 2; }; return v; }; return q.get(); ==> 1 Integer
+int n = 1; Supplier<Supplier<Integer>> f = () -> () -> n; n = 2; return 1; ==> 1 Integer
+int n = 1; Supplier<Integer> s = () -> switch (n) { case 1 -> n; default -> 8; }; n++; return s.get(); ==> 8 Integer
+int[] v = {++onHand, 1}; return v[0]; ==> 6 Integer changes {onHand=6}
+depot.bays *= (++onHand); return onHand; ==> 6 Integer changes {onHand=6}

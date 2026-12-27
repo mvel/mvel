@@ -65,6 +65,8 @@ final class RandomPrograms {
     private int names;
     private int loops;
     private int switches;
+    /** What the switch expression around this has to yield, or null outside of one. */
+    private String yields;
     /** How many more statements may hold others. */
     private int budget = 5;
 
@@ -114,7 +116,8 @@ final class RandomPrograms {
         if (switches > 0 && chance(50)) {
             return "break; ";
         }
-        return chance(70) ? "return " + value(oneOf(TYPES), 1) + "; " : "throw new IllegalStateException(" + value("String", 1) + "); ";
+        String type = yields;
+        return chance(70) ? (type != null ? "yield " + value(type, 1) : "return " + value(oneOf(TYPES), 1)) + "; " : "throw new IllegalStateException(" + value("String", 1) + "); ";
     }
 
     private String statement(int depth) {
@@ -193,6 +196,34 @@ final class RandomPrograms {
         return text.append("} ").toString();
     }
 
+    /** Nothing in it can jump out of it, so that a loop or label around it does not count. */
+    private String switchExpression(String type, int depth) {
+        String selector = value(oneOf("int", "char", "Integer"), depth);
+        int aroundLoops = loops;
+        int aroundSwitches = switches;
+        String aroundYields = yields;
+        List<String> aroundLabels = new ArrayList<>(labels);
+        loops = 0;
+        switches = 0;
+        yields = type;
+        labels.clear();
+        List<String> cases = new ArrayList<>(List.of("0", "1", "5", "97", "3"));
+        Collections.shuffle(cases, random);
+        StringBuilder text = new StringBuilder("switch (" + selector + ") { ");
+        text.append("case ").append(cases.get(0)).append(", ").append(cases.get(1)).append(" -> ").append(value(type, depth)).append("; ");
+        if (chance(50)) {
+            scopes.push(new LinkedHashMap<>());
+            text.append("case ").append(cases.get(2)).append(" -> { ").append(statement(1)).append("yield ").append(value(type, depth)).append("; } ");
+            scopes.pop();
+        }
+        text.append("default -> ").append(chance(10) ? "throw new IllegalStateException(\"none\")" : value(type, depth)).append("; }");
+        loops = aroundLoops;
+        switches = aroundSwitches;
+        yields = aroundYields;
+        labels.addAll(aroundLabels);
+        return "(" + text + ")";
+    }
+
     private String tryStatement(int depth) {
         String text = "try " + block(depth);
         boolean caught = chance(70);
@@ -258,6 +289,9 @@ final class RandomPrograms {
         int inner = depth - 1;
         if (chance(12)) {
             return "(" + value("boolean", inner) + " ? " + value(type, inner) + " : " + value(type, inner) + ")";
+        }
+        if (chance(3)) {
+            return switchExpression(type, inner);
         }
         if (chance(4)) {
             return "Depot.same(" + value(type, inner) + ")";

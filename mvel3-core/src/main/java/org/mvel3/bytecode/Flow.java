@@ -178,6 +178,9 @@ final class Flow {
 
     private void assign(Ir.Local l) {
         if (l.synthetic) {
+            if (l.isResult) {
+                now.assign(l);
+            }
             return;
         }
         // Inside a loop that the variable was declared outside of, the assignment may run again.
@@ -189,7 +192,7 @@ final class Flow {
     }
 
     private void read(Ir.Local l) {
-        if (!l.synthetic && now.assigned != null && !now.assigned.contains(l)) {
+        if ((!l.synthetic || l.isResult) && now.assigned != null && !now.assigned.contains(l)) {
             throw broken("variable without a value", l.name);
         }
     }

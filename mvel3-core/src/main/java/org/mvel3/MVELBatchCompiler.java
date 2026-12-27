@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.github.javaparser.ast.CompilationUnit;
+import org.mvel3.bytecode.DirectBytecode;
 import org.mvel3.javacompiler.KieMemoryCompiler;
 import org.mvel3.lambdaextractor.ArtifactRef;
 import org.mvel3.lambdaextractor.LambdaArtifactLoader;
@@ -22,7 +23,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * A batch compiler that accumulates lambdas, deduplicates them, and compiles
- * all unique ones in a single javac call. When constructed with a persistence
+ * all unique ones in a single javac call. If {@link DirectBytecode} is on, only
+ * those that the bytecode backend cannot compile go into that call. When constructed with a persistence
  * directory, dedup goes through the global {@link LambdaRuntime} catalog and
  * persisted artifacts are reused. When constructed without one (no-persist
  * mode), dedup uses a batch-local {@link LambdaCatalog} and no global state
@@ -41,6 +43,7 @@ public class MVELBatchCompiler {
 
     // Accumulated state
     private final Map<String, String> pendingSources = new LinkedHashMap<>(); // fqn -> source
+    private final Map<String, CompilationUnit> pendingUnits = new LinkedHashMap<>(); // fqn -> unit, for the bytecode backend
     private final Map<Integer, String> physicalIdToFqn = new HashMap<>();    // dedup within batch
     private final List<LambdaHandle> handles = new ArrayList<>();
     private boolean compiled = false;
@@ -80,7 +83,7 @@ public class MVELBatchCompiler {
                 newFqn = physicalIdToFqn.get(physicalId);
                 state = HandleState.DEDUP;
             } else {
-                pendingSources.put(newFqn, PrintUtil.printNode(unit));
+                addPending(newFqn, unit);
                 physicalIdToFqn.put(physicalId, newFqn);
                 state = HandleState.NEW;
             }
@@ -102,9 +105,8 @@ public class MVELBatchCompiler {
             newFqn = physicalIdToFqn.get(physicalId);
             state = HandleState.DEDUP;
         } else {
-            // New unique lambda — add source for compilation
-            String source = PrintUtil.printNode(unit);
-            pendingSources.put(newFqn, source);
+            // New unique lambda — add it for compilation
+            addPending(newFqn, unit);
             physicalIdToFqn.put(physicalId, newFqn);
             state = HandleState.NEW;
         }
@@ -114,37 +116,55 @@ public class MVELBatchCompiler {
         return handle;
     }
 
+    private void addPending(String fqn, CompilationUnit unit) {
+        if (DirectBytecode.mode() == DirectBytecode.Mode.OFF) {
+            pendingSources.put(fqn, PrintUtil.printNode(unit));
+        } else {
+            pendingUnits.put(fqn, unit);
+        }
+    }
+
     /**
-     * Compile all accumulated unique lambdas in a single javac call.
+     * Compile all accumulated unique lambdas, those for javac in a single call. If one of them is not valid,
+     * none is defined.
      */
     public void compile(ClassLoader classLoader) {
-        if (!pendingSources.isEmpty()) {
-            if (persistenceDir != null) {
-                LOG.info("Batch-compiling and persisting {} lambda sources", pendingSources.size());
-                List<Path> persistedFiles = KieMemoryCompiler.compileAndPersist(
-                        classManager, pendingSources, classLoader, null, persistenceDir);
-                MVELCompiler.bumpCompileInvocationCount();
-                // Register physical paths with the persistence manager
-                Map<String, Path> fqnToPath = new HashMap<>();
-                for (Path persistedFile : persistedFiles) {
-                    String relativePath = persistenceDir.relativize(persistedFile).toString();
-                    String fileFqn = relativePath.replace('/', '.').replace(".class", "");
-                    fqnToPath.put(fileFqn, persistedFile);
-                }
-                for (LambdaHandle h : handles) {
-                    if (h.state == HandleState.NEW) {
-                        Path path = fqnToPath.get(h.fqn);
-                        if (path != null) {
-                            LambdaRuntime.getInstance().persistenceManager()
-                                    .attachArtifact(h.physicalId, new ArtifactRef(h.fqn, path));
-                        }
+        if (!pendingSources.isEmpty() || !pendingUnits.isEmpty()) {
+            Map<String, byte[]> direct = new LinkedHashMap<>();
+            Map<String, String> sources = new LinkedHashMap<>(pendingSources);
+            List<Runnable> handedOver = new ArrayList<>();
+            List<Path> persistedFiles = new ArrayList<>();
+            try {
+                pendingUnits.forEach((fqn, unit) -> {
+                    Map<String, byte[]> classes = MVELCompiler.compileStraightToBytecode(classManager, classLoader, unit, fqn);
+                    if (classes != null) {
+                        direct.putAll(classes);
+                    } else {
+                        sources.put(fqn, PrintUtil.printNode(unit));
+                        handedOver.add(DirectBytecode.takeHandedOver());
                     }
+                });
+                LOG.info("Batch-compiling {} lambda sources, and {} straight to bytecode{}", sources.size(),
+                         pendingUnits.size() - handedOver.size(), persistenceDir != null ? ", and persisting them" : "");
+                if (!sources.isEmpty()) {
+                    if (persistenceDir != null) {
+                        persistedFiles.addAll(KieMemoryCompiler.compileAndPersist(classManager, sources, classLoader, null, persistenceDir));
+                    } else {
+                        KieMemoryCompiler.compile(classManager, sources, classLoader);
+                    }
+                    handedOver.forEach(Runnable::run);
                 }
-            } else {
-                LOG.info("Batch-compiling {} lambda sources", pendingSources.size());
-                KieMemoryCompiler.compile(classManager, pendingSources, classLoader);
-                MVELCompiler.bumpCompileInvocationCount();
+            } catch (RuntimeException | LinkageError e) {
+                classManager.discard(direct);
+                throw e;
             }
+            MVELCompiler.bumpCompileInvocationCount();
+            if (persistenceDir != null) {
+                persistedFiles.addAll(KieMemoryCompiler.persist(direct, persistenceDir));
+                attachArtifacts(persistedFiles);
+            }
+            pendingSources.clear();
+            pendingUnits.clear();
         }
 
         // Load PRE_PERSISTED lambdas from disk
@@ -164,6 +184,25 @@ public class MVELBatchCompiler {
         }
 
         compiled = true;
+    }
+
+    /** Registers the paths of the class files with the persistence manager. */
+    private void attachArtifacts(List<Path> persistedFiles) {
+        Map<String, Path> fqnToPath = new HashMap<>();
+        for (Path persistedFile : persistedFiles) {
+            String relativePath = persistenceDir.relativize(persistedFile).toString();
+            String fileFqn = relativePath.replace('/', '.').replace(".class", "");
+            fqnToPath.put(fileFqn, persistedFile);
+        }
+        for (LambdaHandle h : handles) {
+            if (h.state == HandleState.NEW) {
+                Path path = fqnToPath.get(h.fqn);
+                if (path != null) {
+                    LambdaRuntime.getInstance().persistenceManager()
+                            .attachArtifact(h.physicalId, new ArtifactRef(h.fqn, path));
+                }
+            }
+        }
     }
 
     /**

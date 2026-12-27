@@ -81,6 +81,62 @@ final class TypeArguments {
      * @param returned what the result has to be, or null if that does not matter
      */
     boolean fit(Executable m, List<ResolvedType> passed, ResolvedType returned) {
+        if (!takesAll(m, passed)) {
+            return false;
+        }
+        if (returned == null || !isKnown(returned)) {
+            return true;
+        }
+        if (m instanceof Constructor) {
+            Class<?> type = m.getDeclaringClass();
+            return givesArguments(superArguments(type, Arrays.asList(type.getTypeParameters()), nameOf(returned)), returned);
+        }
+        return gives(((Method) m).getGenericReturnType(), returned);
+    }
+
+    /** Like {@link #fit}, for a method whose result is iterated over; each element has to be of the given type. */
+    boolean fitElements(Method m, List<ResolvedType> passed, ResolvedType element) {
+        if (!takesAll(m, passed)) {
+            return false;
+        }
+        if (!(m.getGenericReturnType() instanceof ParameterizedType)) {
+            return true;
+        }
+        ParameterizedType declared = (ParameterizedType) m.getGenericReturnType();
+        List<java.lang.reflect.Type> of = superArguments((Class<?>) declared.getRawType(), Arrays.asList(declared.getActualTypeArguments()), "java.lang.Iterable");
+        return of == null || of.isEmpty() || gives(of.get(0), element);
+    }
+
+    /**
+     * The type of the first value that a function gets which is passed to a method, such as the Integer that the function
+     * for {@code Comparator.comparing} gets if the result is to be a {@code Comparator<Integer>}. Only what the wanted
+     * result says is used. Null if that does not settle it.
+     */
+    ResolvedType firstParameterOf(java.lang.reflect.Type function, Method m, ResolvedType returned) {
+        if (!(function instanceof ParameterizedType) || !(m.getGenericReturnType() instanceof ParameterizedType)
+            || returned == null || !returned.isReferenceType()) {
+            return null;
+        }
+        Method functional = Overloads.functionalMethod(raw(function));
+        if (functional == null || functional.getParameterCount() == 0) {
+            return null;
+        }
+        int own = Arrays.asList(functional.getDeclaringClass().getTypeParameters()).indexOf(functional.getGenericParameterTypes()[0]);
+        if (own < 0 || functional.getDeclaringClass() != raw(function)) {
+            return null;
+        }
+        java.lang.reflect.Type parameter = ((ParameterizedType) function).getActualTypeArguments()[own];
+        if (parameter instanceof WildcardType && ((WildcardType) parameter).getLowerBounds().length > 0) {
+            parameter = ((WildcardType) parameter).getLowerBounds()[0];
+        }
+        ParameterizedType result = (ParameterizedType) m.getGenericReturnType();
+        List<java.lang.reflect.Type> given = superArguments((Class<?>) result.getRawType(), Arrays.asList(result.getActualTypeArguments()), nameOf(returned));
+        int index = given == null || !(parameter instanceof TypeVariable) ? -1 : given.indexOf(parameter);
+        List<ResolvedType> wanted = returned.asReferenceType().typeParametersValues();
+        return index < 0 || index >= wanted.size() || wanted.get(index).isWildcard() || !isKnown(wanted.get(index)) ? null : wanted.get(index);
+    }
+
+    private boolean takesAll(Executable m, List<ResolvedType> passed) {
         java.lang.reflect.Type[] parameters = m.getGenericParameterTypes();
         for (int i = 0; i < passed.size(); i++) {
             java.lang.reflect.Type parameter;
@@ -100,14 +156,7 @@ final class TypeArguments {
                 return false;
             }
         }
-        if (returned == null || !isKnown(returned)) {
-            return true;
-        }
-        if (m instanceof Constructor) {
-            Class<?> type = m.getDeclaringClass();
-            return givesArguments(superArguments(type, Arrays.asList(type.getTypeParameters()), returned), returned);
-        }
-        return gives(((Method) m).getGenericReturnType(), returned);
+        return true;
     }
 
     // -------------------------------------------------------------------------------------- parameters
@@ -206,7 +255,7 @@ final class TypeArguments {
         }
         if (declared instanceof ParameterizedType) {
             ParameterizedType p = (ParameterizedType) declared;
-            return givesArguments(superArguments((Class<?>) p.getRawType(), Arrays.asList(p.getActualTypeArguments()), wanted), wanted);
+            return givesArguments(superArguments((Class<?>) p.getRawType(), Arrays.asList(p.getActualTypeArguments()), nameOf(wanted)), wanted);
         }
         return true; // without type arguments the erased types say it all
     }
@@ -282,11 +331,10 @@ final class TypeArguments {
      * The type arguments that a class has as another one it extends or implements: an {@code ArrayList<E>} is a
      * {@code Collection<E>}. Null if it is not one; an argument that is not worked out is null.
      */
-    private static List<java.lang.reflect.Type> superArguments(Class<?> from, List<? extends java.lang.reflect.Type> arguments, ResolvedType to) {
-        if (!to.isReferenceType()) {
+    private static List<java.lang.reflect.Type> superArguments(Class<?> from, List<? extends java.lang.reflect.Type> arguments, String name) {
+        if (name == null) {
             return null;
         }
-        String name = to.asReferenceType().getQualifiedName();
         if (name.equals(from.getCanonicalName())) {
             return new ArrayList<>(arguments);
         }
@@ -303,12 +351,16 @@ final class TypeArguments {
                     own.add(a instanceof Class ? a : index >= 0 && index < arguments.size() ? arguments.get(index) : null);
                 }
             }
-            List<java.lang.reflect.Type> found = superArguments(raw(parent), own, to);
+            List<java.lang.reflect.Type> found = superArguments(raw(parent), own, name);
             if (found != null) {
                 return found;
             }
         }
         return null;
+    }
+
+    private static String nameOf(ResolvedType t) {
+        return t.isReferenceType() ? t.asReferenceType().getQualifiedName() : null;
     }
 
     private static Class<?> raw(java.lang.reflect.Type t) {

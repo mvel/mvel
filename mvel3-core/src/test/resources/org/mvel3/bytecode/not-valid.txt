@@ -133,6 +133,19 @@ Integer n = Collections.max(skus); return n;
 picked.addAll(skus); return picked;
 picked.addAll(Depot.same(skus)); return picked;
 picked.addAll(List.of("a")); return picked;
+List<Integer> l = skus.stream().collect(Collectors.toList()); return l;
+Map<String, List<String>> m = skus.stream().collect(Collectors.groupingBy(String::length)); return m;
+for (Integer i : List.of("a")) { return 2; } return 1;
+Comparator<Integer> c = Comparator.comparing(String::length); return 1;
+for (Integer i : List.of(1, 2.5)) { return i; } return 1;
+for (int i : List.of("a")) { return i; } return 1;
+for (Integer i : Depot.same(skus)) { return i; } return 1;
+for (Integer i : Map.of("a", 1).keySet()) { return i; } return 1;
+for (Integer i : skus.stream().collect(Collectors.toList())) { return i; } return 1;
+Set<Integer> l = skus.stream().collect(Collectors.toSet()); return l;
+List<Integer> l = new ArrayList<>(); l.addAll(skus.stream().collect(Collectors.toList())); return l;
+Comparator<Integer> c = Comparator.comparing((String s) -> s.length()); return 1;
+Comparator<Integer> c = Comparator.comparingInt(String::length); return 1;
 
 # ---- Lambdas and method references
 
@@ -179,6 +192,15 @@ List<Integer> l = skus.stream().filter(x -> true).toList(); return l;
 Iterator<Integer> i = skus.stream().iterator(); return i.hasNext();
 for (Integer i : skus.stream().toList()) { return i; } return 1;
 Function<String, Integer> f = Depot::count; return f.apply("a");
+Function<Integer, Function<Integer, String>> f = x -> y -> x * y; return f.apply(1).apply(2);
+Function<Integer, Function<Integer, Integer>> f = x -> y -> "a"; return f.apply(1).apply(2);
+Function<Integer, Function<String, Integer>> f = x -> y -> y; return f.apply(1).apply("");
+Supplier<Function<Integer, Integer>> f = () -> 5; return 1;
+Supplier<Function<Integer, Integer>> f = () -> (a, b) -> 5; return 1;
+Supplier<Runnable> f = () -> () -> 5; return 1;
+Supplier<Runnable> f = () -> () -> depot; return 1;
+int x = 1; Function<Integer, Function<Integer, Integer>> f = a -> x -> a; return 1;
+Function<Integer, Function<Integer, Integer>> f = a -> a -> a; return 1;
 
 # ---- Unreachable code in a lambda, where nothing is stripped
 
@@ -197,3 +219,32 @@ Long n = true ? Depot.same(5L) : 2; return n;
 List<String> l = onHand > 3 ? skus : picked; return l;
 Collection<? extends Number> l = List.of("a"); return l;
 Supplier<Long> q = () -> true ? Depot.same(5L) : 2; return q.get();
+
+# ---- Switch expressions
+
+Zone z = Zone.RED; int n = switch (z) { case RED -> 1; }; return n;
+int n = switch (onHand) { case 5 -> 1; }; return n;
+int n = switch (onHand) { case 5 -> "a"; default -> 2; }; return n;
+int n = switch (onHand) { case 5 -> { int a = 1; } default -> 2; }; return n;
+int n = switch (onHand) { case 5 -> { if (onHand > 2) { yield 1; } } default -> 2; }; return n;
+int n = switch (onHand) { case 5 -> { return 3; } default -> 2; }; return n;
+for (;;) { int n = switch (onHand) { case 5 -> { break; } default -> 2; }; return n; }
+for (;;) { int n = switch (onHand) { case 5 -> { continue; } default -> 2; }; return n; }
+a: for (;;) { int n = switch (onHand) { case 5 -> { break a; } default -> 2; }; return n; }
+int n = switch (onHand) { case 5 -> throw new IllegalStateException(); default -> throw new IllegalStateException(); }; return n;
+int n = switch (onHand) { case 5: break; default: yield 2; }; return n;
+int n = switch (onHand) { case 5: yield 1; case 6: int a = 1; }; return n;
+int n = switch (onHand) { case 5 -> 1; case 5 -> 2; default -> 2; }; return n;
+int n = switch (onHand) { case 5 -> 1; default -> 2; default -> 3; }; return n;
+String n = switch (sku) { case "a" -> "a"; }; return n;
+List<Integer> l = switch (onHand) { case 5 -> List.of("a"); default -> new ArrayList<>(); }; return l;
+List<Integer> l = switch (onHand) { case 5 -> skus; default -> new ArrayList<>(); }; return l;
+int x; int n = switch (onHand) { case 5 -> { x = 3; yield 1; } default -> 2; }; return n + x;
+int n = switch (onHand) { case 5 -> { yield 1; yield 2; } default -> 2; }; return n;
+int n = switch (onHand) { case 5: yield 1; default -> 2; }; return n;
+int n = switch (onHand) { case 5 -> skus.clear(); default -> 2; }; return n;
+int n = switch (weight) { case 5 -> 1; default -> 2; }; return n;
+yield 5;
+var v = switch (onHand) { case 5 -> { Supplier<Object> s = () -> 1; yield 1; } default -> 2; }; return v;
+var v = 1L ^ (switch (onHand) { case 5 -> { Supplier<Object> s = () -> 1; yield 1; } default -> 2; }); return v;
+var v = switch (onHand) { case 5 -> { Supplier<Object> s = Depot::new; yield 1; } default -> 2; }; return v;

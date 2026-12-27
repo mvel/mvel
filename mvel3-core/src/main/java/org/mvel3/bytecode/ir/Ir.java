@@ -92,6 +92,8 @@ public final class Ir {
         public boolean isEffectivelyFinal;
         /** The value of a constant variable: one that is final and starts with a constant (JLS 4.12.4). Otherwise null. */
         public Const constant;
+        /** Holds what a switch expression yields: a temporary that every way through the switch has to set. */
+        public boolean isResult;
 
         public Local(String name, Type type, int slot, boolean synthetic) {
             this.name = name;

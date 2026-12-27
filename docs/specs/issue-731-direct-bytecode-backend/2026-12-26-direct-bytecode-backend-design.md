@@ -197,11 +197,18 @@ that javac, knowing the type arguments, would reject. That is one more way for a
 **Type arguments** are erased, so the JVM would let a `List<String>` pass as a `List<Integer>`. `TypeArguments` compares
 them for variables, arguments, results and method references. It gives each type variable of a method the types of the
 arguments for it, and looks whether the result can be what is wanted. This is a small part of the inference in JLS 18.
-Where it does not settle the matter the program is accepted, so these invalid ones still get past:
+Where the type of an argument is not known, as for a lambda, the type the solver finds for the whole call is compared.
+Where that does not settle the matter either, the program is accepted, so this invalid one still gets past, because the
+solver's answer has a type variable in it:
 
-- `List<Integer> l = skus.stream().collect(Collectors.toList())`, where one generic call is the argument of another;
-- `Comparator<Integer> c = Comparator.comparing(String::length)`, where the type follows from a method reference;
-- `for (Integer i : List.of("a"))`.
+- `Map<String, String> m = skus.stream().collect(Collectors.toMap(s -> s, s -> s.length()))`.
+
+The comparison can also decline a valid program, which costs nothing but time: `List<Object> l =
+skus.stream().collect(Collectors.toList())` goes to javac.
+
+**A `switch` with a value** is a switch that stores a value and jumps to its end, in a variable that has no name.
+`Flow` treats it as any variable that is read after it: a way through the switch that yields nothing is a variable that
+is not set, and the program is declined.
 
 **A class the JVM refuses.** If the verifier rejects what the backend produced, that is a backend defect.
 In `prefer` mode it is logged, counted separately ("refused by the JVM"), the class is discarded and javac
@@ -255,16 +262,19 @@ What these numbers say and do not say:
   instead of handing to javac. Three were programs javac rejects that the backend accepted (a variable
   declared twice, and a private method called in two tests), which led to the rule in section 6.
 - The table is from JDK 21. On 2026-12-27 `mvn clean verify` with `prefer` was run over all modules on JDK 17,
-  21 and 25: no failures, and the same counts on each. With the backend's own tests they are 2809 units, 2771
-  direct, 3 compiled by javac (handed over by a test on purpose), 35 rejected by javac too, none refused by the JVM.
+  21 and 25: no failures. On 21 and 25 there are, with the backend's own tests, 3481 units, 3348 direct, 69 compiled by
+  javac, 64 rejected by javac too, none refused by the JVM. The 69 are mostly new parts of the language, with tests of
+  their own: classes (30) and records (9) in a script, anonymous classes (21), `switch` with patterns or `case null`
+  (3) or with values of different types (2), and what depends on a type that is not known (4). Java 17 has fewer, as it
+  has no patterns in a `switch`.
 
 ### Compared with javac
 
 Two tests compile a program both ways, run both classes and compare all that can be seen: the result and its
 class, what was thrown, what was logged and in which order, and which variables changed.
 
-- `SameAsJavacTest` reads programs from text files, one on a line: 404 valid ones with their outcome, 185 that javac
-  rejects and the backend must decline, and 7 valid ones that are still left to javac.
+- `SameAsJavacTest` reads programs from text files, one on a line: 564 valid ones with their outcome, 213 that javac
+  rejects and the backend must decline, and 23 valid ones that are still left to javac.
 - `RandomProgramsTest` makes programs up from a seed, 100 in a normal build. `-Dmvel3.bytecode.random.programs` and
   `-Dmvel3.bytecode.random.seed` make it search further.
 
@@ -282,23 +292,34 @@ no difference either. That is evidence, not proof: the generator writes only the
 
 Method references and generic calls were looked at again on 2026-12-27. Of 106 programs written for that, the backend
 accepted 39 invalid ones, such as `Function<String, Long> f = String::length` and `Set<Integer> l = Set.copyOf(skus)`.
-It now declines 35 of them; the kinds that are left are in section 6.
+It now declines all but one, which is in section 6.
+
+A `switch` with a value was added on 2026-12-27, to the random programs as well. The first random run with it found 3
+invalid programs accepted, and no wrong result. javac refuses a lambda in a `switch` that a `var` gets its type from,
+and it takes `yield (switch (n) { case 1, 2 -> ..` for the call of a method, because of the comma. The first is declined
+now; for the second the parser drops the parentheses, so that it is valid MVEL in both modes. With both in
+place 983 valid made-up programs gave the same result both ways and 341 invalid ones were declined.
+
+Made-up programs also test what comes before the backend. After a merge with main, 200 of 1100 were refused in compiled
+mode although they are valid: `int[] v = {++onHand, 1}`, where `onHand` is an input of the script. The solver did not
+infer the type of a generic method written with its package from an argument that is a primitive. One program made javac
+itself fail, on JDK 17, 21 and 25: a `try` in a `switch` in the middle of an expression. MVEL says so now.
 
 ### Compile speed
 
-`CompileSpeed` (in the tests) compiles the 404 valid programs from MVEL source to a loaded class. JDK 21, 4 cores,
+`CompileSpeed` (in the tests) compiled the 525 valid programs there were from MVEL source to a loaded class. JDK 21, 4 cores,
 2026-12-27, logging off, each mode in a JVM of its own. Milliseconds for each program:
 
 | | `off` (javac) | `prefer` |
 |---|---|---|
-| the first program in a new JVM | 1063 | 413 |
-| all programs once | 52.6 | 15.2 |
-| after five rounds | 39.9 | 8.9 |
-| of which parsing and rewriting | 5.1 | 5.1 |
+| the first program in a new JVM | 997 | 609 |
+| all programs once | 48.0 | 11.3 |
+| after five rounds | 37.2 | 5.8 |
+| of which parsing and rewriting | 3.6 | 3.6 |
+| after five rounds, all in one `MVELBatchCompiler` | 6.0 | 5.4 |
 
-So a rule compiles about 4 times as fast, and what comes after the rewriter about 9 times. An earlier run gave the
-same within 5%, except for the first program (659 and 702 ms with `prefer`). The programs are a line or two long; long
-rules have not been measured.
+So a rule compiled by itself takes about a sixth of the time. In a batch there is little to gain: most of what javac
+costs is for each call, and a batch is one call. The programs are a line or two long; long rules have not been measured.
 
 ### In CI
 
@@ -325,12 +346,15 @@ On main the run does not hold back the snapshot, since the backend is off by def
 - `Arrays.stream(int[])` is ambiguous to the solver, and it does not find some nested generic calls. These go to
   `Overloads` (section 6).
 
-The tree handed to javac is the original. The solver itself is not changed.
+The tree handed to javac is the original. Where the solver was wrong for more than this backend, it was changed itself, in
+`javaparser-mvel`: the target types of lambdas, also of one that another returns or that a `switch` yields.
 
 ### Not supported yet (falls back)
 
-- `switch` with arrows, several labels or a value. javac takes these only if it is asked for Java 14 or later, and
-  MVEL asks for Java 11 on most JDKs (`JavaConfiguration.findJavaVersion`).
+- `switch` with patterns, guards or `case null`, which javac takes from Java 21 on.
+- A `switch` with a value where javac works out a common type for values that are not all of one type, unless they are
+  numbers in a calculation or for a `var`; and one that holds a `try` in the middle of an expression, where the JVM
+  would clear what is on the stack.
 - A resource of `try` that is a field: `try (this.door)`.
 - `super::method`, and `Type::method` for a method of an object that has variable arguments, as `String::formatted`.
 - A conditional between a number and the result of a generic method, as an argument or as the result of a lambda whose
@@ -451,7 +475,8 @@ In order of value:
 5. **Validation** (section 6) — a pass over the IR now checks reachability, variables that may not be set, and
    exceptions. Whether that is enough to make `prefer` the default, or javac should stay on as a check in development
    builds, is still to be decided.
-6. **`MVELBatchCompiler`** on the backend.
+6. **`MVELBatchCompiler`** on the backend — done. What the backend compiles does not go into the call of javac; if a
+   unit is not valid, none of the batch is defined.
 7. **The unsupported constructs** in section 8, by frequency in real rule bases.
 8. **File mode**: the two-step multi-unit API, generic signatures, nested declarations (section 9).
 9. **Move sugar lowering into IR passes**, starting where the rewriter's Java detour costs most

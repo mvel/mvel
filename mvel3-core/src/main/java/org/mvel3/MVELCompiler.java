@@ -555,7 +555,7 @@ public class MVELCompiler {
      *         something the bytecode backend cannot compile yet, or the JVM refuses what the backend
      *         produced; the caller then compiles the unit with javac
      */
-    private static Map<String, byte[]> compileStraightToBytecode(ClassManager classManager, ClassLoader classLoader, CompilationUnit compilationUnit, String javaFQN) {
+    static Map<String, byte[]> compileStraightToBytecode(ClassManager classManager, ClassLoader classLoader, CompilationUnit compilationUnit, String javaFQN) {
         if (DirectBytecode.mode() == DirectBytecode.Mode.OFF) {
             return null;
         }

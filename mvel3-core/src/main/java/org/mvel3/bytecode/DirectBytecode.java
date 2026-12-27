@@ -178,15 +178,23 @@ public final class DirectBytecode {
      * reported here was rejected by javac too: it was not a valid program, and no backend could compile it.
      */
     public static void compiledByJavacInstead() {
+        takeHandedOver().run();
+    }
+
+    /**
+     * For a caller that gives javac several units at once: what to run when javac has compiled the unit this
+     * thread last handed over. It does nothing if none was.
+     */
+    public static Runnable takeHandedOver() {
         Detail detail = HANDED_OVER.get();
-        if (detail != null) {
-            HANDED_OVER.remove();
-            if (mode == Mode.OFF) {
-                return; // another unit: with the backend off nothing is handed over
-            }
+        HANDED_OVER.remove();
+        if (detail == null || mode == Mode.OFF) { // another unit: with the backend off nothing is handed over
+            return () -> { };
+        }
+        return () -> {
             detail.compiledByJavac = true;
             FALLBACK_COMPILED.incrementAndGet();
-        }
+        };
     }
 
     /**

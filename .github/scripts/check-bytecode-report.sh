@@ -11,10 +11,10 @@
 # teach the backend.
 set -euo pipefail
 
-# What javac compiles instead in the whole test suite. DirectBytecodeTest hands over 3 on purpose. The backend does
-# not compile a class in a script (30, most in ScriptClassTest), a record (9), an anonymous class (17), a switch with
-# arrows (7), Collections.max(picked) next to a number in a conditional (2), nor mapToInt(Map.Entry::getValue) (1).
-# Java 17 has fewer: it has no patterns in a switch.
+# What javac compiles instead in the whole test suite. The backend does not compile a class in a script (30, most in
+# ScriptClassTest), a record (9), an anonymous class (21, some there on purpose for tests of the hand-over), a switch
+# with patterns or case null (3), one whose values have different types (2), and what depends on a type that the solver
+# does not know (4). Java 17 has fewer: it has no patterns in a switch.
 expected_gaps=69
 
 report="${1:?usage: check-bytecode-report.sh <report file>}"

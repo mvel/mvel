@@ -41,8 +41,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <ul>
  * <li>{@code same-as-javac.txt}: programs and their outcome, the same from both compilers;</li>
- * <li>{@code left-to-javac.txt}: valid programs the backend does not compile yet. One that it learns moves to
- *     the first file;</li>
+ * <li>{@code left-to-javac.txt}: valid programs the backend does not compile yet, but must not get wrong either. One
+ *     that it learns moves to the first file. It can learn one without a change here: the symbol solver is developed
+ *     in another repository, and the backend compiles more as it knows more types;</li>
  * <li>{@code not-valid.txt}: programs javac rejects. The backend must not accept them, because nobody would then
  *     tell the author of the mistake.</li>
  * </ul>
@@ -74,7 +75,10 @@ class SameAsJavacTest {
     @MethodSource("leftToJavac")
     void aProgramTheBackendDoesNotCompileYetIsLeftToJavac(String program, String outcome) {
         assertThat(DepotRun.withJavac(program)).as("with javac").isEqualTo(outcome);
-        assertThat(DepotRun.direct(program)).as("straight to bytecode").startsWith(DepotRun.DECLINED);
+        String direct = DepotRun.direct(program);
+        if (!direct.startsWith(DepotRun.DECLINED)) {
+            assertThat(direct).as("straight to bytecode").isEqualTo(outcome);
+        }
     }
 
     @ParameterizedTest(name = "{0}")

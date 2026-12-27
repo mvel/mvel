@@ -20,3 +20,18 @@ return skus.stream().map(s -> { Object o = s; return o; }).map(n -> Depot.kindOf
 return skus.stream().map(s -> { if (s.isEmpty()) { return s; } Object o = s; return o; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
 Integer n = true ? Depot.same(5) : 2.5; return n; ==> 5 Integer
 int n = onHand > 3 ? Depot.same(5) : 2L; return n; ==> 5 Integer
+
+# ---- Generic types and inference
+
+List<Object> l = skus.stream().collect(Collectors.toList()); return l; ==> [a, b]
+
+# ---- Switch expressions
+
+return "n" + switch (onHand) { case 5 -> 'a'; default -> 2; }; ==> na String
+return Depot.kindOf(switch (onHand) { case 5 -> 1; default -> "b"; }); ==> Object String
+return 1 + switch (onHand) { case 5 -> { try { yield Integer.parseInt("x"); } catch (NumberFormatException e) { yield -1; } } default -> 2; }; ==> 0 Integer
+return skus.stream().map(x -> switch (x) { case "a" -> 1; default -> 2.5; }).toList(); ==> [1, 2.5]
+Object o = onHand > 3 ? switch (onHand) { case 5 -> 1; default -> 2; } : 2.5; return o; ==> 1.0 Double
+var v = 1 + switch (onHand) { case 5 -> { Object s = new Object() { int a = 1; }; yield 1; } default -> 2; }; return v; ==> 2 Integer
+var v = switch (onHand) { case 5 -> skus.stream().map(x -> x + 1).count(); default -> 2L; }; return v; ==> 2 Long
+int n = switch (onHand) { case 5 -> 1L; default -> 2; }; return n; ==> 1 Integer
