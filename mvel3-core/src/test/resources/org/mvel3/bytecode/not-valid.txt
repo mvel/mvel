@@ -436,7 +436,6 @@ class A { protected void f() { depot.log("a"); } } class B extends A { public vo
 for (String s : skus) { class Tag { String t() { return s + onHand; } } depot.log(new Tag().t()); } return 1;
 class P { int a; { try { a = Integer.parseInt("x"); } catch (NumberFormatException e) { a = -1; } finally { depot.log("f"); } } } return new P().a;
 class P { class_ x; } return 1;
-class P { void f() { return; } int g() { f(); return 1; } } return new P().g();
 class P { int f() { try { return 1; } finally { depot.log("fin"); } } } return new P().f();
 class P implements AutoCloseable { String n; P(String n) { this.n = n; depot.log("open " + n); } public void close() { depot.log("close " + n); } } try (P a = new P("a"); P b = new P("b")) { depot.log("body"); } return 1;
 class E extends Exception { } class P { void f() { throw new E(); } } return 1;
@@ -477,6 +476,40 @@ return new ArrayList<Integer>(List.of(1, 2)) { String f() { return get(1); } }.f
 class A { static List<A> all = new ArrayList<>(); static final A ONE = new A(); A() { A.all.add(this); } } return A.all.size();
 class A { static final A ONE = new A(); int n = 3; } return A.ONE.n;
 class A { int v = 1; } class B extends A { int f() { return super.w; } } return new B().f();
+class A { static int g() { return new A().h(); } int h() { return 5; } } return new A().h();
+class A { final int x; void f() { x = 1; } A() { x = 2; } } return 1;
+class A { final int x = 3; void f() { this.x = 4; } } return 1;
+class A { final int x = 3; void f() { this.x++; } } return 1;
+class A { final int x; A() { this.x = 1; this.x = 2; } } return 1;
+class A { final int x; A(int y) { x = y; } A() { this(4); x = 3; } } return 1;
+class A { static final int X; } return 1;
+class A { static final int X; static { int y = X; X = 1; } } return 1;
+class A { int x = x + 1; } return 1;
+class A { { int z = y; } int y = 1; } return 1;
+class A { { y += 1; } int y = 1; } return 1;
+class A { Supplier<Integer> s = () -> y; int y = 3; } return 1;
+class A { static { int z = Y; } static int Y = 1; } return 1;
+class A { static Object f() { return new Object() { int g() { return h(); } }; } int h() { return 1; } } return 1;
+class A { static int x = this.hashCode(); } return 1;
+class A { static { super.hashCode(); } } return 1;
+class A { static int f() { Supplier<Integer> s = () -> this.hashCode(); return s.get(); } } return 1;
+class A { int f() { return 1; } } class B extends A { private int f() { return 2; } } return 1;
+class A { void f() { } } class B extends A { int f() { return 2; } } return 1;
+class A { protected int f() { return 1; } } class C extends A { } class B extends C { int f() { return 2; } } return 1;
+class A { A(int x) { } } class B extends A { B(int y) { super(y); } B() { } } return 1;
+final class A { } class B { A a = new A() { }; } return 1;
+class A { static String n = "a"; static String m = A.n + B.k; } class B { static String k = "k"; } return A.m;
+class A { static String m = "" + B.k; } class B { static String k = "k"; } return A.m;
+class A { int f() { return B.k; } } class B { static int k = 3; } return new A().f();
+class A { int f() { return B.g(); } } class B { static int g() { return 3; } } return new A().f();
+class A { int f() { return B.k = 4; } } class B { static int k = 3; } return new A().f();
+class A { int f() { return B.k++; } } class B { static int k = 3; } return new A().f();
+class A { int f() { return B.k.length(); } } class B { static String k = "k"; } return new A().f();
+class A { Supplier<Integer> f() { return B::g; } } class B { static int g() { return 3; } } return new A().f().get();
+class A { Class f() { return B.class; } } class B { } return new A().f();
+class A { static int k = 3; } class B { int f() { return A.k + A.g(); } } return 1;
+{ class B { static int k = 3; } } return B.k;
+class A { static A of() { return new A(); } int k = 4; } return A.of().k;
 
 # ---- Classes with type parameters
 
@@ -620,3 +653,12 @@ class A { static int f() { return 1; } } class B extends A { int f() { return 2;
 class A { int f() { return 1; } } class B extends A { static int f() { return 2; } } return 1;
 class A { public static int f() { return 1; } } class B extends A { static int f() { return 2; } } return 1;
 class A { static void f() { } } class E extends Exception { } class B extends A { static void f() throws E { } } return 1;
+
+# ---- Constant conditions
+
+boolean on = true; int a; if (on) { a = 1; } return a;
+final Boolean on = true; int a; if (on) { a = 1; } return a;
+final boolean on = onHand > 3; int a; if (on) { a = 1; } return a;
+final boolean on = false; while (on) { onHand++; } return onHand;
+final boolean on = false; for (; on; ) { onHand++; } return onHand;
+final boolean on; on = true; int a; if (on) { a = 1; } return a;

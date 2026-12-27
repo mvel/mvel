@@ -145,6 +145,27 @@ public class ScriptClassTest {
 
     @ParameterizedTest
     @EnumSource(Mode.class)
+    void aMethodCanReturnEarly(Mode mode) {
+        check(mode, "class Till { int total; void add(int amount) { if (amount < 0) { return; } total += amount; } } "
+                    + "Till till = new Till(); till.add(20); till.add(-5); till.add(3); return till.total;", 23);
+        check(mode, "class Till { int float_; Till(int start) { if (start > 100) { return; } float_ = start; } } return new Till(500).float_ + new Till(50).float_;", 50);
+    }
+
+    /** The result of the script has its own type, which is not that of the methods in it. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void methodsKeepTheirTypeWhateverTheScriptReturns(Mode mode) {
+        var price = MVEL.<Object>map(Declaration.of("units", int.class)).out(String.class)
+                        .block("class Order { int total() { return units * 4; } } return \"EUR \" + new Order().total();").compile(mode);
+        assertThat(price.eval(new HashMap<>(Map.of("units", 3)))).isEqualTo("EUR 12");
+
+        var number = MVEL.<Object>map(Declaration.of("units", int.class)).out(Integer.class)
+                         .block("class Order { String label() { return \"order\"; } } return new Order().label().length() + units;").compile(mode);
+        assertThat(number.eval(new HashMap<>(Map.of("units", 3)))).isEqualTo(8);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
     void records(Mode mode) {
         check(mode, "record P(int x) { } return new P(3).x();", 3);
         check(mode, "record P(int x) { } var p = new P(3); return p.x + 1;", 4);
@@ -182,5 +203,52 @@ public class ScriptClassTest {
         refused(mode, "abstract class P { abstract int f(); } return new P();", "abstract");
         refused(mode, "class P { static P of() { return new P(); } } return P.of();", "static");
         refused(mode, "Zork z = null; return z;", "Zork");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void aFinalFieldGetsItsValueOnce(Mode mode) {
+        check(mode, "class Badge { final int id; Badge(int id) { this.id = id; } Badge() { this(7); } } return new Badge().id;", 7);
+        check(mode, "class Badge { final String level; Badge(int age) { if (age < 18) { level = \"junior\"; } else { level = \"staff\"; } } } return new Badge(30).level;", "staff");
+        refused(mode, "class Badge { final int id; } return 1;", "id");
+        refused(mode, "class Badge { final int id; Badge(boolean isNew) { if (isNew) { id = 1; } } } return 1;", "id");
+        refused(mode, "class Badge { final int id; Badge() { id = 1; id = 2; } } return 1;", "id");
+        refused(mode, "class Badge { final int id = 1; void renew() { this.id = 2; } } return 1;", "id");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void fieldsGetTheirValuesInOrder(Mode mode) {
+        check(mode, "class Box { int width = 3; int area = width * 2; } return new Box().area;", 6);
+        refused(mode, "class Box { int area = width * 2; int width = 3; } return 1;", "forward reference");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void staticCodeHasNoObject(Mode mode) {
+        refused(mode, "class Desk { static int code() { return this.hashCode(); } } return 1;", "static");
+        refused(mode, "class Desk { static int code() { return number(); } int number() { return 1; } } return 1;", "static");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void aClassFitsTheOneItExtends(Mode mode) {
+        refused(mode, "final class Safe { } class Locker extends Safe { } return 1;", "final");
+        refused(mode, "class Safe { Safe(int code) { } } class Locker extends Safe { } return 1;", "constructor");
+        refused(mode, "class Safe { final int code() { return 1; } } class Locker extends Safe { int code() { return 2; } } return 1;", "code()");
+        refused(mode, "class Safe { public int code() { return 1; } } class Locker extends Safe { int code() { return 2; } } return 1;", "code()");
+        refused(mode, "class Safe { int code() { return 1; } } class Locker extends Safe { long code() { return 2; } } return 1;", "code()");
+        refused(mode, "class Safe { int code() { return 1; } } class Locker extends Safe { static int code() { return 2; } } return 1;", "code()");
+        refused(mode, "abstract class Safe { abstract int code(); } class Locker extends Safe { int code() { return super.code(); } } return 1;", "abstract");
+    }
+
+    /** As a condition that is written as true or false. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void aFinalBooleanCanBeAConstantCondition(Mode mode) {
+        check(mode, "final boolean isOpen = true; int visitors; if (isOpen) { visitors = 5; } return visitors;", 5);
+        check(mode, "class Shop { final boolean isOpen = true; int visitors() { int n; if (isOpen) { n = 5; } return n; } } return new Shop().visitors();", 5);
+        refused(mode, "boolean isOpen = true; int visitors; if (isOpen) { visitors = 5; } return visitors;", "visitors");
+        refused(mode, "final boolean isOpen = false; while (isOpen) { i++; } return i;", "");
     }
 }

@@ -996,6 +996,19 @@ public final class IrBuilder {
         }
     }
 
+    /** The same for a name before a dot, as in {@code Point.count}. */
+    private void declaredByNow(Expression scope) {
+        if (scope instanceof TypeExpr && ((TypeExpr) scope).getType() instanceof ClassOrInterfaceType) {
+            declaredByNow((ClassOrInterfaceType) ((TypeExpr) scope).getType());
+        }
+        if (scope instanceof NameExpr && namesOfLocalClasses.contains(((NameExpr) scope).getNameAsString())) {
+            String name = ((NameExpr) scope).getNameAsString();
+            if (lookup(name) == null && variableInSight(name) == null && classNamedInMethod(name) == null) {
+                throw unsupported(scope, "not declared yet");
+            }
+        }
+    }
+
     /** The class with the name that is declared in the methods around the code, or null. */
     private ClassContext classNamedInMethod(String name) {
         MethodContext method = ctx;
@@ -3095,6 +3108,7 @@ public final class IrBuilder {
     }
 
     private Ir.Expr fieldAccess(FieldAccessExpr f) {
+        declaredByNow(f.getScope());
         ResolvedValueDeclaration d = null;
         try {
             d = f.resolve();
@@ -3953,6 +3967,7 @@ public final class IrBuilder {
                 }
                 scope = null;
             }
+            declaredByNow(scope);
             accessibleField(f, scope);
             accessible(Type.getObjectType(owner));
             Ir.Expr named = target instanceof NameExpr ? receiverOf(f, target) : null;
@@ -4543,6 +4558,7 @@ public final class IrBuilder {
     }
 
     private Ir.Expr call(MethodCallExpr c) {
+        c.getScope().ifPresent(this::declaredByNow);
         ResolvedMethodDeclaration m;
         try {
             m = c.resolve();
@@ -5509,8 +5525,9 @@ public final class IrBuilder {
     }
 
     private Ir.Expr methodReference(MethodReferenceExpr r) {
-        FunctionalTarget target = functionalTarget(r);
         Expression scope = r.getScope();
+        declaredByNow(scope);
+        FunctionalTarget target = functionalTarget(r);
         String name = r.getIdentifier();
         Type instantiated = Type.getMethodType(target.returnType, target.parameterTypes);
         Type declared = Type.getMethodType(target.declaredDescriptor);

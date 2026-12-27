@@ -263,8 +263,8 @@ What these numbers say and do not say:
   instead of handing to javac. Three were programs javac rejects that the backend accepted (a variable
   declared twice, and a private method called in two tests), which led to the rule in section 6.
 - The table is from JDK 21. On 2026-12-27 `mvn clean verify` with `prefer` was run over all modules on JDK 17,
-  21 and 25: no failures. On 21 and 25 there are, with the backend's own tests, 3690 units, 3603 direct, 23 compiled by
-  javac, 64 rejected by javac too, none refused by the JVM. The 23 are record patterns (5), `switch` with patterns or
+  21 and 25: no failures. On 21 and 25 there are, with the backend's own tests, 4079 units, 3976 direct, 23 compiled by
+  javac, 80 rejected by javac too, none refused by the JVM. The 23 are record patterns (5), `switch` with patterns or
   `case null` (4) or with values of different types (2), annotations in a class (4, for tests of the hand-over), type
   parameters with a bound (2), and what depends on a type that is not known (6). Java 17 has fewer, as it has no such
   patterns.
@@ -274,8 +274,8 @@ What these numbers say and do not say:
 Two tests compile a program both ways, run both classes and compare all that can be seen: the result and its
 class, what was thrown, what was logged and in which order, and which variables changed.
 
-- `SameAsJavacTest` reads programs from text files, one on a line: 900 valid ones with their outcome, 573 that javac
-  rejects and the backend must decline, and 46 valid ones that are still left to javac.
+- `SameAsJavacTest` reads programs from text files, one on a line: 1065 valid ones with their outcome, 614 that javac
+  rejects and the backend must decline, and 53 valid ones that are still left to javac.
 - `RandomProgramsTest` makes programs up from a seed, 100 in a normal build. `-Dmvel3.bytecode.random.programs` and
   `-Dmvel3.bytecode.random.seed` make it search further.
 
