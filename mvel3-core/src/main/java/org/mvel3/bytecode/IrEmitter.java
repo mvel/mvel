@@ -690,6 +690,24 @@ public final class IrEmitter {
                 }
             } else if (e instanceof Ir.Compare c) {
                 compareJump(c, when, target);
+            } else if (e instanceof Ir.InstanceOf i && i.binding != null) {
+                // Both outcomes must not meet again before the jump: the JVM would no longer know that the
+                // variable is set where the value fits.
+                Label no = when ? new Label() : target;
+                Label yes = new Label();
+                expr(i.operand, true);
+                mv.visitInsn(Opcodes.DUP);
+                mv.visitTypeInsn(Opcodes.INSTANCEOF, i.testType.getInternalName());
+                mv.visitJumpInsn(Opcodes.IFNE, yes);
+                mv.visitInsn(Opcodes.POP);
+                mv.visitJumpInsn(Opcodes.GOTO, no);
+                mv.visitLabel(yes);
+                mv.visitTypeInsn(Opcodes.CHECKCAST, i.testType.getInternalName());
+                mv.visitVarInsn(Opcodes.ASTORE, i.binding.slot);
+                if (when) {
+                    mv.visitJumpInsn(Opcodes.GOTO, target);
+                    mv.visitLabel(no);
+                }
             } else {
                 expr(e, true);
                 mv.visitJumpInsn(when ? Opcodes.IFNE : Opcodes.IFEQ, target);

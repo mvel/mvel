@@ -1,5 +1,9 @@
 package org.mvel3.tck;
 
+import org.mvel3.test.res.Person;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,6 +12,8 @@ import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
 import java.util.List;
+import java.util.Map;
+import org.mvel3.Type;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -136,6 +142,8 @@ public class IterableTest implements DualModeTest {
     public java.util.Set<String> getImports() {
         java.util.Set<String> imports = DualModeTest.super.getImports();
         imports.add("java.util.stream.Collectors");
+        imports.add("java.util.Deque");
+        imports.add("java.util.ArrayDeque");
         return imports;
     }
 
@@ -667,4 +675,54 @@ public class IterableTest implements DualModeTest {
         assertThat(result).isEqualTo(3);
     }
 
+    // A collection's own method comes before the MvelIterable method of the same name.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aQueuesOwnPeek_isCalled(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("waiting", Type.type(Deque.class, "<String>"));
+        Map<String, Object> vars = Map.of("waiting", new ArrayDeque<>(List.of("Ann", "Bob")));
+
+        assertThat(eval(mode, "waiting.peek()", types, new HashMap<>(vars))).isEqualTo("Ann");
+        assertThat(eval(mode, "{ Deque<String> calls = new ArrayDeque<>(); calls.push(\"z\"); calls.peek(); }", types, new HashMap<>(vars))).isEqualTo("z");
+    }
+
+    @Test
+    void peekWithAnAction_isStillTheIterables() {
+        Map<String, Type<?>> types = Map.of("waiting", Type.type(Deque.class, "<String>"));
+        Map<String, Object> vars = Map.of("waiting", new ArrayDeque<>(List.of("Ann", "Bob")));
+
+        assertThat(eval(ExecutionMode.COMPILED, "{ var seen = new ArrayList<String>(); waiting.peek(w -> seen.add(w)).toList(); seen; }", types, new HashMap<>(vars)))
+                .isEqualTo(List.of("Ann", "Bob"));
+    }
+
+    // Any collection has the methods of {T}. The parameter of a lambda has the type of the elements.
+
+    private static final Map<String, Type<?>> CATALOG = Map.of("readers", Type.type(List.class, "<org.mvel3.test.res.Person>"),
+                                                               "loans", Type.type(List.class, "<Integer>"));
+
+    private static Map<String, Object> catalog() {
+        Person ann = new Person("Ann");
+        ann.setAge(41);
+        Person bob = new Person("Bob");
+        bob.setAge(7);
+        return new HashMap<>(Map.of("readers", List.of(ann, bob), "loans", List.of(3, 5)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodsOfAnIterable_onAList(ExecutionMode mode) {
+        assertThat(eval(mode, "readers.map(r -> r.name).toList()", CATALOG, catalog())).isEqualTo(List.of("Ann", "Bob"));
+        assertThat(eval(mode, "readers.filter(r -> r.age > 18).map(r -> r.name).toList()", CATALOG, catalog())).isEqualTo(List.of("Ann"));
+        assertThat(eval(mode, "readers.any(r -> r.age > 90)", CATALOG, catalog())).isEqualTo(false);
+        assertThat(eval(mode, "loans.count()", CATALOG, catalog())).isEqualTo(2L);
+        assertThat(eval(mode, "loans.fold(0, (sum, count) -> sum + count)", CATALOG, catalog())).isEqualTo(8);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodsOfAnIterable_onAListLiteral(ExecutionMode mode) {
+        assertThat(eval(mode, "[1, 2, 3].map(copies -> copies + 1).toList()")).isEqualTo(List.of(2, 3, 4));
+        assertThat(eval(mode, "[1, 2, 3].filter(copies -> copies > 1).count()")).isEqualTo(2L);
+    }
 }

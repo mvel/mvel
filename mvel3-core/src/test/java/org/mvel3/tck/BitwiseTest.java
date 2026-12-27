@@ -1,5 +1,6 @@
 package org.mvel3.tck;
 
+import java.math.BigInteger;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -207,4 +208,14 @@ public class BitwiseTest implements DualModeTest {
         assertThat(eval2.eval(Map.of("one", 1, "shift", 65536L))).isEqualTo(1L << 65536L);
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bitsOfABigInteger(ExecutionMode mode) {
+        assertThat(eval(mode, "{ var flags = 5I; ~flags; }")).isEqualTo(BigInteger.valueOf(-6));
+        assertThat(eval(mode, "{ var flags = 5I; flags & 3I; }")).isEqualTo(BigInteger.valueOf(1));
+        assertThat(eval(mode, "{ var flags = 5I; flags | 3I; }")).isEqualTo(BigInteger.valueOf(7));
+        assertThat(eval(mode, "{ var flags = 5I; flags ^ 3I; }")).isEqualTo(BigInteger.valueOf(6));
+        assertThat(eval(mode, "{ var flags = 1I; flags << 70; }")).isEqualTo(BigInteger.ONE.shiftLeft(70));
+        assertThat(eval(mode, "{ var flags = 5I; flags >> 1L; }")).isEqualTo(BigInteger.TWO);
+    }
 }

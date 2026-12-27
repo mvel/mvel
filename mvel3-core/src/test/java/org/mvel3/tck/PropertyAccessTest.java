@@ -1341,4 +1341,31 @@ public static class RegressionB221 {
     private String c = "something";
     public String getC() { return c; }
 }
+
+    // What follows a null-safe step is applied to its result, whichever way that went.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aStepAfterANullSafeOne_isAppliedToItsResult(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("employee", Type.type(Person.class));
+        Person ann = new Person("Ann", new Person("Zoe"));
+        ann.setAge(41);
+
+        assertThat(eval(mode, "employee?.name.length()", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo(3);
+        assertThat(eval(mode, "employee?.parent?.name.toUpperCase()", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo("ZOE");
+        assertThat(eval(mode, "employee?.getParent().name", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo("Zoe");
+        assertThat(eval(mode, "employee?.name + \"!\"", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo("Ann!");
+        assertThat(eval(mode, "employee?.age + 1", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo(42);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aNullSafeStepOnNull_insideALargerExpression(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("employee", Type.type(Person.class));
+        Person ann = new Person("Ann");
+
+        assertThat(eval(mode, "employee?.parent?.name == null", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo(true);
+        assertThat(eval(mode, "employee?.parent?.name + \"!\"", types, new HashMap<>(Map.of("employee", ann)))).isEqualTo("null!");
+        assertThatThrownBy(() -> eval(mode, "employee?.parent.name", types, new HashMap<>(Map.of("employee", ann)))).isInstanceOf(RuntimeException.class);
+    }
 }

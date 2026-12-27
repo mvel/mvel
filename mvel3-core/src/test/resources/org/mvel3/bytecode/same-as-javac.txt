@@ -343,6 +343,18 @@ IntFunction<int[]> f = int[]::new; return f.apply(3).length; ==> 3 Integer
 return skus.stream().toArray(String[]::new); ==> [a, b] String[]
 return skus.stream().collect(Collectors.toCollection(TreeSet::new)); ==> [a, b] TreeSet
 return skus.stream().collect(Collectors.toMap(x -> x, String::length)); ==> {a=1, b=1}
+return skus.stream().collect(Collectors.toMap(x -> x, x -> { return x; })); ==> {a=a, b=b}
+return skus.stream().sorted((a, b) -> b.compareTo(a)).toList(); ==> [b, a]
+ToLongFunction<String> f = s -> s.length(); return f.applyAsLong("Anna"); ==> 4 Long
+return skus.stream().mapToDouble(s -> s.length()).sum(); ==> 2.0 Double
+return Arrays.asList(1, 2).stream().map(x -> x + 1).toList(); ==> [2, 3]
+return Arrays.asList("a", 1).get(1); ==> 1 Integer
+return skus.stream().map(x -> x.charAt(0)).map(c -> (int) c).toList(); ==> [97, 98]
+return skus.stream().map(StringBuilder::new).map(x -> x.append("!").toString()).toList(); ==> [a!, b!]
+return picked.stream().map(x -> (byte) 3).map(b -> ~b).map(n -> Depot.kindOf(n)).toList(); ==> [Integer, Integer]
+return skus.stream().map(s -> { return s; }).map(n -> Depot.kindOf(n)).toList(); ==> [String, String]
+return skus.stream().map(s -> { if (s.isEmpty()) { return null; } return s; }).map(n -> Depot.kindOf(n)).toList(); ==> [String, String]
+return picked.stream().map(x -> { int y = x; return y; }).map(n -> Depot.kindOf(n)).toList(); ==> [Integer, Integer]
 return skus.stream().collect(Collectors.groupingBy(String::length)); ==> {1=[a, b]}
 return skus.stream().collect(Collectors.groupingBy(x -> x.length(), Collectors.counting())); ==> {1=2}
 return picked.stream().mapToInt(Integer::intValue).sum(); ==> 3000 Integer

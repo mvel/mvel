@@ -10,6 +10,9 @@ import org.mvel3.test.ExecutionMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import org.mvel3.Type;
+import org.mvel3.test.res.Person;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -376,5 +379,90 @@ class LambdaTest implements DualModeTest {
                 "list.stream().map((String x) -> { return x.length(); }).toList()",
                 new HashMap<>(Map.of("list", List.of("hi", "hello", "!")))))
                 .isEqualTo(List.of(2, 5, 1));
+    }
+
+    // Properties of a lambda's parameter: person.name is getName(), as everywhere else.
+
+    private static final Map<String, Type<?>> STAFF = Map.of("staff", Type.type(List.class, "<" + Person.class.getName() + ">"));
+
+    private static Map<String, Object> staff() {
+        Person ann = new Person("Ann");
+        ann.setAge(41);
+        Person bob = new Person("Bob");
+        bob.setAge(7);
+        return new HashMap<>(Map.of("staff", List.of(ann, bob)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void propertyOfALambdaParameter(ExecutionMode mode) {
+        assertThat(eval(mode, "staff.stream().map(p -> p.name).toList()", STAFF, staff())).isEqualTo(List.of("Ann", "Bob"));
+        assertThat(eval(mode, "staff.stream().mapToInt(p -> p.age).sum()", STAFF, staff())).isEqualTo(48);
+        assertThat(eval(mode, "staff.stream().map(p -> { return p.name; }).toList()", STAFF, staff())).isEqualTo(List.of("Ann", "Bob"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void propertyOfALambdaParameter_afterOtherSteps(ExecutionMode mode) {
+        assertThat(eval(mode, "staff.stream().filter(p -> p.age > 10).map(p -> p.name).toList()", STAFF, staff())).isEqualTo(List.of("Ann"));
+        assertThat(eval(mode, "staff.stream().sorted((a, b) -> a.age - b.age).map(p -> p.name).findFirst().get()", STAFF, staff())).isEqualTo("Bob");
+        assertThat(eval(mode, "staff.stream().map(p -> p.name).map(n -> n.length()).toList()", STAFF, staff())).isEqualTo(List.of(3, 3));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void propertyOfALambdaParameter_inForEach(ExecutionMode mode) {
+        assertThat(eval(mode, "{ var names = new ArrayList<String>(); staff.forEach(p -> names.add(p.name)); names; }", STAFF, staff()))
+                .isEqualTo(List.of("Ann", "Bob"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void propertyOfALambdaParameter_changedInForEach(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        eval(mode, "{ staff.forEach(p -> { p.age = p.age + 1; }); }", STAFF, vars);
+        eval(mode, "{ staff.forEach(p -> p.age++); }", STAFF, vars);
+        assertThat((List<Person>) vars.get("staff")).extracting(Person::getAge).containsExactly(43, 9);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void methodReferenceOfANestedType(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("stock", Type.type(Map.class, "<String, Integer>"));
+        Map<String, Object> vars = Map.of("stock", new TreeMap<>(Map.of("apples", 3, "pears", 4)));
+
+        assertThat(eval(mode, "stock.entrySet().stream().map(Map.Entry::getKey).toList()", types, new HashMap<>(vars))).isEqualTo(List.of("apples", "pears"));
+        assertThat(eval(mode, "stock.entrySet().stream().mapToInt(Map.Entry::getValue).sum()", types, new HashMap<>(vars))).isEqualTo(7);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aReferenceToAConstructor(ExecutionMode mode) {
+        assertThat(eval(mode, "{ java.util.function.Function<String, org.mvel3.test.res.Person> hire = org.mvel3.test.res.Person::new; hire.apply(\"Ann\").name; }"))
+                .isEqualTo("Ann");
+        assertThat(eval(mode, "{ java.util.function.IntFunction<String[]> desks = String[]::new; desks.apply(3).length; }")).isEqualTo(3);
+        assertThat(eval(mode, "{ java.util.function.Supplier<ArrayList<String>> team = ArrayList<String>::new; team.get().size(); }")).isEqualTo(0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aLambda_hasTheOtherMethodsOfItsInterface(ExecutionMode mode) {
+        assertThat(eval(mode, "{ java.util.Comparator<String> byLength = (a, b) -> a.length() - b.length(); byLength.reversed().compare(\"Bo\", \"Anna\"); }"))
+                .isEqualTo(2);
+        assertThat(eval(mode, "{ java.util.function.ToLongFunction<String> length = s -> s.length(); length.applyAsLong(\"Anna\"); }")).isEqualTo(4L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anAnonymousClass(ExecutionMode mode) {
+        assertThat(eval(mode, """
+                {
+                    var staff = new ArrayList<String>(List.of("Bo", "Anna", "Eve"));
+                    staff.sort(new java.util.Comparator<String>() {
+                        public int compare(String a, String b) { return b.length() - a.length(); }
+                    });
+                    staff;
+                }""")).isEqualTo(List.of("Anna", "Eve", "Bo"));
     }
 }

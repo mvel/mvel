@@ -58,6 +58,11 @@ public class MVELTranspiler {
     }
 
     public static <T, K, R>  TranspiledResult transpile(CompilerParameters<T, K, R> evalInfo, EvalPre evalPre) {
+        return transpile(evalInfo, evalPre, false);
+    }
+
+    /** @param returnsLastValue whether the caller makes the value of the last statement of a block its result */
+    public static <T, K, R>  TranspiledResult transpile(CompilerParameters<T, K, R> evalInfo, EvalPre evalPre, boolean returnsLastValue) {
 
         TypeSolver typeSolver = buildTypeSolver(evalInfo.classLoader());
         JavaSymbolSolver solver = new JavaSymbolSolver(typeSolver);
@@ -72,7 +77,7 @@ public class MVELTranspiler {
 
         MVELTranspiler mvelTranspiler = new MVELTranspiler(context);
 
-        TranspiledResult transpiledResult =  mvelTranspiler.transpileContent(evalInfo, evalPre);
+        TranspiledResult transpiledResult =  mvelTranspiler.transpileContent(evalInfo, evalPre, returnsLastValue);
 
         return transpiledResult;
     }
@@ -99,6 +104,10 @@ public class MVELTranspiler {
     }
 
     public <T, K, R> TranspiledBlockResult transpileContent(CompilerParameters<T, K, R> evalInfo, EvalPre evalPre) {
+        return transpileContent(evalInfo, evalPre, false);
+    }
+
+    private <T, K, R> TranspiledBlockResult transpileContent(CompilerParameters<T, K, R> evalInfo, EvalPre evalPre, boolean returnsLastValue) {
         BlockStmt blockStmt;
         String content = evalInfo.expression();
         logger.debug("transpile content: {}", content);
@@ -231,6 +240,9 @@ public class MVELTranspiler {
 
         MVELToJavaRewriter rewriter = null;
         if (ENABLE_REWRITE) {
+            if (returnsLastValue && evalInfo.contentType() == ContentType.BLOCK && !outType.isVoid()) {
+                context.setResultBody(method.getBody().get());
+            }
             rewriter = new MVELToJavaRewriter(context);
             rewriter.rewriteChildren(method.getBody().get());
             context.setModifiedContextVars(rewriter.getModifiedContextVars());

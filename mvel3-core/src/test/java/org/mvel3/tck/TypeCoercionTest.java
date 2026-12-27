@@ -1071,4 +1071,25 @@ public class TypeCoercionTest implements DualModeTest {
         }
     }
 
+    // A value is converted to the type of the variable, property or parameter that it is for.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aVariable_keepsItsType(ExecutionMode mode) {
+        assertThat(eval(mode, "{ long miles = 5; miles; }")).isEqualTo(5L);
+        assertThat(eval(mode, "{ long miles = 5; miles = 7; miles; }")).isEqualTo(7L);
+        assertThat(eval(mode, "{ double miles = 5; miles / 2; }")).isEqualTo(2.5);
+        assertThat(eval(mode, "{ BigDecimal fee = 5; fee; }")).isEqualTo(new BigDecimal("5"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aNumberForABigDecimal(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("employee", Type.type(org.mvel3.test.res.Person.class));
+        Map<String, Object> vars = new HashMap<>(Map.of("employee", new org.mvel3.test.res.Person("Ann")));
+        assertThat(eval(mode, "{ employee.setSalary(5); employee.salary; }", types, vars)).isEqualTo(new BigDecimal("5"));
+        assertThat(eval(mode, "{ employee.salary = 7; employee.salary; }", types, vars)).isEqualTo(new BigDecimal("7"));
+        assertThat(eval(mode, "{ employee.name = 5; employee.name; }", types, vars)).isEqualTo("5");
+        assertThat(eval(mode, "new BigDecimal(5).add(3)")).isEqualTo(new BigDecimal("8"));
+    }
 }

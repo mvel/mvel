@@ -84,7 +84,6 @@ switch (onHand) { case 1: return 1; case 1: return 2; } return 3;
 switch (onHand) { default: return 1; default: return 2; }
 switch (sku) { case "a": return 1; case "a": return 2; } return 3;
 switch (sku) { case 1: return 1; } return 3;
-Zone c = Zone.RED; switch (c) { case Zone.RED: return 1; } return 2;
 Zone c = Zone.RED; switch (c) { case PINK: return 1; } return 2;
 switch (onHand) { case 1 + 0: return 1; case 1: return 2; } return 3;
 byte b = 1; switch (b) { case 300: return 1; } return 2;

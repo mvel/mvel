@@ -11,6 +11,7 @@ import org.mvel3.test.res.Cheese;
 import org.mvel3.Evaluator;
 import org.mvel3.test.res.Foo;
 import org.mvel3.MVEL;
+import org.mvel3.test.res.Account;
 import org.mvel3.test.res.Person;
 import org.mvel3.test.res.SampleBean;
 import org.mvel3.test.DualModeTest;
@@ -18,11 +19,14 @@ import org.mvel3.test.ExecutionMode;
 import org.mvel3.test.res.NumberHolder;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.mvel3.Type;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -502,4 +506,209 @@ class AssignmentTest implements DualModeTest {
                 .isInstanceOf(Exception.class);
     }
 
+    // ++ and -- on a property, a list element or a map entry, where Java has only get and set.
+
+    private static Person employee(int age) {
+        Person person = new Person("Ann");
+        person.setAge(age);
+        return person;
+    }
+
+    private static final Map<String, Type<?>> STAFF = Map.of(
+            "employee", Type.type(Person.class),
+            "stock", Type.type(Map.class, "<String, Integer>"),
+            "scores", Type.type(List.class, "<Integer>"));
+
+    private static Map<String, Object> staff() {
+        return new HashMap<>(Map.of("employee", employee(41),
+                                    "stock", new HashMap<>(Map.of("apples", 3)),
+                                    "scores", new ArrayList<>(List.of(7, 8))));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aBirthday_incrementsAProperty(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ employee.age++; employee.age; }", STAFF, vars)).isEqualTo(42);
+        assertThat(eval(mode, "{ ++employee.age; employee.age; }", STAFF, vars)).isEqualTo(43);
+        assertThat(eval(mode, "{ employee.age--; --employee.age; employee.age; }", STAFF, vars)).isEqualTo(41);
+        assertThat(((Person) vars.get("employee")).getAge()).isEqualTo(41);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfAProperty_hasTheOldOrTheNewValue(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ int before = employee.age++; before; }", STAFF, vars)).isEqualTo(41);
+        assertThat(eval(mode, "{ int after = ++employee.age; after; }", STAFF, vars)).isEqualTo(43);
+        assertThat(eval(mode, "employee.age-- * 100 + employee.age", STAFF, vars)).isEqualTo(4342);
+        assertThat(eval(mode, "--employee.age == 41", STAFF, vars)).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfAPropertyInALoop(ExecutionMode mode) {
+        assertThat(eval(mode, "{ for (int i = 0; i < 3; i++, employee.age++) { } employee.age; }", STAFF, staff())).isEqualTo(44);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfABigDecimalProperty(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        ((Person) vars.get("employee")).setSalary(new BigDecimal("99.5"));
+        assertThat(eval(mode, "{ employee.salary++; employee.salary; }", STAFF, vars)).isEqualTo(new BigDecimal("100.5"));
+        assertThat(eval(mode, "{ var before = employee.salary--; before; }", STAFF, vars)).isEqualTo(new BigDecimal("100.5"));
+        assertThat(((Person) vars.get("employee")).getSalary()).isEqualTo(new BigDecimal("99.5"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfABigDecimalVariable(ExecutionMode mode) {
+        assertThat(eval(mode, "{ var price = 2.5B; price++; ++price; price; }", new HashMap<>())).isEqualTo(new BigDecimal("4.5"));
+        assertThat(eval(mode, "{ var price = 2.5B; var before = price++; before; }", new HashMap<>())).isEqualTo(new BigDecimal("2.5"));
+        assertThat(eval(mode, "{ var price = 2.5B; var after = --price; after; }", new HashMap<>())).isEqualTo(new BigDecimal("1.5"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfAMapEntryAndAListElement(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ stock[\"apples\"]++; stock[\"apples\"]; }", STAFF, vars)).isEqualTo(4);
+        assertThat(eval(mode, "{ int before = stock[\"apples\"]--; before; }", STAFF, vars)).isEqualTo(4);
+        assertThat(eval(mode, "{ scores[1]++; ++scores[1]; }", STAFF, vars)).isEqualTo(10);
+        assertThat(vars.get("stock")).isEqualTo(Map.of("apples", 3));
+        assertThat(vars.get("scores")).isEqualTo(List.of(7, 10));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementReadsWhatItChangesOnlyOnce(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ int i = 0; scores[i++]++; i; }", STAFF, vars)).isEqualTo(1);
+        assertThat(vars.get("scores")).isEqualTo(List.of(8, 8));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfAnArrayElement(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int[] visits = {1, 2}; visits[1]++; ++visits[1]; visits[1]; }", new HashMap<>())).isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void incrementOfAPropertyInsideWith(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        eval(mode, "{ with (employee) { age++; } }", STAFF, vars);
+        assertThat(((Person) vars.get("employee")).getAge()).isEqualTo(42);
+    }
+
+    // Assigning again to a variable that is already there, however it was declared.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void theSecondOfTwoDeclaredVariables_isAssigned(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int width = 1, height = 2; height = 5; width + height; }")).isEqualTo(6);
+        assertThat(eval(mode, "{ char next, last = '?'; last = 'x'; next = last; next; }")).isEqualTo('x');
+    }
+
+    // An assignment has a value: the one that was assigned.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aLastAssignment_isTheResult(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ employee.age = 50; }", STAFF, vars)).isEqualTo(50);
+        assertThat(eval(mode, "{ employee.age += 5; }", STAFF, vars)).isEqualTo(55);
+        assertThat(eval(mode, "{ employee.name = \"Zoe\"; }", STAFF, vars)).isEqualTo("Zoe");
+        assertThat(eval(mode, "{ scores[1] = 5; }", STAFF, vars)).isEqualTo(5);
+        assertThat(eval(mode, "{ scores[1] += 5; }", STAFF, vars)).isEqualTo(10);
+        assertThat(eval(mode, "{ stock[\"apples\"] = 9; }", STAFF, vars)).isEqualTo(9);
+        assertThat(eval(mode, "{ stock[\"pears\"] = 1; }", STAFF, vars)).isEqualTo(1);
+        assertThat(vars.get("scores")).isEqualTo(List.of(7, 10));
+        assertThat(vars.get("stock")).isEqualTo(Map.of("apples", 9, "pears", 1));
+        assertThat(((Person) vars.get("employee")).getAge()).isEqualTo(55);
+        assertThat(((Person) vars.get("employee")).getName()).isEqualTo("Zoe");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anAssignmentIsAnExpression(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "employee.age = 50", STAFF, vars)).isEqualTo(50);
+        assertThat(eval(mode, "(employee.age = 50) + 1", STAFF, vars)).isEqualTo(51);
+        assertThat(eval(mode, "{ var age = employee.age = 60; age; }", STAFF, vars)).isEqualTo(60);
+        assertThat(eval(mode, "{ var last = scores[1] = 5; last; }", STAFF, vars)).isEqualTo(5);
+        assertThat(eval(mode, "{ scores[0] = scores[1] = 3; scores; }", STAFF, vars)).isEqualTo(List.of(3, 3));
+        assertThat(eval(mode, "{ if ((employee.age += 5) > 64) { return \"retired\"; } return \"working\"; }", STAFF, vars))
+                .isEqualTo("retired");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anAssignmentHasTheTypeOfItsTarget(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ employee.salary = 5; }", STAFF, vars)).isEqualTo(new BigDecimal("5"));
+        assertThat(eval(mode, "{ employee.salary += 0.5; }", STAFF, vars)).isEqualTo(new BigDecimal("5.5"));
+        assertThat(eval(mode, "{ var raise = employee.salary = 7; raise; }", STAFF, vars)).isEqualTo(new BigDecimal("7"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aCompoundAssignment_evaluatesItsTargetOnce(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ int i = 0; scores[i++] += 5; i; }", STAFF, vars)).isEqualTo(1);
+        assertThat(vars.get("scores")).isEqualTo(List.of(12, 8));
+        assertThat(eval(mode, "{ int i = 0; int bonus = 1; bonus++; scores[i++] *= bonus; i; }", STAFF, vars)).isEqualTo(1);
+        assertThat(vars.get("scores")).isEqualTo(List.of(24, 8));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anEntryOfAMap_isAssignedAsAProperty(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        assertThat(eval(mode, "{ stock.pears = 9; stock.pears; }", STAFF, vars)).isEqualTo(9);
+        assertThat(eval(mode, "{ stock.pears += 2; stock.pears; }", STAFF, vars)).isEqualTo(11);
+        assertThat(eval(mode, "{ stock.apples++; stock.apples; }", STAFF, vars)).isEqualTo(4);
+        assertThat(eval(mode, "{ stock.size = 7; stock.size; }", STAFF, vars)).isEqualTo(7);
+        assertThat(vars.get("stock")).isEqualTo(Map.of("apples", 4, "pears", 11, "size", 7));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anAssignmentInALambda(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        Map<String, Type<?>> types = new HashMap<>(STAFF);
+        types.put("team", Type.type(List.class, "<" + Person.class.getCanonicalName() + ">"));
+        vars.put("team", List.of(employee(20), employee(30)));
+        assertThat(eval(mode, "{ team.forEach(p -> p.age = 40); team[1].age; }", types, vars)).isEqualTo(40);
+        assertThat(eval(mode, "team.stream().map(p -> p.age = 25).toList()", types, vars)).isEqualTo(List.of(25, 25));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anErrorInASetter_isReported(ExecutionMode mode) {
+        Map<String, Object> vars = new HashMap<>(Map.of("account", new Account()));
+        Map<String, Type<?>> types = Map.of("account", Type.type(Account.class));
+        assertThatThrownBy(() -> eval(mode, "{ account.limit = -5; }", types, vars))
+                .hasStackTraceContaining("a limit cannot be negative");
+        assertThat(eval(mode, "{ account.limit = 5; account.limit; }", types, vars)).isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anIndex_canBeAnyExpression(ExecutionMode mode) {
+        assertThat(eval(mode, "scores[employee.age - 41]", STAFF, staff())).isEqualTo(7);
+        assertThat(eval(mode, "{ scores[employee.age - 41] = 5; scores[0]; }", STAFF, staff())).isEqualTo(5);
+        assertThat(eval(mode, "{ scores[employee.age - 41]++; scores[0]; }", STAFF, staff())).isEqualTo(8);
+        assertThat(eval(mode, "{ scores[^1] = 5; scores[scores.size() - 1]; }", STAFF, staff())).isEqualTo(5);
+        assertThat(eval(mode, "{ int[] marks = {1, 2}; marks[^1] = 5; marks[$ - 2] = 4; marks[0] + marks[1]; }")).isEqualTo(9);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anAssignmentInAnAnonymousClass(ExecutionMode mode) {
+        Map<String, Object> vars = staff();
+        eval(mode, "{ Runnable birthday = new Runnable() { public void run() { employee.age = 50; } }; birthday.run(); }", STAFF, vars);
+        assertThat(((Person) vars.get("employee")).getAge()).isEqualTo(50);
+    }
 }

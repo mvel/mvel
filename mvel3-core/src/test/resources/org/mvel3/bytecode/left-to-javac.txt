@@ -13,3 +13,11 @@ return picked.stream().map(x -> (byte) 3).map(b -> ~b).map(n -> Depot.kindOf(n))
 return Stream.of(skus, skus).flatMap(List::stream).map(String::length).toList(); ==> [1, 1, 1, 1]
 IntSupplier q = () -> true ? Depot.same('a') : 2; return q.getAsInt(); ==> 97 Integer
 return picked.stream().map(x -> x > 0 ? Depot.same(x) : 2.5).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+return skus.stream().map(s -> { if (s.isEmpty()) { return 1; } return 2.5; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+return skus.stream().map(s -> { if (s.isEmpty()) { return 1; } return "a"; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+return skus.stream().map(s -> { Supplier<Object> q = () -> { return 1; }; return s; }).map(n -> Depot.kindOf(n)).toList(); ==> [String, String]
+return Arrays.asList("a", 1).stream().map(x -> Depot.kindOf(x)).toList(); ==> [Object, Object]
+return Stream.of(1, 2.5).map(x -> x.intValue()).toList(); ==> [1, 2]
+return Arrays.asList("a", 1).stream().collect(Collectors.toMap(x -> Depot.kindOf(x), x -> 1, (p, q) -> p + q)); ==> {Object=2}
+return skus.stream().map(s -> { Object o = s; return o; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+return skus.stream().map(s -> { if (s.isEmpty()) { return s; } Object o = s; return o; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]

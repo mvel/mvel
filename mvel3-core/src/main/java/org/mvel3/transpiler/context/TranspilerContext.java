@@ -56,6 +56,8 @@ public class TranspilerContext<T, K, R> {
 
     private CompilationUnit unit;
 
+    private com.github.javaparser.ast.stmt.BlockStmt resultBody;
+
     private ClassOrInterfaceDeclaration classDeclaration;
 
     private CoerceRewriter coercer;
@@ -297,5 +299,14 @@ public class TranspilerContext<T, K, R> {
 
     public String getGeneratedPackageName() {
         return evaluatorInfo.classManager().getLookupSupplier().getClass().getPackage().getName();
+    }
+
+    /** @return the code whose last statement gives the result, or null if the result is not used */
+    public com.github.javaparser.ast.stmt.BlockStmt getResultBody() {
+        return resultBody;
+    }
+
+    public void setResultBody(com.github.javaparser.ast.stmt.BlockStmt resultBody) {
+        this.resultBody = resultBody;
     }
 }

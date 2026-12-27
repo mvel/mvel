@@ -19,7 +19,9 @@ package org.mvel3.bytecode;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mvel3.javacompiler.JavaConfiguration;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -80,6 +82,18 @@ class SameAsJavacTest {
     void aProgramThatIsNotValidIsNotAccepted(String program) {
         assertThat(DepotRun.compiled(program, DirectBytecode.Mode.OFF)).as("with javac").isEqualTo(DepotRun.INVALID);
         assertThat(DepotRun.compiled(program, DirectBytecode.Mode.REQUIRE)).as("straight to bytecode").startsWith(DepotRun.DECLINED);
+    }
+
+    /** Java 21 brought these. The backend does not compile them yet, and javac takes them only where Java has them. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiterString = "==>", value = {
+            "Zone c = Zone.RED; switch (c) { case Zone.RED: return 1; } return 2; ==> 1 Integer",
+            "Object c = sku; return switch (c) { case String s -> s; default -> 1; }; ==> str String",
+            "Object c = sku; return switch (c) { case String s when s.isEmpty() -> 1; default -> 2; }; ==> 2 Integer"})
+    void aProgramInTheJavaOfLaterIsValidWhereJavaHasIt(String program, String outcome) {
+        boolean isKnown = Integer.parseInt(JavaConfiguration.findJavaVersion()) >= 21;
+        assertThat(DepotRun.withJavac(program)).as("with javac").isEqualTo(isKnown ? outcome : DepotRun.INVALID);
+        assertThat(DepotRun.direct(program)).as("straight to bytecode").startsWith(DepotRun.DECLINED);
     }
 
     private static Stream<Arguments> programs(String file) {

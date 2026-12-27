@@ -1,10 +1,16 @@
 package org.mvel3;
 
 import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
+import com.github.javaparser.resolution.MethodUsage;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
+import com.github.javaparser.resolution.declarations.ResolvedParameterDeclaration;
+import com.github.javaparser.resolution.declarations.ResolvedTypeParameterDeclaration;
 import com.github.javaparser.resolution.model.typesystem.LazyType;
 import com.github.javaparser.resolution.model.typesystem.ReferenceTypeImpl;
 import com.github.javaparser.resolution.types.ResolvedPrimitiveType;
@@ -42,6 +48,7 @@ import org.mvel3.parser.ast.expr.RulePattern;
 import org.mvel3.parser.ast.expr.WithStatement;
 
 import java.util.List;
+import java.util.Optional;
 
 public class MvelTypeExtractor extends TypeExtractor {
     @Override
@@ -230,6 +237,79 @@ public class MvelTypeExtractor extends TypeExtractor {
 
     public ResolvedType visit(BigDecimalLiteralExpr node, Boolean solveLambdas) {
         return bigDecimalReferenceType;
+    }
+
+    @Override
+    public ResolvedType visit(NameExpr node, Boolean solveLambdas) {
+        ResolvedType type;
+        try {
+            type = super.visit(node, solveLambdas);
+        } catch (UnsolvedSymbolException e) {
+            // The solver does not find the name of a pattern, as in "o instanceof Person p".
+            type = facade.convertToUsage(findPattern(node).orElseThrow(() -> e).getType());
+        }
+        // The solver gives a lambda parameter the type "a supertype of Person", which has no members to look up. The
+        // type of the parameter is Person itself (JLS 9.9).
+        if (type.isConstraint()) {
+            type = type.asConstraintType().getBound();
+        }
+        return type.isWildcard() && type.asWildcard().isBounded() ? type.asWildcard().getBoundedType() : type;
+    }
+
+    /**
+     * The solver takes a type variable from the first argument that has it, and so <code>Arrays.asList("a", 1)</code>
+     * for a list of strings. If the others have another type, all that is said here is that it is an object.
+     */
+    @Override
+    public ResolvedType visit(MethodCallExpr node, Boolean solveLambdas) {
+        MethodUsage  method   = facade.solveMethodAsUsage(node);
+        ResolvedType returned = method.returnType();
+        ResolvedType declared = method.getDeclaration().getReturnType();
+        if (node.getArguments().size() < 2 || !returned.isReferenceType()) {
+            return returned;
+        }
+        for (ResolvedTypeParameterDeclaration variable : method.getDeclaration().getTypeParameters()) {
+            if (argumentsDiffer(node, method.getDeclaration(), variable)) {
+                declared = declared.replaceTypeVariables(variable, objectReferenceType);
+                returned = declared;
+            }
+        }
+        return returned;
+    }
+
+    private boolean argumentsDiffer(MethodCallExpr call, ResolvedMethodDeclaration method, ResolvedTypeParameterDeclaration variable) {
+        String first = null;
+        for (int i = 0; i < call.getArguments().size(); i++) {
+            ResolvedParameterDeclaration parameter = method.getParam(Math.min(i, method.getNumberOfParams() - 1));
+            ResolvedType type = parameter.isVariadic() ? parameter.getType().asArrayType().getComponentType() : parameter.getType();
+            if (!type.isTypeVariable() || !type.asTypeParameter().equals(variable)) {
+                continue;
+            }
+            ResolvedType argument = facade.getType(call.getArgument(i));
+            if (argument.isNull()) {
+                continue;
+            }
+            String name = argument.isPrimitive() ? argument.asPrimitive().getBoxTypeQName() : argument.describe();
+            if (first != null && !first.equals(name)) {
+                return true;
+            }
+            first = name;
+        }
+        return false;
+    }
+
+    /** The nearest pattern that declares the name. */
+    private static Optional<TypePatternExpr> findPattern(NameExpr name) {
+        Optional<Node> ancestor = name.getParentNode();
+        while (ancestor.isPresent()) {
+            Optional<TypePatternExpr> pattern = ancestor.get().findFirst(
+                    TypePatternExpr.class, p -> p.getNameAsString().equals(name.getNameAsString()));
+            if (pattern.isPresent()) {
+                return pattern;
+            }
+            ancestor = ancestor.get().getParentNode();
+        }
+        return Optional.empty();
     }
 
     public ResolvedType visit(DrlNameExpr node, Boolean solveLambdas) {

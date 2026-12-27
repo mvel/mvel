@@ -21,8 +21,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.mvel3.test.res.Person;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ControlFlowTest implements DualModeTest {
@@ -834,4 +836,267 @@ void noTrailingBlank(ExecutionMode mode) {
                 .isInstanceOf(Exception.class);
     }
 
+    // Assigning to a variable that a loop, a catch or a resource declared.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void loopVariable_isAssignedInTheLoop(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int rounds = 0; for (int i = 0; i < 9; i++) { if (i == 3) { i = 7; } rounds++; } rounds; }")).isEqualTo(5);
+        assertThat(eval(mode, "{ int sum = 0; for (int i = 0, j = 9; i < j; i++) { j = j - 1; sum += j; } sum; }")).isEqualTo(30);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void forEachVariable_isAssignedInTheLoop(ExecutionMode mode) {
+        assertThat(eval(mode, "{ String text = \"\"; for (String name : names) { if (name == null) { name = \"nobody\"; } text = text + name + \";\"; } text; }",
+                        Map.of("names", Type.type(List.class, "<String>")), new HashMap<>(Map.of("names", java.util.Arrays.asList("Ann", null)))))
+                .isEqualTo("Ann;nobody;");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void caughtException_isAssigned(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int r = 1; try { throw new RuntimeException(\"x\"); } catch (RuntimeException e) { e = null; r = e == null ? 2 : 3; } r; }")).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aNameUsedByALoop_isFreeAfterIt(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int sum = 0; for (int i = 0; i < 3; i++) { sum += i; } i = 10; sum + i; }")).isEqualTo(13);
+    }
+
+    // switch with arrows, as a statement and as a value.
+
+    private static final Map<String, Type<?>> TRIAGE = Map.of("level", Type.type(int.class), "ward", Type.type(String.class));
+
+    private static Map<String, Object> triage(int level) {
+        return new HashMap<>(Map.of("level", level, "ward", "east"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchWithArrows_asAValue(ExecutionMode mode) {
+        String wait = "return switch (level) { case 1, 2 -> \"now\"; case 3 -> { var minutes = 10 * 3; yield minutes + \" minutes\"; } default -> \"later\"; };";
+        assertThat(eval(mode, wait, TRIAGE, triage(1))).isEqualTo("now");
+        assertThat(eval(mode, wait, TRIAGE, triage(2))).isEqualTo("now");
+        assertThat(eval(mode, wait, TRIAGE, triage(3))).isEqualTo("30 minutes");
+        assertThat(eval(mode, wait, TRIAGE, triage(5))).isEqualTo("later");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchWithArrows_asAnInitializer(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int beds = switch (ward) { case \"east\" -> 12; default -> 0; }; beds + 1; }", TRIAGE, triage(1))).isEqualTo(13);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchWithArrows_asAStatement_doesNotFallThrough(ExecutionMode mode) {
+        String count = "{ int calls = 0; switch (level) { case 1 -> calls = calls + 1; case 2 -> { calls = calls + 10; } default -> calls = calls + 100; } calls; }";
+        assertThat(eval(mode, count, TRIAGE, triage(1))).isEqualTo(1);
+        assertThat(eval(mode, count, TRIAGE, triage(2))).isEqualTo(10);
+        assertThat(eval(mode, count, TRIAGE, triage(3))).isEqualTo(100);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchDefault_isTakenLastWhereverItStands(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int r = 0; switch (level) { default -> r = 9; case 1 -> r = 1; } r; }", TRIAGE, triage(1))).isEqualTo(1);
+        assertThat(eval(mode, "{ int r = 0; switch (level) { default: r = 9; break; case 1: r = 1; break; } r; }", TRIAGE, triage(1))).isEqualTo(1);
+        assertThat(eval(mode, "{ int r = 0; switch (level) { default: r = 9; case 1: r = r + 1; break; } r; }", TRIAGE, triage(7))).isEqualTo(10);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchByType_withAGuard(ExecutionMode mode) {
+        // Before Java 21 javac does not know this kind of switch.
+        assumeTrue(mode == ExecutionMode.INTERPRETED || Runtime.version().feature() >= 21);
+        String greet = "return switch (visitor) { case String s when s.isEmpty() -> \"nobody\"; case String s -> s; case Person p -> p.name; default -> \"stranger\"; };";
+        assertThat(eval(mode, greet, VISITOR, visitor(""))).isEqualTo("nobody");
+        assertThat(eval(mode, greet, VISITOR, visitor("Bob"))).isEqualTo("Bob");
+        assertThat(eval(mode, greet, VISITOR, visitor(new Person("Ann")))).isEqualTo("Ann");
+        assertThat(eval(mode, greet, VISITOR, visitor(42))).isEqualTo("stranger");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchOnNull_isTakenByCaseNullOnly(ExecutionMode mode) {
+        assumeTrue(mode == ExecutionMode.INTERPRETED || Runtime.version().feature() >= 21);
+        Map<String, Object> nobody = new HashMap<>();
+        nobody.put("ward", null);
+        assertThat(eval(mode, "return switch (ward) { case \"east\" -> 1; case null -> 0; default -> 2; };", TRIAGE, new HashMap<>(nobody))).isEqualTo(0);
+        assertThat(eval(mode, "return switch (ward) { case \"east\" -> 1; case null, default -> 2; };", TRIAGE, new HashMap<>(nobody))).isEqualTo(2);
+        assertThatThrownBy(() -> eval(mode, "return switch (ward) { case \"east\" -> 1; default -> 2; };", TRIAGE, new HashMap<>(nobody)))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void switchOnAnEnum_namesItsConstants() {
+        // Interpreted only: a compiled class with an enum switch comes with a second class, which cannot be loaded yet.
+        Map<String, Object> today = Map.of("day", java.time.DayOfWeek.SUNDAY);
+        assertThat(eval(ExecutionMode.INTERPRETED, "return switch (day) { case SATURDAY, SUNDAY -> \"closed\"; default -> \"open\"; };", new HashMap<>(today))).isEqualTo("closed");
+        assertThat(eval(ExecutionMode.INTERPRETED, "{ int r = 0; switch (day) { case SUNDAY: r = 1; break; default: r = 2; } r; }", new HashMap<>(today))).isEqualTo(1);
+    }
+
+    // instanceof with a name for the value.
+
+    private static final Map<String, Type<?>> VISITOR = Map.of("visitor", Type.type(Object.class));
+
+    private static Map<String, Object> visitor(Object value) {
+        return new HashMap<>(Map.of("visitor", value));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceofWithAName_givesTheValueItsType(ExecutionMode mode) {
+        String greet = "if (visitor instanceof Person p) { return p.name; } return \"stranger\";";
+        assertThat(eval(mode, greet, VISITOR, visitor(new Person("Ann")))).isEqualTo("Ann");
+        assertThat(eval(mode, greet, VISITOR, visitor("Bob"))).isEqualTo("stranger");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceofWithAName_inAConditionalExpression(ExecutionMode mode) {
+        String greet = "visitor instanceof Person p ? p.name : \"stranger\"";
+        assertThat(eval(mode, greet, VISITOR, visitor(new Person("Ann")))).isEqualTo("Ann");
+        assertThat(eval(mode, greet, VISITOR, visitor("Bob"))).isEqualTo("stranger");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceofWithAName_isUsedInTheSameCondition(ExecutionMode mode) {
+        String greet = "if (visitor instanceof String s && s.length() > 3) { return s.toUpperCase(); } return \"short\";";
+        assertThat(eval(mode, greet, VISITOR, visitor("Anna"))).isEqualTo("ANNA");
+        assertThat(eval(mode, greet, VISITOR, visitor("Bob"))).isEqualTo("short");
+        assertThat(eval(mode, greet, VISITOR, visitor(12345))).isEqualTo("short");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void instanceofWithAName_negated(ExecutionMode mode) {
+        String greet = "if (!(visitor instanceof String s)) { return 0; } return s.length();";
+        assertThat(eval(mode, greet, VISITOR, visitor("Anna"))).isEqualTo(4);
+        assertThat(eval(mode, greet, VISITOR, visitor(12345))).isEqualTo(0);
+    }
+
+    @Override
+    public Set<String> getImports() {
+        Set<String> imports = DualModeTest.super.getImports();
+        imports.add(Person.class.getCanonicalName());
+        return imports;
+    }
+
+    // Code whose end cannot be reached needs no result of its own.
+
+    private static final Map<String, Type<?>> DAY = Map.of("day", Type.type(java.time.DayOfWeek.class));
+
+    private static Map<String, Object> on(java.time.DayOfWeek day) {
+        return new HashMap<>(Map.of("day", day));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchOnAnEnum(ExecutionMode mode) {
+        String staff = "{ int staff = 0; switch (day) { case SATURDAY: case SUNDAY: staff = 2; break; default: staff = 8; } staff; }";
+        assertThat(eval(mode, staff, DAY, on(java.time.DayOfWeek.SUNDAY))).isEqualTo(2);
+        assertThat(eval(mode, staff, DAY, on(java.time.DayOfWeek.MONDAY))).isEqualTo(8);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchThatReturnsInEveryCase(ExecutionMode mode) {
+        for (String open : List.of(
+                "{ switch (day) { case SATURDAY: case SUNDAY: return \"closed\"; default: return \"open\"; } }",
+                "{ switch (day) { case SATURDAY, SUNDAY -> { return \"closed\"; } default -> { return \"open\"; } } }",
+                "{ switch (day) { default: return \"open\"; case SATURDAY: case SUNDAY: return \"closed\"; } }")) {
+            assertThat(eval(mode, open, DAY, on(java.time.DayOfWeek.SUNDAY))).isEqualTo("closed");
+            assertThat(eval(mode, open, DAY, on(java.time.DayOfWeek.MONDAY))).isEqualTo("open");
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchThatReturnsInSomeCases(ExecutionMode mode) {
+        for (String open : List.of(
+                "{ switch (day) { case SUNDAY: return \"closed\"; } }",
+                "{ switch (day) { case SUNDAY: return \"closed\"; default: break; } }",
+                "{ switch (day) { case SUNDAY: return \"closed\"; default: if (day == null) { break; } day = null; } }",
+                "{ switch (day) { case SUNDAY -> { return \"closed\"; } default -> { } } }")) {
+            assertThat(eval(mode, open, DAY, on(java.time.DayOfWeek.SUNDAY))).isEqualTo("closed");
+            assertThat(eval(mode, open, DAY, on(java.time.DayOfWeek.MONDAY))).isNull();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void loopThatOnlyEndsWithAReturn(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int i = 0; while (true) { i++; if (i == 3) { return i; } } }")).isEqualTo(3);
+        assertThat(eval(mode, "{ int i = 0; for (;;) { i++; if (i == 3) { return i; } } }")).isEqualTo(3);
+        assertThat(eval(mode, "{ int i = 0; do { i++; if (i == 3) { return i; } } while (true); }")).isEqualTo(3);
+        assertThat(eval(mode, "{ int i = 0; while (true) { while (true) { break; } if (i++ == 3) { return i; } } }")).isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void loopThatCanBeLeft(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int i = 0; while (true) { i++; if (i == 3) { break; } } i; }")).isEqualTo(3);
+        assertThat(eval(mode, "{ int i = 0; while (true) { i++; if (i == 3) { break; } } }")).isNull();
+        assertThat(eval(mode, "{ int i = 0; rounds: while (true) { while (true) { if (i++ == 3) { break rounds; } } } }")).isNull();
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryThatReturnsInItsFinally(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int i = 0; try { i = 1; } finally { return 5; } }")).isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void labels(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int seats = 0; rows: for (int row = 0; row < 3; row++) { for (int seat = 0; seat < 5; seat++) { if (seat == 2) { continue rows; } seats++; } } seats; }"))
+                .isEqualTo(6);
+        assertThat(eval(mode, "{ int seats = 0; rows: while (true) { for (int seat : new int[] {1, 2, 3}) { if (seat == 3) { break rows; } seats++; } } seats; }"))
+                .isEqualTo(2);
+        assertThat(eval(mode, "{ int seats = 1; full: { if (seats == 1) { break full; } seats = 9; } seats; }")).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchWithRules_asAStatement(ExecutionMode mode) {
+        String shifts = "{ int staff = 8; switch (day) { case SATURDAY, SUNDAY -> staff = 2; case MONDAY -> { staff = 9; } } staff; }";
+        assertThat(eval(mode, shifts, DAY, on(java.time.DayOfWeek.SUNDAY))).isEqualTo(2);
+        assertThat(eval(mode, shifts, DAY, on(java.time.DayOfWeek.MONDAY))).isEqualTo(9);
+        assertThat(eval(mode, shifts, DAY, on(java.time.DayOfWeek.FRIDAY))).isEqualTo(8);
+        assertThat(eval(mode, "{ switch (day) { case SUNDAY -> \"closed\"; default -> \"open\"; } }", DAY, on(java.time.DayOfWeek.SUNDAY)))
+                .isEqualTo("closed");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void synchronizedAndEmptyStatements(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int count = 1; synchronized (day) { count++; }; ; count; }", DAY, on(java.time.DayOfWeek.MONDAY))).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void tryClosesItsResources(ExecutionMode mode) {
+        assertThat(eval(mode, """
+                {
+                    var closed = new ArrayList<String>();
+                    try (org.mvel3.test.res.Door front = new org.mvel3.test.res.Door("front", closed);
+                         var back = new org.mvel3.test.res.Door("back", closed)) {
+                        closed.add("in");
+                    }
+                    closed;
+                }""")).isEqualTo(List.of("in", "back", "front"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aGuardWithANegatedPattern_namesTheValueInWhatFollows(ExecutionMode mode) {
+        String badge = "{ if (!(visitor instanceof String name) || name.isEmpty()) { return \"?\"; } return name.charAt(0) + \"-\" + name.length(); }";
+        assertThat(eval(mode, badge, VISITOR, visitor("Anna"))).isEqualTo("A-4");
+        assertThat(eval(mode, badge, VISITOR, visitor(""))).isEqualTo("?");
+        assertThat(eval(mode, badge, VISITOR, visitor(12345))).isEqualTo("?");
+    }
 }

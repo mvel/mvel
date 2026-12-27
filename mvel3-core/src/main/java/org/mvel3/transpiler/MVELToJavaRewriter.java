@@ -1,6 +1,7 @@
 package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.AccessSpecifier;
+import com.github.javaparser.ast.DataKey;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -25,6 +26,9 @@ import com.github.javaparser.ast.expr.LiteralStringValueExpr;
 import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.MethodReferenceExpr;
+import com.github.javaparser.ast.expr.TypePatternExpr;
+import com.github.javaparser.ast.expr.InstanceOfExpr;
+import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
@@ -35,9 +39,15 @@ import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.expr.VariableDeclarationExpr;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.BlockStmt;
+import com.github.javaparser.ast.stmt.CatchClause;
 import com.github.javaparser.ast.stmt.ExpressionStmt;
+import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
+import com.github.javaparser.ast.expr.SwitchExpr;
+import com.github.javaparser.ast.stmt.SwitchEntry;
+import com.github.javaparser.ast.stmt.SwitchStmt;
 import com.github.javaparser.ast.stmt.Statement;
+import com.github.javaparser.ast.stmt.TryStmt;
 import com.github.javaparser.ast.type.ArrayType;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.PrimitiveType;
@@ -81,6 +91,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -116,11 +127,6 @@ public class MVELToJavaRewriter {
 
     private ResolvedType rootObjectType;
 
-    private BinaryExpr   rootBinaryExpr;
-
-    private BinaryExpr   lastBinaryExpr;
-
-    Map<BinaryExpr, BinaryExprTypes> nodeMap;
     Map<Expression, ResolvedType>    knownResolvedTypes = new IdentityHashMap<>();
 
 
@@ -128,12 +134,43 @@ public class MVELToJavaRewriter {
 
     private OverloadRewriter overloader;
     private int withTempCounter;
+    /** Marks the two sides of a compound assignment in the expression that computes the new value. */
+    private static final DataKey<Boolean> OLD_VALUE = new DataKey<>() { };
+    private static final DataKey<Boolean> OPERAND   = new DataKey<>() { };
+    /** Marks an assignment whose target, as it was written, does more than read. Getters may be called again. */
+    private static final DataKey<Boolean> HAS_EFFECT = new DataKey<>() { };
+    /** Whether an assignment becomes a call of the setter only, as its caller sees to the value. */
+    private boolean assignPlainly;
 
     private Map<String, Type> declaredVars;
     private final Set<String> modifiedContextVars = new java.util.LinkedHashSet<>();
 
+    // Every variable the code declares, also those that are out of scope by now.
+    private final Set<String> allDeclaredVars = new java.util.LinkedHashSet<>();
+
     public Set<String> getDeclaredVars() {
-        return declaredVars.keySet();
+        return allDeclaredVars;
+    }
+
+    private void declare(String name, Type type) {
+        declaredVars.put(name, type);
+        allDeclaredVars.add(name);
+    }
+
+    /** What the given code declares is forgotten after it. */
+    private void inNewScope(Runnable code) {
+        Map<String, Type> outer = declaredVars;
+        declaredVars = new java.util.LinkedHashMap<>(outer);
+        try {
+            code.run();
+        } finally {
+            declaredVars = outer;
+        }
+    }
+
+    private void rewriteAll(NodeList<? extends Node> nodes) {
+        // The list must be cloned, because nodes are replaced as the tree is processed.
+        new ArrayList<Node>(nodes).forEach(this::rewriteNode);
     }
 
     public Set<String> getModifiedContextVars() {
@@ -181,8 +218,6 @@ public class MVELToJavaRewriter {
             throw new IllegalStateException("The context '" + cls + "' object must be of a Pojo Class", e);
         }
 
-        nodeMap = new IdentityHashMap<>();
-
         ResolvedReferenceTypeDeclaration m = mapType.asReferenceType().getTypeDeclaration().get();
         mapGetMethod = findGetterSetter("get", "", 1, m);
 
@@ -191,15 +226,15 @@ public class MVELToJavaRewriter {
     }
 
     private void rewriteNode(Node node) {
-        BinaryExpr binExpr = null;
 
         try {
         switch (node.getClass().getSimpleName())  {
             case "BigDecimalLiteralExpr" : {
                 BigDecimalLiteralExpr n = (BigDecimalLiteralExpr) node;
+                context.getUnit().addImport("java.math.BigDecimal");
                 String value = n.getValue();
                 NodeList<Expression> arg = new NodeList<>();
-                if (value.indexOf('.') < 0 && value.length() <= 18) {
+                if (value.indexOf('.') < 0 && !isTooLongForAnInt(value)) {
                     arg.add(new LongLiteralExpr(n.getTokenRange().get(), value));
                     Node mce = new MethodCallExpr(n.getTokenRange().get(), new NameExpr("BigDecimal"), null,
                                                   new SimpleName(n.getTokenRange().get(),"valueOf"), arg);
@@ -215,9 +250,10 @@ public class MVELToJavaRewriter {
             }
             case "BigIntegerLiteralExpr" : {
                 BigIntegerLiteralExpr n = (BigIntegerLiteralExpr) node;
+                context.getUnit().addImport("java.math.BigInteger");
                 NodeList<Expression> arg = new NodeList<>();
                 String value = n.getValue();
-                if (value.length() > 9) {
+                if (isTooLongForAnInt(value)) {
                     arg.add(new StringLiteralExpr(value.replace("_", "")));
                     node.replace(new ObjectCreationExpr(n.getTokenRange().get(), null,
                                                         new ClassOrInterfaceType(null, "java.math.BigInteger"), null, arg, null));
@@ -545,7 +581,7 @@ public class MVELToJavaRewriter {
                     safeScope -> buildFieldAccessExpression(safeScope, fieldName, nullSafeExpr)
                 );
 
-                node.replace(replacement);
+                node.replace(needsParentheses(node) ? new EnclosedExpr(replacement) : replacement);
                 break;
             }
             case "NullSafeMethodCallExpr" : {
@@ -588,7 +624,7 @@ public class MVELToJavaRewriter {
                         }
                     );
 
-                    node.replace(replacement);
+                    node.replace(needsParentheses(node) ? new EnclosedExpr(replacement) : replacement);
                 } else {
                     throw new IllegalStateException("NullSafeMethodCallExpr should always have a scope");
                 }
@@ -715,10 +751,23 @@ public class MVELToJavaRewriter {
                 } else if (unaryExpr.getOperator() == UnaryExpr.Operator.BITWISE_COMPLEMENT &&
                            unaryExpr.getExpression() instanceof BigDecimalLiteralExpr) {
                     throw new UnsupportedOperationException("BigDecimals cannot use bitwise compliment operators");
+                } else if (unaryExpr.getOperator() == UnaryExpr.Operator.BITWISE_COMPLEMENT) {
+                    rewriteNode(unaryExpr.getExpression());
+                    ResolvedType operandType = typeOrNull(unaryExpr.getExpression());
+                    if (operandType != null && "java.math.BigInteger".equals(operandType.describe())) {
+                        unaryExpr.replace(new MethodCallExpr(unaryExpr.getExpression(), "not"));
+                    }
+                } else if (isIncrementOrDecrement(unaryExpr.getOperator()) && rewriteIncrement(unaryExpr)) {
+                    break;
                 } else {
                     // No literal-folding special-case applies — recurse so the operand's children
                     // (NameExpr→ctx, FieldAccessExpr→getter, etc.) still get rewritten.
                     rewriteNode(unaryExpr.getExpression());
+
+                    if (unaryExpr.getOperator() == UnaryExpr.Operator.MINUS && isBigNumber(unaryExpr.getExpression())) {
+                        unaryExpr.replace(new MethodCallExpr(unaryExpr.getExpression(), "negate"));
+                        break;
+                    }
 
                     if (isIncrementOrDecrement(unaryExpr.getOperator()) &&
                         unaryExpr.getExpression().isNameExpr()) {
@@ -751,7 +800,7 @@ public class MVELToJavaRewriter {
                     break;
                 }
 
-                node = rewriteNameToScope(new NameExpr(context.getEvaluatorInfo().withDeclaration().name()), rootObjectType,
+                rewriteNameToScope(new NameExpr(context.getEvaluatorInfo().withDeclaration().name()), rootObjectType,
                                           nameExpr, true);
                 break;
             }
@@ -798,12 +847,8 @@ public class MVELToJavaRewriter {
                 rewriteInfixOperator(infixExpr);
                 break;
             }
-            case "BinaryExpr":
-                binExpr = (BinaryExpr) node;
-                if (rootBinaryExpr == null) {
-                    rootBinaryExpr = binExpr;
-                }
-
+            case "BinaryExpr": {
+                BinaryExpr binExpr = (BinaryExpr) node;
                 if (binExpr.getOperator() == BinaryExpr.Operator.BINARY_OR) {
                     Expression enumSetExpr = tryRewriteEnumOrChain(binExpr);
                     if (enumSetExpr != null) {
@@ -812,19 +857,11 @@ public class MVELToJavaRewriter {
                     }
                 }
 
-                lastBinaryExpr = null;
-                rewriteNode( binExpr.getLeft());
-                if (lastBinaryExpr == null) {
-                    processBinaryExpr(binExpr, binExpr.getLeft());
-                }
-
-                lastBinaryExpr = null;
-                rewriteNode( binExpr.getRight());
-                if (lastBinaryExpr == null) {
-                    processBinaryExpr(binExpr, binExpr.getRight());
-                }
-
+                rewriteNode(binExpr.getLeft());
+                rewriteNode(binExpr.getRight());
+                processBinaryExpr(binExpr);
                 break;
+            }
             case "ArrayCreationExpr":
                 ArrayCreationExpr arrayCreationExpr = (ArrayCreationExpr) node;
                 if (arrayCreationExpr.getInitializer().isPresent()) {
@@ -838,13 +875,14 @@ public class MVELToJavaRewriter {
                 MethodCallExpr methodCall = (MethodCallExpr) node;
 
                 MethodCallExpr methodCallExpr = (MethodCallExpr) node;
+                // Only the methods of MvelIterable tell the types of the parameters of these lambdas.
+                boolean isBridged = withContextName == null && bridgeToMvelIterable(methodCall);
                 methodCallExpr.getArguments().stream().forEach( a -> rewriteNode(a));
 
                 // This attempts to only rewrite methods that are not called against a variable
                 if (!methodCallExpr.hasScope() && !methodCallExpr.getNameAsString().contains(".")) {
                     if (withContextName == null) {
-                        node       = rewriteMethodToContextObject(methodCallExpr);
-                        methodCall = (MethodCallExpr) node;
+                        methodCall = (MethodCallExpr) rewriteMethodToContextObject(methodCallExpr);
                     } else {
                         methodCall.setScope(new NameExpr(methodCallExpr.getTokenRange().get(),
                                                          new SimpleName(methodCallExpr.getTokenRange().get(),
@@ -859,7 +897,7 @@ public class MVELToJavaRewriter {
 
                         scope = rewriteNameToScope(new NameExpr(withContextName.getNameAsString()), withContextType,
                                                    scope.asNameExpr(), true);
-                    } else {
+                    } else if (!isBridged) {
                         rewriteNode(methodCall.getScope().get());
                         scope = methodCall.getScope().get();
                     }
@@ -917,110 +955,96 @@ public class MVELToJavaRewriter {
                             wrapperMethodCall.addArgument(scope);
                         }
 
-                        if (shouldBridgeToMvelIterable(scopeType, methodCall.getNameAsString())) {
-                            MethodCallExpr fromCall = new MethodCallExpr(new NameExpr("MvelIterable"), "from");
-                            methodCall.removeScope();
-                            methodCall.setScope(fromCall);
-                            fromCall.addArgument(scope);
-                            context.getUnit().addImport("org.mvel3.collections.MvelIterable");
+                        if (shouldBridgeToMvelIterable(scopeType, methodCall.getNameAsString(), methodCall.getArguments().size())) {
+                            setMvelIterableScope(methodCall, scope);
                         }
                     } catch (RuntimeException e) {
                         // FQCN scope, unresolvable method reference, or type inference failure — leave as-is for javac
                     }
                 }
 
+                if (methodCall.getNameAsString().equals("pow") && methodCall.getScope().filter(s -> s.toString().equals("Math")).isPresent()) {
+                    for (Expression argument : new ArrayList<>(methodCall.getArguments())) {
+                        ResolvedType type = typeOrNull(argument);
+                        if (type != null && (isBigInteger(type) || type.describe().equals("java.math.BigDecimal"))) {
+                            argument.replace(new MethodCallExpr(new EnclosedExpr(argument.clone()), "doubleValue"));
+                        }
+                    }
+                }
+
                 maybeCoerceArguments(methodCall);
                 break;
             case "VariableDeclarationExpr":
-                VariableDeclarationExpr declrExpr = (VariableDeclarationExpr) node;
-                VariableDeclarator declr = declrExpr.getVariable(0);
-
-                declaredVars.put(declr.getNameAsString(), declr.getType());
-                rewriteNode(declr.getType());
-
-                if ( declr.getInitializer().isPresent()) {
-                    Expression initializer = declr.getInitializer().get();
-                    Type declaredType = declr.getType();
-
-                    if (declaredType.isArrayType() && initializer instanceof ListCreationLiteralExpression listLiteral) {
-                        ArrayType arrType = declaredType.asArrayType();
-                        if (arrType.getComponentType() instanceof VarType) {
-                            Type inferred = inferElementType(listLiteral);
-                            arrType = new ArrayType(inferred);
-                            declr.setType(arrType);
-                        }
-                        convertListLiteralToArray(declr, arrType, listLiteral);
-                    } else if (declaredType.isClassOrInterfaceType()
-                            && "MvelIterable".equals(declaredType.asClassOrInterfaceType().getNameAsString())) {
-                        convertToMvelIterable(declr, declaredType.asClassOrInterfaceType(), initializer);
-                    } else if (declaredType.isClassOrInterfaceType()
-                            && initializer instanceof MapCreationLiteralExpression
-                            && MAP_TYPES.containsKey(declaredType.asClassOrInterfaceType().getNameAsString())) {
-                        rewriteNode(initializer);
-                        String mapClass = MAP_TYPES.get(declaredType.asClassOrInterfaceType().getNameAsString());
-                        declr.setInitializer(new ObjectCreationExpr(null,
-                                new ClassOrInterfaceType(null, mapClass).setDiamondOperator(),
-                                NodeList.nodeList(declr.getInitializer().get())));
-                    } else if (declaredType.isClassOrInterfaceType()
-                            && initializer instanceof ListCreationLiteralExpression listLiteral
-                            && isCollectionTargetType(declaredType.asClassOrInterfaceType())) {
-                        convertListLiteralToCollection(declr, declaredType.asClassOrInterfaceType(), listLiteral);
-                    } else {
-                        rewriteNode(initializer);
-                    }
-
-                    initializer = declr.getInitializer().get(); // get again, incase it was written
-
-                    Type type = declr.getType();
-                    if (initializer instanceof MethodCallExpr mce
-                            && mce.getNameAsString().equals("of")
-                            && type.isClassOrInterfaceType()) {
-                        ClassOrInterfaceType cit = type.asClassOrInterfaceType();
-                        String typeName = cit.getNameAsString();
-                        if (typeName.matches("Tuple[2-8]") && cit.getTypeArguments().isPresent()) {
-                            StringBuilder key = new StringBuilder("(");
-                            NodeList<Type> typeArgs = cit.getTypeArguments().get();
-                            for (int i = 0; i < typeArgs.size(); i++) {
-                                if (i > 0) key.append(", ");
-                                key.append(typeArgs.get(i).asString());
-                            }
-                            key.append(")");
-                            int arity = Integer.parseInt(typeName.substring(5));
-                            if (mce.getArguments().size() > arity) {
-                                mce.getArguments().set(arity, new StringLiteralExpr(key.toString()));
-                            } else {
-                                mce.addArgument(new StringLiteralExpr(key.toString()));
-                            }
-                        }
-                    }
-
-                    // Don't coerce 'var' types, as they will be assigned to what ever the return type is
-                    if (!(initializer instanceof TextBlockLiteralExpr) &&
-                        !(type.isClassOrInterfaceType() && type.asClassOrInterfaceType().getNameAsString().equals("var"))) {
-                        try {
-                            ResolvedType initType = initializer.calculateResolvedType();
-                            Expression result = coercer.coerce(initType, initializer, declr.getType().resolve());
-                            if (result != null) {
-                                declr.setInitializer(result);
-                            }
-                        } catch (UnsupportedOperationException | com.github.javaparser.resolution.MethodAmbiguityException e) {
-                            // unresolvable method reference or ambiguous generated stream call — leave as-is for javac
-                        }
-                    }
-                }
-
+                new ArrayList<>(((VariableDeclarationExpr) node).getVariables()).forEach(this::rewriteDeclarator);
                 break;
             case "LambdaExpr": {
                 com.github.javaparser.ast.expr.LambdaExpr lambdaExpr = (com.github.javaparser.ast.expr.LambdaExpr) node;
-                Set<String> newParams = new HashSet<>();
-                for (com.github.javaparser.ast.body.Parameter param : lambdaExpr.getParameters()) {
-                    String paramName = param.getNameAsString();
-                    if (declaredVars.putIfAbsent(paramName, null) == null) {
-                        newParams.add(paramName);
-                    }
+                inNewScope(() -> {
+                    lambdaExpr.getParameters().forEach(param -> declaredVars.put(param.getNameAsString(), param.getType()));
+                    rewriteChildren(lambdaExpr);
+                });
+                break;
+            }
+            case "ExpressionStmt": {
+                ExpressionStmt statement = (ExpressionStmt) node;
+                if (statement.getExpression() instanceof SwitchExpr switchExpr && !hasValue(switchExpr, isResult(statement))) {
+                    SwitchStmt switchStmt = new SwitchStmt(switchExpr.getSelector(), switchExpr.getEntries());
+                    switchStmt.setTokenRange(switchExpr.getTokenRange().orElse(null));
+                    statement.replace(switchStmt);
+                    rewriteNode(switchStmt);
+                    break;
                 }
-                rewriteChildren(lambdaExpr);
-                newParams.forEach(declaredVars::remove);
+                rewriteChildren(node);
+                break;
+            }
+            // The parser adds the body of these statements before their header, so rewriteChildren would come to the
+            // body before it knows the variables of the header.
+            case "ForStmt": {
+                ForStmt forStmt = (ForStmt) node;
+                inNewScope(() -> {
+                    rewriteAll(forStmt.getInitialization());
+                    forStmt.getCompare().ifPresent(this::rewriteNode);
+                    rewriteAll(forStmt.getUpdate());
+                    rewriteNode(forStmt.getBody());
+                });
+                break;
+            }
+            case "ForEachStmt": {
+                ForEachStmt forEachStmt = (ForEachStmt) node;
+                rewriteNode(forEachStmt.getIterable());
+                inNewScope(() -> {
+                    rewriteNode(forEachStmt.getVariable());
+                    rewriteNode(forEachStmt.getBody());
+                });
+                break;
+            }
+            case "TryStmt": {
+                TryStmt tryStmt = (TryStmt) node;
+                inNewScope(() -> {
+                    rewriteAll(tryStmt.getResources());
+                    rewriteNode(tryStmt.getTryBlock());
+                });
+                rewriteAll(tryStmt.getCatchClauses());
+                tryStmt.getFinallyBlock().ifPresent(this::rewriteNode);
+                break;
+            }
+            case "CatchClause": {
+                CatchClause catchClause = (CatchClause) node;
+                inNewScope(() -> {
+                    declaredVars.put(catchClause.getParameter().getNameAsString(), catchClause.getParameter().getType());
+                    rewriteNode(catchClause.getBody());
+                });
+                break;
+            }
+            case "BlockStmt":
+            case "SwitchStmt":
+            case "SwitchExpr":
+                Node scope = node;
+                inNewScope(() -> rewriteChildren(scope));
+                break;
+            case "TypePatternExpr": {
+                TypePatternExpr pattern = (TypePatternExpr) node;
+                declaredVars.put(pattern.getNameAsString(), pattern.getType());
                 break;
             }
             case "ThrowStmt":
@@ -1042,14 +1066,82 @@ public class MVELToJavaRewriter {
             // "Equivalent types" ISE during type inference. The generated Java is correct.
         }
 
-        if ( binExpr != null) {
-            lastBinaryExpr = binExpr;
-        }
+    }
 
-        if (node == rootBinaryExpr) {
-            rootBinaryExpr = null;
-        }
+    private void rewriteDeclarator(VariableDeclarator declr) {
+        declare(declr.getNameAsString(), declr.getType());
+        rewriteNode(declr.getType());
 
+        if (declr.getInitializer().isPresent()) {
+            Expression initializer = declr.getInitializer().get();
+            Type declaredType = declr.getType();
+
+            if (declaredType.isArrayType() && initializer instanceof ListCreationLiteralExpression listLiteral) {
+                ArrayType arrType = declaredType.asArrayType();
+                if (arrType.getComponentType() instanceof VarType) {
+                    Type inferred = inferElementType(listLiteral);
+                    arrType = new ArrayType(inferred);
+                    declr.setType(arrType);
+                }
+                convertListLiteralToArray(declr, arrType, listLiteral);
+            } else if (declaredType.isClassOrInterfaceType()
+                    && "MvelIterable".equals(declaredType.asClassOrInterfaceType().getNameAsString())) {
+                convertToMvelIterable(declr, declaredType.asClassOrInterfaceType(), initializer);
+            } else if (declaredType.isClassOrInterfaceType()
+                    && initializer instanceof MapCreationLiteralExpression
+                    && MAP_TYPES.containsKey(declaredType.asClassOrInterfaceType().getNameAsString())) {
+                rewriteNode(initializer);
+                String mapClass = MAP_TYPES.get(declaredType.asClassOrInterfaceType().getNameAsString());
+                declr.setInitializer(new ObjectCreationExpr(null,
+                        new ClassOrInterfaceType(null, mapClass).setDiamondOperator(),
+                        NodeList.nodeList(declr.getInitializer().get())));
+            } else if (declaredType.isClassOrInterfaceType()
+                    && initializer instanceof ListCreationLiteralExpression listLiteral
+                    && isCollectionTargetType(declaredType.asClassOrInterfaceType())) {
+                convertListLiteralToCollection(declr, declaredType.asClassOrInterfaceType(), listLiteral);
+            } else {
+                rewriteNode(initializer);
+            }
+
+            initializer = declr.getInitializer().get(); // get again, incase it was written
+
+            Type type = declr.getType();
+            if (initializer instanceof MethodCallExpr mce
+                    && mce.getNameAsString().equals("of")
+                    && type.isClassOrInterfaceType()) {
+                ClassOrInterfaceType cit = type.asClassOrInterfaceType();
+                String typeName = cit.getNameAsString();
+                if (typeName.matches("Tuple[2-8]") && cit.getTypeArguments().isPresent()) {
+                    StringBuilder key = new StringBuilder("(");
+                    NodeList<Type> typeArgs = cit.getTypeArguments().get();
+                    for (int i = 0; i < typeArgs.size(); i++) {
+                        if (i > 0) key.append(", ");
+                        key.append(typeArgs.get(i).asString());
+                    }
+                    key.append(")");
+                    int arity = Integer.parseInt(typeName.substring(5));
+                    if (mce.getArguments().size() > arity) {
+                        mce.getArguments().set(arity, new StringLiteralExpr(key.toString()));
+                    } else {
+                        mce.addArgument(new StringLiteralExpr(key.toString()));
+                    }
+                }
+            }
+
+            // Don't coerce 'var' types, as they will be assigned to what ever the return type is
+            if (!(initializer instanceof TextBlockLiteralExpr) &&
+                !(type.isClassOrInterfaceType() && type.asClassOrInterfaceType().getNameAsString().equals("var"))) {
+                try {
+                    ResolvedType initType = initializer.calculateResolvedType();
+                    Expression result = coercer.coerce(initType, initializer, declr.getType().resolve());
+                    if (result != null) {
+                        declr.setInitializer(result);
+                    }
+                } catch (UnsupportedOperationException | com.github.javaparser.resolution.MethodAmbiguityException e) {
+                    // unresolvable method reference or ambiguous generated stream call — leave as-is for javac
+                }
+            }
+        }
     }
 
     private boolean tryShadowAccess(HashTagExpr hashTag, String tag, Node node) {
@@ -1273,7 +1365,49 @@ public class MVELToJavaRewriter {
             "memoize"
                                                                    );
 
-    private boolean shouldBridgeToMvelIterable(ResolvedType scopeType, String methodName) {
+    /**
+     * Gives the methods of MvelIterable to any other collection: <code>people.map(...)</code> becomes
+     * <code>MvelIterable.from(people).map(...)</code>.
+     *
+     * @return whether that has been done, in which case the scope is rewritten already
+     */
+    private boolean bridgeToMvelIterable(MethodCallExpr methodCall) {
+        Expression scope = methodCall.getScope().orElse(null);
+        if (scope == null || !MVEL_ITERABLE_METHODS.contains(methodCall.getNameAsString())
+            || methodCall.getArguments().stream().noneMatch(Expression::isLambdaExpr)) {
+            return false;
+        }
+        ResolvedType type = scope instanceof ListCreationLiteralExpression ? listType : typeOrNull(scope);
+        if (type == null && scope instanceof MethodCallExpr before && MVEL_ITERABLE_METHODS.contains(before.getNameAsString())) {
+            rewriteNode(scope); // people.filter(...) has a type only once it is bridged itself
+            scope = methodCall.getScope().get();
+            type  = typeOrNull(scope);
+            if (type != null && shouldBridgeToMvelIterable(type, methodCall.getNameAsString(), methodCall.getArguments().size())) {
+                setMvelIterableScope(methodCall, scope);
+            }
+            return true;
+        }
+        if (type == null || !shouldBridgeToMvelIterable(type, methodCall.getNameAsString(), methodCall.getArguments().size())) {
+            return false;
+        }
+        boolean isLiteral = scope instanceof ListCreationLiteralExpression;
+        rewriteNode(scope);
+        scope = methodCall.getScope().get();
+        if (isLiteral && scope instanceof ObjectCreationExpr list && list.getArguments().size() == 1) {
+            scope = list.getArgument(0); // Arrays.asList(...), which has the type of the elements
+        }
+        setMvelIterableScope(methodCall, scope);
+        return true;
+    }
+
+    private void setMvelIterableScope(MethodCallExpr methodCall, Expression iterable) {
+        context.getUnit().addImport("org.mvel3.collections.MvelIterable");
+        MethodCallExpr fromCall = new MethodCallExpr(new NameExpr("MvelIterable"), "from");
+        methodCall.setScope(fromCall);
+        fromCall.addArgument(iterable);
+    }
+
+    private boolean shouldBridgeToMvelIterable(ResolvedType scopeType, String methodName, int argumentCount) {
         if (!scopeType.isReferenceType() || !MVEL_ITERABLE_METHODS.contains(methodName)) {
             return false;
         }
@@ -1282,12 +1416,23 @@ public class MVELToJavaRewriter {
                     scopeType.asReferenceType().getQualifiedName(), false,
                     context.getEvaluatorInfo().classLoader());
             return Iterable.class.isAssignableFrom(scopeClass)
-                   && !org.mvel3.collections.MvelIterable.class.isAssignableFrom(scopeClass);
+                   && !org.mvel3.collections.MvelIterable.class.isAssignableFrom(scopeClass)
+                   && !hasOwnMethod(scopeClass, methodName, argumentCount);
         } catch (ClassNotFoundException e) {
             return false;
         }
     }
 
+
+    /** The type's own method comes first, such as Queue.peek() before MvelIterable.peek(Consumer). */
+    private static boolean hasOwnMethod(Class<?> type, String name, int argumentCount) {
+        for (java.lang.reflect.Method method : type.getMethods()) {
+            if (method.getName().equals(name) && method.getParameterCount() == argumentCount) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void convertListLiteralToCollection(VariableDeclarator declr, ClassOrInterfaceType targetType, ListCreationLiteralExpression listExpr) {
         declr.setInitializer(buildCollectionFromLiteral(targetType, listExpr));
@@ -1531,10 +1676,10 @@ public class MVELToJavaRewriter {
             try {
                 scope         = context.getFacade().getType(methodCall.getScope().get());
                 resolvedScope = methodCall.getScope().get().calculateResolvedType();
-            } catch (UnsolvedSymbolException | UnsupportedOperationException e) {
-                return;
+                methods       = scope.asReferenceType().getAllMethods();
+            } catch (RuntimeException e) {
+                return; // the solver does not know the type, as after a lambda with several returns: left to javac
             }
-            methods = scope.asReferenceType().getAllMethods();
         } else {
             // static methods
             methods = (Collection<ResolvedMethodDeclaration>) context.getResolvedStaticMethods().get(methodCall.getNameAsString());
@@ -2090,7 +2235,7 @@ public class MVELToJavaRewriter {
                 && node.getParentNode().get() instanceof com.github.javaparser.ast.stmt.ExpressionStmt) {
             String varName = node.getTarget().asNameExpr().getNameAsString();
             if (!declaredVars.containsKey(varName)) {
-                declaredVars.put(varName, new VarType());
+                declare(varName, new VarType());
                 rewriteNode(node.getValue());
                 VariableDeclarator newDeclr = new VariableDeclarator(
                         new VarType(),
@@ -2102,6 +2247,9 @@ public class MVELToJavaRewriter {
         }
 
         AssignExpr assignExpr = node;
+        if (changesOrCalls(assignExpr.getTarget())) {
+            assignExpr.setData(HAS_EFFECT, true);
+        }
 
         if (assignExpr.getTarget().isNameExpr()
                 && assignExpr.getValue() instanceof ListCreationLiteralExpression listLiteral) {
@@ -2125,16 +2273,33 @@ public class MVELToJavaRewriter {
         }
 
         Expression target = assignExpr.getTarget();
+        boolean isOwnerRewritten = false;
+
+        if (target instanceof FieldAccessExpr property && !isTypeName(property.getScope())) {
+            rewriteNode(property.getScope());
+            isOwnerRewritten = true;
+            ResolvedType owner = typeOrNull(property.getScope());
+            if (owner != null && isAssignableBy(mapType, owner)) { // stock.apples is stock["apples"]
+                target = new ArrayAccessExpr(property.getScope(), new StringLiteralExpr(property.getNameAsString()));
+                assignExpr.setTarget(target);
+            }
+        }
 
         if (target instanceof ArrayAccessExpr) {
             ArrayAccessExpr arrayAccessor = (ArrayAccessExpr) target;
-            rewriteNode(arrayAccessor.getName());
+            if (!isOwnerRewritten) {
+                rewriteNode(arrayAccessor.getName());
+            }
 
             ResolvedType array = arrayAccessor.getName().calculateResolvedType();
 
             if (arrayAccessor.getIndex() instanceof org.mvel3.parser.ast.expr.RangeExpr rangeExpr) {
                 rewriteSliceAssign(assignExpr, arrayAccessor, rangeExpr, array);
                 return;
+            }
+
+            if (!assignPlainly) { // whose caller has done this
+                rewriteIndex(arrayAccessor, array);
             }
 
             boolean isMap = isAssignableBy(mapType, array);
@@ -2165,7 +2330,9 @@ public class MVELToJavaRewriter {
 
         } else if (target instanceof  FieldAccessExpr) {
             FieldAccessExpr fieldAccessor = (FieldAccessExpr) target;
-            rewriteNode(fieldAccessor.getScope());
+            if (!isOwnerRewritten) {
+                rewriteNode(fieldAccessor.getScope());
+            }
 
             Expression value = assignExpr.getValue();
 
@@ -2253,7 +2420,7 @@ public class MVELToJavaRewriter {
                         putCall.addArgument(new NameExpr(varName));
                         block.addStatement(new ExpressionStmt(putCall));
                         block.addStatement(new ReturnStmt(new NameExpr(varName)));
-                        declaredVars.put(varName, new VarType());
+                        declare(varName, new VarType());
                         return;
                     } else if (parent instanceof ExpressionStmt exprStmt) {
                         BlockStmt block = new BlockStmt();
@@ -2265,7 +2432,7 @@ public class MVELToJavaRewriter {
                         putCall.addArgument(new StringLiteralExpr(varName));
                         putCall.addArgument(new NameExpr(varName));
                         block.addStatement(new ExpressionStmt(putCall));
-                        declaredVars.put(varName, new VarType());
+                        declare(varName, new VarType());
                         return;
                     }
                 }
@@ -2404,6 +2571,343 @@ public class MVELToJavaRewriter {
                op == UnaryExpr.Operator.POSTFIX_DECREMENT;
     }
 
+    /**
+     * Rewrites ++ and -- where Java has no variable to apply them to: a property, a list element or a map entry, which
+     * have a getter and a setter, and a BigDecimal or BigInteger.
+     *
+     * @return false if Java can do it by itself, after the operand has been rewritten as usual
+     */
+    private boolean rewriteIncrement(UnaryExpr unaryExpr) {
+        Expression operand = unaryExpr.getExpression();
+        while (operand instanceof EnclosedExpr enclosed) {
+            operand = enclosed.getInner();
+        }
+        boolean onlyReads = !changesOrCalls(operand);
+
+        if (operand instanceof NameExpr nameExpr) {
+            NameExpr owner = ownerOf(nameExpr);
+            if (owner == null) {
+                return isBigNumber(nameExpr) && addOne(unaryExpr, nameExpr);
+            }
+            FieldAccessExpr property = new FieldAccessExpr(owner, nameExpr.getNameAsString());
+            unaryExpr.setExpression(property);
+            operand = property;
+        }
+
+        Expression   target;
+        ResolvedType targetType;
+        if (operand instanceof FieldAccessExpr property) {
+            rewriteNode(property.getScope());
+            target     = property.getScope();
+            targetType = typeOrNull(target);
+            if (targetType == null || targetType.isArray() || isTypeName(target)) {
+                return false;
+            }
+            if (isAssignableBy(mapType, targetType)) {
+                ArrayAccessExpr entry = new ArrayAccessExpr(target.clone(), new StringLiteralExpr(property.getNameAsString()));
+                unaryExpr.setExpression(entry);
+                operand = entry;
+                target  = entry.getName();
+            }
+        } else if (operand instanceof ArrayAccessExpr element) {
+            rewriteNode(element.getName());
+            target     = element.getName();
+            targetType = typeOrNull(target);
+            if (targetType != null && targetType.isArray() && isBigNumber(element)) {
+                rewriteNode(element.getIndex());
+                return addOne(unaryExpr, element);
+            }
+            if (targetType == null || !isAssignableBy(mapType, targetType) && !isAssignableBy(listType, targetType)) {
+                return false;
+            }
+        } else {
+            return false;
+        }
+
+        MethodUsage getter = null;
+        if (operand instanceof FieldAccessExpr property) {
+            try {
+                getter = getMethod("get", property, 0);
+            } catch (UnsolvedSymbolException e) {
+                return false;
+            }
+            if (getter == null) { // a public field
+                return isBigNumber(property) && addOne(unaryExpr, property);
+            }
+        }
+
+        if (isStatement(unaryExpr) && onlyReads) {
+            return addOne(unaryExpr, operand);
+        }
+        incrementWithHelper(unaryExpr, operand, target, getter);
+        return true;
+    }
+
+    /** a++ becomes a += 1, and that becomes what it always does. */
+    private boolean addOne(UnaryExpr unaryExpr, Expression operand) {
+        AssignExpr assignExpr = new AssignExpr(operand.clone(), new IntegerLiteralExpr("1"),
+                                               isIncrement(unaryExpr) ? AssignExpr.Operator.PLUS : AssignExpr.Operator.MINUS);
+        if (isStatement(unaryExpr)) {
+            unaryExpr.replace(assignExpr);
+        } else if (unaryExpr.getOperator().isPrefix()) {
+            unaryExpr.replace(new EnclosedExpr(assignExpr));
+        } else {
+            // The arguments are evaluated from left to right, so the first has the old value.
+            MethodCallExpr before = new MethodCallExpr(runtimeName(), "before", NodeList.nodeList(operand.clone(), assignExpr));
+            unaryExpr.replace(before);
+        }
+        processAssignExpr(assignExpr);
+        return true;
+    }
+
+    private Expression runtimeName() {
+        return handleParserResult(context.getParser().parseExpression(MvelRuntime.class.getCanonicalName()));
+    }
+
+    /**
+     * Where the value is used, or where the target may only be evaluated once:
+     * <code>person.age++</code> becomes
+     * <code>MvelRuntime.postUpdate(person, __o -> __o.getAge(), (__o, __v) -> __o.setAge(__v + 1))</code>.
+     */
+    private void incrementWithHelper(UnaryExpr unaryExpr, Expression operand, Expression target, MethodUsage getter) {
+        boolean isPostfix   = unaryExpr.getOperator().isPostfix();
+        boolean isElement   = operand instanceof ArrayAccessExpr;
+        // A lambda like "p -> p.age++" may have to be void, for which its body must be a statement.
+        boolean isUsed      = !isStatement(unaryExpr)
+                              && !(unaryExpr.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof LambdaExpr);
+        Expression index    = null;
+        MethodCallExpr read;
+
+        if (isElement) {
+            rewriteIndex((ArrayAccessExpr) operand, target.calculateResolvedType());
+            index = ((ArrayAccessExpr) operand).getIndex();
+            read  = new MethodCallExpr(target.clone(), "get", NodeList.nodeList(index.clone()));
+        } else {
+            read = new MethodCallExpr(target.clone(), getter.getName());
+        }
+        Expression evaluatedOnce  = target.clone();
+        Expression evaluatedIndex = isElement ? index.clone() : null;
+
+        ResolvedType ownerType = typeOrNull(target);
+        ResolvedType indexType = isElement ? typeOrNull(index) : null;
+
+        // Let the assignment find the setter and the conversions, in the place where the types can be resolved.
+        EnclosedExpr place = new EnclosedExpr(read);
+        unaryExpr.replace(place);
+        ResolvedType valueType = typeOrNull(read);
+
+        AssignExpr assignExpr = new AssignExpr(operand.clone(), new IntegerLiteralExpr("1"),
+                                               isIncrement(unaryExpr) ? AssignExpr.Operator.PLUS : AssignExpr.Operator.MINUS);
+        place.setInner(assignExpr);
+        assignPlainly = true;
+        try {
+            processAssignExpr(assignExpr);
+        } finally {
+            assignPlainly = false;
+        }
+        MethodCallExpr write = place.getInner().asMethodCallExpr();
+        Expression     value = write.getArguments().getLast().orElseThrow();
+        for (MethodCallExpr call : value.findAll(MethodCallExpr.class, read::equals)) {
+            call.replace(new NameExpr("__v"));
+        }
+        read.setScope(new NameExpr("__o"));
+        write.setScope(new NameExpr("__o"));
+
+        MethodCallExpr helper = new MethodCallExpr(runtimeName(), isPostfix ? "postUpdate" : "preUpdate");
+        helper.addArgument(evaluatedOnce);
+        if (isElement) {
+            helper.addArgument(evaluatedIndex);
+            read.setArgument(0, new NameExpr("__k"));
+            write.setArgument(0, new NameExpr("__k"));
+            helper.addArgument(lambda(read, "__o", "__k"));
+            helper.addArgument(lambda(write, "__o", "__k", "__v"));
+        } else {
+            helper.addArgument(lambda(read, "__o"));
+            helper.addArgument(lambda(write, "__o", "__v"));
+        }
+
+        Map<String, ResolvedType> types = new HashMap<>();
+        types.put("__o", ownerType);
+        types.put("__k", indexType);
+        types.put("__v", valueType);
+        declareTypes(helper, types);
+
+        if (isUsed && valueType != null && (valueType.isPrimitive() || valueType.isReferenceType())) {
+            // The cast tells the solver, which cannot infer it from the lambdas, what type this has.
+            place.replace(new EnclosedExpr(new CastExpr(resolvedTypeToType(valueType), helper)));
+        } else {
+            place.replace(helper);
+        }
+    }
+
+    private static LambdaExpr lambda(Expression body, String... names) {
+        NodeList<Parameter> parameters = new NodeList<>();
+        for (String name : names) {
+            parameters.add(new Parameter(new com.github.javaparser.ast.type.UnknownType(), name));
+        }
+        return new LambdaExpr(parameters, new ExpressionStmt(body), names.length > 1);
+    }
+
+    /**
+     * Gives the parameters of the helper's lambdas their types, so that they need not be inferred. A lambda with a type
+     * that cannot be written, such as one with a wildcard or a class that is not public, is left as it is.
+     *
+     * @param types the types by the name of the parameter
+     */
+    private void declareTypes(MethodCallExpr helper, Map<String, ResolvedType> types) {
+        for (Expression argument : helper.getArguments()) {
+            if (argument instanceof LambdaExpr lambda && lambda.getParameters().getFirst().filter(p -> p.getNameAsString().equals("__o")).isPresent()) {
+                List<Type> declared = lambda.getParameters().stream().map(p -> referenceTypeOrNull(types.get(p.getNameAsString()))).toList();
+                if (declared.stream().allMatch(java.util.Objects::nonNull)) {
+                    for (int i = 0; i < declared.size(); i++) {
+                        lambda.getParameter(i).setType(declared.get(i));
+                    }
+                    lambda.setEnclosingParameters(true);
+                }
+            }
+        }
+    }
+
+    private Type referenceTypeOrNull(ResolvedType type) {
+        if (type == null || type.isNull() || type.isVoid()) {
+            return null;
+        }
+        if (type.isPrimitive()) {
+            return new ClassOrInterfaceType(null, type.asPrimitive().getBoxTypeQName());
+        }
+        ResolvedType element = type;
+        while (element.isArray()) {
+            element = element.asArrayType().getComponentType();
+        }
+        if (!element.isPrimitive() && !isPublic(element)) {
+            return null;
+        }
+        return handleParserResult(context.getParser().parseType(type.describe()));
+    }
+
+    private static boolean isPublic(ResolvedType type) {
+        if (!type.isReferenceType()) { // a type variable, or a wildcard
+            return false;
+        }
+        for (var declaration = type.asReferenceType().getTypeDeclaration().orElse(null); declaration != null;
+                 declaration = declaration.containerType().orElse(null)) {
+            if (!(declaration instanceof com.github.javaparser.resolution.declarations.HasAccessSpecifier access)
+                || access.accessSpecifier() != com.github.javaparser.ast.AccessSpecifier.PUBLIC) {
+                return false;
+            }
+        }
+        return type.asReferenceType().typeParametersValues().stream().allMatch(MVELToJavaRewriter::isPublic);
+    }
+
+    /** The object that a bare name is a property of: the target of a with block, or the root object. */
+    private NameExpr ownerOf(NameExpr nameExpr) {
+        String name = nameExpr.getNameAsString();
+        if (declaredVars.containsKey(name) || context.getInputs().contains(name)) {
+            return null;
+        }
+        if (withContextName != null) {
+            return new NameExpr(withContextName.getNameAsString());
+        }
+        if (rootObjectType != null && !context.getEvaluatorInfo().contextDeclaration().name().equals(name)
+            && hasProperty(rootObjectType, name)) {
+            return new NameExpr(context.getEvaluatorInfo().withDeclaration().name());
+        }
+        return null;
+    }
+
+    /** Whether nothing uses the value. For the body of a lambda that is not known. */
+    private boolean isStatement(Expression expr) {
+        Node parent = expr.getParentNode().orElse(null);
+        return parent instanceof ExpressionStmt statement
+               && !(parent.getParentNode().orElse(null) instanceof LambdaExpr)
+               && !isResult(statement)
+               || parent instanceof ForStmt forStmt && forStmt.getCompare().orElse(null) != expr;
+    }
+
+    /** Whether the value of the last statement is the result of the whole code. */
+    private boolean isResult(Statement statement) {
+        if (context.getResultBody() == null || withContextName != null) {
+            return false;
+        }
+        Node node = statement;
+        while (node != context.getResultBody() && node.getParentNode().orElse(null) instanceof BlockStmt block
+               && block.getStatements().getLast().orElse(null) == node) {
+            node = block;
+        }
+        return node == context.getResultBody();
+    }
+
+    /**
+     * Whether a switch with rules that stands as a statement is to be a switch expression in Java. That one has to give
+     * a value for everything, so the switch only is one if its value is the result of the code, or if a rule gives
+     * something that cannot be a statement.
+     */
+    private boolean hasValue(SwitchExpr switchExpr, boolean isResult) {
+        boolean isExhaustive = false;
+        for (SwitchEntry entry : switchExpr.getEntries()) {
+            isExhaustive |= entry.isDefault() || entry.getLabels().isEmpty()
+                            || entry.getLabels().stream().anyMatch(Expression::isPatternExpr);
+            for (Statement statement : entry.getStatements()) {
+                if (statement instanceof BlockStmt block) {
+                    boolean yields = block.findFirst(com.github.javaparser.ast.stmt.YieldStmt.class).isPresent();
+                    if (yields) {
+                        return true;
+                    }
+                    if (!(block.getStatements().getLast().orElse(null) instanceof com.github.javaparser.ast.stmt.ThrowStmt)) {
+                        return false;
+                    }
+                } else if (statement instanceof ExpressionStmt outcome) {
+                    Expression expr = outcome.getExpression();
+                    if (!expr.isAssignExpr() && !expr.isMethodCallExpr() && !expr.isObjectCreationExpr()
+                        && !(expr instanceof UnaryExpr unary && isIncrementOrDecrement(unary.getOperator()))
+                        && !(expr instanceof NullSafeMethodCallExpr)) {
+                        return true;
+                    }
+                    ResolvedType type = typeOrNull(expr);
+                    if (type != null && type.isVoid()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return isResult && (isExhaustive || namesEveryConstant(switchExpr));
+    }
+
+    private static boolean namesEveryConstant(SwitchExpr switchExpr) {
+        ResolvedType type = typeOrNull(switchExpr.getSelector());
+        if (type == null || !type.isReferenceType()) {
+            return false;
+        }
+        ResolvedReferenceTypeDeclaration declaration = type.asReferenceType().getTypeDeclaration().orElse(null);
+        return declaration != null && declaration.isEnum()
+               && declaration.asEnum().getEnumConstants().size()
+                  == switchExpr.getEntries().stream().mapToInt(entry -> entry.getLabels().size()).sum();
+    }
+
+    private static boolean changesOrCalls(Expression expr) {
+        return expr.findFirst(Expression.class, e -> e instanceof MethodCallExpr || e instanceof NullSafeMethodCallExpr
+                                                     || e instanceof ObjectCreationExpr || e instanceof AssignExpr
+                                                     || e instanceof UnaryExpr unary && isIncrementOrDecrement(unary.getOperator())).isPresent();
+    }
+
+    private static boolean isIncrement(UnaryExpr unaryExpr) {
+        return unaryExpr.getOperator() == UnaryExpr.Operator.POSTFIX_INCREMENT
+               || unaryExpr.getOperator() == UnaryExpr.Operator.PREFIX_INCREMENT;
+    }
+
+    private static boolean isBigNumber(Expression expr) {
+        ResolvedType type = typeOrNull(expr);
+        return type != null && (type.describe().equals("java.math.BigDecimal") || type.describe().equals("java.math.BigInteger"));
+    }
+
+    private static ResolvedType typeOrNull(Expression expr) {
+        try {
+            return expr.calculateResolvedType();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     private void wrapUnaryWithContextWriteBack(UnaryExpr unaryExpr, String name) {
         Declaration<?> ctxDeclr = context.getEvaluatorInfo().contextDeclaration();
         Class<?> ctxClass = ctxDeclr.type().getClazz();
@@ -2509,6 +3013,9 @@ public class MVELToJavaRewriter {
         // a BinaryExpression. At this point the target/value maps as target == left and value == right.
         // Once rewritten it maps right back to value again.
 
+        boolean isCompound   = assignExpr.getOperator() != Operator.ASSIGN;
+        boolean evaluateOnce = isCompound && assignExpr.containsData(HAS_EFFECT);
+
         ResolvedType targetType;
         if ( setter != null) {
             targetType = setter.getParamType(paramIndex);
@@ -2523,6 +3030,7 @@ public class MVELToJavaRewriter {
 
         ResolvedType valueType = value.calculateResolvedType();
         Expression preCoercedValue = value;
+        ResolvedType preCoercedType = valueType;
 
         // Does anything need coercing?
         Expression coerced = coercer.coerce(valueType, value, targetType);
@@ -2544,7 +3052,8 @@ public class MVELToJavaRewriter {
             return;
         }
 
-        if (assignExpr.getOperator() != Operator.ASSIGN) {
+        ResolvedType operandType = valueType;
+        if (isCompound) {
             if (!isAssignableBy(targetType, valueType)){
                 // No coercion possible, but types not assignable, so this cannot progress.
                 throw new RuntimeException("Invalid statement with compount operator '" + assignExpr.getOperator() + "'. " + value + " cannot be coerced or assigned to " + target);
@@ -2560,6 +3069,8 @@ public class MVELToJavaRewriter {
                 getterExpr.setScope(scope.clone());
                 left = getterExpr;
             }
+            left.setData(OLD_VALUE, true);
+            right.setData(OPERAND, true);
 
             ResolvedType rightType = valueType;
             ResolvedType leftType = targetType;
@@ -2571,22 +3082,115 @@ public class MVELToJavaRewriter {
                 if (isAssignableBy(stringType, leftType) && getOperator(assignExpr) == BinaryExpr.Operator.PLUS ) {
                     // if the left type is String and the operator is + then do not coerce the right to a String
                     right = preCoercedValue;
+                    operandType = preCoercedType;
+                    right.setData(OPERAND, true);
                 }
 
                 BinaryExpr binExpr = new BinaryExpr(left, right, getOperator(assignExpr));
                 value = binExpr;
             }
+            Node operation = right.getParentNode().orElse(null);
             assignExpr.setValue(value);
             assignExpr.setOperator(Operator.ASSIGN);
+            right.setParentNode(operation); // which setValue took from it, as it was the value before
         }
 
-        if (setter != null) {
+        if (!assignPlainly && (setter != null && !isStatement(assignExpr) || evaluateOnce)
+            && !(target instanceof NameExpr)) {
+            assignWithHelper(assignExpr, setter, target, value, isCompound, targetType, operandType);
+        } else if (setter != null) {
             MethodCallExpr method = new MethodCallExpr(setter.getName(), getArgs.apply(value));
             method.setScope(scope);
             assignExpr.replace(method);
         } else if (assignExpr.getValue() != value) {
             assignExpr.setValue(value);
         }
+        value.walk(node -> {
+            node.removeData(OLD_VALUE);
+            node.removeData(OPERAND);
+        });
+    }
+
+    /**
+     * Where the value is used, or where the target may only be evaluated once:
+     * <code>person.age = 5</code> becomes
+     * <code>MvelRuntime.assign(person, (int) (5), (__o, __v) -> __o.setAge(__v))</code>, and
+     * <code>scores[i++] += 5</code> becomes
+     * <code>MvelRuntime.update(scores, i++, 5, (__o, __k, __r) -> __o.get(__k) + __r, (__o, __k, __v) -> __o.set(__k, __v))</code>.
+     *
+     * @param value the new value; if the assignment is a compound one, it has the old value and the operand in it
+     */
+    private void assignWithHelper(AssignExpr assignExpr, MethodUsage setter, Expression target,
+                                  Expression value, boolean isCompound, ResolvedType targetType, ResolvedType operandType) {
+        boolean isUsed = !isStatement(assignExpr)
+                         && !(assignExpr.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof LambdaExpr);
+        Type    type   = targetType.isPrimitive() || targetType.isReferenceType() ? resolvedTypeToType(targetType) : null;
+        Node    parent = assignExpr.getParentNode().orElseThrow();
+
+        Expression owner = target instanceof ArrayAccessExpr element ? element.getName() : ((FieldAccessExpr) target).getScope();
+        Expression index = target instanceof ArrayAccessExpr element ? element.getIndex() : null;
+
+        Map<String, ResolvedType> types = new HashMap<>();
+        types.put("__o", typeOrNull(owner));
+        types.put("__k", index != null ? typeOrNull(index) : null);
+        types.put("__r", operandType);
+        types.put("__v", targetType);
+
+        MethodCallExpr helper = new MethodCallExpr(runtimeName(), isCompound ? "update" : "assign");
+        parent.replace(assignExpr, helper);
+        helper.addArgument(owner.clone());
+        if (index != null) {
+            helper.addArgument(index.clone());
+        }
+
+        Expression newValue = type == null ? value : new CastExpr(type, new EnclosedExpr(value));
+        if (isCompound) {
+            Expression operand = value.findFirst(Expression.class, e -> e.containsData(OPERAND)).orElseThrow();
+            operand.replace(new NameExpr("__r"));
+            Expression oldValue = value.findFirst(Expression.class, e -> e.containsData(OLD_VALUE)).orElseThrow();
+            if (oldValue instanceof MethodCallExpr read) {
+                read.setScope(new NameExpr("__o"));
+                if (index != null) {
+                    read.setArgument(0, new NameExpr("__k"));
+                }
+            } else {
+                oldValue.replace(placeOf(target));
+            }
+            helper.addArgument(operand);
+            helper.addArgument(index != null ? lambda(newValue, "__o", "__k", "__r") : lambda(newValue, "__o", "__r"));
+        } else {
+            helper.addArgument(newValue);
+        }
+
+        Expression write;
+        if (setter != null) {
+            NodeList<Expression> arguments = NodeList.nodeList(new NameExpr("__v"));
+            if (index != null) {
+                arguments.addFirst(new NameExpr("__k"));
+            }
+            write = new MethodCallExpr(new NameExpr("__o"), setter.getName(), arguments);
+        } else {
+            write = new AssignExpr(placeOf(target), new NameExpr("__v"), Operator.ASSIGN);
+        }
+        helper.addArgument(index != null ? lambda(write, "__o", "__k", "__v") : lambda(write, "__o", "__v"));
+        declareTypes(helper, types);
+
+        if (isUsed && type != null) {
+            // The cast tells the solver, which cannot infer it from the lambdas, what type this has.
+            Expression typed = helper.clone();
+            if (targetType.isPrimitive()) {
+                // What the helper returns is an object: first the wrapper, then its value.
+                typed = new CastExpr(referenceTypeOrNull(targetType), typed);
+            }
+            helper.replace(new EnclosedExpr(new CastExpr(type.clone(), typed)));
+        }
+    }
+
+    /** The field or array element of <code>__o</code> that stands for the target. */
+    private static Expression placeOf(Expression target) {
+        return target instanceof FieldAccessExpr property
+               ? new FieldAccessExpr(new NameExpr("__o"), property.getNameAsString())
+               : new ArrayAccessExpr(new NameExpr("__o"), new NameExpr("__k"));
     }
 
     public void addSetterMethod(NameExpr nameExpr) {
@@ -2669,53 +3273,52 @@ public class MVELToJavaRewriter {
         }
     }
 
-    public void processBinaryExpr(BinaryExpr binExpr, Node node) {
-        BinaryExprTypes types = nodeMap.computeIfAbsent(binExpr, k -> new BinaryExprTypes(k));
+    private static boolean isTooLongForAnInt(String digits) {
+        return digits.length() > 9 && digits.matches("[+-]?[1-9][0-9_]*");
+    }
 
-        if ( node == binExpr.getLeft() ) {
-            Expression left = binExpr.getLeft();
-            ResolvedType knownLeft = knownResolvedTypes.remove(left);
-            if (knownLeft != null) {
-                types.setLeft(left, knownLeft);
-            } else {
-                try {
-                    types.setLeft(left);
-                } catch (IllegalStateException e) {
-                    types.setLeft(left, null);
-                }
-            }
-        } else if ( node == binExpr.getRight() ) {
-            Expression right = binExpr.getRight();
-            ResolvedType knownRight = knownResolvedTypes.remove(right);
-            if (knownRight != null) {
-                types.setRight(right, knownRight);
-            } else {
-                try {
-                    types.setRight(right);
-                } catch (IllegalStateException e) {
-                    types.setRight(right, null);
-                }
-            }
-        }
+    /** Expects both sides to be rewritten already. Either may be another node than it was before that. */
+    private void processBinaryExpr(BinaryExpr binExpr) {
+        BinaryExprTypes types = new BinaryExprTypes(binExpr);
+        types.setLeft(binExpr.getLeft(), typeOfOperand(binExpr.getLeft()));
+        types.setRight(binExpr.getRight(), typeOfOperand(binExpr.getRight()));
 
         if (types.getLeftType() != null && types.getRightType() != null) {
-            Node parent = binExpr.getParentNode().get();
-
-            nodeMap.remove(binExpr);
             Expression rewritten = rewrite(types);
             if (rewritten != null) {
                 binExpr.replace(rewritten);
             }
+        }
+    }
 
-            if (binExpr != rootBinaryExpr) {
-                Node current = parent;
-                Node prev = binExpr;
-                while (current.getClass() != BinaryExpr.class) {
-                    prev = current;
-                    current = current.getParentNode().get();
-                }
-                processBinaryExpr((BinaryExpr) current, prev);
-            }
+    private ResolvedType bigDecimalType() {
+        return context.getFacade().getSymbolSolver().classToResolvedType(java.math.BigDecimal.class);
+    }
+
+    private static boolean isBigInteger(ResolvedType type) {
+        return "java.math.BigInteger".equals(type.describe());
+    }
+
+    private static boolean isDecimal(ResolvedType type) {
+        return switch (type.describe()) {
+            case "java.math.BigDecimal", "double", "float", "java.lang.Double", "java.lang.Float" -> true;
+            default -> false;
+        };
+    }
+
+    private Expression toBigDecimal(Expression bigInteger) {
+        return new MethodCallExpr(runtimeName(), "toBigDecimal", NodeList.nodeList(bigInteger.clone()));
+    }
+
+    private ResolvedType typeOfOperand(Expression operand) {
+        ResolvedType known = knownResolvedTypes.remove(operand);
+        if (known != null) {
+            return known;
+        }
+        try {
+            return operand.calculateResolvedType();
+        } catch (IllegalStateException e) {
+            return null;
         }
     }
 
@@ -2898,6 +3501,19 @@ public class MVELToJavaRewriter {
         boolean isArithmetic = op == BinaryExpr.Operator.PLUS || op == BinaryExpr.Operator.MINUS
                 || op == BinaryExpr.Operator.MULTIPLY || op == BinaryExpr.Operator.DIVIDE
                 || op == BinaryExpr.Operator.REMAINDER;
+
+        // A BigInteger and a number with decimals are calculated and compared as BigDecimals.
+        if (isBigInteger(leftType) && isDecimal(rightType)) {
+            left     = toBigDecimal(left);
+            leftType = bigDecimalType();
+            binExprTypes.setLeft(left, leftType);
+            binExprTypes.binaryExpr.setLeft(left);
+        } else if (isBigInteger(rightType) && isDecimal(leftType)) {
+            right     = toBigDecimal(right);
+            rightType = bigDecimalType();
+            binExprTypes.setRight(right, rightType);
+            binExprTypes.binaryExpr.setRight(right);
+        }
 
         if ((isArithmetic || isComparison(op)) && isStandardNumericType(leftType) && isStandardNumericType(rightType)) {
             // Java handles numeric promotion (int→double, etc.) automatically.
@@ -3166,6 +3782,9 @@ public class MVELToJavaRewriter {
     }
 
     public Node maybeRewriteToGetter(FieldAccessExpr n) {
+        if (isTypeName(n.getScope())) {
+            return n; // a static field or a nested type, such as Map.Entry
+        }
         rewriteNode(n.getScope());
 
         MethodCallExpr methodCallExpr = null;
@@ -3201,6 +3820,63 @@ public class MVELToJavaRewriter {
         return methodCallExpr;
     }
 
+    /** Whether the expression is the name of a type, and not of a variable or property. */
+    private boolean isTypeName(Expression expr) {
+        String name = qualifiedName(expr);
+        if (name == null) {
+            return false;
+        }
+        String first = name.split("\\.")[0];
+        if (declaredVars.containsKey(first) || context.getInputs().contains(first)
+            || context.getEvaluatorInfo().allVars().containsKey(first)
+            || withContextName != null && withContextName.getNameAsString().equals(first)) {
+            return false;
+        }
+        if (rootObjectType != null && hasProperty(rootObjectType, first)) {
+            return false;
+        }
+        if (expr instanceof NameExpr) {
+            try {
+                // A name that is a value resolves as one: the context, a field of the generated class.
+                return !context.getFacade().solve((NameExpr) expr).isSolved()
+                       && context.getFacade().getType(expr).isReferenceType();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+        if (expr instanceof FieldAccessExpr nested && isTypeName(nested.getScope())) {
+            ResolvedType outer = nested.getScope().calculateResolvedType();
+            return outer.isReferenceType()
+                   && outer.asReferenceType().getTypeDeclaration().map(d -> hasInternalType(d, nested.getNameAsString())).orElse(false);
+        }
+        return context.getTypeSolver().tryToSolveType(name).isSolved();
+    }
+
+    /** The text of a name with or without dots, or null for any other expression. */
+    private static String qualifiedName(Expression expr) {
+        if (expr instanceof NameExpr nameExpr) {
+            return nameExpr.getNameAsString();
+        }
+        if (expr instanceof FieldAccessExpr access) {
+            String scope = qualifiedName(access.getScope());
+            return scope == null ? null : scope + "." + access.getNameAsString();
+        }
+        return null;
+    }
+
+    private static boolean hasInternalType(ResolvedReferenceTypeDeclaration declaration, String name) {
+        try {
+            return declaration.hasInternalType(name);
+        } catch (UnsupportedOperationException e) {
+            return false; // some type declarations do not support internal types
+        }
+    }
+
+    private boolean hasProperty(ResolvedType type, String name) {
+        ResolvedReferenceTypeDeclaration declaration = type.asReferenceType().getTypeDeclaration().orElse(null);
+        return declaration != null && (isPublicField(declaration, name) || findGetterSetter("get", name, 0, declaration) != null);
+    }
+
     private static MethodCallExpr createGetterMethodCallExpr(FieldAccessExpr n, MethodUsage getter, Expression arg) {
         if (getter != null) {
             MethodCallExpr methodCallExpr = new MethodCallExpr(getter.getName());
@@ -3222,6 +3898,20 @@ public class MVELToJavaRewriter {
             return (Expression) maybeGetter;
         }
         return fieldAccess;
+    }
+
+    /** Whether a conditional expression in place of the node would take in what follows the node. */
+    private static boolean needsParentheses(Node node) {
+        Node parent = node.getParentNode().orElse(null);
+        return parent instanceof FieldAccessExpr
+               || parent instanceof MethodCallExpr call && call.getScope().orElse(null) == node
+               || parent instanceof MethodReferenceExpr
+               || parent instanceof ArrayAccessExpr access && access.getName() == node
+               || parent instanceof BinaryExpr
+               || parent instanceof UnaryExpr
+               || parent instanceof CastExpr
+               || parent instanceof InstanceOfExpr
+               || parent instanceof ConditionalExpr conditional && conditional.getCondition() == node;
     }
 
     private Expression wrapNullSafe(Expression scopeExpression, Function<Expression, Expression> onNotNull) {
@@ -3284,6 +3974,23 @@ public class MVELToJavaRewriter {
         return false;
     }
 
+    /** Replaces the forms of an index that Java does not have: <code>scores[^1]</code> and <code>scores[$ - 1]</code>. */
+    private void rewriteIndex(ArrayAccessExpr access, ResolvedType type) {
+        if (access.getIndex() instanceof org.mvel3.parser.ast.expr.FromEndExpr fromEnd) {
+            rewriteNode(fromEnd.getOperand());
+            Expression size = type.isArray()
+                    ? new FieldAccessExpr(access.getName().clone(), "length")
+                    : new MethodCallExpr(access.getName().clone(), "size");
+            access.setIndex(new BinaryExpr(size, fromEnd.getOperand().clone(), BinaryExpr.Operator.MINUS));
+            return;
+        }
+        Expression index = resolveEndPositionInIndex(access.getIndex(), access.getName(), "size", type.isArray());
+        if (index != access.getIndex()) {
+            access.setIndex(index);
+        }
+        rewriteNode(access.getIndex());
+    }
+
     public Node rewriteArrayAccessExpr(ArrayAccessExpr n) {
         if (n.getParentNode().get() instanceof AssignExpr && ((AssignExpr) n.getParentNode().get()).getTarget() == n) {
             return n;
@@ -3306,6 +4013,7 @@ public class MVELToJavaRewriter {
             Expression sizeExpr = isArray
                     ? new FieldAccessExpr(n.getName().clone(), "length")
                     : new MethodCallExpr(n.getName().clone(), sizeMethod);
+            rewriteNode(fromEnd.getOperand());
             Expression resolved = new BinaryExpr(sizeExpr, fromEnd.getOperand().clone(), BinaryExpr.Operator.MINUS);
             if (isArray) {
                 n.setIndex(resolved);
@@ -3319,11 +4027,13 @@ public class MVELToJavaRewriter {
         }
 
         Expression index = resolveEndPositionInIndex(n.getIndex(), n.getName(), sizeMethod, isArray);
+        if (index != n.getIndex()) {
+            n.setIndex(index);
+        }
+        rewriteNode(index);
+        index = n.getIndex();
 
         if (resolvedType.isArray()) {
-            if (index != n.getIndex()) {
-                n.setIndex(index);
-            }
             return null;
         }
 
@@ -3799,10 +4509,6 @@ public class MVELToJavaRewriter {
             return left;
         }
 
-        public void setLeft(Expression left) {
-            setLeft(left, left.calculateResolvedType());
-        }
-
         public void setLeft(Expression left, ResolvedType leftType) {
             this.left = left;
             this.leftType = leftType;
@@ -3810,10 +4516,6 @@ public class MVELToJavaRewriter {
 
         public Expression getRight() {
             return right;
-        }
-
-        public void setRight(Expression right) {
-            setRight(right, right.calculateResolvedType());
         }
 
         public void setRight(Expression right, ResolvedType rightType) {
