@@ -157,6 +157,19 @@ Map<String, ?> m = new HashMap<String, Integer>(); m.put("a", 1); return m;
 Comparator<String> c = Comparator.naturalOrder(); return Collections.max(List.of(3, 5), c);
 List<String> to = new ArrayList<>(); Collections.copy(to, new ArrayList<Integer>()); return to;
 Map<String, Integer> m = new HashMap<>(); BiFunction<Integer, Object, Integer> f = (a, b) -> 3; m.computeIfPresent("a", f); return m;
+class P<T> { T v; } P<?> p = new P<Integer>(); p.v = 1; return p.v;
+class P<T> { T v; } P<?> p = new P<Integer>(); p.v = "a"; return p.v;
+class P<T> { T v; } P<? super Integer> p = new P<Number>(); p.v = "a"; return p.v;
+class P<T> { T v; } P<? extends Number> p = new P<Integer>(); Number n = 1; p.v = n; return p.v;
+class P<T> { T v; } P<? extends Number> p = new P<Integer>(); p.v = p.v; return p.v;
+class P<T> { T v; } P<? extends Integer> p = new P<Integer>(); p.v += 1; return p.v;
+class P<T> { T[] v; } P<? extends Number> p = new P<Integer>(); p.v = new Integer[1]; return 1;
+class P<T> { List<T> v; } P<? extends Number> p = new P<Integer>(); p.v = new ArrayList<Integer>(); return 1;
+class P<T> { T v; void set(T t) { v = t; } } P<? extends Number> p = new P<Integer>(); p.set(1); return 1;
+class P<T> { T v; } class Q<T> { P<T> p = new P<>(); } Q<? extends Number> q = new Q<Integer>(); q.p.v = 1; return 1;
+class P<T> { T v; } P<? extends Number>[] p = new P[] {new P<Integer>()}; p[0].v = 1; return 1;
+class P<T> { T v; P<? extends Number> o; void f() { o.v = 1; } } return 1;
+class P<T extends Number> { T v; void f() { v = 1; } } return 1;
 
 # ---- Lambdas and method references
 

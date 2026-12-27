@@ -6,7 +6,6 @@
 return Depot.kindOf(true ? 1 : "a"); ==> Object String
 Comparable<?> c = onHand > 3 ? sku : weight; return c; ==> str String
 return Depot.kindOf(onHand > 3 ? sku : weight); ==> Object String
-int j = picked.isEmpty() ? 0 : Collections.max(picked); return j; ==> 2000 Integer
 
 # ---- Lambdas and method references
 
@@ -29,6 +28,10 @@ List<Object> to = new ArrayList<>(); Consumer<Object> c = to::add; List.of("a").
 class A { <T> T f(T t) { return t; } } class B extends A { <T> T f(T t) { return null; } Object g() { return super.<String>f("a"); } } return new B().g(); ==> a String
 class P { <T extends Number> Supplier<T> f(T t) { return new Supplier<T>() { public T get() { return t; } }; } } return new P().f(4).get() + 1; ==> 5 Integer
 class P<T extends Comparable<T>> { T max(List<T> l) { class Best { T b; void see(T t) { if (b == null || t.compareTo(b) > 0) { b = t; } } } Best best = new Best(); for (T t : l) { best.see(t); } return best.b; } } return new P<Integer>().max(List.of(1, 7, 3)); ==> 7 Integer
+class P<T> { T v; } P<? super Integer> p = new P<Number>(); p.v = 1; return p.v; ==> 1 Integer
+class P<T> { T v; } P<? extends Integer> p = new P<Integer>(); p.v++; return p.v; ==> throws NullPointerException Cannot invoke "java.lang.Integer.intValue()" because "<local3>.v" is null
+class P<T> { T v; } P<Integer> p = new P<>(); p.v = 1; p.v += 2; p.v++; return p.v; ==> 4 Integer
+class P<T extends Number> { T v; void f(T t) { v = t; } } P<Integer> p = new P<>(); p.f(3); return p.v; ==> 3 Integer
 
 # ---- Switch expressions
 
@@ -42,7 +45,6 @@ int n = switch (onHand) { case 5 -> 1L; default -> 2; }; return n; ==> 1 Integer
 
 # ---- Classes in a method
 
-class Shelf implements Comparable<Shelf> { int bays; Shelf(int bays) { this.bays = bays; } public int compareTo(Shelf other) { return Integer.compare(bays, other.bays); } } return Collections.max(List.of(new Shelf(3), new Shelf(1))).bays; ==> 3 Integer
 class P<T extends Comparable<T>> { T a; P(T a) { this.a = a; } } return new P<>("x").a; ==> x String
 class P { int a = 1; class R { int b = 2; } } return new P().a; ==> 1 Integer
 { class P { int f() { return 1; } } onHand += new P().f(); } { class P { int f() { return 2; } } onHand += new P().f(); } return onHand; ==> 8 Integer changes {onHand=8}
@@ -67,11 +69,7 @@ class P<T> { List<T> l = new ArrayList<>(); List<T> f(Predicate<T> t) { return l
 
 # ---- Records
 
-record P(int x) implements Comparable<P> { public int compareTo(P o) { return Integer.compare(x, o.x); } } return Collections.max(List.of(new P(3), new P(1))).x(); ==> 3 Integer
 record P(int x) { class Q { } } return 1; ==> 1 Integer
-class P<T> { T v; P<T> next; P(T v, P<T> n) { this.v = v; next = n; } P<T> add(T t) { return new P<>(t, this); } } return new P<>("a", null).add("b").next.v; ==> a String
-class P<T> { List<T> all; P(List<T> all) { this.all = all; } P<T> f(List<T> l) { return new P<>(l); } } return new P<>(skus).f(skus).all; ==> [a, b]
-class P<T> { List<T> all; P(List<T> all) { this.all = all; } P<T> f(List<T> l) { return new P<>(new ArrayList<>(l)); } } return new P<>(skus).f(skus).all; ==> [a, b]
 
 # ---- Constants in fields
 

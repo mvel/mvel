@@ -4091,9 +4091,8 @@ public final class IrBuilder {
         if (a.getOperator() == AssignExpr.Operator.ASSIGN) {
             Place p = place(a.getTarget(), false);
             Ir.Expr value = initializer(a.getValue(), p.type);
-            ResolvedType type = unwrap(a.getTarget()) instanceof FieldAccessExpr ? resolvedOrNull(a.getTarget()) : null;
-            if (type != null && type.isWildcard() && !(type.asWildcard().isBounded() && type.asWildcard().isSuper()) && !isNull(value)) {
-                throw unsupported(a, "a value for " + type.describe());
+            if (unwrap(a.getTarget()) instanceof FieldAccessExpr && !isNull(value)) {
+                fieldTakesOnlyNull((FieldAccessExpr) unwrap(a.getTarget()));
             }
             if (hasOwnVariables || isExact(a.getTarget())) {
                 sameTypeArguments(resolvedOrNull(a.getTarget()), a.getValue());
@@ -4109,6 +4108,27 @@ public final class IrBuilder {
             result = backTo(arithmetic(operatorOf(a.getOperator()), p.load(), value, a), p.type);
         }
         return withSetup(p, p.store(result));
+    }
+
+    /**
+     * Refuses to give a value to a field such as {@code T content} of a {@code Crate<? extends Number>}. One of a
+     * {@code Crate<? super Integer>} takes an Integer, but nothing that is merely an Object: that is left to javac.
+     */
+    private void fieldTakesOnlyNull(FieldAccessExpr target) {
+        ResolvedType object = resolvedOrNull(target.getScope());
+        if (object == null || !object.isReferenceType()
+            || object.asReferenceType().typeParametersValues().stream().noneMatch(ResolvedType::isWildcard)) {
+            return;
+        }
+        ResolvedType declared;
+        try {
+            declared = target.resolve().getType();
+        } catch (RuntimeException | StackOverflowError e) {
+            throw unsupported(target, "a value for a field of " + object.describe());
+        }
+        if (mentionsTypeVariable(declared)) {
+            throw unsupported(target, "a value for a field of " + object.describe());
+        }
     }
 
     private static BinaryExpr.Operator operatorOf(AssignExpr.Operator op) {
