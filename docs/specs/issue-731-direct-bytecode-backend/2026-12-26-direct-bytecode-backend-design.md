@@ -235,7 +235,16 @@ What these numbers say and do not say:
   argument, a method reference used through a raw type, and `assert`, which the first version dropped
   instead of handing to javac. Three were programs javac rejects that the backend accepted (a variable
   declared twice, and a private method called in two tests), which led to the rule in section 6.
-- No JDK other than 21 was run. The project also supports 17 and 25.
+- The table is from JDK 21. On 2026-12-27 `mvn clean verify` with `prefer` was run over all modules on JDK 17,
+  21 and 25: no failures, and the same counts on each (1868 units, 1818 direct, 19 compiled by javac, 31
+  rejected by javac too, none refused by the JVM).
+
+### In CI
+
+Both workflows run the tests a second time with `prefer`, on JDK 17, 21 and 25 on Linux. The job summary shows
+the coverage. The job fails if the JVM refuses a class, which no test would show because javac then compiles
+the unit again, and if nothing was compiled directly. It does not fail when coverage drops. On main the run
+does not hold back the snapshot, since the backend is off by default.
 
 The 13 valid units that still went to javac:
 
@@ -374,7 +383,7 @@ In order of value:
    known to be supported, so a regression in coverage fails CI instead of silently falling back.
 3. **Bytecode verification in tests** with ASM's `CheckClassAdapter` (`asm-util`, test scope), so emitter
    defects show up as a precise message rather than a `VerifyError`.
-4. **JDK 17 and 25** runs.
+4. **JDK 17 and 25** runs — done, in CI (section 8).
 5. **Decide the validation strategy** (section 6): an IR checking pass, or javac kept as validator in
    development builds.
 6. **`MVELBatchCompiler`** on the backend.

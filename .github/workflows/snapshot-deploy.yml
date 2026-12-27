@@ -40,6 +40,39 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # The same tests with rules compiled straight to bytecode where possible. The backend is off by default, so
+  # a failure here turns the run red but does not hold back the snapshot.
+  test-bytecode:
+    strategy:
+      matrix:
+        java-version: [17, 21, 25]
+      fail-fast: false
+    runs-on: ubuntu-latest
+    name: Test direct bytecode / Java-${{ matrix.java-version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: ${{ matrix.java-version }}
+          server-id: github-permuplate
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+
+      - name: Build and test
+        run: mvn -B clean verify -Dmvel3.bytecode=prefer "-Dmvel3.bytecode.report=$RUNNER_TEMP/bytecode-report.txt"
+        # settings.xml only names these variables; Maven reads them when it runs
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the bytecode report
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-bytecode-report.sh "$RUNNER_TEMP/bytecode-report.txt"
+
   deploy:
     needs: test
     runs-on: ubuntu-latest

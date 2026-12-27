@@ -7,19 +7,22 @@ on:
 jobs:
   mvel-build:
     concurrency:
-      group: pr-mvel_${{ matrix.os }}_${{ matrix.java-version }}_${{ github.head_ref }}
+      group: pr-mvel_${{ matrix.os }}_${{ matrix.java-version }}_${{ matrix.bytecode }}_${{ github.head_ref }}
       cancel-in-progress: true
     timeout-minutes: 120
     strategy:
       matrix:
         os: [ubuntu-latest]
         java-version: [17, 21, 25]
+        # mvel3.bytecode: compile with javac, or straight to bytecode where possible
+        bytecode: ['off', 'prefer']
         include:
           - os: windows-latest
             java-version: 17
+            bytecode: 'off'
       fail-fast: false
     runs-on: ${{ matrix.os }}
-    name: ${{ matrix.os }} / Java-${{ matrix.java-version }}
+    name: ${{ matrix.os }} / Java-${{ matrix.java-version }}${{ matrix.bytecode == 'prefer' && ' / direct bytecode' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,8 +49,12 @@ jobs:
         working-directory: javaparser-mvel
 
       - name: Build with Maven
-        run: mvn -B clean verify
+        run: mvn -B clean verify "-Dmvel3.bytecode=${{ matrix.bytecode }}" "-Dmvel3.bytecode.report=${{ matrix.bytecode == 'prefer' && format('{0}/bytecode-report.txt', runner.temp) || '' }}"
         # settings.xml only names these variables; Maven reads them when it runs
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the bytecode report
+        if: matrix.bytecode == 'prefer' && !cancelled()
+        run: .github/scripts/check-bytecode-report.sh "$RUNNER_TEMP/bytecode-report.txt"
