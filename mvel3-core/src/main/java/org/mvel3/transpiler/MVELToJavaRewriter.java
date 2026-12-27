@@ -3340,9 +3340,10 @@ public class MVELToJavaRewriter {
             targetType = target.calculateResolvedType();
         }
 
-        // If the targetType is a generic TypeParameter, then resolve that
-        if (targetType.isTypeVariable()) {
-            targetType = getActualResolvedTypeForTypeParameter(targetType, scope.calculateResolvedType());
+        // If the targetType is a generic TypeParameter, then resolve that. Within the class that declares it there is nothing to resolve.
+        ResolvedType scopeType = targetType.isTypeVariable() && scope != null ? scope.calculateResolvedType() : null;
+        if (scopeType != null && scopeType.isReferenceType()) {
+            targetType = getActualResolvedTypeForTypeParameter(targetType, scopeType);
         }
 
         ResolvedType valueType;

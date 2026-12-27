@@ -62,6 +62,28 @@ public class ScriptClassTest {
         check(mode, "class P { int x; } P p = new P(); p.x += 5; p.x++; return p.x;", 6);
     }
 
+    /** Within a class, a type parameter can be used wherever Java allows it. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void typeParametersOfClasses(Mode mode) {
+        String shelf = "class Shelf<T> { T item; T[] row = (T[]) new Object[2]; "
+                       + "void put(T t) { item = t; row[0] = t; } T last() { T found = row[0]; found = item; return found; } } ";
+        check(mode, shelf + "Shelf<String> shelf = new Shelf<>(); shelf.put(\"lamp\"); return shelf.last() + shelf.item.length();", "lamp4");
+        check(mode, shelf + "Shelf<Integer> shelf = new Shelf<>(); shelf.put(12); return shelf.last() + 1;", 13);
+
+        check(mode, "class Clerk { <T> T find(Object o) { return (T) o; } } String name = new Clerk().find(\"Ada\"); return name;", "Ada");
+        check(mode, "class Scale<T extends Number> { int grams(Object o) { return ((T) o).intValue(); } } return new Scale<Double>().grams(2.5);", 2);
+        check(mode, "class Box<T> { T item; Runnable packing(T t) { return () -> { item = t; }; } } var box = new Box<String>(); box.packing(\"cup\").run(); return box.item;", "cup");
+    }
+
+    /** What a type variable stands for is not known when the code runs. What is known is its bound. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void castToATypeParameterChecksItsBound(Mode mode) {
+        String scale = "class Scale<T extends Number> { int grams(Object o) { return ((T) o).intValue(); } } ";
+        refused(mode, scale + "return new Scale<Double>().grams(\"heavy\");", "String", "Number");
+    }
+
     /** A field counts before a getter of the same name, as the code of a script can see it. */
     @ParameterizedTest
     @EnumSource(Mode.class)

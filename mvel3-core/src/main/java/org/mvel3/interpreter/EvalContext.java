@@ -133,6 +133,28 @@ public class EvalContext {
         return local != null ? local.getType() : parent != null ? parent.findLocalClass(name) : null;
     }
 
+    private Map<String, Class<?>> typeVariables;
+
+    /** Says what the type parameters of a class or method are when the code runs: their bounds. */
+    void declareTypeVariables(Map<String, Class<?>> typeVariables) {
+        this.typeVariables = typeVariables;
+    }
+
+    /**
+     * The class that a type stands for where Java allows a type variable, as it does in a cast. It does not
+     * after {@code new} or {@code instanceof}, which use {@link #resolveClass}.
+     */
+    Class<?> resolveClassOrVariable(String name) {
+        if (name.endsWith("[]")) {
+            return resolveClassOrVariable(name.substring(0, name.length() - 2)).arrayType();
+        }
+        for (EvalContext context = this; context != null; context = context.parent) {
+            if (context.localClasses != null && context.localClasses.containsKey(name)) {break;}
+            if (context.typeVariables != null && context.typeVariables.containsKey(name)) {return context.typeVariables.get(name);}
+        }
+        return resolveClass(name);
+    }
+
     /** The innermost class whose code this is, or null outside of one. */
     InterpretedClass.ClassScope getClassScope() {
         return parent == null ? null : parent.getClassScope();

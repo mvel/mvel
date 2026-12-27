@@ -1540,9 +1540,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (value == null) {return null;}
             return org.mvel3.trait.TraitProxy.create(mm, typeName, value);
         }
-        Class<?> type = evalContext.resolveClass(typeName);
+        Class<?> type = evalContext.resolveClassOrVariable(typeName);
         if (value == null) {return null;}
-        value = Conversions.cast(MethodInvoker.asFunctional(value, evalContext.resolveType(typeName)), type);
+        value = Conversions.cast(MethodInvoker.isFunctionalInterface(type) ? MethodInvoker.asFunctional(value, evalContext.resolveType(typeName)) : value, type);
         if (type == String.class) {return String.valueOf(value);}
         Object autoProxied = org.mvel3.trait.TraitProxy.autoCast(type, value);
         if (autoProxied != null) {return autoProxied;}
@@ -3357,7 +3357,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (dims > 0) {
             Class<?> baseType = null;
             if (typeCtx.classOrInterfaceType() != null) {
-                baseType = evalContext.resolveClass(typeCtx.classOrInterfaceType().getText());
+                baseType = evalContext.resolveClassOrVariable(typeCtx.classOrInterfaceType().getText());
             } else if (typeCtx.primitiveType() != null) {
                 baseType = evalContext.resolveClass(typeCtx.primitiveType().getText());
             }

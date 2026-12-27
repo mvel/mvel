@@ -51,6 +51,8 @@ public final class InterpretedClass implements InterpretedObject.Code {
         BiFunction<Object, Object[], Object> builtIn;
         /** Whether it is the constructor of a record that only has a body, and sets the fields after it. */
         boolean isCompact;
+        /** The type parameters of a method or constructor that has its own, with their bounds. */
+        Map<String, Type> generics = Map.of();
 
         Member(String name, List<Parameter> parameters, Type returnType, int access, Mvel3Parser.BlockContext body) {
             this.name       = name;
@@ -213,12 +215,15 @@ public final class InterpretedClass implements InterpretedObject.Code {
         Member member = new Member(method.identifier().getText(), parameters(method.formalParameters(), generics),
                                    isVoid ? Type.VOID_TYPE : typeOf(type, generics), access, method.methodBody().block());
         member.returnText = isVoid ? null : type;
+        member.generics   = generics;
         methods.add(member);
     }
 
     private void addConstructor(Mvel3Parser.ConstructorDeclarationContext constructor, Map<String, Type> generics) {
-        constructors.add(new Member("<init>", parameters(constructor.formalParameters(), generics), Type.VOID_TYPE,
-                                    Opcodes.ACC_PUBLIC | varArgs(constructor.formalParameters()), constructor.constructorBody));
+        Member member = new Member("<init>", parameters(constructor.formalParameters(), generics), Type.VOID_TYPE,
+                                   Opcodes.ACC_PUBLIC | varArgs(constructor.formalParameters()), constructor.constructorBody);
+        member.generics = generics;
+        constructors.add(member);
     }
 
     private static List<Mvel3Parser.FormalParameterContext> formalParameters(Mvel3Parser.FormalParametersContext written) {
@@ -773,12 +778,19 @@ public final class InterpretedClass implements InterpretedObject.Code {
 
     private EvalContext locals(Object self, Member member, Object[] args) {
         EvalContext locals = new EvalContext(new ClassScope(scope, this, self));
+        locals.declareTypeVariables(classesOf(member.generics));
         for (int i = 0; i < args.length; i++) {
             Parameter parameter = member.parameters.get(i);
             locals.declareVariable(parameter.name(), classOf(parameter.type()), args[i]);
             locals.setTypeText(parameter.name(), parameter.text());
         }
         return locals;
+    }
+
+    private Map<String, Class<?>> classesOf(Map<String, Type> generics) {
+        Map<String, Class<?>> result = new HashMap<>();
+        generics.forEach((name, bound) -> result.put(name, classOf(bound)));
+        return result;
     }
 
     private Class<?> classOf(Type of) {
@@ -805,6 +817,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
             this.outer = outer;
             this.owner = owner;
             this.self  = self;
+            declareTypeVariables(owner.classesOf(owner.typeParameters));
         }
 
         Object getSelf() {
