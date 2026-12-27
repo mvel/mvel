@@ -107,7 +107,7 @@ final class DepotRun {
         return outcome + (log.isEmpty() ? "" : " log " + log) + changes(variables);
     }
 
-    private static CompilerParameters<Map<String, Object>, Void, Object> parameters(String program) {
+    static CompilerParameters<Map<String, Object>, Void, Object> parameters(String program) {
         return MVEL.map().var("skus", List.class, "<String>").var("picked", List.class, "<Integer>").var("onHand", int.class)
                    .var("depot", Depot.class).var("sku", String.class).var("notes", Map.class).var("price", double.class)
                    .var("weight", Long.class)

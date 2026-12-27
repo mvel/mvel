@@ -28,7 +28,7 @@ What it is for:
 - **Positions.** The class file's line numbers are lines of the MVEL source, and its local variables carry
   their MVEL names. Nothing has to be mapped back from generated Java, because no Java is generated.
 - **Speed of compilation.** No source is printed and reparsed, and javac's start-up cost is not paid for
-  every expression.
+  every expression. Section 8 has the times.
 - **One less dependency.** javac needs a JDK at run time (`jdk.compiler`). A unit the backend compiles needs
   only ASM, which `mvel3-core` already has.
 
@@ -44,6 +44,7 @@ In `mvel3-core`, package `org.mvel3.bytecode`:
 | `ir.Ir` | The IR: classes, methods, statements and expressions with every type and member spelled out |
 | `IrBuilder` | JavaParser AST → IR. Asks the symbol solver what names, calls and constructors refer to; works out conversions itself |
 | `JvmTypes` | Solver types → erased JVM types; boxing, unboxing, numeric promotion |
+| `TypeArguments` | Whether a call or method reference fits the type arguments written where it is used (section 6) |
 | `ClassHierarchy` | Subtype questions about classes on the class path and classes under compilation; also answers ASM's common-superclass question for stack map frames |
 | `IrEmitter` | IR → class file with ASM |
 | `BytecodeCompiler` | Entry point: `Map<String, byte[]> compile(CompilationUnit, ClassLoader, String sourceFile)` |
@@ -193,6 +194,15 @@ each of the latter against the type it finds itself.
 phases of JLS 15.12.2. It judges a generic method by the bounds of its type variables, so it can accept a call
 that javac, knowing the type arguments, would reject. That is one more way for an invalid program to run.
 
+**Type arguments** are erased, so the JVM would let a `List<String>` pass as a `List<Integer>`. `TypeArguments` compares
+them for variables, arguments, results and method references. It gives each type variable of a method the types of the
+arguments for it, and looks whether the result can be what is wanted. This is a small part of the inference in JLS 18.
+Where it does not settle the matter the program is accepted, so these invalid ones still get past:
+
+- `List<Integer> l = skus.stream().collect(Collectors.toList())`, where one generic call is the argument of another;
+- `Comparator<Integer> c = Comparator.comparing(String::length)`, where the type follows from a method reference;
+- `for (Integer i : List.of("a"))`.
+
 **A class the JVM refuses.** If the verifier rejects what the backend produced, that is a backend defect.
 In `prefer` mode it is logged, counted separately ("refused by the JVM"), the class is discarded and javac
 compiles the unit. In `require` mode it is thrown.
@@ -245,7 +255,7 @@ What these numbers say and do not say:
   instead of handing to javac. Three were programs javac rejects that the backend accepted (a variable
   declared twice, and a private method called in two tests), which led to the rule in section 6.
 - The table is from JDK 21. On 2026-12-27 `mvn clean verify` with `prefer` was run over all modules on JDK 17,
-  21 and 25: no failures, and the same counts on each. With the backend's own tests they are 2406 units, 2368
+  21 and 25: no failures, and the same counts on each. With the backend's own tests they are 2809 units, 2771
   direct, 3 compiled by javac (handed over by a test on purpose), 35 rejected by javac too, none refused by the JVM.
 
 ### Compared with javac
@@ -253,7 +263,7 @@ What these numbers say and do not say:
 Two tests compile a program both ways, run both classes and compare all that can be seen: the result and its
 class, what was thrown, what was logged and in which order, and which variables changed.
 
-- `SameAsJavacTest` reads programs from text files, one on a line: 314 valid ones with their outcome, 128 that javac
+- `SameAsJavacTest` reads programs from text files, one on a line: 404 valid ones with their outcome, 185 that javac
   rejects and the backend must decline, and 7 valid ones that are still left to javac.
 - `RandomProgramsTest` makes programs up from a seed, 100 in a normal build. `-Dmvel3.bytecode.random.programs` and
   `-Dmvel3.bytecode.random.seed` make it search further.
@@ -267,7 +277,28 @@ ones with a wrong result. Made-up programs then found errors that nobody had tho
 - a variable in `value instanceof String text` made a class that the JVM refused.
 
 After these were fixed, 3898 valid made-up programs gave the same result both ways and 1286 invalid ones were all
-declined; 170 valid ones were left to javac. That is evidence, not proof: the generator writes only the constructs it knows.
+declined; 170 valid ones were left to javac. Another 4548 valid and 1633 invalid ones on 2026-12-27, JDK 21 and 25, gave
+no difference either. That is evidence, not proof: the generator writes only the constructs it knows.
+
+Method references and generic calls were looked at again on 2026-12-27. Of 106 programs written for that, the backend
+accepted 39 invalid ones, such as `Function<String, Long> f = String::length` and `Set<Integer> l = Set.copyOf(skus)`.
+It now declines 35 of them; the kinds that are left are in section 6.
+
+### Compile speed
+
+`CompileSpeed` (in the tests) compiles the 404 valid programs from MVEL source to a loaded class. JDK 21, 4 cores,
+2026-12-27, logging off, each mode in a JVM of its own. Milliseconds for each program:
+
+| | `off` (javac) | `prefer` |
+|---|---|---|
+| the first program in a new JVM | 1063 | 413 |
+| all programs once | 52.6 | 15.2 |
+| after five rounds | 39.9 | 8.9 |
+| of which parsing and rewriting | 5.1 | 5.1 |
+
+So a rule compiles about 4 times as fast, and what comes after the rewriter about 9 times. An earlier run gave the
+same within 5%, except for the first program (659 and 702 ms with `prefer`). The programs are a line or two long; long
+rules have not been measured.
 
 ### In CI
 
@@ -300,9 +331,10 @@ The tree handed to javac is the original. The solver itself is not changed.
 
 - `switch` with arrows, several labels or a value. javac takes these only if it is asked for Java 14 or later, and
   MVEL asks for Java 11 on most JDKs (`JavaConfiguration.findJavaVersion`).
-- A resource of `try` that is not declared there: `try (door)`.
-- `super::method`, and references to a method with variable arguments.
-- A conditional between a number and the result of a generic method, as an argument or with different number types.
+- A resource of `try` that is a field: `try (this.door)`.
+- `super::method`, and `Type::method` for a method of an object that has variable arguments, as `String::formatted`.
+- A conditional between a number and the result of a generic method, as an argument or as the result of a lambda whose
+  type is to be inferred: `map(n -> n > 9 ? Collections.min(picked) : 0.0)`.
 - Local and anonymous classes, nested classes, records, enums and interfaces as compiled units; inner-class creation.
 - Qualified `this` and `super`; a cast to an intersection type; record patterns.
 - What the solver cannot infer: the result of a lambda with a block, where an overload depends on it.
@@ -424,6 +456,4 @@ In order of value:
 8. **File mode**: the two-step multi-unit API, generic signatures, nested declarations (section 9).
 9. **Move sugar lowering into IR passes**, starting where the rewriter's Java detour costs most
    (null-safe navigation and operator dispatch are the likely candidates).
-10. **Compile speed** has not been measured. The two Maven runs above, one after the other on the same
-    machine, took 2:01 (off) and 1:08 (`prefer`) of wall time, tests and build together. That is one run
-    each and not a benchmark.
+10. **Compile speed** — measured (section 8).

@@ -90,6 +90,7 @@ return (Object) onHand instanceof Character; ==> false Boolean
 
 # ---- Conditional expressions
 
+return picked.isEmpty() ? 0 : Collections.max(picked); ==> 2000 Integer
 return true ? 'a' : 0; ==> a Character
 char c = 'x'; return onHand > 0 ? c : 1; ==> x Character
 char c = 'x'; return onHand > 0 ? c : onHand; ==> 120 Integer
@@ -106,6 +107,30 @@ return (onHand > 3 ? new ArrayList<String>(skus) : new LinkedList<String>(skus))
 Object o = onHand > 3 ? sku : weight; return o; ==> str String
 Collection<String> c = onHand > 3 ? new ArrayList<String>(skus) : new HashSet<String>(skus); return c; ==> [a, b]
 for (String s : onHand > 3 ? new ArrayList<String>(skus) : new HashSet<String>(skus)) { return s; } return 0; ==> a String
+double t = onHand > 3 ? Depot.same(5) : 2.5; return t; ==> 5.0 Double
+Object o; o = onHand > 3 ? Depot.same(5) : 2.5; return o; ==> 5 Integer
+return onHand > 3 ? Depot.same(5) : 2.5; ==> 5 Integer
+return onHand > 3 ? 1 : onHand > 2 ? Depot.same(5) : 2.5; ==> 1 Integer
+Object[] all = {onHand > 3 ? Depot.same(5) : 2.5}; return all; ==> [5] Object[]
+Supplier<Object> q = () -> { return true ? Depot.same(5) : 2.5; }; return q.get(); ==> 5 Integer
+return true ? Depot.same('a') : 5; ==> a Character
+long n = true ? Depot.same(5) : 2; return n; ==> 5 Long
+Function<Integer, List<? extends Number>> f = List::of; return f.apply(1); ==> [1]
+Collection<? extends Number> l = List.of(1, 2.5); return l; ==> [1, 2.5]
+Supplier<Object> q = () -> true ? Depot.same(5) : 2; return q.get(); ==> 5 Integer
+Supplier<Object> q = () -> onHand > 9 ? Depot.same(5) : 2.5; return q.get(); ==> 2.5 Double
+Supplier<Object> q; q = () -> true ? Depot.same(5) : 2.5; return q.get(); ==> 5 Integer
+Supplier<Long> q = () -> true ? Depot.same(5L) : 2L; return q.get(); ==> 5 Long
+IntSupplier q = () -> true ? Depot.same(5) : 2; return q.getAsInt(); ==> 5 Integer
+DoubleSupplier q = () -> true ? Depot.same(5) : 2.5; return q.getAsDouble(); ==> 5.0 Double
+Function<Integer, Number> q = x -> x > 0 ? Depot.same(x) : 2.5; return q.apply(1); ==> 1 Integer
+Supplier<Object> q = () -> { Object o = onHand > 9 ? Depot.same(5) : 2.5; return o; }; return q.get(); ==> 2.5 Double
+return picked.stream().map(x -> { double d = x > 0 ? Depot.same(x) : 2.5; return d; }).toList(); ==> [1000.0, 2000.0]
+short n = onHand > 9 ? Depot.same((short) 5) : 7; return n; ==> 7 Short
+char n = onHand > 3 ? Depot.same('a') : 98; return n; ==> a Character
+Number n = onHand > 3 ? Depot.same(5) : 2.5; return n; ==> 5 Integer
+Object o = onHand > 9 ? Depot.same(5) : (sku != null ? 1 : 2.5); return o; ==> 1.0 Double
+Object o = (onHand > 3 ? Depot.same(5) : (sku == null ? 1 : 2.5)); return o; ==> 5 Integer
 
 # ---- Arrays, blocks and definite assignment
 
@@ -175,6 +200,12 @@ for (int x = 0; x < 2; x++) { try (Door a = new Door("r" + x)) { continue; } } r
 int x; try { x = 1; } finally { Depot.book("f", 0); } return x; ==> 1 Integer log f
 throw new RuntimeException("x"); return 2; ==> throws RuntimeException x
 throw null; ==> throws NullPointerException
+Door x = new Door("a"); try (x) { Depot.book("in", 1); } return 1; ==> 1 Integer log open a;inclose a;
+Door x = new Door("a"); try (x; Door y = new Door("b")) { Depot.book("in", 1); } return 1; ==> 1 Integer log open a;open b;inclose b;close a;
+Door x = null; try (x) { Depot.book("in", 1); } return 1; ==> 1 Integer log in
+final Door x; x = new Door("a"); try (x) { Depot.book("in", 1); } return 1; ==> 1 Integer log open a;inclose a;
+Door x = new Door("bad"); try (x) { throw new IllegalStateException("in"); } ==> throws IllegalStateException in, suppressed bad jams log open bad;close bad;
+Door x = new Door("a"); try (x) { return 1; } finally { Depot.book("end", 1); } ==> 1 Integer log open a;close a;end
 
 # ---- Members of objects
 
@@ -277,6 +308,22 @@ Object o = onHand < 0 ? 2 : Depot.same((Integer) null); return o; ==> null
 return "" + (true ? Depot.same(5) : 2.5); ==> 5.0 String
 var v = true ? Depot.same(5) : 2.5; return v; ==> 5.0 Double
 String x = Depot.same(5); return x; ==> 5 String
+List<String> l = onHand > 3 ? Depot.same(skus) : new ArrayList<>(); return l; ==> [a, b]
+List<String> l = onHand > 3 ? new ArrayList<>(skus) : new LinkedList<>(); return l; ==> [a, b]
+List<String> l = Depot.same(skus); return l; ==> [a, b]
+List<Number> l = List.of(1, 2.5); return l; ==> [1, 2.5]
+List<Object> l = List.of("a", 1); return l; ==> [a, 1]
+List<Object> l = Collections.unmodifiableList(skus); return l; ==> [a, b]
+Set<String> l = Set.copyOf(skus); return l.size(); ==> 2 Integer
+Map<String, Integer> m = Map.of("a", 1); return m; ==> {a=1}
+Map<String, Number> m = Map.of("a", 1, "b", 2.5); return m.get("b"); ==> 2.5 Double
+Optional<Number> o = Optional.of(1); return o.get(); ==> 1 Integer
+Integer n = Depot.same("a"); return n; ==> throws NumberFormatException For input string: "a"
+Integer n = List.of("a").get(0); return n; ==> throws NumberFormatException For input string: "a"
+String n = List.of("a").get(0); return n; ==> a String
+String n = Optional.of("a").orElse(1); return n; ==> a String
+picked.addAll(List.of(3)); return picked; ==> [1000, 2000, 3] changes {picked=[1000, 2000, 3]}
+List<Comparable> l = List.of(1, "a"); return l; ==> [1, a]
 
 # ---- Lambdas and method references
 
@@ -315,6 +362,49 @@ picked.removeIf(x -> x > 1000); return picked; ==> [1000] changes {picked=[1000]
 picked.replaceAll(x -> x * 2); return picked; ==> [2000, 4000] changes {picked=[2000, 4000]}
 Map<String, Integer> m = new HashMap<>(); m.merge("a", 1, Integer::sum); m.merge("a", 1, Integer::sum); return m; ==> {a=2}
 Map<String, List<Integer>> m = new TreeMap<>(); m.computeIfAbsent("a", x -> new ArrayList<>()).add(3); return m; ==> {a=[3]}
+return skus.stream().map(Depot::count).toList(); ==> [1 things, 1 things]
+Function<String, Object> f = Depot::count; return f.apply("a"); ==> 1 things String
+Supplier<Object> f = Depot::count; return f.get(); ==> 0 things String
+BiFunction<String, Integer, Object> f = Depot::count; return f.apply("a", 1); ==> 2 things String
+Function<String, List<String>> f = Arrays::asList; return f.apply("a"); ==> [a]
+Function<Object[], Object> f = Depot::count; return f.apply(new Object[] {1, 2}); ==> 2 things String
+BiFunction<String, String, String> f = String::format; return f.apply("%s!", "a"); ==> a! String
+return skus.stream().map(List::of).toList(); ==> [[a], [b]]
+return skus.stream().map(Stream::of).count(); ==> 2 Long
+Function<List<String>, List<String>> f = Depot::same; return f.apply(skus); ==> [a, b]
+Function<Integer, Integer> f = Depot::same; return f.apply(1); ==> 1 Integer
+Function<String, Integer> f = String::length; return f.apply("a"); ==> 1 Integer
+Function<String, Object> f = String::length; return f.apply("a"); ==> 1 Integer
+ToLongFunction<String> f = String::length; return f.applyAsLong("a"); ==> 1 Long
+Function<Integer, List<String>> f = x -> skus; return f.apply(1); ==> [a, b]
+Function<Integer, List<Number>> f = List::of; return f.apply(1); ==> [1]
+Function<Integer, Collection<Integer>> f = List::of; return f.apply(1); ==> [1]
+Function<List<String>, String> f = Collections::max; return f.apply(skus); ==> b String
+Function<List<String>, Set<String>> f = HashSet::new; return f.apply(skus); ==> [a, b] HashSet
+Function<Depot.Crate<String>, String> f = Depot.Crate::get; return f.apply(new Depot.Crate<String>("a")); ==> a String
+Supplier<String> f = new Depot.Crate<String>("a")::get; return f.get(); ==> a String
+Function<Integer, String> f = skus::get; return f.apply(1); ==> b String
+Function<List<String>, Stream<String>> f = List::stream; return f.apply(skus).count(); ==> 2 Long
+BinaryOperator<Integer> f = Math::max; return f.apply(1, 2); ==> 2 Integer
+Supplier<Map<String, Integer>> f = HashMap::new; return f.get(); ==> {}
+Supplier<List<String>> f = Collections::emptyList; return f.get(); ==> []
+UnaryOperator<List<String>> f = Collections::unmodifiableList; return f.apply(skus); ==> [a, b]
+Function<List<String>, List<Object>> f = Collections::unmodifiableList; return f.apply(skus); ==> [a, b]
+return skus.stream().map(List::of).map(l -> l.get(0)).toList(); ==> [a, b]
+return skus.stream().collect(Collectors.toMap(Function.identity(), Depot::same)); ==> {a=a, b=b}
+return skus.stream().map(Depot::same).map(String::length).toList(); ==> [1, 1]
+return Stream.of(skus, skus).flatMap(Collection::stream).collect(Collectors.toCollection(TreeSet::new)); ==> [a, b] TreeSet
+return skus.stream().map(Depot.Crate::new).map(Depot.Crate::get).toList(); ==> [a, b]
+List<Integer> l = skus.stream().map(String::length).toList(); return l; ==> [1, 1]
+List<Integer> l = skus.stream().map(x -> x.length()).toList(); return l; ==> [1, 1]
+List<String> l = skus.stream().filter(x -> true).toList(); return l; ==> [a, b]
+List<String> l = skus.stream().collect(Collectors.toList()); return l; ==> [a, b]
+Map<Integer, List<String>> m = skus.stream().collect(Collectors.groupingBy(String::length)); return m; ==> {1=[a, b]}
+Comparator<String> c = Comparator.comparing(String::length); return c.compare("a", "b"); ==> 0 Integer
+Runnable r = Depot::count; r.run(); return 1; ==> 1 Integer
+String s = "%s-%s"; BiFunction<Integer, Integer, String> f = s::formatted; return f.apply(1, 2); ==> 1-2 String
+String s = null; BiFunction<Integer, Integer, String> f = s::formatted; return 1; ==> throws NullPointerException
+Supplier<List<String>> f = Arrays::asList; return f.get(); ==> []
 
 # ---- Checked exceptions, which a script may throw
 

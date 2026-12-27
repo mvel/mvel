@@ -240,8 +240,9 @@ class DirectBytecodeTest {
 
     // ----------------------------------------------------------------- what is left to javac, and how
 
-    /** The backend does not work out what a choice between the result of a generic method and another number is. */
-    private static final String SMALLEST_PICK = "Object pick = onHand == 0 ? 0.0 : java.util.Collections.min(picked); return pick;";
+    /** The backend does not work out what map makes of a choice between the result of a generic method and another number. */
+    private static final String SMALLEST_PICK = "Object pick = picked.stream()"
+            + ".map(n -> n == 0 ? 0.0 : java.util.Collections.min(picked)).findFirst().get(); return pick;";
 
     private static CompilerParameters<Map<String, Object>, Void, Object> smallestPick() {
         return MVEL.map().var("onHand", int.class).var("picked", List.class, "<Integer>").out(Object.class).block(SMALLEST_PICK).build();

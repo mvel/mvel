@@ -96,6 +96,11 @@ try { onHand++; } catch (java.io.IOException e) { return 1; } return 2;
 try { Depot.unload(); } catch (Exception e) { return 1; } catch (java.io.IOException e) { return 2; } return 3;
 try (String x = "a") { } return 1;
 try (Door r = new Door("1")) { r = null; } return 1;
+Door x = new Door("a"); x = new Door("b"); try (x) { } return 1;
+Door x = new Door("a"); try (x) { x = null; } return 1;
+Door x; try (x) { } return 1;
+Object o = "a"; try (o) { } return 1;
+Door x = new Door("a"); if (onHand > 9) { x = null; } try (x) { } return 1;
 
 # ---- Members of objects
 
@@ -123,6 +128,24 @@ Crate<String> b = new Crate<>(5); return b.get();
 Long x = Depot.same(5); return x;
 var b = new Crate<>(5); String s2 = b.get(); return s2;
 List<String> l = new ArrayList<>(picked); return l;
+List<Integer> l = onHand > 3 ? Depot.same(skus) : new ArrayList<>(); return l;
+List<Integer> l = onHand > 3 ? skus : new ArrayList<>(); return l;
+List<Integer> l = Depot.same(skus); return l;
+List<Integer> l = List.of("a"); return l;
+List<Integer> l = List.of(1, 2.5); return l;
+List<Integer> l = Arrays.asList("a", "b"); return l;
+List<Integer> l = Collections.unmodifiableList(skus); return l;
+Set<Integer> l = Set.copyOf(skus); return l;
+Map<String, String> m = Map.of("a", 1); return m;
+Optional<Integer> o = Optional.of("a"); return o.isPresent();
+List<Integer> l = new ArrayList<>(); l = Depot.same(skus); return l;
+List<Integer> l = new ArrayList<>(); l = skus; return l;
+Iterator<Integer> i = skus.iterator(); return i.next();
+for (Integer i : skus) { } return 1;
+Integer n = Collections.max(skus); return n;
+picked.addAll(skus); return picked;
+picked.addAll(Depot.same(skus)); return picked;
+picked.addAll(List.of("a")); return picked;
 
 # ---- Lambdas and method references
 
@@ -146,6 +169,34 @@ Function<String, Integer> f = Depot::new; return f;
 Supplier<String> f = Depot::new; return f.get();
 IntFunction<String[]> f = int[]::new; return f;
 Callable<Integer> c = () -> 1; return c;
+Function<Integer, List<String>> f = List::of; return f.apply(1);
+Function<Integer, List<String>> f = Arrays::asList; return f.apply(1);
+Function<Integer, Optional<String>> f = Optional::of; return f.apply(1);
+Function<List<String>, List<Integer>> f = Depot::same; return f.apply(skus);
+Function<List<String>, List<Integer>> f = ArrayList::new; return f.apply(skus);
+Function<Integer, String> f = Depot::same; return f.apply(1);
+Supplier<List<Integer>> f = skus::reversed; return f.get();
+Function<String, String> f = String::length; return f.apply("a");
+Function<String, Long> f = String::length; return f.apply("a");
+ToIntFunction<Long> f = Long::longValue; return f.applyAsInt(1L);
+Supplier<List<Integer>> f = () -> new ArrayList<>(skus); return f.get();
+Function<List<String>, Integer> f = Collections::max; return f.apply(skus);
+Function<List<String>, Set<Integer>> f = HashSet::new; return f.apply(skus);
+Function<List<String>, Set<Integer>> f = HashSet<Integer>::new; return f.apply(skus);
+Function<Depot.Crate<String>, Integer> f = Depot.Crate::get; return f.apply(new Depot.Crate<String>("a"));
+Supplier<Integer> f = new Depot.Crate<String>("a")::get; return f.get();
+Function<Integer, Integer> f = skus::get; return f.apply(1);
+Function<List<String>, Stream<Integer>> f = List::stream; return f.apply(skus).count();
+BinaryOperator<String> f = Math::max; return f.apply("a", "b");
+Function<List<String>, List<Integer>> f = Collections::unmodifiableList; return f.apply(skus);
+return Depot.run(Depot::same);
+List<Integer> l = skus.stream().toList(); return l;
+List<String> l = skus.stream().map(String::length).toList(); return l;
+List<String> l = skus.stream().map(x -> x.length()).toList(); return l;
+List<Integer> l = skus.stream().filter(x -> true).toList(); return l;
+Iterator<Integer> i = skus.stream().iterator(); return i.hasNext();
+for (Integer i : skus.stream().toList()) { return i; } return 1;
+Function<String, Integer> f = Depot::count; return f.apply("a");
 
 # ---- Unreachable code in a lambda, where nothing is stripped
 
@@ -157,3 +208,12 @@ Supplier<Object> f = () -> { return 1; onHand++; }; return 0;
 
 Runnable r = () -> Depot.unload(); return 0;
 Runnable r = () -> { throw new Exception("x"); }; return 0;
+
+# ---- Conditional expressions
+
+Long n = true ? Depot.same(5L) : 2; return n;
+Integer n = true ? Depot.same(5) : 2.5; return n;
+List<String> l = onHand > 3 ? skus : picked; return l;
+Collection<? extends Number> l = List.of("a"); return l;
+Supplier<Long> q = () -> true ? Depot.same(5L) : 2; return q.get();
+int n = onHand > 3 ? Depot.same(5) : 2L; return n;

@@ -88,6 +88,8 @@ public final class Ir {
         public final boolean synthetic;
         /** Declared final, or a copy that a lambda has of a variable around it. */
         public boolean isFinal;
+        /** Used where Java wants a variable that never changes, although it is not declared final: as a resource of a try. */
+        public boolean isEffectivelyFinal;
         /** The value of a constant variable: one that is final and starts with a constant (JLS 4.12.4). Otherwise null. */
         public Const constant;
 

@@ -138,6 +138,11 @@ final class Flow {
         if (stmt(m.body) && Type.getReturnType(m.descriptor).getSort() != Type.VOID) {
             throw broken("missing return", m.name);
         }
+        for (Ir.Local l : declaredInLoop.keySet()) {
+            if (l.isEffectivelyFinal) {
+                mustNotChange.add(l);
+            }
+        }
         for (Ir.Local l : mustNotChange) {
             if (changed.contains(l)) {
                 throw broken("assignment to a final or captured variable", l.name);

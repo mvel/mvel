@@ -3,16 +3,13 @@
 
 # ---- Conditional expressions
 
-return picked.isEmpty() ? 0 : Collections.max(picked); ==> 2000 Integer
 return Depot.kindOf(true ? 1 : "a"); ==> Object String
 Comparable<?> c = onHand > 3 ? sku : weight; return c; ==> str String
 return Depot.kindOf(onHand > 3 ? sku : weight); ==> Object String
 
-# ---- Generic types and inference
-
-Object o = true ? Depot.same(5) : 2.5; return o; ==> 5 Integer
-
 # ---- Lambdas and method references
 
 return picked.stream().map(x -> (byte) 3).map(b -> ~b).map(n -> Depot.kindOf(n)).toList(); ==> [Integer, Integer]
-Supplier<Object> q = () -> true ? Depot.same(5) : 2; return q.get(); ==> 5 Integer
+return Stream.of(skus, skus).flatMap(List::stream).map(String::length).toList(); ==> [1, 1, 1, 1]
+IntSupplier q = () -> true ? Depot.same('a') : 2; return q.getAsInt(); ==> 97 Integer
+return picked.stream().map(x -> x > 0 ? Depot.same(x) : 2.5).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
