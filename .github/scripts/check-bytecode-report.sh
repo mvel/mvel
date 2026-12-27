@@ -13,9 +13,10 @@ set -euo pipefail
 
 # What javac compiles instead in the whole test suite. The backend does not compile a class in a script (30, most in
 # ScriptClassTest), a record (9), an anonymous class (21, some there on purpose for tests of the hand-over), a switch
-# with patterns or case null (3), one whose values have different types (2), and what depends on a type that the solver
-# does not know (4). Java 17 has fewer: it has no patterns in a switch.
-expected_gaps=69
+# with patterns or case null (3), one whose values have different types (2), what depends on a type that the solver
+# does not know (4), and a Map<String, Object> made of strings only by mapOf(entry(..)), since the solver does not look
+# at the target (1). Java 17 has fewer: it has no patterns in a switch.
+expected_gaps=70
 
 report="${1:?usage: check-bytecode-report.sh <report file>}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
