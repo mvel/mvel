@@ -73,7 +73,8 @@ public class ReflectivePropertyResolver implements PropertyResolver {
 
     private static Method findMethod(Class<?> clazz, String name) {
         try {
-            return clazz.getMethod(name);
+            // the class itself may not be public, such as that of Map.entry
+            return MethodInvoker.findAccessibleMethod(clazz.getMethod(name), clazz);
         } catch (NoSuchMethodException e) {
             return null;
         }

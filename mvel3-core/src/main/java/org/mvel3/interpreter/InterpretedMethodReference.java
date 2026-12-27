@@ -4,6 +4,9 @@ public class InterpretedMethodReference {
 
     enum Kind { BOUND, UNBOUND }
 
+    /** The name in a reference to a constructor, <code>Person::new</code>. */
+    static final String CONSTRUCTOR = "new";
+
     private final Kind kind;
     private final Object target;
     private final Class<?> targetType;

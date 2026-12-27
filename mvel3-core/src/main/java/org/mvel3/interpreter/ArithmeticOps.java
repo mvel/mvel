@@ -45,11 +45,13 @@ public class ArithmeticOps {
     }
 
     public static Object shiftLeft(Object left, Object right) {
+        if (left instanceof BigInteger l) {return l.shiftLeft(integral(right, "shift by").intValue());}
         long distance = integral(right, "shift by").longValue();
         return integral(left, "shift") instanceof Long l ? (Object) (l << distance) : (Object) (intValue(left) << distance);
     }
 
     public static Object shiftRight(Object left, Object right) {
+        if (left instanceof BigInteger l) {return l.shiftRight(integral(right, "shift by").intValue());}
         long distance = integral(right, "shift by").longValue();
         return integral(left, "shift") instanceof Long l ? (Object) (l >> distance) : (Object) (intValue(left) >> distance);
     }
@@ -61,23 +63,30 @@ public class ArithmeticOps {
 
     public static Object bitAnd(Object left, Object right) {
         if (left instanceof Boolean l && right instanceof Boolean r) {return l & r;}
-        Number l = integral(left, "use '&' on");
-        Number r = integral(right, "use '&' on");
+        Number l = bits(left, "use '&' on");
+        Number r = bits(right, "use '&' on");
+        if (l instanceof BigInteger || r instanceof BigInteger) {return toBigInteger(l).and(toBigInteger(r));}
         return l instanceof Long || r instanceof Long ? (Object) (l.longValue() & r.longValue()) : (Object) (l.intValue() & r.intValue());
     }
 
     public static Object bitOr(Object left, Object right) {
         if (left instanceof Boolean l && right instanceof Boolean r) {return l | r;}
-        Number l = integral(left, "use '|' on");
-        Number r = integral(right, "use '|' on");
+        Number l = bits(left, "use '|' on");
+        Number r = bits(right, "use '|' on");
+        if (l instanceof BigInteger || r instanceof BigInteger) {return toBigInteger(l).or(toBigInteger(r));}
         return l instanceof Long || r instanceof Long ? (Object) (l.longValue() | r.longValue()) : (Object) (l.intValue() | r.intValue());
     }
 
     public static Object bitXor(Object left, Object right) {
         if (left instanceof Boolean l && right instanceof Boolean r) {return l ^ r;}
-        Number l = integral(left, "use '^' on");
-        Number r = integral(right, "use '^' on");
+        Number l = bits(left, "use '^' on");
+        Number r = bits(right, "use '^' on");
+        if (l instanceof BigInteger || r instanceof BigInteger) {return toBigInteger(l).xor(toBigInteger(r));}
         return l instanceof Long || r instanceof Long ? (Object) (l.longValue() ^ r.longValue()) : (Object) (l.intValue() ^ r.intValue());
+    }
+
+    private static Number bits(Object value, String action) {
+        return value instanceof BigInteger big ? big : integral(value, action);
     }
 
     private static Number integral(Object value, String action) {
@@ -230,10 +239,9 @@ public class ArithmeticOps {
 
     private static Lane laneOf(Number l, Number r) {
         if (l instanceof BigDecimal || r instanceof BigDecimal) {return Lane.BIG_DECIMAL;}
-        if (l instanceof Double || r instanceof Double) {return Lane.DOUBLE;}
-        boolean big = l instanceof BigInteger || r instanceof BigInteger;
-        if (l instanceof Float || r instanceof Float) {return big ? Lane.DOUBLE : Lane.FLOAT;}
-        if (big) {return Lane.BIG_INTEGER;}
+        boolean isFraction = l instanceof Double || r instanceof Double || l instanceof Float || r instanceof Float;
+        if (l instanceof BigInteger || r instanceof BigInteger) {return isFraction ? Lane.BIG_DECIMAL : Lane.BIG_INTEGER;}
+        if (isFraction) {return l instanceof Double || r instanceof Double ? Lane.DOUBLE : Lane.FLOAT;}
         return l instanceof Long || r instanceof Long ? Lane.LONG : Lane.INT;
     }
 

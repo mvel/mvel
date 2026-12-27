@@ -2,6 +2,7 @@ package org.mvel3.interpreter;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.Date;
 
 /**
  * Converts values to the declared type of the variable that they are assigned to, as compiled mode does.
@@ -62,6 +63,30 @@ final class Conversions {
         if (variableType == null || !(value instanceof String text)) {return value;}
         Class<?> boxed = MethodInvoker.boxType(variableType);
         return isNumeric(boxed) && boxed != Character.class ? parse(text, boxed) : value;
+    }
+
+    /**
+     * Converts a value to the type of the parameter or property that it is for. These are the conversions that
+     * CoerceRewriter puts into compiled rules.
+     *
+     * @return the converted value, or the value itself if there is no such conversion
+     */
+    static Object argument(Object value, Class<?> type) {
+        value = MethodInvoker.asFunctional(value, type);
+        Class<?> boxed = MethodInvoker.boxType(type);
+        if (value == null || boxed.isInstance(value)) {return value;}
+        if (value instanceof String text) {
+            if (boxed == Character.class) {return text.length() == 1 ? text.charAt(0) : value;}
+            return isNumeric(boxed) ? parse(text, boxed) : value;
+        }
+        if (value instanceof Date date && boxed == Long.class) {return date.getTime();}
+        Number number = ArithmeticOps.asNumber(value);
+        if (number == null) {return value;}
+        if (boxed == String.class) {return value.toString();}
+        if (boxed == Date.class && (number instanceof Integer || number instanceof Long || number instanceof Short || number instanceof Byte)) {
+            return new Date(number.longValue());
+        }
+        return isNumeric(boxed) ? convert(number, boxed) : value;
     }
 
     private static Object parse(String text, Class<?> boxed) {
