@@ -10,7 +10,6 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: issue-619-mvel-file-support
 
 ## Queue
 - [x] mvel/mvel#672 — TCK-EpistemicState-tests (S/Low) ← done on issue-672-tck-epistemic-state-tests
@@ -185,7 +184,7 @@ branch: issue-619-mvel-file-support
     - [x] Task 12: SourcePositionMap and printer
     - [x] Task 13: SMAP and error mapping
     - [x] Task 14: MvelStackTraceUtils
-- [ ] mvel/mvel#730 — wire-companion-class-linking (XS/Low)
+- [ ] mvel/mvel#730 — wire-companion-class-linking (XS/Low) ← active
 - [ ] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low)
 - [ ] mvel/mvel#734 — javac-diagnostic-mapping (S/Med)
 - [ ] mvel/mvel#735 — mvel-file-interpreter (L/High)
