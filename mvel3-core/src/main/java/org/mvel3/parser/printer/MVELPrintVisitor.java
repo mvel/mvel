@@ -995,6 +995,9 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
         super.visit(n, arg);
     }
 
+    /** Marks the access to an array that the solver does not know to be one. */
+    public static final com.github.javaparser.ast.DataKey<Boolean> ARRAY_ELEMENT = new com.github.javaparser.ast.DataKey<>() { };
+
     @Override
     public void visit(final ArrayAccessExpr n, final Void arg) {
         printOrphanCommentsBeforeThisChildNode(n);
@@ -1003,8 +1006,7 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
 
         boolean useArraySyntax = true;
         try {
-            ResolvedType type = n.getName().calculateResolvedType();
-            useArraySyntax = type.isArray();
+            useArraySyntax = n.containsData(ARRAY_ELEMENT) || n.getName().calculateResolvedType().isArray();
         } catch (IllegalStateException e) {
             if (e.getMessage() != null
                 && (e.getMessage().contains("Symbol resolution not configured")

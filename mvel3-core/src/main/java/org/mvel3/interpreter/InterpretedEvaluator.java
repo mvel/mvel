@@ -1,5 +1,12 @@
 package org.mvel3.interpreter;
 
+import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.NodeList;
+import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.stmt.BlockStmt;
+import com.github.javaparser.ast.stmt.ExpressionStmt;
+import com.github.javaparser.ast.stmt.ReturnStmt;
+import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.ContextType;
@@ -7,10 +14,13 @@ import org.mvel3.Evaluator;
 import org.mvel3.imperfect.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
+import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
+import org.mvel3.transpiler.RuleChecker;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -94,6 +104,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         return this;
     }
 
+    /** The classes that the script declares, by their declaration. */
+    private final Map<ParserRuleContext, Class<?>> classes = new IdentityHashMap<>();
+
     private org.mvel3.ClassFilter               classFilter;
     private org.mvel3.operator.OperatorRegistry operators;
 
@@ -110,10 +123,13 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
     /**
      * Checks what compiled mode checks when it compiles, once everything is configured.
      *
+     * @param hasRoot   whether a name can also be a property of a root object
+     * @param hasResult whether the value of the last statement is the result
+     * @throws org.mvel3.MVELCompilationException if Java does not allow what the script does
      * @throws org.mvel3.ClassFilterException if the script names a class that the filter rejects
      * @throws IllegalStateException          if the script uses an operator that is not registered
      */
-    public InterpretedEvaluator<C, W, O> validate(Set<String> staticImports) {
+    public InterpretedEvaluator<C, W, O> validate(Set<String> staticImports, boolean hasRoot, boolean hasResult) {
         EvalContext types = new EvalContext(new HashMap<>(), List.of(), imports);
         if (classLoader != null) {types.withClassLoader(classLoader);}
         Set<String> variables = new HashSet<>();
@@ -121,7 +137,20 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         Set<String> plainImports = new HashSet<>(imports);
         plainImports.removeAll(staticImports);
         new InterpreterValidator(types, variables, classFilter, operators).validate(tree, plainImports, staticImports);
+        // Without any declaration the names are only known when the evaluator gets its variables.
+        boolean hasVariables = variableDeclarations.stream().anyMatch(d -> !d.type().isVoid());
+        checkRules(staticImports, !hasRoot && hasVariables, hasResult);
         return this;
+    }
+
+    private void checkRules(Set<String> staticImports, boolean areNamesKnown, boolean hasResult) {
+        Node      code  = new Mvel3ToJavaParserVisitor().visit(tree);
+        BlockStmt block = code instanceof BlockStmt statements ? statements
+                          : new BlockStmt(NodeList.nodeList(hasResult ? new ReturnStmt((Expression) code) : new ExpressionStmt((Expression) code)));
+        Map<String, Class<?>> inputs = new HashMap<>();
+        variableDeclarations.forEach(d -> inputs.put(d.name(), d.type().getClazz()));
+        RuleChecker.check(block, expression, inputs, RuleChecker.Names.of(imports, staticImports, classLoader, metaModel == null),
+                          areNamesKnown, hasResult);
     }
 
     @Override
@@ -189,11 +218,12 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
                                               List.of(new MapPropertyResolver(), new ReflectivePropertyResolver()), imports);
         for (Declaration<?> decl : variableDeclarations) {
             evalCtx.setVariableType(decl.name(), decl.type().getClazz());
+            evalCtx.setTypeText(decl.name(), decl.type().getGenerics());
         }
         if (classLoader != null) {
             evalCtx.withClassLoader(classLoader);
         }
-        evalCtx.withClassFilter(classFilter).withOperators(operators);
+        evalCtx.withClassFilter(classFilter).withOperators(operators).withClasses(classes);
         if (fuzzySetProvider != null) {
             evalCtx.withFuzzySetProvider(fuzzySetProvider);
         }
@@ -203,16 +233,16 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         if (metaModel != null) {
             evalCtx.withMetaModel(metaModel);
         }
-        // The variables that a script declares stay in it. Only a single expression adds a new one to the context.
+        // The variables that a script declares stay in it. Only the assignment of a single expression adds one to the context.
         boolean isExpression = tree instanceof Mvel3Parser.MvelStartContext start && start.mvelExpression() != null;
         Object  result;
         try {
-            result = new Mvel3InterpreterVisitor(expression).evaluate(tree, isExpression ? evalCtx : new EvalContext(evalCtx));
+            result = new Mvel3InterpreterVisitor(expression).evaluate(tree, isExpression ? EvalContext.transparent(evalCtx) : new EvalContext(evalCtx));
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) { // a checked exception that the script throws and does not catch
             throw new InterpreterException(e.getMessage(), 0, 0, expression, null, e);
         }
-        return (O) (result instanceof Number && outType != null ? Conversions.assign(result, outType) : result);
+        return (O) ((result instanceof Number || result instanceof Character) && outType != null ? Conversions.assign(result, outType) : result);
     }
 }

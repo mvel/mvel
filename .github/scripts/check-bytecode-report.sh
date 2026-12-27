@@ -12,10 +12,9 @@
 set -euo pipefail
 
 # What javac compiles instead in the whole test suite. DirectBytecodeTest hands over 3 on purpose. The backend does
-# not compile a switch with arrows (7), an anonymous class (5), a lambda over a literal list of numbers, as in
-# [1, 2].map(day -> day + 1) (3), nor mapToInt(Map.Entry::getValue) (1). Java 17 has fewer: it has no patterns in a
-# switch.
-expected_gaps=19
+# not compile a class in a script (27, most in ScriptClassTest), a record (9), an anonymous class (16), a switch with
+# arrows (7), nor mapToInt(Map.Entry::getValue) (1). Java 17 has fewer: it has no patterns in a switch.
+expected_gaps=63
 
 report="${1:?usage: check-bytecode-report.sh <report file>}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"

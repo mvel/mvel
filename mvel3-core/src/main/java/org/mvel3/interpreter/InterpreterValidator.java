@@ -126,7 +126,7 @@ final class InterpreterValidator {
         }
     }
 
-    private static String withoutGenerics(String type) {
+    static String withoutGenerics(String type) {
         StringBuilder result = new StringBuilder();
         int           depth  = 0;
         for (char c : type.toCharArray()) {

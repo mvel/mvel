@@ -1,0 +1,131 @@
+package org.mvel3.tck;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.MVEL;
+import org.mvel3.Mode;
+import org.mvel3.Type;
+import org.mvel3.transpiler.context.Declaration;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Classes, records and anonymous classes that a script declares, in both modes.
+ */
+public class ScriptClassTest {
+
+    private static Object eval(Mode mode, String script) {
+        Map<String, Object> values = new HashMap<>();
+        values.put("i", 5);
+        values.put("s", "abc");
+        values.put("o", "obj");
+        values.put("l", new ArrayList<>(List.of(3, 1, 2)));
+        var target = MVEL.<Object>map(Declaration.of("i", int.class), Declaration.of("s", String.class), Declaration.of("o", Object.class),
+                                      Declaration.of("l", Type.type(List.class, "<Integer>"))).out(Object.class);
+        var content = script.endsWith(";") || script.endsWith("}") ? target.block(script) : target.expression(script);
+        return content.imports(Set.of("java.util.*", "java.util.function.*", "java.util.stream.*"))
+                      .compile(mode).eval(values);
+    }
+
+    private static void check(Mode mode, String script, Object expected) {
+        assertThat(eval(mode, script)).as("%s: %s", mode, script).isEqualTo(expected);
+    }
+
+    private static void refused(Mode mode, String script, String... messages) {
+        assertThatThrownBy(() -> eval(mode, script)).as("%s: %s", mode, script)
+                .satisfies(e -> assertThat(messages).anySatisfy(message -> assertThat(allMessages(e)).contains(message)));
+    }
+
+    private static String allMessages(Throwable e) {
+        return e == null ? "" : e.getMessage() + "\n" + allMessages(e.getCause());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void classes(Mode mode) {
+        check(mode, "class P { int x = 3; } return new P().x;", 3);
+        check(mode, "class P { int x; P(int y) { x = y; } int twice() { return x * 2; } } return new P(4).twice();", 8);
+        check(mode, "class P { int x; P(int y) { x = y; } P() { this(9); x++; } } return new P().x + new P(1).x;", 11);
+        check(mode, "class P { int x = 2; { x += 3; } P() { x *= 2; } } return new P().x;", 10);
+        check(mode, "class P { P next; int v; P(int v, P next) { this.v = v; this.next = next; } } P p = new P(1, new P(2, null)); return p.next.v + p.v;", 3);
+        check(mode, "class P { int f(int n) { for (int i = 0; i < 10; i++) { if (i == n) { return i * 2; } } return -1; } } return new P().f(4);", 8);
+        check(mode, "class P<T> { T v; P(T v) { this.v = v; } T get() { return v; } } return new P<Integer>(5).get() + 1;", 6);
+        check(mode, "class P { int v; P(int v) { this.v = v; } } return Stream.of(1, 2).map(P::new).mapToInt(p -> p.v).sum();", 3);
+        check(mode, "class P { public String toString() { return \"P!\"; } } return \"\" + new P();", "P!");
+        check(mode, "int k = 3; class P { int f() { return k; } } return new P().f();", 3);
+        check(mode, "class P { int x; } P p = new P(); p.x += 5; p.x++; return p.x;", 6);
+    }
+
+    /** A field counts before a getter of the same name, as the code of a script can see it. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void propertiesOfClasses(Mode mode) {
+        check(mode, "class P { int v = 1; int getV() { return 7; } } return new P().v;", 1);
+        check(mode, "class P { int v; int getV() { return v; } void setV(int v) { this.v = v; } } P p = new P(); p.v = 5; return p.getV();", 5);
+        check(mode, "class P { boolean isOk() { return true; } } return new P().ok;", true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void staticMembers(Mode mode) {
+        check(mode, "class P { static int n = 0; P() { n++; } } new P(); new P(); return P.n;", 2);
+        check(mode, "class P { static int twice(int x) { return x * 2; } } return P.twice(4);", 8);
+        check(mode, "class P { static int v = 3; } P.v = 4; P.v++; return P.v;", 5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void inheritance(Mode mode) {
+        check(mode, "class P { int x; P(int y) { x = y; } } class Q extends P { int z = x + 1; Q(int y) { super(y * 2); } int sum() { return x + z; } } return new Q(5).sum();", 21);
+        check(mode, "class P { int x = 1; int get() { return x; } } class Q extends P { int get() { return super.get() + 10; } } P p = new Q(); return p.get();", 11);
+        check(mode, "abstract class P { abstract int f(); int g() { return f() + 1; } } P p = new P() { int f() { return 4; } }; return p.g();", 5);
+        check(mode, "class P implements Comparable<P> { int v; P(int v) { this.v = v; } public int compareTo(P other) { return Integer.compare(v, other.v); } } return Collections.max(List.of(new P(3), new P(1))).v;", 3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void records(Mode mode) {
+        check(mode, "record P(int x) { } return new P(3).x();", 3);
+        check(mode, "record P(int x) { } var p = new P(3); return p.x + 1;", 4);
+        check(mode, "record P(int x) { public int x() { return x + 100; } } return new P(3).x;", 103);
+        check(mode, "record P(int x, String y) { } return new P(3, \"a\").toString();", "P[x=3, y=a]");
+        check(mode, "record P(int x, String y) { } return new P(3, \"a\").equals(new P(3, \"a\")) && new P(3, \"a\").hashCode() == new P(3, \"a\").hashCode();", true);
+        check(mode, "record P(int x) { P { x = x + 1; } int twice() { return x * 2; } } return new P(3).twice();", 8);
+        check(mode, "record P(int x, int y) { P(int x) { this(x, 7); } static P of(int z) { return new P(z); } } return P.of(1).y() + P.of(1).x();", 8);
+        check(mode, "record P(int x) { } Object p = new P(3); if (p instanceof P q) { return q.x(); } return 0;", 3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void anonymousClasses(Mode mode) {
+        check(mode, "new ArrayList<Integer>() {{ add(7); add(8); }}", List.of(7, 8));
+        check(mode, "var c = new Object() { int f = 3; int twice() { f++; return this.f * 2; } }; c.twice(); return c.twice();", 10);
+        check(mode, "var c = new ArrayList<Integer>() { public boolean add(Integer x) { super.add(x); return super.add(x + 1); } }; c.add(1); return c;", List.of(1, 2));
+        check(mode, "Comparator<String> c = new Comparator<>() { public int compare(String p, String q) { return q.compareTo(p); } }; return c.reversed().compare(\"a\", \"b\");", -1);
+        check(mode, "Iterator<Integer> c = new Iterator<Integer>() { int k = 0; public boolean hasNext() { return k < 3; } public Integer next() { return k++; } }; int n = 0; while (c.hasNext()) { n += c.next(); } return n;", 3);
+        check(mode, "var c = new AbstractList<String>() { public String get(int x) { return \"v\" + x; } public int size() { return 2; } }; return c.toString();", "[v0, v1]");
+        check(mode, "Runnable c = new Runnable() { public void run() { help(3); } void help(int x) { l.add(x); } }; c.run(); return l;", List.of(3, 1, 2, 3));
+        check(mode, "int k = 0; Runnable r = new Runnable() { public void run() { k++; } }; r.run(); r.run(); return k;", 2);
+        check(mode, "var c = new Object() { int f = 1; Runnable r() { return new Runnable() { public void run() { f = 6; } }; } }; c.r().run(); return c.f;", 6);
+        check(mode, "var c = new Object() { int fact(int x) { return x < 2 ? 1 : x * fact(x - 1); } }; return c.fact(5);", 120);
+        check(mode, "return new Object() { int f() { return 3; } }.f();", 3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void errorsInClasses(Mode mode) {
+        refused(mode, "class P { int f() { return zork; } } return 1;", "zork");
+        refused(mode, "class P { final int x = 3; void f() { x = 4; } } return new P();", "final variable x");
+        refused(mode, "class P { int x = 1; static int f() { return x; } } return P.f();", "static");
+        refused(mode, "int k = 3; record P(int x) { int of() { return k; } } return new P(1).of();", "static");
+        refused(mode, "abstract class P { abstract int f(); } return new P();", "abstract");
+        refused(mode, "class P { static P of() { return new P(); } } return P.of();", "static");
+        refused(mode, "Zork z = null; return z;", "Zork");
+    }
+}

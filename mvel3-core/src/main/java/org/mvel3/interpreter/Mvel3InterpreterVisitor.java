@@ -207,6 +207,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return evalContext.resolveClass(name);
             } catch (Exception ignored) {
             }
+            java.lang.reflect.Field constant = evalContext.findImportedConstant(name);
+            if (constant != null) {
+                try {
+                    return constant.get(null);
+                } catch (IllegalAccessException e) {
+                    throw wrapException(e, ctx);
+                }
+            }
             if (ctx.getParent() instanceof Mvel3Parser.PrimaryExpressionContext pec
                 && pec.getParent() instanceof Mvel3Parser.MemberReferenceExpressionContext) {
                 return new PackagePrefix(name);
@@ -215,6 +223,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
         if (ctx.LPAREN() != null) {
             return visit(ctx.expression());
+        }
+        if (ctx.THIS() != null && evalContext.getClassScope() != null) {
+            return evalContext.getClassScope().getSelf();
         }
         throw createException("Unsupported primary expression: " + ctx.getText(), ctx);
     }
@@ -599,10 +610,68 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw createException("Invalid assignment target: " + leftExpr.getText(), ctx);
         }
         Object value = unwrapClassRef(visit(ctx.expression(1)));
-        if (withTarget != null && !evalContext.hasVariable(varName)) {
+        if (isSetOnTarget(varName)) {
             return setProperty(withTarget, varName, value, ctx);
         }
+        if (!evalContext.hasVariable(varName)) {
+            Object added = evalContext.addVariable(varName, typeOfNew(ctx.expression(1), value), value);
+            evalContext.setStaticType(varName, staticTypeOf(ctx.expression(1), value));
+            return added;
+        }
         return evalContext.setVariable(varName, value);
+    }
+
+    /**
+     * The type that a variable gets which is declared by its first value, as with <code>var</code>. It is only known
+     * where the code itself shows it: for a literal, a calculation with these, another such variable or a cast.
+     *
+     * @return the type, or null if it is not known
+     */
+    private Class<?> typeOfNew(Mvel3Parser.ExpressionContext expr, Object value) {
+        if (value == null) {return null;}
+        boolean isSimple = value instanceof String || value instanceof Boolean || ArithmeticOps.asNumber(value) != null;
+        if (!isSimple) {
+            return expr instanceof Mvel3Parser.ObjectCreationExpressionContext creation
+                   && (creation.creator().classCreatorRest() == null || creation.creator().classCreatorRest().classBody() == null)
+                   ? value.getClass() : null;
+        }
+        return isTypeShown(expr) ? unboxed(value.getClass()) : declaredTypeOf(expr);
+    }
+
+    private boolean isTypeShown(Mvel3Parser.ExpressionContext expr) {
+        if (expr instanceof Mvel3Parser.PrimaryExpressionContext primary) {
+            if (primary.primary().expression() != null) {return isTypeShown(primary.primary().expression());}
+            if (primary.primary().literal() != null) {return true;}
+            Class<?> type = declaredTypeOf(expr);
+            return type != null && (type.isPrimitive() || type == String.class);
+        }
+        if (expr instanceof Mvel3Parser.UnaryOperatorExpressionContext unary) {return isTypeShown(unary.expression());}
+        if (expr instanceof Mvel3Parser.CastExpressionContext cast) {
+            return cast.typeType(0).getText().matches("int|long|short|byte|char|float|double|boolean|String");
+        }
+        return expr instanceof Mvel3Parser.BinaryOperatorExpressionContext binary && !isAssignment(binary)
+               && isNumberOrTypeShown(binary.expression(0)) && isNumberOrTypeShown(binary.expression(1));
+    }
+
+    /** For an operand, whose wrapper type the operator unboxes. */
+    private boolean isNumberOrTypeShown(Mvel3Parser.ExpressionContext expr) {
+        Class<?> type = declaredTypeOf(expr);
+        return type != null && type != Number.class && (Number.class.isAssignableFrom(type) || type == Character.class
+                                                        || type == Boolean.class) || isTypeShown(expr);
+    }
+
+    private static boolean isAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx) {
+        return ctx.bop != null && ctx.bop.getText().endsWith("=") && !ctx.bop.getText().matches("[=!<>]=");
+    }
+
+    private Class<?> declaredTypeOf(Mvel3Parser.ExpressionContext expr) {
+        String name = expr instanceof Mvel3Parser.PrimaryExpressionContext ? extractAssignmentTarget(expr) : null;
+        return name == null ? null : evalContext.getVariableType(name);
+    }
+
+    private static Class<?> unboxed(Class<?> type) {
+        Class<?> primitive = java.lang.invoke.MethodType.methodType(type).unwrap().returnType();
+        return primitive == void.class ? type : primitive;
     }
 
     private Object handleShadowAssignment(Mvel3Parser.HashTagExpressionContext hashTagCtx,
@@ -696,6 +765,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             java.lang.reflect.Array.set(target, idx, coerceArrayElement(target.getClass().getComponentType(), value));
             return java.lang.reflect.Array.get(target, idx);
         }
+        value = toElement(value, sbec.expression(0));
         if (target instanceof java.util.List list) {
             list.set(((Number) index).intValue(), value);
             return value;
@@ -705,6 +775,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return value;
         }
         throw createException("Cannot assign to indexed target of type " + target.getClass().getName(), ctx);
+    }
+
+    /** Converts a number that is put into a list or map, if the type of that is known. */
+    private Object toElement(Object value, Mvel3Parser.ExpressionContext container) {
+        return ArithmeticOps.asNumber(value) == null ? value : Conversions.assign(value, elementType(container));
+    }
+
+    /** The declared type of the elements of a list or map that is in a variable, or null if it is not known. */
+    private Class<?> elementType(Mvel3Parser.ExpressionContext container) {
+        String name = extractAssignmentTarget(container);
+        return name == null ? null : evalContext.getElementType(name);
     }
 
     @SuppressWarnings("unchecked")
@@ -743,29 +824,51 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return setProperty(target, propName, value, ctx);
     }
 
-    /** @return the value as it was assigned, which has the type of the property */
-    @SuppressWarnings("unchecked")
     private Object setProperty(Object target, String propName, Object value, ParserRuleContext ctx) {
+        return setProperty(target, propName, value, false, ctx);
+    }
+
+    /**
+     * @param isCast whether a number may lose precision, as in a compound assignment
+     * @return the value as it was assigned, which has the type of the property
+     */
+    @SuppressWarnings("unchecked")
+    private Object setProperty(Object target, String propName, Object value, boolean isCast, ParserRuleContext ctx) {
         if (target instanceof java.util.Map map) {
             map.put(propName, value);
             return value;
         }
+        Class<?> type = classOf(target);
+        if (type != null) { // Point.count = 5
+            evalContext.checkMember(target, ctx, propName);
+            return setField(null, type, propName, value, isCast, ctx);
+        }
         String setterName = "set" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
         evalContext.checkMember(target, ctx, propName, setterName);
-        var setter = MethodInvoker.find(target, setterName, new Object[]{value});
+        var setter = InterpretedClass.findOwnField(target.getClass(), propName) != null
+                     ? null : MethodInvoker.find(target, setterName, new Object[]{value});
         if (setter != null) {
-            Object converted = Conversions.argument(value, setter.executable().getParameterTypes()[0]);
+            Object converted = toProperty(value, setter.executable().getParameterTypes()[0], isCast);
             MethodInvoker.invoke(target, setter, new Object[]{converted});
             return converted;
         }
+        return setField(target, target.getClass(), propName, value, isCast, ctx);
+    }
+
+    private Object setField(Object target, Class<?> type, String propName, Object value, boolean isCast, ParserRuleContext ctx) {
         try {
-            java.lang.reflect.Field f = target.getClass().getField(propName);
-            Object converted = Conversions.argument(value, f.getType());
+            java.lang.reflect.Field f = type.getField(propName);
+            Object converted = toProperty(value, f.getType(), isCast);
             f.set(target, converted);
             return converted;
         } catch (Exception e) {
-            throw createException("Cannot assign property '" + propName + "' on " + target.getClass().getName(), ctx);
+            throw createException("Cannot assign property '" + propName + "' on " + type.getName(), ctx);
         }
+    }
+
+    private static Object toProperty(Object value, Class<?> type, boolean isCast) {
+        return isCast || ArithmeticOps.asNumber(value) == null || type == java.util.Date.class
+               ? Conversions.argument(value, type) : Conversions.assign(value, type);
     }
 
     private Object getProperty(Object target, String propName, ParserRuleContext ctx) {
@@ -773,6 +876,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (map.containsKey(propName)) {
                 return map.get(propName);
             }
+        }
+        Class<?> type = classOf(target);
+        if (type != null) {
+            try {
+                return type.getField(propName).get(null);
+            } catch (ReflectiveOperationException e) {
+                throw createException("Cannot read '" + propName + "' of " + type.getName(), ctx);
+            }
+        }
+        java.lang.reflect.Field own = InterpretedClass.findOwnField(target.getClass(), propName);
+        if (own != null) {
+            return resolveProperty(target, propName, ctx);
         }
         String getterName = "get" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
         try {
@@ -864,17 +979,23 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw createException("Invalid compound assignment target: " + leftExpr.getText(), ctx);
         }
         right = Conversions.operand(right, place.type());
-        Object result = applyCompoundOp(place.read().get(), right, op, ctx);
-        return place.write().apply(Conversions.cast(result, place.type())); // as in Java, it casts to the type
+        Object   before = place.read().get();
+        Object   result = applyCompoundOp(before, right, op, ctx);
+        Class<?> type   = place.type();
+        if (type == null && place.keepsType() && ArithmeticOps.asNumber(before) != null) {
+            type = before.getClass();
+        }
+        return place.write().apply(Conversions.cast(result, type)); // as in Java, it casts to the type
     }
 
     /**
      * Something that can be read and assigned, such as the property <code>person.age</code>.
      *
-     * @param type  the type of a variable or of the elements of an array, or null if it is not known
-     * @param write assigns a value, and returns it with the type of the place
+     * @param type      the type of a variable or of an element, or null if it is not known
+     * @param keepsType whether it is a variable, whose number keeps its type even if that is not known
+     * @param write     assigns a value, and returns it with the type of the place
      */
-    private record Place(Class<?> type, java.util.function.Supplier<Object> read, java.util.function.UnaryOperator<Object> write) {}
+    private record Place(Class<?> type, boolean keepsType, java.util.function.Supplier<Object> read, java.util.function.UnaryOperator<Object> write) {}
 
     /**
      * Evaluates the parts of an assignment target, such as the index in <code>scores[i++]</code>. Reading and writing
@@ -894,7 +1015,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 throw createException("Cannot change a property on null", expr);
             }
             String name = mrec.identifier().getText();
-            return new Place(null, () -> getProperty(target, name, expr), value -> setProperty(target, name, value, expr));
+            return new Place(null, false, () -> getProperty(target, name, expr), value -> setProperty(target, name, value, true, expr));
         }
 
         if (expr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
@@ -910,20 +1031,20 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 evalContext.clearIndexTarget();
             }
             if (target instanceof java.util.Map map) {
-                return new Place(null, () -> map.get(index), value -> {
+                return new Place(elementType(sbec.expression(0)), false, () -> map.get(index), value -> {
                     map.put(index, value);
                     return value;
                 });
             }
             int position = ((Number) index).intValue();
             if (target instanceof java.util.List list) {
-                return new Place(null, () -> list.get(position), value -> {
+                return new Place(elementType(sbec.expression(0)), false, () -> list.get(position), value -> {
                     list.set(position, value);
                     return value;
                 });
             }
             if (target.getClass().isArray()) {
-                return new Place(target.getClass().getComponentType(), () -> java.lang.reflect.Array.get(target, position), value -> {
+                return new Place(target.getClass().getComponentType(), false, () -> java.lang.reflect.Array.get(target, position), value -> {
                     java.lang.reflect.Array.set(target, position, coerceArrayElement(target.getClass().getComponentType(), value));
                     return java.lang.reflect.Array.get(target, position);
                 });
@@ -935,11 +1056,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (name == null) {
             return null;
         }
-        if (withTarget != null && !evalContext.hasVariable(name)) {
+        if (isSetOnTarget(name)) {
             Object target = withTarget;
-            return new Place(null, () -> getProperty(target, name, expr), value -> setProperty(target, name, value, expr));
+            return new Place(null, false, () -> getProperty(target, name, expr), value -> setProperty(target, name, value, true, expr));
         }
-        return new Place(evalContext.getVariableType(name), () -> evalContext.getVariable(name),
+        return new Place(evalContext.getVariableType(name), true, () -> evalContext.getVariable(name),
                          value -> evalContext.setVariable(name, value));
     }
 
@@ -1140,9 +1261,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             return list.get(idx);
         }
         if (target.getClass().isArray()) {
+            if (target.getClass().getComponentType().isPrimitive()) {lastPrimitive = ctx;}
             return java.lang.reflect.Array.get(target, idx);
         }
         if (target instanceof String s) {
+            lastPrimitive = ctx;
             return s.charAt(idx);
         }
         throw createException("Cannot index " + target.getClass().getName(), ctx);
@@ -1626,6 +1749,21 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitMemberReferenceExpression(Mvel3Parser.MemberReferenceExpressionContext ctx) {
+        InterpretedClass.ClassScope scope = evalContext.getClassScope();
+        if (scope != null) {
+            if (ctx.methodCall() != null && ctx.expression().getText().equals("super")) { // super.toString()
+                return scope.callSuper(null, ctx.methodCall().identifier().getText(), evaluateArguments(ctx.methodCall().arguments()));
+            }
+            if (ctx.SUPER() != null && ctx.superSuffix().identifier() != null && ctx.superSuffix().arguments() != null) { // Iterable.super.spliterator()
+                return scope.callSuper(evalContext.resolveClass(ctx.expression().getText()), ctx.superSuffix().identifier().getText(),
+                                       evaluateArguments(ctx.superSuffix().arguments()));
+            }
+            if (ctx.THIS() != null) { // Point.this
+                for (; scope != null; scope = scope.getOuterClassScope()) {
+                    if (scope.getOwner().getSimpleName().equals(ctx.expression().getText())) {return scope.getSelf();}
+                }
+            }
+        }
         Object target = resolveTarget(ctx);
         if (target instanceof PackagePrefix pp) {
             return tryResolveFqcn(pp, ctx);
@@ -1764,7 +1902,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             String   methodName = ctx.methodCall().identifier().getText();
             Object[] args       = evaluateArguments(ctx.methodCall().arguments());
             try {
-                return MethodInvoker.invokeStatic(cls, methodName, args);
+                return MethodInvoker.invokeStatic(cls, methodName, args, method -> setLastCall(ctx, method));
             } catch (Exception e) {
                 throw wrapException(e, ctx);
             }
@@ -1794,7 +1932,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             String   methodName = ctx.methodCall().identifier().getText();
             Object[] args       = evaluateArguments(ctx.methodCall().arguments());
             if (target != null && target.getClass().isArray()) {
-                Object result = tryDispatchArrayMethod(target, methodName, args, ctx);
+                Object result = tryDispatchArrayMethod(target, methodName, TypedArgument.valuesOf(args), ctx);
                 if (result != ARRAY_METHOD_NOT_HANDLED) {
                     return result;
                 }
@@ -2326,15 +2464,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (target == null) {
             throw createException("Cannot apply compact-with on null: " + name, ctx);
         }
-        for (Mvel3Parser.CompactWithAssignmentContext assignment : ctx.compactWithAssignment()) {
-            String propName   = assignment.identifier().getText();
-            Object value      = visit(assignment.expression());
-            String setterName = "set" + Character.toUpperCase(propName.charAt(0)) + propName.substring(1);
-            try {
-                invokeMethod(target, setterName, new Object[]{value}, ctx);
-            } catch (Exception e) {
-                throw wrapException(e, ctx);
+        Object previousWithTarget = this.withTarget;
+        this.withTarget = target;
+        try {
+            for (Mvel3Parser.CompactWithAssignmentContext assignment : ctx.compactWithAssignment()) {
+                setProperty(target, assignment.identifier().getText(), unwrapClassRef(visit(assignment.expression())), assignment);
             }
+        } finally {
+            this.withTarget = previousWithTarget;
         }
         return target;
     }
@@ -2361,6 +2498,22 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return executeOnTarget(target, ctx.statement());
     }
 
+    /** Whether an assignment to the name in a with-block goes to the object, and not to a variable. */
+    private boolean isSetOnTarget(String name) {
+        if (withTarget == null) {return false;}
+        if (withTarget instanceof java.util.Map || !evalContext.hasVariable(name)) {return true;}
+        String setter = accessorName("set", name);
+        for (java.lang.reflect.Method method : withTarget.getClass().getMethods()) {
+            if (method.getParameterCount() == 1 && (method.getName().equals(setter) || method.getName().equals(name))) {return true;}
+        }
+        try {
+            withTarget.getClass().getField(name);
+            return true;
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
+    }
+
     private Object executeOnTarget(Object target, java.util.List<Mvel3Parser.StatementContext> statements) {
         Object previousWithTarget = this.withTarget;
         this.withTarget = target;
@@ -2376,6 +2529,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @Override
     public Object visitMethodCallExpression(Mvel3Parser.MethodCallExpressionContext ctx) {
+        if (ctx.methodCall().identifier() == null) {
+            throw createException("Only the first statement of a constructor can call another one", ctx);
+        }
         String methodName = ctx.methodCall().identifier().getText();
         if (withTarget != null) {
             Object[] args = evaluateArguments(ctx.methodCall().arguments());
@@ -2385,7 +2541,28 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 throw wrapException(e, ctx);
             }
         }
-        throw createException("Standalone method calls not yet supported: " + methodName, ctx);
+        InterpretedClass.ClassScope scope = evalContext.getClassScope();
+        if (scope != null) {
+            Object[] args = evaluateArguments(ctx.methodCall().arguments());
+            for (; scope != null; scope = scope.getOuterClassScope()) {
+                var method = scope.findMethod(methodName, args);
+                if (method != null) {return scope.call(method, args);}
+            }
+        }
+        java.util.List<Class<?>> owners = evalContext.getStaticImportsOf(methodName);
+        if (!owners.isEmpty()) {
+            Object[] args = evaluateArguments(ctx.methodCall().arguments());
+            for (Class<?> owner : owners) {
+                if (MethodInvoker.hasStatic(owner, methodName, args)) {
+                    try {
+                        return MethodInvoker.invokeStatic(owner, methodName, args, method -> setLastCall(ctx, method));
+                    } catch (Exception e) {
+                        throw wrapException(e, ctx);
+                    }
+                }
+            }
+        }
+        throw createException("No method " + methodName + " is known here", ctx);
     }
 
     @Override
@@ -2432,7 +2609,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     return new InterpretedMethodReference(target, methodName);
                 }
                 Class<?> type = evalContext.resolveClass(name);
-                return new InterpretedMethodReference(type, methodName);
+                return new InterpretedMethodReference(type, methodName).in(evalContext);
             }
             Object target = unwrapClassRef(visit(ctx.expression()));
             if (target == null) {
@@ -2447,16 +2624,16 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             if (ctx.NEW() != null) {
                 Class<?> componentType = resolveArrayComponentType(ctx.typeType());
                 Class<?> created       = componentType != null ? componentType.arrayType() : resolveTypeFromTypeType(ctx.typeType());
-                return new InterpretedMethodReference(created, InterpretedMethodReference.CONSTRUCTOR);
+                return new InterpretedMethodReference(created, InterpretedMethodReference.CONSTRUCTOR).in(evalContext);
             }
             String   typeName = ctx.typeType().getText();
             Class<?> type     = evalContext.resolveClass(typeName);
-            return new InterpretedMethodReference(type, methodName);
+            return new InterpretedMethodReference(type, methodName).in(evalContext);
         }
 
         if (ctx.classType() != null) {
             return new InterpretedMethodReference(evalContext.resolveClass(ctx.classType().getText()),
-                                                  InterpretedMethodReference.CONSTRUCTOR);
+                                                  InterpretedMethodReference.CONSTRUCTOR).in(evalContext);
         }
 
         throw createException("Unsupported method reference: " + ctx.getText(), ctx);
@@ -2473,7 +2650,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             Class<?> clazz = evalContext.resolveClass(className);
             Object[] args  = evaluateArguments(creator.classCreatorRest().arguments());
             if (creator.classCreatorRest().classBody() != null) {
-                return createAnonymousClass(clazz, creator.classCreatorRest().classBody(), ctx);
+                return createAnonymousClass(clazz, args, creator.classCreatorRest().classBody(), ctx);
             }
             return constructInstance(clazz, args, ctx);
         }
@@ -2500,31 +2677,48 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         throw createException("Unsupported object creation: " + ctx.getText(), ctx);
     }
 
-    /** An anonymous class that implements an interface, and has nothing but methods. */
-    private Object createAnonymousClass(Class<?> type, Mvel3Parser.ClassBodyContext body, ParserRuleContext ctx) {
-        if (!type.isInterface()) {
-            throw createException("An anonymous class can only implement an interface here; to extend "
-                                  + type.getName() + ", the code has to be compiled", ctx);
+    private Object createAnonymousClass(Class<?> type, Object[] args, Mvel3Parser.ClassBodyContext body, ParserRuleContext ctx) {
+        try {
+            return new InterpretedClass(type, body, evalContext, expression).create(args);
+        } catch (IllegalArgumentException e) {
+            throw createException(e.getMessage(), ctx);
         }
-        java.util.Map<String, InterpretedLambda> methods = new java.util.HashMap<>();
-        for (Mvel3Parser.ClassBodyDeclarationContext declaration : body.classBodyDeclaration()) {
-            Mvel3Parser.MemberDeclarationContext member = declaration.memberDeclaration();
-            if (member == null || member.methodDeclaration() == null || member.methodDeclaration().methodBody().block() == null) {
-                throw createException("An anonymous class can only have methods here; with anything else, the code has to be compiled", ctx);
+    }
+
+    @Override
+    public Object visitLocalTypeDeclaration(Mvel3Parser.LocalTypeDeclarationContext ctx) {
+        try {
+            if (ctx.classDeclaration() != null) {
+                boolean isAbstract = ctx.classOrInterfaceModifier().stream().anyMatch(modifier -> modifier.getText().equals("abstract"));
+                evalContext.declareClass(new InterpretedClass(ctx.classDeclaration(), isAbstract, evalContext, expression));
+            } else if (ctx.recordDeclaration() != null) {
+                evalContext.declareClass(new InterpretedClass(ctx.recordDeclaration(), evalContext, expression));
+            } else {
+                throw createException("Only a class or a record can be declared in a script", ctx);
             }
-            Mvel3Parser.MethodDeclarationContext method     = member.methodDeclaration();
-            java.util.List<String>               parameters = new java.util.ArrayList<>();
-            if (method.formalParameters().formalParameter() != null) {
-                parameters.add(method.formalParameters().formalParameter().variableDeclaratorId().identifier().getText());
-            }
-            if (method.formalParameters().formalParameterList() != null) {
-                method.formalParameters().formalParameterList().formalParameter()
-                      .forEach(parameter -> parameters.add(parameter.variableDeclaratorId().identifier().getText()));
-            }
-            methods.put(method.identifier().getText() + "/" + parameters.size(),
-                        new InterpretedLambda(parameters, method.methodBody().block(), evalContext, expression));
+        } catch (IllegalArgumentException e) {
+            throw createException(e.getMessage(), ctx);
         }
-        return MethodInvoker.implement(type, methods);
+        return null;
+    }
+
+    /** Evaluates the arguments of super(...) or this(...). */
+    Object[] argumentsOf(Mvel3Parser.ArgumentsContext arguments, EvalContext context) {
+        evalContext = context;
+        return evaluateArguments(arguments);
+    }
+
+    /** Runs the statements of a constructor. */
+    void run(java.util.List<Mvel3Parser.BlockStatementContext> statements, EvalContext context) {
+        evalContext = context;
+        statements.forEach(this::visit);
+    }
+
+    /** The value that a field starts with. */
+    Object initializerValue(Mvel3Parser.VariableInitializerContext initializer, Class<?> type, EvalContext context) {
+        evalContext = context;
+        return initializer.arrayInitializer() != null ? buildArrayFromInitializer(type, initializer.arrayInitializer())
+                                                      : unwrapClassRef(visit(initializer.expression()));
     }
 
     private Object buildArrayFromInitializer(Class<?> arrayType, Mvel3Parser.ArrayInitializerContext init) {
@@ -2550,6 +2744,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
 
     private Object constructInstance(Class<?> clazz, Object[] args, org.antlr.v4.runtime.ParserRuleContext ctx) {
+        if (InterpretedObject.class.isAssignableFrom(clazz)) {
+            args = InterpretedClass.withCode(clazz, args, null, evalContext);
+        }
         var c = MethodInvoker.Target.select(java.util.List.of(clazz.getConstructors()), args);
         if (c != null) {
             try {
@@ -2593,7 +2790,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (ctx.statement() != null) {
             return visitStatement(ctx.statement());
         }
-        return null;
+        return ctx.localTypeDeclaration() != null ? visitLocalTypeDeclaration(ctx.localTypeDeclaration()) : null;
     }
 
     @Override
@@ -2701,7 +2898,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private Object handleForStatement(Mvel3Parser.StatementContext ctx) {
         EvalContext outer = evalContext;
-        evalContext = new EvalContext(outer);
+        evalContext = EvalContext.transparent(outer);
         try {
             Mvel3Parser.EnhancedForControlContext efc = ctx.forControl().enhancedForControl();
             return efc != null ? handleEnhancedFor(efc, ctx) : handleBasicFor(ctx);
@@ -2751,36 +2948,36 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         Object iterable = visit(efc.expression());
         Object result   = null;
         Class<?> type   = efc.typeType() != null ? resolveDeclaredType(efc.typeType()) : null;
+        java.util.Iterator<?> items;
+        boolean isArray = iterable != null && iterable.getClass().isArray() && iterable.getClass().getComponentType().isPrimitive();
         if (iterable instanceof Iterable<?> iter) {
-            for (Object item : iter) {
-                evalContext.declareVariable(varName, type, item);
-                try {
-                    result = visit(ctx.statement(0));
-                } catch (BreakSignal e) {
-                    checkLabel(e, e.getLabel(), ctx);
-                    break;
-                } catch (ContinueSignal e) {
-                    checkLabel(e, e.getLabel(), ctx);
-                    // continue to next iteration
-                }
-            }
+            items = iter.iterator();
         } else if (iterable != null && iterable.getClass().isArray()) {
-            int len = java.lang.reflect.Array.getLength(iterable);
-            for (int i = 0; i < len; i++) {
-                evalContext.declareVariable(varName, type, java.lang.reflect.Array.get(iterable, i));
-                try {
-                    result = visit(ctx.statement(0));
-                } catch (BreakSignal e) {
-                    checkLabel(e, e.getLabel(), ctx);
-                    break;
-                } catch (ContinueSignal e) {
-                    checkLabel(e, e.getLabel(), ctx);
-                    // continue to next iteration
-                }
-            }
+            items = java.util.stream.IntStream.range(0, java.lang.reflect.Array.getLength(iterable))
+                                              .mapToObj(i -> java.lang.reflect.Array.get(iterable, i)).iterator();
         } else {
             throw new InterpreterException("Cannot iterate over: " + (iterable == null ? "null" : iterable.getClass().getName()),
                                            0, 0, expression, efc.getText(), null);
+        }
+        EvalContext outer = evalContext;
+        while (items.hasNext()) {
+            evalContext = new EvalContext(outer); // each time a new variable, which a lambda can keep
+            Object item = items.next();
+            evalContext.declareVariable(varName, type, item);
+            if (item != null) {
+                evalContext.setStaticType(varName, isArray ? unboxed(item.getClass()) : item.getClass());
+            }
+            try {
+                result = visit(ctx.statement(0));
+            } catch (BreakSignal e) {
+                checkLabel(e, e.getLabel(), ctx);
+                break;
+            } catch (ContinueSignal e) {
+                checkLabel(e, e.getLabel(), ctx);
+                // continue to next iteration
+            } finally {
+                evalContext = outer;
+            }
         }
         return result;
     }
@@ -2947,7 +3144,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
 
             String name = identifiers.get(0).getText();
-            evalContext.declareVariable(name, value);
+            evalContext.declareVariable(name, ctx.LBRACK() != null ? null : typeOfNew(ctx.expression(), value), value);
+            evalContext.setStaticType(name, staticTypeOf(ctx.expression(), value));
+            if (ctx.expression() instanceof Mvel3Parser.ObjectCreationExpressionContext creation) {
+                evalContext.setTypeText(name, creation.creator().createdName() == null ? null : creation.creator().createdName().getText());
+            }
             return value;
         }
         if (ctx.variableDeclarators() != null) {
@@ -2998,6 +3199,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 } else {
                     value = evalContext.declareVariable(name, declaredType, value);
                 }
+                evalContext.setTypeText(name, typeCtx == null ? null : typeCtx.getText());
                 lastValue = value;
             }
             return lastValue;
@@ -3184,7 +3386,11 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         for (PropertyResolver resolver : evalContext.getResolvers()) {
             if (resolver.canResolve(target, name)) {
                 try {
-                    return resolver.resolve(target, name);
+                    Object value = resolver.resolve(target, name);
+                    lastPropertyAccess = ctx;
+                    lastOwner          = target.getClass();
+                    lastProperty       = name;
+                    return value;
                 } catch (Exception e) {
                     throw wrapException(e, ctx);
                 }
@@ -3204,17 +3410,73 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     /** Calls a method of a value, if the class filter permits it. */
     private Object invokeMethod(Object target, String name, Object[] args, ParserRuleContext ctx) {
         evalContext.checkMember(target, ctx, name);
-        return MethodInvoker.invoke(target, name, args);
+        java.lang.reflect.Method[] called = new java.lang.reflect.Method[1];
+        Object result = MethodInvoker.invoke(target, name, args, method -> called[0] = method);
+        setLastCall(ctx, called[0]);
+        return result;
+    }
+
+    /** The last call that was evaluated and its method. With them an argument that is a call has a type. */
+    private ParserRuleContext        lastCall;
+    private java.lang.reflect.Method lastMethod;
+
+    private ParserRuleContext lastPropertyAccess;
+    private Class<?>          lastOwner;
+    private String            lastProperty;
+    /** The last access to an element of an array of primitives. */
+    private ParserRuleContext lastPrimitive;
+
+    private void setLastCall(ParserRuleContext ctx, java.lang.reflect.Method method) {
+        lastCall   = ctx;
+        lastMethod = method;
+    }
+
+    /** The type that Java gives the expression, or null if it is not known. */
+    private Class<?> staticTypeOf(Mvel3Parser.ExpressionContext expr, Object value) {
+        if (expr instanceof Mvel3Parser.PrimaryExpressionContext primaryExpr) {
+            Mvel3Parser.PrimaryContext primary = primaryExpr.primary();
+            if (primary.expression() != null) {return staticTypeOf(primary.expression(), value);}
+            if (primary.literal() != null) {return value == null ? void.class : unboxed(value.getClass());}
+            if (primary.identifier() == null) {return null;}
+            String name = primary.identifier().getText();
+            if (evalContext.hasVariable(name)) {return evalContext.getStaticType(name);}
+            java.lang.reflect.Field constant = evalContext.findImportedConstant(name);
+            return constant == null ? null : constant.getType();
+        }
+        if (expr instanceof Mvel3Parser.CastExpressionContext cast) {
+            return cast.typeType().size() > 1 ? null : evalContext.resolveClass(InterpreterValidator.withoutGenerics(cast.typeType(0).getText()));
+        }
+        if (expr == lastCall && (expr instanceof Mvel3Parser.MemberReferenceExpressionContext || expr instanceof Mvel3Parser.MethodCallExpressionContext)) {
+            Class<?> type = lastMethod.getReturnType();
+            return lastMethod.getGenericReturnType() instanceof Class<?> ? type : value == null ? null : value.getClass();
+        }
+        if (expr == lastPropertyAccess && value != null) {
+            Class<?> type = ReflectivePropertyResolver.typeOf(lastOwner, lastProperty);
+            return type == null ? value.getClass() : type;
+        }
+        if (expr instanceof Mvel3Parser.SquareBracketExpressionContext && value != null) {
+            return expr == lastPrimitive ? unboxed(value.getClass()) : value.getClass();
+        }
+        if (expr instanceof Mvel3Parser.BinaryOperatorExpressionContext binary && !isAssignment(binary)
+            || expr instanceof Mvel3Parser.UnaryOperatorExpressionContext) {
+            return value == null ? null : unboxed(value.getClass());
+        }
+        return null;
     }
 
     private Object[] evaluateArguments(Mvel3Parser.ArgumentsContext argsCtx) {
         if (argsCtx == null || argsCtx.expressionList() == null) {
             return new Object[0];
         }
-        return argsCtx.expressionList().expression().stream()
-                      .map(this::visit)
-                      .map(Mvel3InterpreterVisitor::unwrapClassRef)
-                      .toArray();
+        return argsCtx.expressionList().expression().stream().map(argument -> {
+            Object value = unwrapClassRef(visit(argument));
+            return TypedArgument.of(value, staticTypeOf(argument, value));
+        }).toArray();
+    }
+
+    /** The class if the value is the name of one, or null. */
+    private static Class<?> classOf(Object value) {
+        return value instanceof ClassRef ref ? ref.cls() : value instanceof Class<?> type ? type : null;
     }
 
     private static Object unwrapClassRef(Object value) {

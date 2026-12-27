@@ -81,7 +81,9 @@ class SameAsJavacTest {
     @MethodSource("notValid")
     void aProgramThatIsNotValidIsNotAccepted(String program) {
         assertThat(DepotRun.compiled(program, DirectBytecode.Mode.OFF)).as("with javac").isEqualTo(DepotRun.INVALID);
-        assertThat(DepotRun.compiled(program, DirectBytecode.Mode.REQUIRE)).as("straight to bytecode").startsWith(DepotRun.DECLINED);
+        // Some of them are refused before it comes to the backend.
+        assertThat(DepotRun.compiled(program, DirectBytecode.Mode.REQUIRE)).as("straight to bytecode")
+                .matches(outcome -> outcome.startsWith(DepotRun.DECLINED) || outcome.equals(DepotRun.INVALID));
     }
 
     /** Java 21 brought these. The backend does not compile them yet, and javac takes them only where Java has them. */

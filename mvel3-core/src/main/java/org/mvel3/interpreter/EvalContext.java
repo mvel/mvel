@@ -10,6 +10,7 @@ public class EvalContext {
 
     private final Map<String, Object>    variables;
     private final Map<String, Class<?>>  variableTypes = new java.util.HashMap<>();
+    private Map<String, String>          typeTexts;
     private final List<PropertyResolver> resolvers;
     private final EvalContext            parent;
     private final Set<String>            imports;
@@ -26,6 +27,7 @@ public class EvalContext {
         this.parent    = null;
         this.imports   = imports;
         this.classCache = new java.util.HashMap<>();
+        this.staticImports = new java.util.HashMap<>();
         discoverProviders();
     }
 
@@ -43,6 +45,7 @@ public class EvalContext {
         this.parent    = parent;
         this.imports   = parent.imports;
         this.classCache = parent.classCache;
+        this.staticImports = parent.staticImports;
         this.classLoader = parent.classLoader;
         this.classFilter = parent.classFilter;
         this.operators   = parent.operators;
@@ -56,6 +59,83 @@ public class EvalContext {
             return parent.getVariable(name);
         }
         return null;
+    }
+
+    private Map<org.antlr.v4.runtime.ParserRuleContext, Class<?>> classes;
+    private Map<String, InterpretedClass>                         localClasses;
+
+    /** Sets where the classes that the script declares are kept, so that each is made only once. */
+    EvalContext withClasses(Map<org.antlr.v4.runtime.ParserRuleContext, Class<?>> classes) {
+        this.classes = classes;
+        return this;
+    }
+
+    Map<org.antlr.v4.runtime.ParserRuleContext, Class<?>> getClasses() {
+        if (classes != null) {return classes;}
+        return parent != null ? parent.getClasses() : (classes = new java.util.IdentityHashMap<>());
+    }
+
+    ClassLoader getClassLoader() {
+        return classLoader;
+    }
+
+    /** Whether a variable that is assigned without a declaration goes to the parent. */
+    private boolean isTransparent;
+
+    static EvalContext transparent(EvalContext parent) {
+        EvalContext context = new EvalContext(parent);
+        context.isTransparent = true;
+        return context;
+    }
+
+    /** The types of variables that can hold any value, but have a type for the selection of a method. */
+    private Map<String, Class<?>> staticTypes;
+
+    void setStaticType(String name, Class<?> type) {
+        if (type == null) {return;}
+        if (!variables.containsKey(name)) {
+            if (parent != null) {parent.setStaticType(name, type);}
+            return;
+        }
+        if (staticTypes == null) {staticTypes = new java.util.HashMap<>();}
+        staticTypes.put(name, type);
+    }
+
+    /** The type by which Java selects a method for the variable as an argument, or null if it is not known. */
+    Class<?> getStaticType(String name) {
+        if (!variables.containsKey(name)) {return parent == null ? null : parent.getStaticType(name);}
+        Class<?> type = variableTypes.get(name);
+        return type != null || staticTypes == null ? type : staticTypes.get(name);
+    }
+
+    /** Declares a variable that is assigned without a declaration. */
+    Object addVariable(String name, Class<?> type, Object value) {
+        return isTransparent ? parent.addVariable(name, type, value) : declareVariable(name, type, value);
+    }
+
+    void declareClass(InterpretedClass type) {
+        if (localClasses == null) {localClasses = new java.util.HashMap<>();}
+        localClasses.put(type.getSimpleName(), type);
+    }
+
+    /** All local classes that can be seen here. */
+    java.util.stream.Stream<InterpretedClass> localClasses() {
+        java.util.stream.Stream<InterpretedClass> here = localClasses == null ? java.util.stream.Stream.empty() : localClasses.values().stream();
+        return parent == null ? here : java.util.stream.Stream.concat(here, parent.localClasses());
+    }
+
+    InterpretedClass findLocalClass(Class<?> type) {
+        return localClasses().filter(local -> local.getType() == type).findFirst().orElse(null);
+    }
+
+    private Class<?> findLocalClass(String name) {
+        InterpretedClass local = localClasses == null ? null : localClasses.get(name);
+        return local != null ? local.getType() : parent != null ? parent.findLocalClass(name) : null;
+    }
+
+    /** The innermost class whose code this is, or null outside of one. */
+    InterpretedClass.ClassScope getClassScope() {
+        return parent == null ? null : parent.getClassScope();
     }
 
     public boolean hasVariable(String name) {
@@ -82,6 +162,7 @@ public class EvalContext {
     public void declareVariable(String name, Object value) {
         variables.put(name, value);
         variableTypes.remove(name);
+        if (typeTexts != null) {typeTexts.remove(name);}
     }
 
     /** Declares a variable that only takes values of the given type. */
@@ -95,6 +176,37 @@ public class EvalContext {
     /** Sets the declared type of a variable whose value is already in this context. */
     void setVariableType(String name, Class<?> type) {
         variableTypes.put(name, type);
+    }
+
+    /** Sets the type of the variable as it is written, whose type arguments tell what a list or map may hold. */
+    void setTypeText(String name, String text) {
+        if (text != null && text.indexOf('<') >= 0) {
+            if (typeTexts == null) {typeTexts = new java.util.HashMap<>();}
+            typeTexts.put(name, text);
+        }
+    }
+
+    /** The class of the values in the list or map that is in the variable, or null if it is not known. */
+    Class<?> getElementType(String name) {
+        if (!variables.containsKey(name) && parent != null) {
+            return parent.getElementType(name);
+        }
+        return elementTypeOf(typeTexts == null ? null : typeTexts.get(name));
+    }
+
+    Class<?> elementTypeOf(String text) {
+        if (text == null || text.indexOf('<') < 0) {return null;}
+        int start = text.indexOf('<') + 1;
+        int depth = 0;
+        for (int i = start; i < text.length() - 1; i++) { // the value is the last argument, as in Map<String, Long>
+            char c = text.charAt(i);
+            if (c == '<') {depth++;} else if (c == '>') {depth--;} else if (c == ',' && depth == 0) {start = i + 1;}
+        }
+        try {
+            return resolveClass(text.substring(start, text.lastIndexOf('>')).trim());
+        } catch (IllegalArgumentException e) {
+            return null; // such as a wildcard
+        }
     }
 
     /** The declared type of a variable, or null if it is not known. */
@@ -155,6 +267,7 @@ public class EvalContext {
     }
 
     private final java.util.Map<String, Class<?>> classCache;
+    private final java.util.Map<String, java.util.List<Class<?>>> staticImports;
 
     private ClassLoader classLoader = EvalContext.class.getClassLoader();
 
@@ -216,12 +329,54 @@ public class EvalContext {
         for (java.lang.reflect.Field f : target.getClass().getFields()) {
             if (members.contains(f.getName())) {declaring.add(f.getDeclaringClass());}
         }
+        if (declaring.stream().anyMatch(InterpretedObject.class::isAssignableFrom)) {return;} // the script's own code
         if (!declaring.isEmpty() && declaring.stream().noneMatch(classFilter::accept)) {
             throw InterpreterValidator.rejected(declaring.iterator().next(), ctx);
         }
     }
 
+    /** The classes from which a static import takes the member, as in <code>java.lang.Math.max</code> or <code>java.lang.Math.*</code>. */
+    java.util.List<Class<?>> getStaticImportsOf(String member) {
+        java.util.List<Class<?>> known = staticImports.get(member);
+        if (known == null) {
+            known = findStaticImportsOf(member);
+            staticImports.put(member, known);
+        }
+        return known;
+    }
+
+    private java.util.List<Class<?>> findStaticImportsOf(String member) {
+        java.util.List<Class<?>> owners = new java.util.ArrayList<>();
+        for (String imported : imports) {
+            int    dot  = imported.lastIndexOf('.');
+            String name = imported.substring(dot + 1);
+            if (dot > 0 && (name.equals(member) || name.equals("*"))) {
+                try {
+                    owners.add(resolveClass(imported.substring(0, dot)));
+                } catch (IllegalArgumentException e) {
+                    // the import of a class or a package
+                }
+            }
+        }
+        return owners;
+    }
+
+    /** The constant that a static import makes known by that name, or null. */
+    java.lang.reflect.Field findImportedConstant(String name) {
+        for (Class<?> owner : getStaticImportsOf(name)) {
+            try {
+                java.lang.reflect.Field field = owner.getField(name);
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {return field;}
+            } catch (NoSuchFieldException e) {
+                // of another class
+            }
+        }
+        return null;
+    }
+
     public Class<?> resolveClass(String simpleName) {
+        Class<?> local = findLocalClass(InterpreterValidator.withoutGenerics(simpleName));
+        if (local != null) {return local;}
         Class<?> cached = classCache.get(simpleName);
         if (cached != null) return cached;
         Class<?> resolved = simpleName.endsWith("[]")

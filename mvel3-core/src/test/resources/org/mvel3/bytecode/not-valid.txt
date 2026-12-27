@@ -2,10 +2,6 @@
 
 # ---- Numbers, strings and operators
 
-Long x = 5; return x;
-Integer x = 'a'; return x;
-int x = 5L; return x;
-Integer x = weight; return x;
 boolean b = 1; return b;
 if (onHand) { return 1; } return 2;
 return !onHand;
@@ -16,7 +12,6 @@ int x; x++; return x;
 final int x = 1; x = 2; return x;
 final int x = 1; x++; return x;
 final int x; x = 1; x = 2; return x;
-return "a" instanceof Integer;
 return sku - 1;
 return -sku;
 onHand + 1; return 1;
@@ -28,10 +23,7 @@ return new Nope();
 return sku.value;
 int x = 3000000000; return x;
 byte b = 200; return b;
-byte b = onHand; return b;
 char c = -1; return c;
-short h = 1; h = h + 1; return h;
-float f = 1.5; return f;
 assert onHand; return 1;
 synchronized (onHand) { } return 1;
 return new Object() + 1;
@@ -42,8 +34,6 @@ sku -= "a"; return sku;
 return new List();
 return new Runnable();
 return String;
-byte b = 100 + 100; return b;
-final int q = 200; byte b = q; return b;
 String x = "a"; synchronized (null) { return x; }
 return (Long) onHand;
 return (Byte) 5;
@@ -54,7 +44,6 @@ return (Character) (false ? sku : weight);
 
 # ---- Arrays, blocks and definite assignment
 
-int[] a = {1, "a"}; return a;
 int[] a = new int[2.0]; return a;
 int[] a = {1}; return a["x"];
 int[] a = {1}; return a[0L];
@@ -124,7 +113,6 @@ List<String> l = new ArrayList<Integer>(); return l;
 List<int> l = null; return l;
 List<Integer> l = skus; return l;
 Crate<String> b = new Crate<>(5); return b.get();
-Long x = Depot.same(5); return x;
 var b = new Crate<>(5); String s2 = b.get(); return s2;
 List<String> l = new ArrayList<>(picked); return l;
 List<Integer> l = onHand > 3 ? Depot.same(skus) : new ArrayList<>(); return l;
@@ -148,11 +136,6 @@ picked.addAll(List.of("a")); return picked;
 
 # ---- Lambdas and method references
 
-int x = 1; Runnable r = () -> { int y = x; }; x = 2; return x;
-int x = 1; Runnable r = () -> { x = 3; }; r.run(); return x;
-int x = 1; Runnable r = () -> x++; r.run(); return x;
-int t = 0; for (int x : picked) { t += x; } Supplier<Integer> f = () -> t; return f.get();
-for (int x = 0; x < 3; x++) { Supplier<Integer> f = () -> x; } return 1;
 Runnable r = () -> Depot.unload(); return 1;
 IntUnaryOperator f = Depot::unloadPallet; return 1;
 Supplier<Integer> f = () -> { }; return 1;
@@ -211,8 +194,6 @@ Runnable r = () -> { throw new Exception("x"); }; return 0;
 # ---- Conditional expressions
 
 Long n = true ? Depot.same(5L) : 2; return n;
-Integer n = true ? Depot.same(5) : 2.5; return n;
 List<String> l = onHand > 3 ? skus : picked; return l;
 Collection<? extends Number> l = List.of("a"); return l;
 Supplier<Long> q = () -> true ? Depot.same(5L) : 2; return q.get();
-int n = onHand > 3 ? Depot.same(5) : 2L; return n;

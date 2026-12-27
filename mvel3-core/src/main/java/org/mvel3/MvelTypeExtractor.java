@@ -256,6 +256,42 @@ public class MvelTypeExtractor extends TypeExtractor {
         return type.isWildcard() && type.asWildcard().isBounded() ? type.asWildcard().getBoundedType() : type;
     }
 
+    /** The solver does not know what is behind a qualified class name, as in <code>java.time.LocalDate.MIN</code>. */
+    @Override
+    public ResolvedType visit(com.github.javaparser.ast.expr.FieldAccessExpr node, Boolean solveLambdas) {
+        try {
+            return super.visit(node, solveLambdas);
+        } catch (UnsolvedSymbolException e) {
+            var type = findQualified(node);
+            if (type.isPresent()) {
+                return new ReferenceTypeImpl(type.get());
+            }
+            return findQualified(node.getScope()).filter(owner -> owner.hasField(node.getNameAsString()))
+                                                 .orElseThrow(() -> e).getField(node.getNameAsString()).getType();
+        }
+    }
+
+    /** The text of a name such as <code>java.util.List</code>, or null if the expression is something else. */
+    public static String qualifiedName(com.github.javaparser.ast.expr.Expression expr) {
+        if (expr instanceof DrlNameExpr name) {return name.getNameAsString();}
+        if (expr instanceof NameExpr name) {return name.getNameAsString();}
+        String scope = expr instanceof com.github.javaparser.ast.expr.FieldAccessExpr access ? qualifiedName(access.getScope()) : null;
+        return scope == null ? null : scope + "." + expr.asFieldAccessExpr().getNameAsString();
+    }
+
+    private Optional<com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration> findQualified(com.github.javaparser.ast.expr.Expression name) {
+        String text = qualifiedName(name);
+        if (text == null || !text.contains(".")) {
+            return Optional.empty();
+        }
+        try {
+            var found = typeSolver.tryToSolveType(text);
+            return found.isSolved() ? Optional.of(found.getCorrespondingDeclaration()) : Optional.empty();
+        } catch (IllegalArgumentException e) {
+            return Optional.empty(); // a record, which the solver does not support
+        }
+    }
+
     /**
      * The solver takes a type variable from the first argument that has it, and so <code>Arrays.asList("a", 1)</code>
      * for a list of strings. If the others have another type, all that is said here is that it is an object.
@@ -265,7 +301,7 @@ public class MvelTypeExtractor extends TypeExtractor {
         MethodUsage  method   = facade.solveMethodAsUsage(node);
         ResolvedType returned = method.returnType();
         ResolvedType declared = method.getDeclaration().getReturnType();
-        if (node.getArguments().size() < 2 || !returned.isReferenceType()) {
+        if (node.getTypeArguments().isPresent() || node.getArguments().size() < 2 || !returned.isReferenceType()) {
             return returned;
         }
         for (ResolvedTypeParameterDeclaration variable : method.getDeclaration().getTypeParameters()) {

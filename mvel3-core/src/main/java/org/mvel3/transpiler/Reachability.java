@@ -92,21 +92,24 @@ public final class Reachability {
 
     /** Whether there is a break inside the loop, switch or labeled statement that leaves it. */
     private static boolean hasBreak(Statement target) {
-        return target.findFirst(BreakStmt.class, breakStmt -> {
-            String label = breakStmt.getLabel().map(SimpleName::getIdentifier).orElse(null);
-            Node node = breakStmt;
-            while (node != target) {
-                node = node.getParentNode().orElseThrow();
-                boolean isLeft = label != null
-                                 ? node instanceof LabeledStmt labeled && labeled.getLabel().getIdentifier().equals(label)
-                                 : node instanceof WhileStmt || node instanceof DoStmt
-                                   || node instanceof ForStmt || node instanceof ForEachStmt
-                                   || node instanceof SwitchStmt;
-                if (isLeft) {
-                    return node == target;
-                }
+        return target.findFirst(BreakStmt.class, breakStmt -> targetOf(breakStmt) == target).isPresent();
+    }
+
+    /** The loop, switch or labeled statement that a break leaves, or null if there is none. */
+    static Node targetOf(BreakStmt breakStmt) {
+        String label = breakStmt.getLabel().map(SimpleName::getIdentifier).orElse(null);
+        Node   node  = breakStmt.getParentNode().orElse(null);
+        while (node != null) {
+            boolean isLeft = label != null
+                             ? node instanceof LabeledStmt labeled && labeled.getLabel().getIdentifier().equals(label)
+                             : node instanceof WhileStmt || node instanceof DoStmt
+                               || node instanceof ForStmt || node instanceof ForEachStmt
+                               || node instanceof SwitchStmt;
+            if (isLeft) {
+                return node;
             }
-            return false;
-        }).isPresent();
+            node = node.getParentNode().orElse(null);
+        }
+        return null;
     }
 }

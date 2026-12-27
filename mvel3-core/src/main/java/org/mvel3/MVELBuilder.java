@@ -443,7 +443,8 @@ public class MVELBuilder<C, W, O> {
         }
         eval.withOperators(operators);
         eval.withClassFilter(classFilter);
-        eval.validate(staticImports != null ? staticImports : Set.of());
+        eval.validate(staticImports != null ? staticImports : Set.of(), !withDeclaration.type().isVoid(),
+                      outType == null || !outType.isVoid());
         return eval;
     }
 

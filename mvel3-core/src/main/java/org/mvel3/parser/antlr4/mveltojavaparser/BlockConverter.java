@@ -1,5 +1,6 @@
 package org.mvel3.parser.antlr4.mveltojavaparser;
 
+import java.util.List;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
@@ -26,22 +27,23 @@ public final class BlockConverter {
         } else {
             BlockStmt blockStmt = new BlockStmt();
             blockStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-            NodeList<Statement> statements = new NodeList<>();
-
-            if (ctx.blockStatement() != null) {
-                for (Mvel3Parser.BlockStatementContext blockStatementCtx : ctx.blockStatement()) {
-                    Node node = convertBlockStatement(blockStatementCtx, mvel3toJavaParserVisitor);
-                    if (node instanceof BlockStmt inlinedBlock && VariableConverter.isInlineDestructuring(inlinedBlock)) {
-                        statements.addAll(inlinedBlock.getStatements());
-                    } else if (node instanceof Statement) {
-                        statements.add((Statement) node);
-                    }
-                }
-            }
-
-            blockStmt.setStatements(statements);
+            blockStmt.setStatements(convertStatements(ctx.blockStatement(), mvel3toJavaParserVisitor));
             return blockStmt;
         }
+    }
+
+    public static NodeList<Statement> convertStatements(final List<Mvel3Parser.BlockStatementContext> contexts,
+            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+        NodeList<Statement> statements = new NodeList<>();
+        for (Mvel3Parser.BlockStatementContext context : contexts) {
+            Node node = convertBlockStatement(context, mvel3toJavaParserVisitor);
+            if (node instanceof BlockStmt inlinedBlock && VariableConverter.isInlineDestructuring(inlinedBlock)) {
+                statements.addAll(inlinedBlock.getStatements());
+            } else if (node instanceof Statement statement) {
+                statements.add(statement);
+            }
+        }
+        return statements;
     }
 
     public static Node convertBlockStatement(final Mvel3Parser.BlockStatementContext ctx,

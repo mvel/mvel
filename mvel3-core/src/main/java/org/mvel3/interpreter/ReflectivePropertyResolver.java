@@ -29,15 +29,34 @@ public class ReflectivePropertyResolver implements PropertyResolver {
         return accessor.get(target);
     }
 
-    private Accessor findAccessor(Class<?> clazz, String name) {
+    /** The declared type of the property, or null if it is not known, as it may depend on type arguments. */
+    static Class<?> typeOf(Class<?> owner, String name) {
+        Accessor accessor = findAccessor(owner, name);
+        return accessor == null || accessor == NO_ACCESSOR ? null : accessor.type();
+    }
+
+    private static Accessor findAccessor(Class<?> clazz, String name) {
+        if (InterpretedObject.class.isAssignableFrom(clazz)) {return buildAccessor(clazz, name);} // the cache would keep the class for ever
         return CACHE.computeIfAbsent(clazz, k -> new ConcurrentHashMap<>())
                 .computeIfAbsent(name, n -> buildAccessor(clazz, n));
     }
 
     private static Accessor buildAccessor(Class<?> clazz, String name) {
         if ("length".equals(name) && clazz.isArray()) {
-            return target -> java.lang.reflect.Array.getLength(target);
+            return new Accessor() {
+                @Override
+                public Object get(Object target) {
+                    return java.lang.reflect.Array.getLength(target);
+                }
+
+                @Override
+                public Class<?> type() {
+                    return int.class;
+                }
+            };
         }
+        Field own = InterpretedClass.findOwnField(clazz, name);
+        if (own != null) {return toFieldAccessor(own);}
         String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
         Method method = findMethod(clazz, "get" + capitalized);
         if (method != null) return toMethodAccessor(MethodInvoker.findAccessibleMethod(method, clazz));
@@ -56,7 +75,7 @@ public class ReflectivePropertyResolver implements PropertyResolver {
     private static Accessor toMethodAccessor(Method method) {
         try {
             MethodHandle handle = MethodHandles.publicLookup().unreflect(method);
-            return new MethodHandleAccessor(handle, method.getName());
+            return new MethodHandleAccessor(handle, method.getName(), plain(method.getGenericReturnType()));
         } catch (IllegalAccessException e) {
             return new MethodAccessor(method);
         }
@@ -65,10 +84,14 @@ public class ReflectivePropertyResolver implements PropertyResolver {
     private static Accessor toFieldAccessor(Field field) {
         try {
             MethodHandle handle = MethodHandles.publicLookup().unreflectGetter(field);
-            return new MethodHandleAccessor(handle, field.getName());
+            return new MethodHandleAccessor(handle, field.getName(), plain(field.getGenericType()));
         } catch (IllegalAccessException e) {
             return new FieldAccessor(field);
         }
+    }
+
+    private static Class<?> plain(java.lang.reflect.Type type) {
+        return type instanceof Class<?> c ? c : null;
     }
 
     private static Method findMethod(Class<?> clazz, String name) {
@@ -82,9 +105,13 @@ public class ReflectivePropertyResolver implements PropertyResolver {
 
     private interface Accessor {
         Object get(Object target);
+
+        default Class<?> type() {
+            return null;
+        }
     }
 
-    private record MethodHandleAccessor(MethodHandle handle, String name) implements Accessor {
+    private record MethodHandleAccessor(MethodHandle handle, String name, Class<?> type) implements Accessor {
         public Object get(Object target) {
             try {
                 return handle.invoke(target);

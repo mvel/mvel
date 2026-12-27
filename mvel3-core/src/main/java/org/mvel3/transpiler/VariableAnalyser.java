@@ -1,4 +1,8 @@
 package org.mvel3.transpiler;
+
+import com.github.javaparser.ast.body.CallableDeclaration;
+import com.github.javaparser.ast.body.ConstructorDeclaration;
+import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
@@ -36,6 +40,24 @@ public class VariableAnalyser extends DrlVoidVisitorAdapter<Void> {
         }
         super.visit(n, arg);
         lambdaParams.removeAll(newParams);
+    }
+
+    // The parameters of a method hide the variables of the same name, as those of a lambda do.
+
+    public void visit(MethodDeclaration n, Void arg) {
+        withParameters(n, () -> super.visit(n, arg));
+    }
+
+    public void visit(ConstructorDeclaration n, Void arg) {
+        withParameters(n, () -> super.visit(n, arg));
+    }
+
+    private void withParameters(CallableDeclaration<?> n, Runnable visit) {
+        Set<String> outer = lambdaParams;
+        lambdaParams = new HashSet<>(outer);
+        n.getParameters().forEach(parameter -> lambdaParams.add(parameter.getNameAsString()));
+        visit.run();
+        lambdaParams = outer;
     }
 
     public void visit(NameExpr n, Void arg) {

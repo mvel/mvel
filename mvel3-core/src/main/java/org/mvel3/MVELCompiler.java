@@ -23,7 +23,6 @@ import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.CastExpr;
-import com.github.javaparser.ast.expr.InstanceOfExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.Name;
@@ -47,6 +46,7 @@ import org.mvel3.lambdaextractor.LambdaRuntime;
 import org.mvel3.lambdaextractor.LambdaUtils;
 import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.transpiler.EvalPre;
+import org.mvel3.transpiler.LastValue;
 import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.MVELTranspiler;
 import org.mvel3.transpiler.Reachability;
@@ -148,24 +148,12 @@ public class MVELCompiler {
                     evalPre = (evalInfo, context, statements) -> {
                         NodeList tempStmts = new NodeList<Statement>();
 
-                        Set<String> instanceofVars = new HashSet<>();
-                        statements.forEach(stmt -> ((Statement) stmt).walk(InstanceOfExpr.class, iof -> {
-                            if (iof.getExpression() instanceof NameExpr ne) {
-                                instanceofVars.add(ne.getNameAsString());
-                            }
-                        }));
-
                         context.getInputs().stream().forEach(var -> {
                             Declaration declr = evalInfo.allVars().get(var);
 
                             MethodCallExpr methodCallExpr = new MethodCallExpr(new NameExpr(evalInfo.contextDeclaration().name()),
                                                                                "get", NodeList.nodeList(new StringLiteralExpr(declr.name())));
-                            Type castType;
-                            if (instanceofVars.contains(declr.name())) {
-                                castType = handleParserResult(context.getParser().parseType("Object"));
-                            } else {
-                                castType = handleParserResult(context.getParser().parseType(declr.type().getCanonicalGenericsName()));
-                            }
+                            Type castType = handleParserResult(context.getParser().parseType(declr.type().getCanonicalGenericsName()));
                             CastExpr castExpr = new CastExpr(castType.clone(),
                                                              methodCallExpr);
 
@@ -248,6 +236,7 @@ public class MVELCompiler {
         }
 
         fixVoidReturns(input.getBlock());
+        convertReturns(input.getBlock(), input.getTranspilerContext(), info.outType());
         org.mvel3.transpiler.MVELToJavaRewriter.finishCollectionLiterals(input.getBlock());
 
         java.util.Set<String> modifiedVars = input.getTranspilerContext().getModifiedContextVars();
@@ -255,6 +244,8 @@ public class MVELCompiler {
             wrapBodyInTryFinally(input.getBlock(), input.getTranspilerContext().getInputs().size(),
                     info.contextDeclaration().name(), modifiedVars);
         }
+
+        org.mvel3.transpiler.CapturedVariables.rewrite(input.getBlock());
 
         CompilationUnit unit = new CompilationUnitGenerator(input.getTranspilerContext().getParser()).createCompilationUnit(input, info);
 
@@ -310,7 +301,9 @@ public class MVELCompiler {
                 last.replace(new com.github.javaparser.ast.stmt.ReturnStmt(expr));
             }
         } else {
-            body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(new com.github.javaparser.ast.expr.NullLiteralExpr()));
+            String value = LastValue.store(body, MVELCompiler::isVoidExpression);
+            body.addStatement(new com.github.javaparser.ast.stmt.ReturnStmt(
+                    value == null ? new com.github.javaparser.ast.expr.NullLiteralExpr() : new NameExpr(value)));
         }
     }
 
@@ -354,6 +347,47 @@ public class MVELCompiler {
         }
     }
 
+
+    /** Converts the numbers that the code returns, if the result is declared as another numeric type or as a String. */
+    private static void convertReturns(com.github.javaparser.ast.stmt.BlockStmt body, org.mvel3.transpiler.context.TranspilerContext<?, ?, ?> context, org.mvel3.Type<?> outType) {
+        if (outType.isVoid() || outType.getClazz() == Object.class) {return;}
+        Class<?>     type   = outType.getClazz();
+        boolean      isConverted = type == String.class || type == Character.class || Number.class.isAssignableFrom(type) && type.getName().startsWith("java.");
+        ResolvedType target      = isConverted ? context.getFacade().getSymbolSolver().classToResolvedType(type) : null;
+        body.findAll(com.github.javaparser.ast.stmt.ReturnStmt.class, MVELCompiler::isReturnOfCode).forEach(ret -> {
+            com.github.javaparser.ast.expr.Expression expr = ret.getExpression().orElseThrow();
+            if (LastValue.isStored(expr)) {
+                ret.setExpression(new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), "convert", NodeList.nodeList(expr,
+                        new com.github.javaparser.ast.expr.ClassExpr(new com.github.javaparser.ast.type.ClassOrInterfaceType(null, type.getCanonicalName())))));
+                if (outType.getGenerics() != null && !outType.getGenerics().isEmpty()) {
+                    ret.setExpression(new CastExpr(handleParserResult(context.getParser().parseType(outType.getCanonicalGenericsName())),
+                                                   ret.getExpression().get()));
+                }
+                return;
+            }
+            if (target == null) {return;}
+            ResolvedType source;
+            try {
+                source = expr.calculateResolvedType();
+            } catch (RuntimeException e) {
+                return; // left to javac
+            }
+            com.github.javaparser.ast.expr.Expression converted = context.getCoercer().convertNumber(source, expr, target);
+            if (converted == null && org.mvel3.transpiler.CoerceRewriter.isNumber(source)) {
+                converted = context.getCoercer().coerce(source, expr, target);
+            }
+            if (converted != null) {
+                ret.setExpression(converted);
+            }
+        });
+    }
+
+    private static boolean isReturnOfCode(com.github.javaparser.ast.stmt.ReturnStmt ret) {
+        return ret.getExpression().isPresent()
+               && ret.findAncestor(com.github.javaparser.ast.expr.LambdaExpr.class).isEmpty()
+               && ret.findAncestor(com.github.javaparser.ast.body.BodyDeclaration.class)
+                     .filter(member -> member.getParentNode().orElse(null) instanceof com.github.javaparser.ast.expr.ObjectCreationExpr).isEmpty();
+    }
 
     /** Imports the class if a literal such as <code>5B</code>, or a sum with one, uses it and the script does not import it. */
     private static void importBigNumber(CompilationUnit unit, String name) {
@@ -593,6 +627,7 @@ public class MVELCompiler {
         java.util.List<Statement> allStmts = new java.util.ArrayList<>(body.getStatements());
         java.util.List<Statement> extraction = new java.util.ArrayList<>(allStmts.subList(0, extractionCount));
         java.util.List<Statement> bodyStmts = new java.util.ArrayList<>(allStmts.subList(extractionCount, allStmts.size()));
+        body.getStatements().clear(); // first, as it takes the parent from the statements
 
         com.github.javaparser.ast.stmt.BlockStmt finallyBlock = new com.github.javaparser.ast.stmt.BlockStmt();
         for (String varName : modifiedVars) {
@@ -605,7 +640,6 @@ public class MVELCompiler {
         com.github.javaparser.ast.stmt.BlockStmt tryBody = new com.github.javaparser.ast.stmt.BlockStmt(new NodeList<>(bodyStmts));
         com.github.javaparser.ast.stmt.TryStmt tryStmt = new com.github.javaparser.ast.stmt.TryStmt(tryBody, new NodeList<>(), finallyBlock);
 
-        body.getStatements().clear();
         extraction.forEach(body::addStatement);
         body.addStatement(tryStmt);
     }

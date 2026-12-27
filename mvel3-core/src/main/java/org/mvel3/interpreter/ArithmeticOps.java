@@ -91,13 +91,27 @@ public class ArithmeticOps {
 
     private static Number integral(Object value, String action) {
         if (value == null) {throw new NullPointerException("Cannot " + action + " null");}
-        Number number = asNumber(value);
+        Number number = value instanceof BigInteger distance && action.equals("shift by") ? distance.intValue() : asNumber(value);
         if (number instanceof Long || number != null && isIntWidth(number)) {return number;}
         throw new ArithmeticException("Cannot " + action + " " + typeName(value));
     }
 
     private static int intValue(Object value) {
         return asNumber(value).intValue();
+    }
+
+    /**
+     * Converts for a plain assignment. A number that the type cannot hold is rejected.
+     *
+     * @param type the declared type of the variable
+     */
+    public static Object assign(Object value, Class<?> type) {
+        return Conversions.assign(value, type);
+    }
+
+    /** Converts as a cast does, by which a number may lose precision. */
+    public static Object cast(Object value, Class<?> type) {
+        return Conversions.cast(value, type);
     }
 
     /** A number, or the code of a character, or null for anything else. */

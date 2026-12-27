@@ -1,8 +1,12 @@
 package org.mvel3.parser.antlr4.mveltojavaparser;
 
 import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
+import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
+import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
+import com.github.javaparser.ast.stmt.ExpressionStmt;
 import org.mvel3.parser.antlr4.ModifiersAnnotations;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
@@ -38,6 +42,14 @@ public final class ConstructorConverter {
         // Handle constructor body
         if (ctx.block() != null) {
             BlockStmt body = (BlockStmt) BlockConverter.convertBlock(ctx.block(), mvel3toJavaParserVisitor);
+            if (!body.getStatements().isEmpty() && body.getStatement(0) instanceof ExpressionStmt first
+                && first.getExpression() instanceof MethodCallExpr call && call.getScope().isEmpty()
+                && (call.getNameAsString().equals("this") || call.getNameAsString().equals("super"))) {
+                var explicit = new ExplicitConstructorInvocationStmt(call.getTypeArguments().map(NodeList::new).orElse(null),
+                                                                     call.getNameAsString().equals("this"), null, new NodeList<>(call.getArguments()));
+                explicit.setTokenRange(first.getTokenRange().orElse(null));
+                body.setStatement(0, explicit);
+            }
             constructorDecl.setBody(body);
         }
 

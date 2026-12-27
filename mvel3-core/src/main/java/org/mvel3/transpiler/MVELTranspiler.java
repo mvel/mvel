@@ -37,6 +37,7 @@ import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSol
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 import org.mvel3.CompilerParameters;
 import org.mvel3.ContentType;
+import org.mvel3.MVELParseException;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.transpiler.context.TranspilerContext;
@@ -59,6 +60,16 @@ public class MVELTranspiler {
 
     public static <T, K, R>  TranspiledResult transpile(CompilerParameters<T, K, R> evalInfo, EvalPre evalPre) {
         return transpile(evalInfo, evalPre, false);
+    }
+
+    /** A block that is a single value needs no semicolon. */
+    private BlockStmt parseValue(String content, MVELParseException error) {
+        try {
+            Expression value = handleParserResult(context.getParser().parseExpression(content));
+            return new BlockStmt(NodeList.nodeList(new ExpressionStmt(value)));
+        } catch (MVELParseException e) {
+            throw error;
+        }
     }
 
     /** @param returnsLastValue whether the caller makes the value of the last statement of a block its result */
@@ -114,7 +125,14 @@ public class MVELTranspiler {
 
 
         if (evalInfo.contentType() == ContentType.BLOCK) {
-            blockStmt = handleParserResult(context.getParser().parseBlock("{" + content + "}\n"));
+            try {
+                blockStmt = handleParserResult(context.getParser().parseBlock("{" + content + "}\n"));
+            } catch (MVELParseException e) {
+                blockStmt = parseValue(content, e);
+            }
+            if (returnsLastValue) { // or a value that becomes a method call would pass as a statement
+                RuleChecker.checkStatements(blockStmt, content, !evalInfo.outType().isVoid());
+            }
         } else {
             Expression expr = handleParserResult(context.getParser().parseExpression(content));
             if (context.getEvaluatorInfo().outType().isVoid()) {

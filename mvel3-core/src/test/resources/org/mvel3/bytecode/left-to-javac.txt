@@ -17,3 +17,5 @@ return Stream.of(1, 2.5).map(x -> x.intValue()).toList(); ==> [1, 2]
 return Arrays.asList("a", 1).stream().collect(Collectors.toMap(x -> Depot.kindOf(x), x -> 1, (p, q) -> p + q)); ==> {Object=2}
 return skus.stream().map(s -> { Object o = s; return o; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
 return skus.stream().map(s -> { if (s.isEmpty()) { return s; } Object o = s; return o; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+Integer n = true ? Depot.same(5) : 2.5; return n; ==> 5 Integer
+int n = onHand > 3 ? Depot.same(5) : 2L; return n; ==> 5 Integer

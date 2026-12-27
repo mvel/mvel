@@ -314,7 +314,7 @@ public class ModeParityTest {
         check(mode, "ages.get(\"Bob\") == 18", false);
         check(mode, "ages.get(\"Bob\") != 18", true);
         check(mode, "ages.get(\"Ann\") < 18", true);
-        check(mode, "Integer[] a = new Integer[1]; int k = 0; a[k++] == 0; return k;", 1);
+        check(mode, "Integer[] a = new Integer[1]; int k = 0; boolean isZero = a[k++] == 0; return k;", 1);
         check(mode, "Boolean b = null; return b == true;", false);
         check(mode, "Character c = null; return c == 'a';", false);
     }

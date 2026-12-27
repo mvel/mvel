@@ -20,9 +20,17 @@ public class InterpretedLambda {
     }
 
     public Object invoke(Mvel3InterpreterVisitor visitor, Object... args) {
+        return invoke(visitor, new Class<?>[0], args);
+    }
+
+    Object invoke(Mvel3InterpreterVisitor visitor, Class<?>[] parameterTypes, Object[] args) {
         EvalContext childScope = new EvalContext(capturedScope);
         for (int i = 0; i < parameterNames.size() && i < args.length; i++) {
             childScope.declareVariable(parameterNames.get(i), args[i]);
+            if (args[i] != null) {
+                childScope.setStaticType(parameterNames.get(i), i < parameterTypes.length && parameterTypes[i].isPrimitive()
+                                                                ? parameterTypes[i] : args[i].getClass());
+            }
         }
         try {
             return visitor.evaluate(body, childScope);

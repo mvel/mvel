@@ -3,18 +3,24 @@ package org.mvel3.transpiler;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.CastExpr;
+import com.github.javaparser.ast.expr.CharLiteralExpr;
+import com.github.javaparser.ast.expr.ClassExpr;
+import com.github.javaparser.ast.expr.DoubleLiteralExpr;
 import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
+import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
+import com.github.javaparser.ast.expr.UnaryExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.PrimitiveType;
 import com.github.javaparser.ast.type.PrimitiveType.Primitive;
+import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.transpiler.context.TranspilerContext;
 
@@ -36,11 +42,13 @@ import static org.mvel3.transpiler.MVELToJavaRewriter.getArgumentsWithUnwrap;
 public class CoerceRewriter {
 
     public static final Primitive[] INTEGER_PRIMITIVES = new Primitive[] {Primitive.CHAR,
+                                                                          Primitive.BYTE,
                                                                           Primitive.SHORT,
                                                                           Primitive.INT,
                                                                           Primitive.LONG};
 
     public static final Primitive[] DECIMAL_PRIMITIVES = new Primitive[] {Primitive.CHAR,
+                                                                          Primitive.BYTE,
                                                                           Primitive.SHORT,
                                                                           Primitive.INT,
                                                                           Primitive.LONG,
@@ -77,7 +85,7 @@ public class CoerceRewriter {
         Function<Expression, Expression> toBigDecimal = e -> {
             List<Expression> args = getArgumentsWithUnwrap(e.clone());
 
-            if (e.isLiteralExpr() && !e.isIntegerLiteralExpr()) {
+            if (e.isLiteralExpr() && !e.isIntegerLiteralExpr() && !e.isCharLiteralExpr()) {
                 String literal;
                 if (e.isStringLiteralExpr()) {
                     literal = e.asStringLiteralExpr().asString();
@@ -109,7 +117,7 @@ public class CoerceRewriter {
         Function<Expression, Expression> toBigInteger = e -> {
             List<Expression> args = getArgumentsWithUnwrap(e.clone());
 
-            if (e.isLiteralExpr()) {
+            if (e.isLiteralExpr() && !e.isCharLiteralExpr()) {
                 String literal;
                 if (e.isStringLiteralExpr()) {
                     literal = e.asStringLiteralExpr().asString();
@@ -369,6 +377,120 @@ public class CoerceRewriter {
         }
 
         return null;
+    }
+
+    private static final Map<String, Class<?>> NUMBERS = Map.ofEntries(
+            Map.entry("char", Character.class), Map.entry("byte", Byte.class), Map.entry("short", Short.class),
+            Map.entry("int", Integer.class), Map.entry("long", Long.class), Map.entry("float", Float.class),
+            Map.entry("double", Double.class), Map.entry("java.lang.Character", Character.class),
+            Map.entry("java.lang.Byte", Byte.class), Map.entry("java.lang.Short", Short.class),
+            Map.entry("java.lang.Integer", Integer.class), Map.entry("java.lang.Long", Long.class),
+            Map.entry("java.lang.Float", Float.class), Map.entry("java.lang.Double", Double.class),
+            Map.entry("java.lang.Number", Number.class), Map.entry("java.math.BigDecimal", BigDecimal.class),
+            Map.entry("java.math.BigInteger", BigInteger.class));
+
+    /** From narrow to wide. Each of them can hold the numbers of those before it, or rounds them, as in Java. */
+    private static final List<Class<?>> WIDENING = List.of(Byte.class, Short.class, Integer.class, Long.class,
+                                                          Float.class, Double.class);
+
+    /**
+     * Converts a number that is assigned to a variable of another numeric type, where Java itself does not. It fails
+     * when the code runs if the variable cannot hold the number.
+     *
+     * @return the converted expression, or null if nothing is to be converted, or if a literal does not fit, which
+     *         javac then reports
+     */
+    public Expression convertNumber(ResolvedType sourceType, Expression source, ResolvedType targetType) {
+        Class<?> from = sourceType.isNull() ? null : NUMBERS.get(sourceType.describe());
+        Class<?> to   = NUMBERS.get(targetType.describe());
+        if (from == null || to == null || from == to || to == Number.class) {
+            return null;
+        }
+        boolean isWider = WIDENING.contains(from) && WIDENING.indexOf(from) < WIDENING.indexOf(to)
+                          || from == Character.class && WIDENING.indexOf(to) >= 2;
+        if (isWider && targetType.isPrimitive()) {
+            return null; // Java does this
+        }
+        Number constant = constantOf(source);
+        if (constant != null && unboxed(to) != null) {
+            boolean isInt = from == Integer.class && (to == Byte.class || to == Short.class || to == Character.class);
+            if (isInt || !fits(constant, to)) {
+                return null; // Java does this too, or reports it
+            }
+            return cast(source, to);
+        }
+        if (isWider && sourceType.isPrimitive()) {
+            return cast(source, to);
+        }
+        if ((to == BigDecimal.class || to == BigInteger.class) && sourceType.isPrimitive()
+            && coercions.containsKey(key(describe(sourceType), describe(targetType)))) {
+            return null; // coerce does this
+        }
+        return withRuntime("convert", source, targetType);
+    }
+
+    /** As {@link #convertNumber}, for the result of a compound assignment, which is cast to the type of its target. */
+    public Expression castNumber(ResolvedType sourceType, Expression source, ResolvedType targetType) {
+        Class<?> from = sourceType.isNull() ? null : NUMBERS.get(sourceType.describe());
+        Class<?> to   = NUMBERS.get(targetType.describe());
+        if (from == null || to == null || from == to || to == Number.class) {
+            return null;
+        }
+        return sourceType.isPrimitive() && unboxed(to) != null
+               ? cast(source, to) : withRuntime("cast", source, targetType);
+    }
+
+    public static boolean isNumber(ResolvedType type) {
+        return NUMBERS.containsKey(type.describe());
+    }
+
+    private static Expression cast(Expression source, Class<?> to) {
+        return new CastExpr(new PrimitiveType(unboxed(to)), isSimple(source) ? source.clone() : new EnclosedExpr(source.clone()));
+    }
+
+    private static Primitive unboxed(Class<?> type) {
+        return Primitive.byBoxedTypeName(type.getSimpleName()).orElse(null);
+    }
+
+    private static boolean isSimple(Expression expr) {
+        return expr.isLiteralExpr() || expr.isNameExpr() || expr.isMethodCallExpr() || expr.isFieldAccessExpr()
+               || expr.isEnclosedExpr() || expr.isArrayAccessExpr();
+    }
+
+    static Expression withRuntime(String method, Expression source, ResolvedType targetType) {
+        String name = targetType.isPrimitive() ? targetType.describe() : NUMBERS.get(targetType.describe()).getName();
+        if (name.startsWith("java.lang.")) {name = name.substring("java.lang.".length());}
+        Type type = targetType.isPrimitive() ? new PrimitiveType(PrimitiveType.Primitive.valueOf(name.toUpperCase()))
+                                             : new ClassOrInterfaceType(null, name);
+        return new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), method,
+                                  NodeList.nodeList(source.clone(), new ClassExpr(type)));
+    }
+
+    /** The number that a literal stands for, or null if the expression is not one. */
+    private static Number constantOf(Expression expr) {
+        if (expr instanceof EnclosedExpr enclosed) {return constantOf(enclosed.getInner());}
+        if (expr instanceof UnaryExpr unary && unary.getOperator() == UnaryExpr.Operator.MINUS) {
+            Number number = constantOf(unary.getExpression());
+            return number == null ? null : new BigDecimal(number.toString()).negate();
+        }
+        try {
+            if (expr instanceof IntegerLiteralExpr literal) {return literal.asNumber();}
+            if (expr instanceof LongLiteralExpr literal) {return literal.asNumber();}
+            if (expr instanceof DoubleLiteralExpr literal) {return new BigDecimal(String.valueOf(literal.asDouble()));}
+            return expr instanceof CharLiteralExpr literal ? (int) literal.asChar() : null;
+        } catch (NumberFormatException e) {
+            return null; // too large, infinite or not a number
+        }
+    }
+
+    private static boolean fits(Number constant, Class<?> type) {
+        if (type == Double.class || type == Float.class) {return true;}
+        BigDecimal value = new BigDecimal(constant.toString());
+        BigDecimal min   = new BigDecimal(type == Long.class ? Long.MIN_VALUE : type == Integer.class ? Integer.MIN_VALUE
+                                          : type == Short.class ? Short.MIN_VALUE : type == Byte.class ? Byte.MIN_VALUE : 0);
+        BigDecimal max   = new BigDecimal(type == Long.class ? Long.MAX_VALUE : type == Integer.class ? Integer.MAX_VALUE
+                                          : type == Short.class ? Short.MAX_VALUE : type == Byte.class ? Byte.MAX_VALUE : Character.MAX_VALUE);
+        return value.stripTrailingZeros().scale() <= 0 && value.compareTo(min) >= 0 && value.compareTo(max) <= 0;
     }
 
     private static boolean isBigNumber(ResolvedType type) {

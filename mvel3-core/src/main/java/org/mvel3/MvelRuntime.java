@@ -34,6 +34,12 @@ public class MvelRuntime {
         return list;
     }
 
+    /** The array that stands for a variable which a lambda uses while it changes. It is called with a single value. */
+    @SafeVarargs
+    public static <T> T[] arrayOf(T... value) {
+        return value;
+    }
+
     /** The value of any other list literal. It fits every type of list. */
     @SuppressWarnings("rawtypes")
     public static java.util.ArrayList listOf(Object... elements) {
@@ -79,6 +85,18 @@ public class MvelRuntime {
     /** <code>left op right</code> for an order operator. The result is false if either value is null. */
     public static boolean relational(Object left, String op, Object right) {
         return org.mvel3.interpreter.ArithmeticOps.relational(left, op, right);
+    }
+
+    /** Converts a number for an assignment. It has to fit: 2.0 can become an int, 2.5 cannot. Null stays null. */
+    @SuppressWarnings("unchecked")
+    public static <T> T convert(Object value, Class<T> type) {
+        return (T) org.mvel3.interpreter.ArithmeticOps.assign(value, type);
+    }
+
+    /** Converts a number as a cast does, so that 2.5 becomes the int 2. Null stays null. */
+    @SuppressWarnings("unchecked")
+    public static <T> T cast(Object value, Class<T> type) {
+        return (T) org.mvel3.interpreter.ArithmeticOps.cast(value, type);
     }
 
     /** <code>left == right</code> for numbers of any type, characters, booleans and strings. Null equals only null. */

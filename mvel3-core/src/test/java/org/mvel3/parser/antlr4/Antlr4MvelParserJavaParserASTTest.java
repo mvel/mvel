@@ -65,6 +65,7 @@ import com.github.javaparser.ast.modules.ModuleExportsDirective;
 import com.github.javaparser.ast.modules.ModuleProvidesDirective;
 import com.github.javaparser.ast.modules.ModuleRequiresDirective;
 import com.github.javaparser.ast.modules.ModuleUsesDirective;
+import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
 import com.github.javaparser.ast.stmt.AssertStmt;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.BreakStmt;
@@ -2551,8 +2552,8 @@ class Antlr4MvelParserJavaParserASTTest {
         ConstructorDeclaration ctor = result.getResult().get().getType(0).getConstructors().get(0);
         BlockStmt body = ctor.getBody();
         assertThat(body.getStatements()).hasSize(1);
-        MethodCallExpr methodCall = (MethodCallExpr) body.getStatement(0).asExpressionStmt().getExpression();
-        assertThat(methodCall.getNameAsString()).isEqualTo("this");
+        ExplicitConstructorInvocationStmt methodCall = body.getStatement(0).asExplicitConstructorInvocationStmt();
+        assertThat(methodCall.isThis()).isTrue();
         assertThat(methodCall.getArguments()).hasSize(1);
     }
 
@@ -2566,8 +2567,8 @@ class Antlr4MvelParserJavaParserASTTest {
         ConstructorDeclaration ctor = result.getResult().get().getType(0).getConstructors().get(0);
         BlockStmt body = ctor.getBody();
         assertThat(body.getStatements()).hasSize(1);
-        MethodCallExpr methodCall = (MethodCallExpr) body.getStatement(0).asExpressionStmt().getExpression();
-        assertThat(methodCall.getNameAsString()).isEqualTo("super");
+        ExplicitConstructorInvocationStmt methodCall = body.getStatement(0).asExplicitConstructorInvocationStmt();
+        assertThat(methodCall.isThis()).isFalse();
         assertThat(methodCall.getArguments()).hasSize(1);
     }
 
@@ -2738,8 +2739,8 @@ class Antlr4MvelParserJavaParserASTTest {
                                                                         .findFirst().orElseThrow();
         BlockStmt body = ctor.getBody();
         assertThat(body.getStatements()).hasSize(1);
-        MethodCallExpr superCall = (MethodCallExpr) body.getStatement(0).asExpressionStmt().getExpression();
-        assertThat(superCall.getNameAsString()).isEqualTo("super");
+        ExplicitConstructorInvocationStmt superCall = body.getStatement(0).asExplicitConstructorInvocationStmt();
+        assertThat(superCall.isThis()).isFalse();
         assertThat(superCall.getTypeArguments()).isPresent();
         assertThat(superCall.getTypeArguments().get()).hasSize(1);
         assertThat(superCall.getTypeArguments().get().get(0).asString()).isEqualTo("String");

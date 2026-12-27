@@ -63,6 +63,8 @@ public final class MethodConverter {
             if (ctx.methodBody().block() != null) {
                 BlockStmt body = (BlockStmt) BlockConverter.convertBlock(ctx.methodBody().block(), mvel3toJavaParserVisitor);
                 methodDecl.setBody(body);
+            } else {
+                methodDecl.removeBody();
             }
         }
 

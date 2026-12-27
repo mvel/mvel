@@ -28,13 +28,14 @@ final class Conversions {
         Class<?> boxed = MethodInvoker.boxType(type);
         if (boxed.isInstance(value)) {return value;}
         if (value instanceof String text && isNumeric(boxed) && boxed != Character.class) {return parse(text, boxed);}
-        value = MethodInvoker.asFunctional(value, type);
-        if (type == String.class) {
-            boolean scalar = value instanceof Number || value instanceof Character || value instanceof Boolean;
-            return scalar ? value.toString() : value;
-        }
         Number number = ArithmeticOps.asNumber(value);
-        if (number == null || !isNumeric(boxed)) {return value;}
+        if (number == null || !isNumeric(boxed)) {
+            Object converted = argument(value, type);
+            if (!boxed.isInstance(converted)) {
+                throw new ClassCastException("Cannot assign a value of type " + value.getClass().getTypeName() + " to " + type.getTypeName());
+            }
+            return converted;
+        }
         Object converted = convert(number, boxed);
         boolean rounds = boxed == Double.class || boxed == Float.class;
         if (!rounds && exact(ArithmeticOps.asNumber(converted)).compareTo(exact(number)) != 0) {

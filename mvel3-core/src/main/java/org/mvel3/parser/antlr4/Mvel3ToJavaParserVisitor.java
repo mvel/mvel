@@ -16,6 +16,7 @@
 
 package org.mvel3.parser.antlr4;
 
+import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.AssignExpr;
@@ -193,6 +194,10 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
 
     @Override
     public Node visitMvelStart(Mvel3Parser.MvelStartContext ctx) {
+        if (ctx.block() != null) {return visit(ctx.block());}
+        if (!ctx.blockStatement().isEmpty()) {
+            return new BlockStmt(BlockConverter.convertStatements(ctx.blockStatement(), this));
+        }
         return visit(ctx.mvelExpression());
     }
 

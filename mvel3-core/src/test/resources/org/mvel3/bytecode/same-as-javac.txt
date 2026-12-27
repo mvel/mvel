@@ -164,7 +164,7 @@ var l = new ArrayList<Integer>(); l.add(3); int t = 0; for (var x : l) { t += x;
 int x; while (true) { x = 3; break; } return x; ==> 3 Integer
 StringBuilder sb = new StringBuilder(); for (char c = 'a'; c < 'e'; c++) { sb.append(c); } return sb.toString(); ==> abcd String
 Iterator<String> it = skus.iterator(); while (it.hasNext()) { if (it.next().equals("a")) { it.remove(); } } return skus; ==> [b] changes {skus=[b]}
-while (onHand > 3) { onHand--; } ==> null changes {onHand=3}
+while (onHand > 3) { onHand--; } ==> 4 Integer changes {onHand=3}
 
 # ---- Switch
 
@@ -461,3 +461,23 @@ Runnable r = () -> { while (true) { } }; return 0; ==> 0 Integer
 var l = [new Depot.Crate<String>("a"), new Depot.Crate<String>("b")]; return [l.get(0), l.get(1)].size(); ==> 2 Integer
 var l = [1, 2]; return Depot.count(l.get(0), l.get(1)); ==> 2 things String
 var l = [1, 2]; return String.format("%s-%s", l.get(0), l.get(1)); ==> 1-2 String
+
+# ---- What Java does not allow and MVEL does: conversions that lose nothing, and lambdas that change variables
+
+Long x = 5; return x; ==> 5 Long
+Integer x = 'a'; return x; ==> 97 Integer
+int x = 5L; return x; ==> 5 Integer
+Integer x = weight; return x; ==> 9 Integer
+return "a" instanceof Integer; ==> false Boolean
+byte b = onHand; return b; ==> 5 Byte
+short h = 1; h = h + 1; return h; ==> 2 Short
+float f = 1.5; return f; ==> 1.5 Float
+byte b = 100 + 100; return b; ==> throws IllegalArgumentException Cannot assign 200 to byte, which cannot hold it
+final int q = 200; byte b = q; return b; ==> throws IllegalArgumentException Cannot assign 200 to byte, which cannot hold it
+int[] a = {1, "a"}; return a; ==> throws NumberFormatException For input string: "a"
+Long x = Depot.same(5); return x; ==> 5 Long
+int x = 1; Runnable r = () -> { int y = x; }; x = 2; return x; ==> 2 Integer
+int x = 1; Runnable r = () -> { x = 3; }; r.run(); return x; ==> 3 Integer
+int x = 1; Runnable r = () -> x++; r.run(); return x; ==> 2 Integer
+int t = 0; for (int x : picked) { t += x; } Supplier<Integer> f = () -> t; return f.get(); ==> 3000 Integer
+for (int x = 0; x < 3; x++) { Supplier<Integer> f = () -> x; } return 1; ==> 1 Integer

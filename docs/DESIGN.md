@@ -120,6 +120,29 @@ type system. It dispatches on AST node type and handles:
 - **Method call scoping**: Bare method calls are scoped to the root/with
   object; primitives auto-boxed for method dispatch.
 
+### What both modes do the same
+
+A script gives the same result compiled and interpreted, or fails in both. Where Java and MVEL differ:
+
+- **Conversions**: a value is converted to the declared type when nothing is lost, so `Long x = 5` works. A
+  plain assignment that would lose something, such as `int x = 1.5`, fails. `+=` and the like keep the type of the
+  variable, as in Java: `int i = 5; i += 1.5` gives 6.
+- **What Java refuses, MVEL refuses**: a variable that is declared twice, changed although it is `final`, or read
+  before it has a value; a loop that never runs; a value that is not a statement; `true == 1`; `o.size()` on a value
+  that is declared as `Object`. `RuleChecker` reports this for the interpreter, from names and declared types only,
+  and reports unknown variables and classes too.
+- **What goes beyond Java**: a lambda or anonymous class can change a variable around it (`CapturedVariables`);
+  `<` compares anything that is `Comparable`; an `if` or loop at the end gives the value of its last statement
+  (`LastValue`); a variable that nothing declares is declared by its first value, also inside an expression.
+- **Overloaded methods** are selected by the declared type of an argument, as in Java. The interpreter passes that
+  type along with the value (`TypedArgument`).
+- **Classes in scripts**: classes, records and anonymous classes. The interpreter generates the class with ASM and
+  interprets the bodies (`InterpretedClass`).
+- **In a `with` block** an assignment sets the property of the object if there is one, and else the variable.
+
+Known differences: the interpreter reports a method that does not exist when the line runs, and compiled mode when it
+compiles. A type inside a class of the script works in compiled mode only.
+
 ### Read-property tracking (property reactivity)
 
 `VariableAnalyser` records every `NameExpr`/`DrlNameExpr` visited.

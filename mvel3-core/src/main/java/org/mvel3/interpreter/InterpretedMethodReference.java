@@ -26,6 +26,19 @@ public class InterpretedMethodReference {
         this.methodName = methodName;
     }
 
+    private EvalContext scope;
+
+    /** Sets where the reference is written, for the constructor of a class that the script declares. */
+    InterpretedMethodReference in(EvalContext scope) {
+        this.scope = scope;
+        return this;
+    }
+
+    Object[] withCode(Object[] args) {
+        return InterpretedObject.class.isAssignableFrom(targetType) && scope != null
+               ? InterpretedClass.withCode(targetType, args, null, scope) : args;
+    }
+
     public Kind getKind() {
         return kind;
     }

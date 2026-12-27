@@ -1341,7 +1341,7 @@ class MVELTranspilerTest implements TranspilerTest {
     void testNameExprAssignOperatorCoerceRewriteKeepLong() {
         test( "Long a = 5;" +
               "a = \"6\";",
-              "Long a = 5;" +
+              "Long a = (long) 5;" +
               "a = Long.valueOf(\"6\");");
     }
 
@@ -1721,7 +1721,7 @@ class MVELTranspilerTest implements TranspilerTest {
 
             // Test coerces to Number object wrapper
             test( p.toBoxedType() + " x = 0; x += \"" + v +"\";",
-                  p.toBoxedType() + " x = 0; x += " + p.toBoxedType() + ".valueOf(\"" + v + "\");");
+                  p.toBoxedType() + " x = " + (p == Primitive.LONG || p == Primitive.FLOAT || p == Primitive.DOUBLE ? "(" + p.name().toLowerCase() + ") 0" : "0") + "; x += " + p.toBoxedType() + ".valueOf(\"" + v + "\");");
 
             // Test coerces to primitive
             String primName = p.name().toLowerCase();
