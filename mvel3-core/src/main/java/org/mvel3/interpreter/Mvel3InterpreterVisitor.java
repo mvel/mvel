@@ -1828,25 +1828,6 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (registered != null) {
             return callOperator(registered, ctx.expression(0), ctx.expressionList(), ctx.expression(1), ctx);
         }
-        if (!imperfect && InterpreterValidator.isCastOfIndex(ctx)) {
-            String   typeName = ((Mvel3Parser.PrimaryExpressionContext) ctx.expression(0)).primary().expression().getText();
-            Class<?> type     = evalContext.resolveClass(typeName);
-            Object   index    = visit(((Mvel3Parser.ListCreationLiteralExpressionContext) ctx.expression(1))
-                                              .listCreationLiteral().listElement(0).expression());
-            Object   target   = evalContext.getVariable(operatorName);
-            Object   value;
-            if (target instanceof java.util.Map<?, ?> map) {
-                value = map.get(index);
-            } else if (target instanceof java.util.List<?> list) {
-                value = list.get(((Number) index).intValue());
-            } else if (target != null && target.getClass().isArray()) {
-                value = java.lang.reflect.Array.get(target, ((Number) index).intValue());
-            } else {
-                throw createException("Cannot index " + (target == null ? "null" : target.getClass().getName()), ctx);
-            }
-            Object autoProxied = (value != null) ? org.mvel3.trait.TraitProxy.autoCast(type, value) : null;
-            return (autoProxied != null) ? autoProxied : castTo(value, type);
-        }
         if ("in".equals(operatorName) && !imperfect) {
             Object left  = visit(ctx.expression(0));
             Object right = visit(ctx.expression(1));

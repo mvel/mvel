@@ -70,7 +70,7 @@ final class InterpreterValidator {
         if (node instanceof Mvel3Parser.InfixOperatorExpressionContext infix) {
             boolean imperfect = infix.TILDE() != null;
             String  name      = infix.infixIdentifier().getText();
-            if (operator(operators, name, imperfect) == null && (imperfect || !isBuiltIn(infix))) {
+            if (operator(operators, name, imperfect) == null && (imperfect || !"in".equals(name))) {
                 throw new IllegalStateException(unknownOperator(name, imperfect));
             }
         } else if (node instanceof Mvel3Parser.ImperfectOperatorExpressionContext symbolic) {
@@ -95,20 +95,6 @@ final class InterpreterValidator {
         return imperfect
                ? "Unknown imperfect operator '~" + name + "'. Register an imperfect variant via MVELBuilder.addOperator()."
                : "Unknown operator '" + name + "'. Register it via MVELBuilder.addOperator().";
-    }
-
-    /** Whether it is an 'in', or a cast before an index, such as (Foo) list[0], which parses as an operator. */
-    static boolean isBuiltIn(Mvel3Parser.InfixOperatorExpressionContext ctx) {
-        return "in".equals(ctx.infixIdentifier().getText()) || isCastOfIndex(ctx);
-    }
-
-    static boolean isCastOfIndex(Mvel3Parser.InfixOperatorExpressionContext ctx) {
-        return ctx.expression(0) instanceof Mvel3Parser.PrimaryExpressionContext left
-               && left.primary().LPAREN() != null
-               && left.primary().expression() instanceof Mvel3Parser.PrimaryExpressionContext inner
-               && inner.primary().identifier() != null
-               && ctx.expression(1) instanceof Mvel3Parser.ListCreationLiteralExpressionContext list
-               && list.listCreationLiteral().listElement().size() == 1;
     }
 
     private void checkNames(ParseTree node) {

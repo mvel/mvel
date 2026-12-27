@@ -375,5 +375,35 @@ class Antlr4MvelParserTest {
         assertThat(tree).isNotNull();
     }
 
+    /** (Integer) o + 1 is a sum, and (Integer) near + 1 calls an operator if there is one with the name near. */
+    @Test
+    void castBeforeAnOperatorIsNotANamedOperator() {
+        assertThat(expressionOf("(Integer) o + 1", name -> false)).isInstanceOf(Mvel3Parser.BinaryOperatorExpressionContext.class);
+        assertThat(expressionOf("(java.lang.Integer) o - 1", name -> false)).isInstanceOf(Mvel3Parser.BinaryOperatorExpressionContext.class);
+        assertThat(expressionOf("(Foo) list[0]", name -> false)).isInstanceOf(Mvel3Parser.CastExpressionContext.class);
+        assertThat(expressionOf("(Foo & Bar) o", name -> false)).isInstanceOf(Mvel3Parser.CastExpressionContext.class);
 
+        assertThat(expressionOf("(MAX) near + 1", "near"::equals)).isInstanceOf(Mvel3Parser.InfixOperatorExpressionContext.class);
+        assertThat(expressionOf("(price) near + 1", name -> false)).isInstanceOf(Mvel3Parser.InfixOperatorExpressionContext.class);
+        assertThat(expressionOf("(MAX) in [1, 2]", name -> false)).isInstanceOf(Mvel3Parser.InfixOperatorExpressionContext.class);
+        assertThat(expressionOf("(MAX) + 1", name -> false)).isInstanceOf(Mvel3Parser.BinaryOperatorExpressionContext.class);
+    }
+
+    @Test
+    void emptyBracesAreTheBodyOfALambda() {
+        assertThat(lambdaBody("() -> { }").block()).isNotNull();
+        assertThat(lambdaBody("s -> { }").block()).isNotNull();
+        assertThat(lambdaBody("() -> { 1, 2 }").expression())
+                .isInstanceOf(Mvel3Parser.IterableCreationLiteralExpressionContext.class);
+    }
+
+    private static Mvel3Parser.LambdaBodyContext lambdaBody(String lambda) {
+        var expression = (Mvel3Parser.ExpressionLambdaContext) expressionOf(lambda, name -> false);
+        return expression.lambdaExpression().lambdaBody();
+    }
+
+    private static Mvel3Parser.ExpressionContext expressionOf(String text, java.util.function.Predicate<String> isOperator) {
+        var start = (Mvel3Parser.MvelStartContext) Antlr4MvelParser.parseExpressionAsAntlrAST(text, isOperator);
+        return start.mvelExpression().expression();
+    }
 }

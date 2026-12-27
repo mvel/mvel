@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.ParseResult;
@@ -74,6 +75,7 @@ public class Antlr4MvelParser implements MvelParser {
     private static final Logger logger = LoggerFactory.getLogger(Antlr4MvelParser.class);
 
     private final ParserConfiguration configuration;
+    private       Predicate<String>   isOperator = name -> false;
 
     public Antlr4MvelParser() {
         this(new ParserConfiguration());
@@ -85,13 +87,23 @@ public class Antlr4MvelParser implements MvelParser {
         logger.info("*** Antlr4MvelParser ***");
     }
 
-    // Simple parse to return Antlr AST. For testing purposes only.
+    @Override
+    public void setOperators(Predicate<String> isOperator) {
+        this.isOperator = isOperator;
+    }
+
     public static ParseTree parseExpressionAsAntlrAST(final String expression) {
+        return parseExpressionAsAntlrAST(expression, name -> false);
+    }
+
+    /** Parses for the interpreter. The predicate says which names are operators. */
+    public static ParseTree parseExpressionAsAntlrAST(final String expression, Predicate<String> isOperator) {
         try {
             CharStream charStream = CharStreams.fromString(expression);
             Mvel3Lexer lexer = new Mvel3Lexer(charStream);
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             Mvel3Parser parser = new Mvel3Parser(tokens);
+            parser.setOperators(isOperator);
             parser.getInterpreter().setPredictionMode(PredictionMode.LL);
 
             List<String> errors = new ArrayList<>();
@@ -152,6 +164,7 @@ public class Antlr4MvelParser implements MvelParser {
             lexer.addErrorListener(errorListener);
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             Mvel3Parser parser = new Mvel3Parser(tokens);
+            parser.setOperators(isOperator);
             parser.addErrorListener(errorListener);
 
             ParseTree tree = start.parse(parser);

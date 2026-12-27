@@ -93,6 +93,7 @@ public class TranspilerContext<T, K, R> {
                 evaluatorInfo.operatorClasses().forEach(operatorRegistry::register);
             }
         }
+        parser.setOperators(name -> operatorRegistry.get(name) != null);
     }
 
     public CompilerParameters<T, K, R> getEvaluatorInfo() {

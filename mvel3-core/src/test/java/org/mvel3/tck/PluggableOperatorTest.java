@@ -108,6 +108,31 @@ public class PluggableOperatorTest implements DualModeTest {
     }
 
 
+    /** (CLOSING) after -5 could be a cast of a variable with the name after. It is not: after is an operator. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void operatorBetweenParenthesesAndASign(Mode mode) {
+        assertThat(evalWithAfter("(CLOSING) after -5", mode)).isEqualTo(true);
+        assertThat(evalWithAfter("(CLOSING) after +20", mode)).isEqualTo(false);
+        assertThat(evalWithAfter("(opening) after -5", mode)).isEqualTo(true);
+        assertThat(evalWithAfter("(Long) opening + 1", mode)).isEqualTo(9L);
+        assertThat(evalWithAfter("(Long) opening + 1 after 8", mode)).isEqualTo(true);
+    }
+
+    private Object evalWithAfter(String expression, Mode mode) {
+        Map<String, Type<?>> types = new HashMap<>();
+        types.put("CLOSING", Type.type(long.class));
+        types.put("opening", Type.type(Long.class));
+        return MVEL.<Object>map(Declaration.from(types))
+                   .<Object>out(Object.class)
+                   .expression(expression)
+                   .imports(getOperatorTestImports())
+                   .addOperator(AfterOperator.class)
+                   .compile(mode)
+                   .eval(new HashMap<>(Map.of("CLOSING", 17L, "opening", 8L)));
+    }
+
+
     @ParameterizedTest
     @EnumSource(Mode.class)
     void parameterizedInfixOperator(Mode mode) {

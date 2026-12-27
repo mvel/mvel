@@ -66,7 +66,8 @@ expression
     // Level 16, Primary, array and member access
     : (DECIMAL_LITERAL | FLOAT_LITERAL) identifier                  #BareSuffixExpression
     | DOLLAR                                                        #EndPositionExpression
-    | primary                                                       #PrimaryExpression
+    // In (Integer) o + 1 the parentheses are a cast, unless o is a named operator
+    | {isNotCastOfName()}? primary                                  #PrimaryExpression
     | '(' expression ',' expression (',' expression)* ')'           #TupleExpression
     | listCreationLiteral                                           #ListCreationLiteralExpression
     | mapCreationLiteral                                            #MapCreationLiteralExpression
@@ -178,6 +179,12 @@ expression
 
     // Level 0, Lambda Expression // Java8
     | lambdaExpression                                        #ExpressionLambda
+    ;
+
+// Override lambdaBody to read () -> { } as an empty block, as in Java, and not as an empty iterable
+lambdaBody
+    : block
+    | expression
     ;
 
 // Override statement to add MVEL-specific modify/with statements

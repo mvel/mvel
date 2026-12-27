@@ -63,6 +63,10 @@ public interface MvelParser {
      */
     ParserConfiguration getParserConfiguration();
 
+    /** Sets which names are operators, as near in <code>a near b</code>. */
+    default void setOperators(java.util.function.Predicate<String> isOperator) {
+    }
+
     /**
      * Parses the Java code contained in the {@link InputStream} and returns a
      * {@link CompilationUnit} that represents it.

@@ -27,7 +27,7 @@ import java.util.Set;
 
 public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
 
-    private final ParseTree         tree;
+    private ParseTree         tree;
     private final String            expression;
     private final Set<String>       imports;
     private FuzzySetProvider        fuzzySetProvider;
@@ -117,6 +117,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
 
     public InterpretedEvaluator<C, W, O> withOperators(org.mvel3.operator.OperatorRegistry operators) {
         this.operators = operators;
+        if (operators != null && !operators.isEmpty()) { // which names are operators decides what (Price) near + 1 is
+            this.tree = Antlr4MvelParser.parseExpressionAsAntlrAST(expression, name -> operators.get(name) != null);
+        }
         return this;
     }
 
