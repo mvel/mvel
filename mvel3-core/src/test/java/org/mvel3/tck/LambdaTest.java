@@ -3,6 +3,9 @@ package org.mvel3.tck;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mvel3.MVEL;
+import org.mvel3.MVELCompilationException;
 import org.mvel3.test.res.Foo;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
@@ -10,11 +13,13 @@ import org.mvel3.test.ExecutionMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import org.mvel3.Type;
 import org.mvel3.test.res.Person;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LambdaTest implements DualModeTest {
 
@@ -470,5 +475,70 @@ class LambdaTest implements DualModeTest {
                     });
                     staff;
                 }""")).isEqualTo(List.of("Anna", "Eve", "Bo"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aLambdaWithNothingToDo(ExecutionMode mode) {
+        assertThat(eval(mode, "{ Runnable nothing = () -> { }; nothing.run(); \"idle\"; }")).isEqualTo("idle");
+        assertThat(eval(mode, "{ var staff = new ArrayList<String>(List.of(\"Bo\", \"Anna\")); staff.forEach(name -> { }); staff; }"))
+                .isEqualTo(List.of("Bo", "Anna"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aLambdaThatReturnsALambda(ExecutionMode mode) {
+        // the price of a number of items, given the price of one
+        assertThat(eval(mode, "{ java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> price = each -> count -> each * count; price.apply(4).apply(5); }"))
+                .isEqualTo(20);
+        assertThat(eval(mode, "{ java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> price = each -> { return count -> { return each * count; }; }; price.apply(4).apply(5); }"))
+                .isEqualTo(20);
+        assertThat(eval(mode, "{ java.util.function.Supplier<java.util.function.Supplier<Integer>> stock = () -> () -> 5; stock.get().get(); }"))
+                .isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aReturnedLambda_isOfTheTypeThatIsDeclared(ExecutionMode mode) {
+        // Java code gets it as a Predicate
+        assertThat(eval(mode, "{ java.util.function.Function<Integer, java.util.function.Predicate<String>> longerThan = n -> name -> name.length() > n; List.of(\"Bo\", \"Anna\", \"Eve\").stream().filter(longerThan.apply(2)).toList(); }"))
+                .isEqualTo(List.of("Anna", "Eve"));
+        // it has the other methods of its interface
+        assertThat(eval(mode, "{ java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> price = each -> count -> each * count; price.apply(4).andThen(total -> total + 1).apply(5); }"))
+                .isEqualTo(21);
+        // the interface can inherit its method, and the declaration can have a wildcard
+        assertThat(eval(mode, "{ java.util.function.Function<Integer, java.util.function.UnaryOperator<Integer>> price = each -> count -> each * count; price.apply(4).apply(5); }"))
+                .isEqualTo(20);
+        assertThat(eval(mode, "{ java.util.function.Supplier<? extends java.util.function.Function<String, Integer>> measure = () -> name -> name.length(); measure.get().apply(\"Anna\"); }"))
+                .isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aLambda_outOfACollection(ExecutionMode mode) {
+        assertThat(eval(mode, "{ List<java.util.function.Supplier<Integer>> counters = new ArrayList<>(); counters.add(() -> 5); counters.get(0).get(); }"))
+                .isEqualTo(5);
+        assertThat(eval(mode, "{ var discounts = new java.util.HashMap<String, java.util.function.Function<Integer, Integer>>(); discounts.put(\"staff\", price -> price / 2); discounts.get(\"staff\").apply(8); }"))
+                .isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aComparatorOfTheJdk_isCalled(ExecutionMode mode) {
+        assertThat(eval(mode, "{ java.util.Comparator<String> byName = java.util.Comparator.naturalOrder(); byName.compare(\"Anna\", \"Bo\") < 0; }"))
+                .isEqualTo(true);
+    }
+
+    /** The user is told so, and not that a type of the solver did not match another one. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "java.util.function.Supplier<Integer> stock = () -> \"five\"; return stock.get();",
+            "java.util.function.Supplier<Integer> stock; stock = () -> \"five\"; return stock.get();",
+            "return ((java.util.function.Supplier<Integer>) () -> \"five\").get();",
+            "java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> price = each -> count -> \"five\"; return price.apply(1).apply(2);"})
+    void aLambdaThatReturnsTheWrongType_isAnErrorOfTheCompiler(String expression) {
+        assertThatThrownBy(() -> new MVEL().executeExpression(expression, Set.of("java.util.List"), new HashMap<>()))
+                .isInstanceOf(MVELCompilationException.class)
+                .hasMessageContaining("bad return type in lambda expression");
     }
 }

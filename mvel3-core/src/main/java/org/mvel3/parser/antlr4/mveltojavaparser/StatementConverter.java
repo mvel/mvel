@@ -177,6 +177,10 @@ public final class StatementConverter {
         } else if (ctx.YIELD() != null) {
             // Handle yield statement: YIELD expression ';' (Java 17)
             Expression expr = (Expression) mvel3toJavaParserVisitor.visit(ctx.expression(0));
+            while (expr.isEnclosedExpr()) {
+                // javac takes yield (switch (x) { case 1, 2 -> .. }) for the call of a method, because of the comma
+                expr = expr.asEnclosedExpr().getInner();
+            }
             YieldStmt yieldStmt = new YieldStmt(expr);
             yieldStmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return yieldStmt;

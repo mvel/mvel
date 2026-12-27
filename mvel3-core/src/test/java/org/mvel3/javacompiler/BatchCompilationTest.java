@@ -93,4 +93,16 @@ class BatchCompilationTest {
         assertThat(combinedEval.eval(alice)).isTrue();   // age 30 >= 21 && name != "Bob"
         assertThat(combinedEval.eval(bob)).isFalse();    // age 15 < 21
     }
+
+    /** javac fails with an exception of its own on this valid class, up to JDK 25 at least. It must not pass unnoticed. */
+    @Test
+    void javacThatFailsWithoutAnErrorIsReported() {
+        String source = "public class Shelf { public static int free(int n) {"
+                        + " return 1 + switch (n) { case 1 -> { try { n++; } finally { n = 4; } yield n; } default -> 2; }; } }";
+        try {
+            assertThat(KieMemoryCompiler.compileNoLoad(Map.of("Shelf", source), getClass().getClassLoader(), null)).containsKey("Shelf");
+        } catch (KieMemoryCompilerException e) {
+            assertThat(e).hasMessageContaining("javac failed on Shelf");
+        }
+    }
 }

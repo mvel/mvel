@@ -481,6 +481,65 @@ public class ModeParityTest {
         check(mode, "String s = \"\" + (onHand > 0 ? 1 : \"x\"); return s;", "1");
     }
 
+    /** What is assigned to a variable of the script's input goes on to be used in the same expression. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void changeOfAnInputInAnExpression(Mode mode) {
+        variable("onHand", int.class, 5);
+        check(mode, "int[] counts = {++onHand, 1}; return counts[0];", 6);
+        variable("onHand", int.class, 5);
+        check(mode, "int[] counts = {onHand = 7, 1}; return counts[0] + onHand;", 14);
+        variable("onHand", int.class, 5);
+        check(mode, "long[] counts = {--onHand}; return counts[0];", 4L);
+        variable("onHand", int.class, 5);
+        check(mode, "int total = 2; total *= ++onHand; return total;", 12);
+        variable("onHand", int.class, 5);
+        check(mode, "int[] totals = {2}; totals[0] += (onHand -= 3); return totals[0];", 4);
+        variable("onHand", int.class, 5);
+        check(mode, "int total = 2; total -= onHand > 3 ? onHand++ : (onHand = 1); return total * 100 + onHand;", -294);
+    }
+
+    /** The type of the branch that is not taken is known from the declaration of what it calls or reads. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void conditionalWithACallInABranch(Mode mode) {
+        variable("onHand", int.class, 5);
+        variable("p", Person.class, new Person());
+        variable("weight", Long.class, 9L);
+        variable("rates", double[].class, new double[] {0.5});
+        variable("log", List.class, "<Integer>", List.of(3));
+
+        check(mode, "Object o = onHand > 0 ? 1 : weight.doubleValue(); return o;", 1.0);
+        check(mode, "Object o = onHand > 0 ? 1 : Math.sqrt(onHand); return o;", 1.0);
+        check(mode, "Object o = onHand > 0 ? 1 : Math.max(2L, 3L); return o;", 1L);
+        check(mode, "Object o = onHand > 0 ? 1 : Math.max(2, 3); return o;", 1);
+        check(mode, "Object o = onHand > 0 ? 1.5 : \"two\".length(); return o;", 1.5);
+        check(mode, "Object o = onHand > 0 ? 'm' : log.size(); return o;", 109);
+        check(mode, "Object o = onHand > 0 ? p.age : 2.5; return o;", (double) new Person().age);
+        check(mode, "Object o = onHand > 0 ? 1 : rates[0]; return o;", 1.0);
+        check(mode, "Object o = onHand > 0 ? 1 : java.lang.Math.sqrt(4); return o;", 1.0);
+        check(mode, "Object o = onHand > 0 ? 1 : p.getClass().getName(); return o;", 1);
+    }
+
+    /** Like a conditional, but only where the value is not assigned, returned or passed to something. */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void switchWithValuesOfDifferentTypes(Mode mode) {
+        variable("onHand", int.class, 5);
+
+        check(mode, "var price = switch (onHand) { case 5 -> 1; default -> 2.5; }; return price;", 1.0);
+        check(mode, "var price = switch (onHand) { case 5 -> { int p = 4; yield p; } default -> 2.5; }; return price;", 4.0);
+        check(mode, "var price = switch (onHand) { case 5 -> 4; default -> { var tax = 0.5; yield tax + 1; } }; return price;", 4.0);
+        check(mode, "var price = switch (onHand) { case 5: yield 1; default: yield 2L; }; return price;", 1L);
+        check(mode, "var grade = switch (onHand) { case 5 -> 'm'; default -> 0; }; return grade;", 'm');
+        check(mode, "return switch (onHand) { case 5 -> 1; default -> 2.5; } / 2;", 0.5);
+        check(mode, "Object price = (switch (onHand) { case 5 -> 1; default -> 2.5; }) + 1; return price;", 2.0);
+        check(mode, "Object price = switch (onHand) { case 5 -> 1; default -> 2.5; }; return price;", 1);
+        check(mode, "double price = switch (onHand) { case 5 -> 1; default -> 2.5; }; return price;", 1.0);
+        check(mode, "return switch (onHand) { case 5 -> 1; default -> 2.5; };", 1);
+        check(mode, "var stock = switch (onHand) { case 5 -> 1; default -> \"none\"; }; return stock;", 1);
+    }
+
     @ParameterizedTest
     @EnumSource(Mode.class)
     void lambdaThatDoesNothing(Mode mode) {

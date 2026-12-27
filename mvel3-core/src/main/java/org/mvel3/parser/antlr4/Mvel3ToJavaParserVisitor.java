@@ -376,13 +376,18 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
             arguments.add((com.github.javaparser.ast.expr.Expression) visit(exprCtx));
         }
 
+        // With its full name, as nothing imports it for an expression
+        com.github.javaparser.ast.expr.Expression iterable = new com.github.javaparser.ast.expr.FieldAccessExpr(
+                new com.github.javaparser.ast.expr.FieldAccessExpr(
+                        new com.github.javaparser.ast.expr.FieldAccessExpr(
+                                new com.github.javaparser.ast.expr.NameExpr("org"), "mvel3"), "collections"), "MvelIterable");
         com.github.javaparser.ast.expr.MethodCallExpr callExpr;
         if (arguments.isEmpty()) {
             callExpr = new com.github.javaparser.ast.expr.MethodCallExpr(
-                    new com.github.javaparser.ast.expr.NameExpr("MvelIterable"), "empty");
+                    iterable, "empty");
         } else {
             callExpr = new com.github.javaparser.ast.expr.MethodCallExpr(
-                    new com.github.javaparser.ast.expr.NameExpr("MvelIterable"), "of", arguments);
+                    iterable, "of", arguments);
         }
         callExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return callExpr;

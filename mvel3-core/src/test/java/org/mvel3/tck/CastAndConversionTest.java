@@ -105,4 +105,21 @@ class CastAndConversionTest implements DualModeTest {
             assertThat(list.get(i)).isEqualTo(expected[i]);
         }
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aCastBeforeAnOperator(ExecutionMode mode) {
+        // (Integer) stock + 1 is not a call of an operator named "stock"
+        assertThat(eval(mode, "{ Object stock = 5; (Integer) stock + 1; }")).isEqualTo(6);
+        assertThat(eval(mode, "{ Object stock = 5; (Integer) stock - 1; }")).isEqualTo(4);
+        assertThat(eval(mode, "{ Object stock = 5; (java.lang.Integer) stock + 1; }")).isEqualTo(6);
+        assertThat(eval(mode, "{ Object stock = 5; ((Integer) stock + 1) * 2; }")).isEqualTo(12);
+        assertThat(eval(mode, "{ Object sku = \"pear\"; (String) sku + 1; }")).isEqualTo("pear1");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aCastOfAnElement(ExecutionMode mode) {
+        assertThat(eval(mode, "{ List stock = new ArrayList(); stock.add(5); (Integer) stock[0]; }")).isEqualTo(5);
+    }
 }

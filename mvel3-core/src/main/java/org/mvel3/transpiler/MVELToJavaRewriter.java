@@ -1265,8 +1265,10 @@ public class MVELToJavaRewriter {
                     if (result != null) {
                         declr.setInitializer(result);
                     }
-                } catch (UnsupportedOperationException | com.github.javaparser.resolution.MethodAmbiguityException e) {
-                    // unresolvable method reference or ambiguous generated stream call — leave as-is for javac
+                } catch (UnsupportedOperationException | IllegalStateException | com.github.javaparser.resolution.MethodAmbiguityException
+                         | com.github.javaparser.resolution.logic.ConflictingGenericTypesException e) {
+                    // unresolvable method reference, ambiguous generated stream call, a lambda that returns something else
+                    // than declared or a switch without a value — leave as-is for javac, which reports what is wrong
                 }
             }
         }
@@ -2253,6 +2255,8 @@ public class MVELToJavaRewriter {
             sourceType = node.getExpression().calculateResolvedType();
         } catch (com.github.javaparser.resolution.MethodAmbiguityException e) {
             return; // javac knows which of the methods it is, as belief(T) or belief(EnumSet<T>)
+        } catch (com.github.javaparser.resolution.logic.ConflictingGenericTypesException e) {
+            return; // javac reports what is wrong with the lambda
         }
 
         if (targetType.isReferenceType() && sourceType.describe().equals("java.lang.Object")
@@ -3340,7 +3344,12 @@ public class MVELToJavaRewriter {
             targetType = getActualResolvedTypeForTypeParameter(targetType, scope.calculateResolvedType());
         }
 
-        ResolvedType valueType = value.calculateResolvedType();
+        ResolvedType valueType;
+        try {
+            valueType = value.calculateResolvedType();
+        } catch (com.github.javaparser.resolution.logic.ConflictingGenericTypesException e) {
+            valueType = targetType; // javac reports what is wrong with the lambda
+        }
         Expression preCoercedValue = value;
         ResolvedType preCoercedType = valueType;
 

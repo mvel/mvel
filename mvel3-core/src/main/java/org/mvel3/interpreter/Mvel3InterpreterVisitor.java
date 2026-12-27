@@ -1431,7 +1431,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     public Object visitExpressionSwitch(Mvel3Parser.ExpressionSwitchContext ctx) {
         boolean isStatement = ctx.getParent() instanceof Mvel3Parser.StatementContext statement
                               && statement.statementExpression == ctx;
-        return handleSwitchRules(ctx.switchExpression(), isStatement);
+        Object value = handleSwitchRules(ctx.switchExpression(), isStatement);
+        return isNumeric(value) && NumericTypes.isStandalone(ctx)
+               ? toCommonType(value, ctx, ctx.switchExpression())
+               : value;
     }
 
     private Object handleSwitchRules(Mvel3Parser.SwitchExpressionContext ctx, boolean isStatement) {
@@ -1445,7 +1448,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 if (isStatement && selector != null) {
                     return null;
                 }
-                throw createException("No case for " + selector, ctx);
+                throw selector == null ? nullAccess("No case for null", ctx) : createException("No case for " + selector, ctx);
             }
             if (rules.get(first).ARROW() != null) {
                 return runOutcome(rules.get(first).switchRuleOutcome());
@@ -1734,9 +1737,23 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitTernaryExpression(Mvel3Parser.TernaryExpressionContext ctx) {
         Object value = visit(ctx.expression(toBoolean(visit(ctx.expression(0))) ? 1 : 2));
-        boolean isNumeric = value instanceof Number || value instanceof Character;
-        Class<?> type = isNumeric ? new NumericTypes(evalContext).of(ctx) : null;
-        return type == null ? value : Conversions.cast(value, type);
+        return isNumeric(value) ? toCommonType(value, ctx, ctx) : value;
+    }
+
+    private static boolean isNumeric(Object value) {
+        return value instanceof Number || value instanceof Character;
+    }
+
+    /** The types of conditionals and switches that were evaluated, which are the same each time. */
+    private final java.util.Map<ParserRuleContext, java.util.Optional<Class<?>>> commonTypes = new java.util.IdentityHashMap<>();
+
+    private Object toCommonType(Object value, ParserRuleContext ctx, ParserRuleContext branches) {
+        java.util.Optional<Class<?>> type = commonTypes.get(ctx);
+        if (type == null) {
+            type = java.util.Optional.ofNullable(new NumericTypes(evalContext).of(branches));
+            commonTypes.put(ctx, type);
+        }
+        return type.isPresent() ? Conversions.cast(value, type.get()) : value;
     }
 
     @Override
@@ -3055,6 +3072,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private Object handleSwitchStatement(Mvel3Parser.StatementContext ctx) {
         Object selector = visit(ctx.expression(0));
+        if (selector == null) {
+            throw nullAccess("No case for null", ctx);
+        }
         Object result   = null;
         var    groups   = ctx.switchBlockStatementGroup();
         int    first    = findGroup(groups, selector);

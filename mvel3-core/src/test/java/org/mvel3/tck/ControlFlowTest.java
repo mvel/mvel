@@ -908,6 +908,35 @@ void noTrailingBlank(ExecutionMode mode) {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
+    void switchOnNull_failsAlsoIfThereIsADefault(ExecutionMode mode) {
+        Map<String, Object> notAdmitted = new HashMap<>();
+        notAdmitted.put("ward", null);
+        for (String block : List.of(
+                "{ int beds = 0; try { switch (ward) { case \"east\": beds = 12; break; default: beds = 4; } } catch (NullPointerException e) { beds = -1; } beds; }",
+                "{ int beds = 0; try { switch (ward) { case \"east\" -> beds = 12; default -> beds = 4; } } catch (NullPointerException e) { beds = -1; } beds; }",
+                "{ int beds = 0; try { beds = switch (ward) { case \"east\" -> 12; default -> 4; }; } catch (NullPointerException e) { beds = -1; } beds; }")) {
+            assertThat(eval(mode, block, TRIAGE, new HashMap<>(notAdmitted))).as(block).isEqualTo(-1);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchInASwitch_yieldsToTheInnerOne(ExecutionMode mode) {
+        String nurses = "return switch (level) { case 1 -> { yield (switch (ward) { case \"east\", \"west\" -> 3; default -> 2; }); } default -> 1; };";
+        assertThat(eval(mode, nurses, TRIAGE, triage(1))).isEqualTo(3);
+        assertThat(eval(mode, nurses, TRIAGE, triage(4))).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void switchThatGivesALambda(ExecutionMode mode) {
+        String dose = "{ java.util.function.IntUnaryOperator dose = switch (level) { case 1 -> kilos -> kilos * 10; default -> kilos -> kilos * 5; }; dose.applyAsInt(70); }";
+        assertThat(eval(mode, dose, TRIAGE, triage(1))).isEqualTo(700);
+        assertThat(eval(mode, dose, TRIAGE, triage(3))).isEqualTo(350);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
     void switchByType_withAGuard(ExecutionMode mode) {
         // Before Java 21 javac does not know this kind of switch.
         assumeTrue(mode == ExecutionMode.INTERPRETED || Runtime.version().feature() >= 21);

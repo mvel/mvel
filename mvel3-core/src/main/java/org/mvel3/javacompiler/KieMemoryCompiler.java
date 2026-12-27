@@ -172,6 +172,12 @@ public class KieMemoryCompiler {
         for (Map.Entry<PortablePath, byte[]> entry : store.getResources().entrySet()) {
             toReturn.put(toClassName( entry.getKey().asString() ), entry.getValue());
         }
+        for (String name : classNameSourceMap.keySet()) {
+            if (!toReturn.containsKey(name)) {
+                // It prints the reason to the error stream, and asks to report it as a defect of javac
+                throw new KieMemoryCompilerException("javac failed on " + name + " without reporting an error in the source");
+            }
+        }
 
         return toReturn;
     }

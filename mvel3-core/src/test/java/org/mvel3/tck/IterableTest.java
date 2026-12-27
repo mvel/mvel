@@ -725,4 +725,12 @@ public class IterableTest implements DualModeTest {
         assertThat(eval(mode, "[1, 2, 3].map(copies -> copies + 1).toList()")).isEqualTo(List.of(2, 3, 4));
         assertThat(eval(mode, "[1, 2, 3].filter(copies -> copies > 1).count()")).isEqualTo(2L);
     }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anEmptyIterable_fromALambda(ExecutionMode mode) {
+        // Without the parentheses, the braces are an empty block, as in Java
+        assertThat(eval(mode, "{ java.util.function.Supplier<Iterable<String>> shelf = () -> ({}); shelf.get().iterator().hasNext(); }"))
+                .isEqualTo(false);
+    }
 }

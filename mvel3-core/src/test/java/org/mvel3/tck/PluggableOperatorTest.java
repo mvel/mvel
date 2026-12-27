@@ -1010,4 +1010,20 @@ public class PluggableOperatorTest implements DualModeTest {
     private static Object evalWithComparisonTestMap(String expression) {
         return new MVEL().executeExpression(expression, getComparisonTestImports(), createComparisonTestMap());
     }
+
+    /** Only a capital letter makes the word in the parentheses a type, so that this is not a cast of a "contains". */
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void operandsInParentheses(Mode mode) {
+        Evaluator<Map<String, Object>, Void, Double> evaluator =
+                MVEL.<Object>map(Declaration.from(Map.of("name", Type.type(String.class), "entry", Type.type(String.class))))
+                    .<Double>out(Double.class)
+                    .expression("(name) strsim(0.5) (entry)")
+                    .imports(getOperatorTestImports())
+                    .addOperator(StaticStrsimOperator.class)
+                    .compile(mode);
+
+        assertThat(evaluator.eval(Map.of("name", "Anna", "entry", "ANNA"))).isEqualTo(1.0);
+        assertThat(evaluator.eval(Map.of("name", "Anna", "entry", "Bob"))).isEqualTo(0.0);
+    }
 }

@@ -69,6 +69,16 @@ public class MethodInvoker {
         return List.of(types);
     }
 
+    /**
+     * What a lambda can be whose type is not known, such as one taken out of a list. Only the name of the functional
+     * method is needed, so that one interface for each name and number of parameters is enough.
+     */
+    private static final List<Class<?>> JDK_FUNCTIONS = List.of(
+            Runnable.class, java.util.concurrent.Callable.class, java.util.Comparator.class,
+            java.util.function.Supplier.class, java.util.function.Function.class, java.util.function.BiFunction.class,
+            java.util.function.Predicate.class, java.util.function.BiPredicate.class,
+            java.util.function.Consumer.class, java.util.function.BiConsumer.class);
+
     public static Object invoke(Object target, String name, Object[] args) {
         return invoke(target, name, args, method -> {});
     }
@@ -80,6 +90,14 @@ public class MethodInvoker {
         if (method == null && target instanceof Iterable<?> iterable && !(target instanceof MvelIterable)
             && !methods(MvelIterable.class, name, false).isEmpty()) {
             return invoke(MvelIterable.from(iterable), name, args); // as in compiled mode
+        }
+        if (method == null && (target instanceof InterpretedLambda || target instanceof InterpretedMethodReference)) {
+            for (Class<?> function : JDK_FUNCTIONS) {
+                Method functional = findSAMMethod(function);
+                if (functional.getName().equals(name) && functional.getParameterCount() == args.length) {
+                    return invoke(asFunctional(target, function), name, args);
+                }
+            }
         }
         if (method == null) {
             throw new IllegalArgumentException(
@@ -434,8 +452,31 @@ public class MethodInvoker {
             }
             superClass = superClass.getSuperclass();
         }
-        method.trySetAccessible();
+        if (method.trySetAccessible()) {return method;}
+        // An interface with type parameters declares compare(Object, Object) for a compare(String, String)
+        for (Class<?> iface : getAllInterfaces(targetClass)) {
+            for (Method declared : methods(iface, method.getName(), false)) {
+                if (java.lang.reflect.Modifier.isPublic(iface.getModifiers()) && isBridge(declared, method, targetClass)) {
+                    return declared;
+                }
+            }
+        }
         return method;
+    }
+
+    /** Whether the class implements the method of the interface by just calling the other method. */
+    private static boolean isBridge(Method ofInterface, Method method, Class<?> clazz) {
+        try {
+            Class<?>[] erased = ofInterface.getParameterTypes();
+            Class<?>[] params = method.getParameterTypes();
+            if (erased.length != params.length || !clazz.getMethod(method.getName(), erased).isBridge()) {return false;}
+            for (int i = 0; i < erased.length; i++) {
+                if (!erased[i].isAssignableFrom(params[i])) {return false;}
+            }
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
     }
 
     /** The class and the interfaces of a value that declare a method. */
