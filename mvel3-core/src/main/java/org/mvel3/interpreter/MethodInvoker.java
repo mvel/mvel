@@ -24,7 +24,9 @@ public class MethodInvoker {
             E selected = MethodInvoker.select(candidates, args);
             if (selected != null) {return new Target<>(selected, false);}
             selected = selectVarArgs(candidates, args);
-            return selected == null ? null : new Target<>(selected, true);
+            if (selected != null) {return new Target<>(selected, true);}
+            List<E> fitting = candidates.stream().filter(c -> Fit.CONVERTED.accepts(c.getParameterTypes(), args)).toList();
+            return fitting.isEmpty() ? null : new Target<>(best(fitting, false), false);
         }
 
         /** The arguments as the method or constructor takes them. */
@@ -59,28 +61,41 @@ public class MethodInvoker {
     }
 
     public static Object invoke(Object target, String name, Object[] args) {
+        Target<Method> method = find(target, name, args);
+        if (method == null && target instanceof Iterable<?> iterable && !(target instanceof MvelIterable)
+            && !methods(MvelIterable.class, name, false).isEmpty()) {
+            return invoke(MvelIterable.from(iterable), name, args); // as in compiled mode
+        }
+        if (method == null) {
+            throw new IllegalArgumentException(
+                    "No method '" + name + "' on " + target.getClass().getName()
+                    + " with " + args.length + " argument(s)");
+        }
+        return invoke(target, method, method.arguments(args));
+    }
+
+    /** @return the method of the object that accepts the arguments, or null if there is none */
+    static Target<Method> find(Object target, String name, Object[] args) {
         var key = new MethodCacheKey(target.getClass(), name, argTypeList(args));
         Target<Method> method = METHOD_CACHE.get(key);
         if (method == null) {
             method = Target.select(methods(target.getClass(), name, false), args);
-            if (method == null && target instanceof Iterable<?> iterable && !(target instanceof MvelIterable)
-                && !methods(MvelIterable.class, name, false).isEmpty()) {
-                return invoke(MvelIterable.from(iterable), name, args); // as in compiled mode
+            if (method != null) {
+                method = new Target<>(findAccessibleMethod(method.executable(), target.getClass()), method.varArgs());
+                METHOD_CACHE.put(key, method);
             }
-            if (method == null) {
-                throw new IllegalArgumentException(
-                        "No method '" + name + "' on " + target.getClass().getName()
-                        + " with " + args.length + " argument(s)");
-            }
-            method = new Target<>(findAccessibleMethod(method.executable(), target.getClass()), method.varArgs());
-            METHOD_CACHE.put(key, method);
         }
+        return method;
+    }
+
+    /** @param arguments the arguments as {@link Target#arguments} gives them */
+    static Object invoke(Object target, Target<Method> method, Object[] arguments) {
         try {
-            return method.executable().invoke(target, method.arguments(args));
+            return method.executable().invoke(target, arguments);
         } catch (java.lang.reflect.InvocationTargetException e) {
             throw sneaky(e.getCause());
         } catch (Exception e) {
-            throw new RuntimeException("Failed to invoke " + name + " on " + target.getClass().getName(), e);
+            throw new RuntimeException("Failed to invoke " + method.executable().getName() + " on " + target.getClass().getName(), e);
         }
     }
 
@@ -119,9 +134,14 @@ public class MethodInvoker {
         /** A null fits any reference type, a lambda any functional interface. */
         LENIENT,
         /** A number fits any numeric type, even if that loses precision. */
-        NUMERIC;
+        NUMERIC,
+        /** A value fits what it can be converted to, such as a number to a String. The last resort. */
+        CONVERTED;
 
         boolean accepts(Class<?> param, Object arg) {
+            if (this == CONVERTED) {
+                return NUMERIC.accepts(param, arg) || isConverted(arg, param);
+            }
             if (arg == null) {
                 return this == JAVA ? param == Object.class : !param.isPrimitive();
             }
@@ -153,7 +173,7 @@ public class MethodInvoker {
      * @return the selected candidate, or null if none accepts the arguments
      */
     static <E extends Executable> E select(List<E> candidates, Object[] args) {
-        for (Fit fit : Fit.values()) {
+        for (Fit fit : List.of(Fit.JAVA, Fit.LENIENT, Fit.NUMERIC)) {
             List<E> fitting = new ArrayList<>();
             for (E candidate : candidates) {
                 if (fit.accepts(candidate.getParameterTypes(), args)) {
@@ -166,6 +186,18 @@ public class MethodInvoker {
             }
         }
         return null;
+    }
+
+    private static boolean isConverted(Object arg, Class<?> param) {
+        boolean isSimple = arg instanceof Number || arg instanceof Character || arg instanceof String || arg instanceof java.util.Date;
+        if (!isSimple || param == Object.class) {
+            return false;
+        }
+        try {
+            return boxType(param).isInstance(Conversions.argument(arg, param));
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private static <E extends Executable> E selectVarArgs(List<E> candidates, Object[] args) {
@@ -274,19 +306,7 @@ public class MethodInvoker {
     private static Object[] coerceArgs(Class<?>[] paramTypes, Object[] args) {
         Object[] result = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            if (args[i] instanceof Number num && paramTypes[i].isPrimitive()) {
-                result[i] = switch (paramTypes[i].getName()) {
-                    case "double" -> num.doubleValue();
-                    case "float" -> num.floatValue();
-                    case "long" -> num.longValue();
-                    case "int" -> num.intValue();
-                    case "short" -> num.shortValue();
-                    case "byte" -> num.byteValue();
-                    default -> args[i];
-                };
-            } else {
-                result[i] = args[i];
-            }
+            result[i] = Conversions.argument(args[i], paramTypes[i]);
         }
         return result;
     }
@@ -428,6 +448,26 @@ public class MethodInvoker {
         return isFunction ? resolveLambdaArgs(new Class<?>[]{type}, new Object[]{value})[0] : value;
     }
 
+    /** An object of an interface whose methods are interpreted. The key of a method is its name and arity: compare/2. */
+    static Object implement(Class<?> type, Map<String, InterpretedLambda> methods) {
+        return java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, invokeArgs) -> {
+            Object[]          args        = invokeArgs != null ? invokeArgs : new Object[0];
+            InterpretedLambda interpreted = methods.get(method.getName() + "/" + args.length);
+            if (interpreted != null) {
+                return Conversions.argument(interpreted.invoke(new Mvel3InterpreterVisitor(""), args), method.getReturnType());
+            }
+            if (method.isDefault()) {
+                return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
+            }
+            return switch (method.getName() + "/" + args.length) {
+                case "toString/0" -> type.getSimpleName() + "@" + Integer.toHexString(System.identityHashCode(proxy));
+                case "hashCode/0" -> System.identityHashCode(proxy);
+                case "equals/1" -> proxy == args[0];
+                default -> throw new AbstractMethodError(type.getName() + "." + method.getName());
+            };
+        });
+    }
+
     static boolean isFunctionalInterface(Class<?> type) {
         if (!type.isInterface()) {return false;}
         int abstractCount = 0;
@@ -474,9 +514,12 @@ public class MethodInvoker {
                     if ("equals".equals(method.getName()) && method.getParameterCount() == 1) {
                         return proxy == invokeArgs[0];
                     }
+                    if (method.isDefault()) { // such as Comparator.reversed()
+                        return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, invokeArgs);
+                    }
                     Object[]                args    = invokeArgs != null ? invokeArgs : new Object[0];
                     Mvel3InterpreterVisitor visitor = new Mvel3InterpreterVisitor("");
-                    return lambda.invoke(visitor, args);
+                    return Conversions.argument(lambda.invoke(visitor, args), method.getReturnType());
                 }
                                                            );
     }
@@ -496,20 +539,43 @@ public class MethodInvoker {
                     if ("equals".equals(method.getName()) && method.getParameterCount() == 1) {
                         return proxy == invokeArgs[0];
                     }
+                    if (method.isDefault()) { // such as Comparator.reversed()
+                        return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, invokeArgs);
+                    }
                     Object[] args = invokeArgs != null ? invokeArgs : new Object[0];
-                    if (ref.getKind() == InterpretedMethodReference.Kind.BOUND) {
-                        return invoke(ref.getTarget(), ref.getMethodName(), args);
-                    }
-                    Method staticMethod = select(methods(ref.getTargetType(), ref.getMethodName(), true), args);
-                    if (staticMethod != null) {
-                        staticMethod.setAccessible(true);
-                        return staticMethod.invoke(null, args);
-                    }
-                    Object   receiver = args[0];
-                    Object[] restArgs = Arrays.copyOfRange(args, 1, args.length);
-                    return invoke(receiver, ref.getMethodName(), restArgs);
+                    return Conversions.argument(call(ref, args), method.getReturnType());
                 }
                                                            );
+    }
+
+    private static Object call(InterpretedMethodReference ref, Object[] args) throws Throwable {
+        if (InterpretedMethodReference.CONSTRUCTOR.equals(ref.getMethodName())) {
+            return create(ref.getTargetType(), args);
+        }
+        if (ref.getKind() == InterpretedMethodReference.Kind.BOUND) {
+            return invoke(ref.getTarget(), ref.getMethodName(), args);
+        }
+        if (Target.select(methods(ref.getTargetType(), ref.getMethodName(), true), args) != null) {
+            return invokeStatic(ref.getTargetType(), ref.getMethodName(), args);
+        }
+        Object   receiver = args[0];
+        Object[] restArgs = Arrays.copyOfRange(args, 1, args.length);
+        return invoke(receiver, ref.getMethodName(), restArgs);
+    }
+
+    private static Object create(Class<?> type, Object[] args) throws Throwable {
+        if (type.isArray()) {
+            return java.lang.reflect.Array.newInstance(type.getComponentType(), ((Number) args[0]).intValue());
+        }
+        var constructor = Target.select(List.of(type.getConstructors()), args);
+        if (constructor == null) {
+            throw new IllegalArgumentException("No constructor of " + type.getName() + " with " + args.length + " argument(s)");
+        }
+        try {
+            return constructor.executable().newInstance(constructor.arguments(args));
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause();
+        }
     }
 
     static Class<?> boxType(Class<?> c) {
