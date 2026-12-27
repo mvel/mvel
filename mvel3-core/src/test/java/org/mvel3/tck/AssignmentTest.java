@@ -711,4 +711,46 @@ class AssignmentTest implements DualModeTest {
         eval(mode, "{ Runnable birthday = new Runnable() { public void run() { employee.age = 50; } }; birthday.run(); }", STAFF, vars);
         assertThat(((Person) vars.get("employee")).getAge()).isEqualTo(50);
     }
+
+    /** An input changes as soon as it is incremented, and so does what was passed in for it. */
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anIncrementedInputChangesAtOnce(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int first = ticket++; int second = ticket++; first * 1000 + second; }", vars("ticket", 7))).isEqualTo(7008);
+        assertThat(eval(mode, "Math.max(ticket++, ticket++)", vars("ticket", 7))).isEqualTo(8);
+        assertThat(eval(mode, "ticket-- * 10 + ticket", vars("ticket", 7))).isEqualTo(76);
+
+        Map<String, Object> vars = vars("ticket", 7);
+        eval(mode, "{ for (; ticket < 10; ticket++) { } }", vars);
+        assertThat(vars.get("ticket")).isEqualTo(10);
+
+        vars = vars("ticket", 7);
+        assertThat(eval(mode, "{ int waiting = 0; while (ticket++ < 10) { waiting++; } waiting; }", vars)).isEqualTo(3);
+        assertThat(vars.get("ticket")).isEqualTo(11);
+    }
+
+    private static Map<String, Object> vars(String name, Object value) {
+        return new HashMap<>(Map.of(name, value));
+    }
+
+    @ParameterizedTest
+    @EnumSource(org.mvel3.Mode.class)
+    void anIncrementedInputFromAListChangesAtOnce(org.mvel3.Mode mode) {
+        List<Object> values = new ArrayList<>(List.of(7, 2.5));
+        var next = MVEL.<Object>list(org.mvel3.transpiler.context.Declaration.of("ticket", int.class),
+                                     org.mvel3.transpiler.context.Declaration.of("price", double.class))
+                       .out(Object.class).block("price++; return ticket++ * 10 + ticket++ + price-- + price;").compile(mode);
+        assertThat(next.eval(values)).isEqualTo(84.0);
+        assertThat(values).containsExactly(9, 2.5);
+    }
+
+    /** As in Java: first the place that is assigned, then the value. */
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void thePlaceIsEvaluatedBeforeTheValue(ExecutionMode mode) {
+        assertThat(eval(mode, "{ int[] shelf = {1, 2, 3}; int at = 0; shelf[at++] = shelf[at] + 10; shelf[0]; }", new HashMap<>())).isEqualTo(12);
+        assertThat(eval(mode, "{ int[] shelf = {1, 2, 3}; int at = 0; shelf[at] = at = 2; shelf[0] * 10 + shelf[2]; }", new HashMap<>())).isEqualTo(23);
+        assertThat(eval(mode, "{ int stock = 1; stock += stock++ * 2 + stock; stock; }", new HashMap<>())).isEqualTo(5);
+        assertThat(eval(mode, "{ int[] shelf = {1, 2, 3}; shelf[0] += shelf[0] = 7; shelf[0]; }", new HashMap<>())).isEqualTo(8);
+    }
 }

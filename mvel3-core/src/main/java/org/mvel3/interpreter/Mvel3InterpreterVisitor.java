@@ -7,6 +7,7 @@ import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ParserBaseVisitor;
 import org.mvel3.units.Progression;
 import org.mvel3.units.Range;
+import org.mvel3.util.JavaLiterals;
 import org.mvel3.util.MvelCollections;
 
 import java.math.BigDecimal;
@@ -332,18 +333,23 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         if (ctx.STRING_LITERAL() != null) {
             String text = ctx.getText();
-            return unescapeJavaString(text.substring(1, text.length() - 1));
+            return JavaLiterals.unescape(text.substring(1, text.length() - 1));
+        }
+
+        if (ctx.TEXT_BLOCK() != null) {
+            String text = ctx.getText();
+            return JavaLiterals.textBlock(text.substring(3, text.length() - 3).replaceFirst("^[ \\t\\f]*(\\r\\n|\\r|\\n)", ""));
         }
 
         if (ctx.CHAR_LITERAL() != null) {
             String text = ctx.getText();
-            String unescaped = unescapeJavaString(text.substring(1, text.length() - 1));
+            String unescaped = JavaLiterals.unescape(text.substring(1, text.length() - 1));
             return unescaped.charAt(0);
         }
 
         if (ctx.DECIMAL_LITERAL() != null) {
             String text = ctx.getText().replace("_", "");
-            if (text.endsWith("L") || text.endsWith("l")) {
+            if (isLong(text)) {
                 return Long.parseLong(text.substring(0, text.length() - 1));
             }
             try {
@@ -352,33 +358,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return Long.parseLong(text);
             }
         }
-
         if (ctx.HEX_LITERAL() != null) {
-            String text = ctx.getText();
-            if (text.endsWith("L") || text.endsWith("l")) {
-                return Long.parseUnsignedLong(text.substring(2, text.length() - 1), 16);
-            }
-            return Integer.parseUnsignedInt(text.substring(2), 16);
+            return parseBits(ctx.getText().substring(2), 16);
         }
-
         if (ctx.OCT_LITERAL() != null) {
-            String text = ctx.getText();
-            if (text.endsWith("L") || text.endsWith("l")) {
-                return Long.parseLong(text.substring(1, text.length() - 1), 8);
-            }
-            return Integer.parseInt(text.substring(1), 8);
+            return parseBits(ctx.getText().substring(1), 8);
         }
-
         if (ctx.BINARY_LITERAL() != null) {
-            String text = ctx.getText();
-            if (text.endsWith("L") || text.endsWith("l")) {
-                return Long.parseLong(text.substring(2, text.length() - 1), 2);
-            }
-            return Integer.parseInt(text.substring(2), 2);
+            return parseBits(ctx.getText().substring(2), 2);
         }
 
         if (ctx.FLOAT_LITERAL() != null || ctx.HEX_FLOAT_LITERAL() != null) {
-            String text = ctx.getText();
+            String text = ctx.getText().replace("_", "");
             if (text.endsWith("f") || text.endsWith("F")) {
                 return Float.parseFloat(text);
             }
@@ -387,12 +378,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         if (ctx.BigDecimalLiteral() != null) {
             String text = ctx.getText();
-            return new BigDecimal(text.substring(0, text.length() - 1));
+            return new BigDecimal(text.substring(0, text.length() - 1).replace("_", ""));
         }
 
         if (ctx.BigIntegerLiteral() != null) {
             String text = ctx.getText();
-            return new BigInteger(text.substring(0, text.length() - 1));
+            return new BigInteger(text.substring(0, text.length() - 1).replace("_", ""));
         }
 
         throw createException("Unsupported literal: " + ctx.getText(), ctx);
@@ -555,8 +546,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
 
         if (leftExpr instanceof Mvel3Parser.SquareBracketExpressionContext sbec) {
-            Object value = unwrapClassRef(visit(ctx.expression(1)));
-            return handleIndexedAssignment(sbec, value, ctx);
+            return handleIndexedAssignment(sbec, () -> unwrapClassRef(visit(ctx.expression(1))), ctx);
         }
 
         if (leftExpr instanceof Mvel3Parser.SlicePrefixExpressionContext sliceCtx) {
@@ -602,8 +592,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
 
         if (leftExpr instanceof Mvel3Parser.MemberReferenceExpressionContext mrec) {
-            Object value = unwrapClassRef(visit(ctx.expression(1)));
-            return handlePropertyAssignment(mrec, value, ctx);
+            return handlePropertyAssignment(mrec, () -> unwrapClassRef(visit(ctx.expression(1))), ctx);
         }
 
         if (leftExpr instanceof Mvel3Parser.HashTagExpressionContext hashTagCtx) {
@@ -746,20 +735,22 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
 
+    /** @param assigned gives the value, which is evaluated after the target and the index */
     @SuppressWarnings("unchecked")
     private Object handleIndexedAssignment(Mvel3Parser.SquareBracketExpressionContext sbec,
-                                           Object value,
+                                           java.util.function.Supplier<Object> assigned,
                                            ParserRuleContext ctx) {
         Object target = visit(sbec.expression(0));
-        if (target == null) {
-            throw createException("Cannot index into null for assignment", ctx);
-        }
         evalContext.setIndexTarget(target);
         Object index;
         try {
             index = visit(sbec.expression(1));
         } finally {
             evalContext.clearIndexTarget();
+        }
+        Object value = assigned.get();
+        if (target == null) {
+            throw createException("Cannot index into null for assignment", ctx);
         }
         if (target instanceof java.util.List list && index instanceof Range range) {
             int begin = ((Number) range.begin()).intValue();
@@ -817,9 +808,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     @SuppressWarnings("unchecked")
     private Object handlePropertyAssignment(Mvel3Parser.MemberReferenceExpressionContext mrec,
-                                            Object value,
+                                            java.util.function.Supplier<Object> assigned,
                                             ParserRuleContext ctx) {
         Object target = visit(mrec.expression());
+        Object value  = assigned.get();
         if (target == null) {
             throw createException("Cannot assign property on null", ctx);
         }
@@ -925,7 +917,6 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     private Object handleCompoundAssignment(Mvel3Parser.BinaryOperatorExpressionContext ctx, String op) {
         Mvel3Parser.ExpressionContext leftExpr = ctx.expression(0);
-        Object                        right    = visit(ctx.expression(1));
 
         if (leftExpr instanceof Mvel3Parser.HashTagExpressionContext hashTagCtx) {
             var identifiers = hashTagCtx.qualifiedHashTag().identifier();
@@ -983,7 +974,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
 
             Object current = shadow.get(dimIdx, propIdx);
-            Object result  = applyCompoundOp(current, right, op, ctx);
+            Object result  = applyCompoundOp(current, visit(ctx.expression(1)), op, ctx);
             shadow.set(dimIdx, propIdx, result);
             return result;
         }
@@ -992,8 +983,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (place == null) {
             throw createException("Invalid compound assignment target: " + leftExpr.getText(), ctx);
         }
-        right = Conversions.operand(right, place.type());
-        Object   before = place.read().get();
+        Object   before = place.read().get(); // the right side may change it
+        Object   right  = Conversions.operand(visit(ctx.expression(1)), place.type());
         Object   result = applyCompoundOp(before, right, op, ctx);
         Class<?> type   = place.type();
         if (type == null && place.keepsType() && ArithmeticOps.asNumber(before) != null) {
@@ -1189,11 +1180,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                             : ArithmeticOps.decrement(current);
             return place.write().apply(Conversions.cast(result, place.type()));
         }
+        if (op.equals("-")) { // the lowest numbers, which have no positive counterpart
+            String digits = ctx.expression().getText().replace("_", "");
+            if (digits.equals("2147483648")) {return Integer.MIN_VALUE;}
+            if (digits.equalsIgnoreCase("9223372036854775808L")) {return Long.MIN_VALUE;}
+        }
         Object value = visit(ctx.expression());
         try {
             return switch (op) {
                 case "-" -> ArithmeticOps.negate(value);
-                case "+" -> value;
+                case "+" -> value instanceof Byte || value instanceof Short ? (Object) ((Number) value).intValue()
+                            : value instanceof Character c ? (Object) (int) c : value;
                 case "!" -> {
                     if (value != null && !(value instanceof Boolean) && !(value instanceof Number) && !(value instanceof String)) {
                         try {
@@ -1212,6 +1209,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     if (value instanceof Integer i) {yield ~i;}
                     if (value instanceof Long l) {yield ~l;}
                     if (value instanceof java.math.BigInteger i) {yield i.not();}
+                    if (value instanceof Byte || value instanceof Short) {yield ~((Number) value).intValue();}
+                    if (value instanceof Character c) {yield ~c;}
                     throw createException("Cannot bitwise complement: " + value, ctx);
                 }
                 default -> throw createException("Unsupported unary operator: " + op, ctx);
@@ -1790,13 +1789,14 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitMemberReferenceExpression(Mvel3Parser.MemberReferenceExpressionContext ctx) {
         InterpretedClass.ClassScope scope = evalContext.getClassScope();
+        Call                        call  = callOf(ctx);
         if (scope != null) {
-            if (ctx.methodCall() != null && ctx.expression().getText().equals("super")) { // super.toString()
-                return scope.callSuper(null, ctx.methodCall().identifier().getText(), evaluateArguments(ctx.methodCall().arguments()));
+            if (call != null && ctx.expression().getText().equals("super")) { // super.toString()
+                return scope.callSuper(null, call.name(), evaluateArguments(call.arguments()));
             }
-            if (ctx.methodCall() != null && ctx.expression().getText().equals("this") && scope.hasPrivateMethod(ctx.methodCall().identifier().getText())) {
-                Object[] args   = evaluateArguments(ctx.methodCall().arguments());
-                var      method = scope.findMethod(ctx.methodCall().identifier().getText(), args);
+            if (call != null && ctx.expression().getText().equals("this") && scope.hasPrivateMethod(call.name())) {
+                Object[] args   = evaluateArguments(call.arguments());
+                var      method = scope.findMethod(call.name(), args);
                 return method != null ? scope.call(method, args) : dispatchCall(scope.getSelf(), ctx, args);
             }
             if (ctx.SUPER() != null && ctx.superSuffix().identifier() != null && ctx.superSuffix().arguments() != null) { // Iterable.super.spliterator()
@@ -1820,6 +1820,18 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             throw nullAccess("Cannot access member on null", ctx);
         }
         return dispatchInstance(target, ctx);
+    }
+
+    /** A call of a method, as in <code>shelf.first(3)</code> or <code>shelf.&lt;String&gt;first(3)</code>. */
+    private record Call(String name, Mvel3Parser.ArgumentsContext arguments) {}
+
+    /** The call after the dot, or null if there is none. */
+    private static Call callOf(Mvel3Parser.MemberReferenceExpressionContext ctx) {
+        if (ctx.methodCall() != null) {
+            return new Call(ctx.methodCall().identifier().getText(), ctx.methodCall().arguments());
+        }
+        var generic = ctx.explicitGenericInvocation() == null ? null : ctx.explicitGenericInvocation().explicitGenericInvocationSuffix();
+        return generic == null || generic.identifier() == null ? null : new Call(generic.identifier().getText(), generic.arguments());
     }
 
     @Override
@@ -1912,7 +1924,8 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 return new PackagePrefix(fqcn);
             }
         }
-        if (ctx.methodCall() != null) {
+        Call call = callOf(ctx);
+        if (call != null) {
             try {
                 Class<?> cls = evalContext.resolveClass(pp.prefix());
                 return dispatchStatic(cls, ctx);
@@ -1924,9 +1937,10 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private Object dispatchStatic(Class<?> cls, Mvel3Parser.MemberReferenceExpressionContext ctx) {
-        if (ctx.methodCall() != null) {
-            String   methodName = ctx.methodCall().identifier().getText();
-            Object[] args       = evaluateArguments(ctx.methodCall().arguments());
+        Call call = callOf(ctx);
+        if (call != null) {
+            String   methodName = call.name();
+            Object[] args       = evaluateArguments(call.arguments());
             try {
                 return MethodInvoker.invokeStatic(cls, methodName, args, method -> setLastCall(ctx, method));
             } catch (Exception e) {
@@ -1951,10 +1965,21 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
 
+    private static boolean isLong(String literal) {
+        return literal.endsWith("L") || literal.endsWith("l");
+    }
+
+    /** The number with these bits, of which the first may be the sign. */
+    private static Number parseBits(String digits, int radix) {
+        String text = digits.replace("_", "");
+        return isLong(text) ? (Number) Long.parseUnsignedLong(text.substring(0, text.length() - 1), radix)
+                            : (Number) Integer.parseUnsignedInt(text, radix);
+    }
+
     private static final Object ARRAY_METHOD_NOT_HANDLED = new Object();
 
     private Object dispatchCall(Object target, Mvel3Parser.MemberReferenceExpressionContext ctx, Object[] args) {
-        String methodName = ctx.methodCall().identifier().getText();
+        String methodName = callOf(ctx).name();
         if (target != null && target.getClass().isArray()) {
             Object result = tryDispatchArrayMethod(target, methodName, TypedArgument.valuesOf(args), ctx);
             if (result != ARRAY_METHOD_NOT_HANDLED) {
@@ -1972,8 +1997,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private Object dispatchInstance(Object target, Mvel3Parser.MemberReferenceExpressionContext ctx) {
-        if (ctx.methodCall() != null) {
-            return dispatchCall(target, ctx, evaluateArguments(ctx.methodCall().arguments()));
+        Call call = callOf(ctx);
+        if (call != null) {
+            return dispatchCall(target, ctx, evaluateArguments(call.arguments()));
         }
         if (ctx.identifier() != null) {
             return resolveProperty(target, ctx.identifier().getText(), ctx);
@@ -3541,58 +3567,5 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         int line = ctx.getStart().getLine();
         int column = ctx.getStart().getCharPositionInLine();
         return new InterpreterException(e.getMessage(), line, column, expression, ctx.getText(), e);
-    }
-
-    private static String unescapeJavaString(String s) {
-        if (s.indexOf('\\') < 0) {return s;}
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\' && i + 1 < s.length()) {
-                char next = s.charAt(++i);
-                switch (next) {
-                    case 'n' -> sb.append('\n');
-                    case 't' -> sb.append('\t');
-                    case 'r' -> sb.append('\r');
-                    case 'b' -> sb.append('\b');
-                    case 'f' -> sb.append('\f');
-                    case '\\' -> sb.append('\\');
-                    case '\'' -> sb.append('\'');
-                    case '"' -> sb.append('"');
-                    default -> {
-                        if (next >= '0' && next <= '7') {
-                            int maxDigits = (next <= '3') ? 2 : 1;
-                            StringBuilder octal = new StringBuilder();
-                            octal.append(next);
-                            for (int j = 0; j < maxDigits && i + 1 < s.length(); j++) {
-                                char peek = s.charAt(i + 1);
-                                if (peek >= '0' && peek <= '7') {
-                                    octal.append(peek);
-                                    i++;
-                                } else {
-                                    break;
-                                }
-                            }
-                            sb.append((char) Integer.parseInt(octal.toString(), 8));
-                        } else if (next == 'u' && i + 4 < s.length()) {
-                            String hex = s.substring(i + 1, i + 5);
-                            try {
-                                sb.append((char) Integer.parseInt(hex, 16));
-                                i += 4;
-                            } catch (NumberFormatException e) {
-                                sb.append('\\');
-                                sb.append(next);
-                            }
-                        } else {
-                            sb.append('\\');
-                            sb.append(next);
-                        }
-                    }
-                }
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
     }
 }

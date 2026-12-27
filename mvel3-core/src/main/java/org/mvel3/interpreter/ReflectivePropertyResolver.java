@@ -75,6 +75,9 @@ public class ReflectivePropertyResolver implements PropertyResolver {
     private static Accessor toMethodAccessor(Method method) {
         try {
             MethodHandle handle = MethodHandles.publicLookup().unreflect(method);
+            if (java.lang.reflect.Modifier.isStatic(method.getModifiers())) {
+                handle = MethodHandles.dropArguments(handle, 0, Object.class);
+            }
             return new MethodHandleAccessor(handle, method.getName(), plain(method.getGenericReturnType()));
         } catch (IllegalAccessException e) {
             return new MethodAccessor(method);
@@ -84,6 +87,9 @@ public class ReflectivePropertyResolver implements PropertyResolver {
     private static Accessor toFieldAccessor(Field field) {
         try {
             MethodHandle handle = MethodHandles.publicLookup().unreflectGetter(field);
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                handle = MethodHandles.dropArguments(handle, 0, Object.class);
+            }
             return new MethodHandleAccessor(handle, field.getName(), plain(field.getGenericType()));
         } catch (IllegalAccessException e) {
             return new FieldAccessor(field);

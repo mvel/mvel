@@ -58,14 +58,13 @@ public final class LiteralConverter {
             return nullLiteral;
         } else if (ctx.CHAR_LITERAL() != null) {
             String text = ctx.CHAR_LITERAL().getText();
-            char value = text.charAt(1); // Simple case, more complex handling needed for escape sequences
-            CharLiteralExpr charLiteral = new CharLiteralExpr(value);
+            CharLiteralExpr charLiteral = new CharLiteralExpr(text.substring(1, text.length() - 1)); // with its escapes, as a string has them
             charLiteral.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return charLiteral;
         } else if (ctx.TEXT_BLOCK() != null) {
             String rawText = ctx.TEXT_BLOCK().getText();
-            // Extract content between triple quotes: """content"""
-            String content = rawText.substring(3, rawText.length() - 3);
+            // The content starts on the line after the opening quotes
+            String content = rawText.substring(3, rawText.length() - 3).replaceFirst("^[ \\t\\f]*(\\r\\n|\\r|\\n)", "");
             TextBlockLiteralExpr textBlockLiteral = new TextBlockLiteralExpr(content);
             textBlockLiteral.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
             return textBlockLiteral;

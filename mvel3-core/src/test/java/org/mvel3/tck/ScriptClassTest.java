@@ -71,6 +71,11 @@ public class ScriptClassTest {
         check(mode, shelf + "Shelf<String> shelf = new Shelf<>(); shelf.put(\"lamp\"); return shelf.last() + shelf.item.length();", "lamp4");
         check(mode, shelf + "Shelf<Integer> shelf = new Shelf<>(); shelf.put(12); return shelf.last() + 1;", 13);
 
+        check(mode, "class Shelf<T> { T item; Supplier<T> later() { return new Supplier<T>() { public T get() { return item; } }; } } "
+                    + "Shelf<String> shelf = new Shelf<>(); var later = shelf.later(); shelf.item = \"lamp\"; return later.get();", "lamp");
+        check(mode, "class Clerk { <T> T same(T t) { return t; } int next(int n) { return this.<Integer>same(n) + 1; } } return new Clerk().next(4);", 5);
+        check(mode, "return Stream.of(1, 2).<String>map(n -> \"desk \" + n).toList();", List.of("desk 1", "desk 2"));
+
         check(mode, "class Clerk { <T> T find(Object o) { return (T) o; } } String name = new Clerk().find(\"Ada\"); return name;", "Ada");
         check(mode, "class Scale<T extends Number> { int grams(Object o) { return ((T) o).intValue(); } } return new Scale<Double>().grams(2.5);", 2);
         check(mode, "class Box<T> { T item; Runnable packing(T t) { return () -> { item = t; }; } } var box = new Box<String>(); box.packing(\"cup\").run(); return box.item;", "cup");

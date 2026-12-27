@@ -10,6 +10,7 @@ import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.IntegerLiteralExpr;
+import com.github.javaparser.ast.expr.LiteralStringValueExpr;
 import com.github.javaparser.ast.expr.LongLiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
@@ -23,6 +24,7 @@ import com.github.javaparser.ast.type.PrimitiveType.Primitive;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.transpiler.context.TranspilerContext;
+import org.mvel3.util.JavaLiterals;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -86,16 +88,7 @@ public class CoerceRewriter {
             List<Expression> args = getArgumentsWithUnwrap(e.clone());
 
             if (e.isLiteralExpr() && !e.isIntegerLiteralExpr() && !e.isCharLiteralExpr()) {
-                String literal;
-                if (e.isStringLiteralExpr()) {
-                    literal = e.asStringLiteralExpr().asString();
-                } else if (e.isDoubleLiteralExpr()) {
-                    literal = e.asDoubleLiteralExpr().getValue();
-                } else {
-                    literal = e.toString();
-                }
-
-                literal = trim(literal);
+                String literal = digitsOf(e);
                 return new ObjectCreationExpr(null, bigDecimalClass.clone(),  NodeList.nodeList(new StringLiteralExpr(literal)));
             } else {
                 return new MethodCallExpr(new NameExpr(BigDecimal.class.getSimpleName()), "valueOf", NodeList.nodeList(args));
@@ -118,16 +111,7 @@ public class CoerceRewriter {
             List<Expression> args = getArgumentsWithUnwrap(e.clone());
 
             if (e.isLiteralExpr() && !e.isCharLiteralExpr()) {
-                String literal;
-                if (e.isStringLiteralExpr()) {
-                    literal = e.asStringLiteralExpr().asString();
-                } else if (e.isIntegerLiteralExpr()) {
-                    literal = e.asIntegerLiteralExpr().getValue();
-                } else {
-                    literal = e.toString();
-                }
-
-                literal = trim(literal);
+                String literal = digitsOf(e);
                 return new ObjectCreationExpr(null, bigIntegerClass.clone(),  NodeList.nodeList(new StringLiteralExpr(literal)));
             } else {
                 return new MethodCallExpr(new NameExpr(BigInteger.class.getSimpleName()), "valueOf", NodeList.nodeList(args));
@@ -144,11 +128,17 @@ public class CoerceRewriter {
 
     }
 
-    private static String trim(String literal) {
-        if (!Character.isDigit(literal.charAt(literal.length() - 1))) {
-            literal = literal.substring(0, literal.length() - 1); // strip any suffixes, not necessary
+    /** The number that a literal is, as the constructors of BigDecimal and BigInteger read it. */
+    private static String digitsOf(Expression literal) {
+        String text = literal.isStringLiteralExpr() ? JavaLiterals.unescape(literal.asStringLiteralExpr().getValue())
+                                                    : ((LiteralStringValueExpr) literal).getValue().replace("_", "");
+        if (literal.isDoubleLiteralExpr() && text.matches("0[xX].*")) {
+            return String.valueOf(literal.asDoubleLiteralExpr().asDouble());
         }
-        return literal;
+        if (text.matches("0[xXbB0-7].*") && !literal.isDoubleLiteralExpr() && !literal.isStringLiteralExpr()) {
+            return (literal.isLongLiteralExpr() ? literal.asLongLiteralExpr().asNumber() : literal.asIntegerLiteralExpr().asNumber()).toString();
+        }
+        return Character.isDigit(text.charAt(text.length() - 1)) ? text : text.substring(0, text.length() - 1); // without its suffix
     }
 
     private void integerToDateCoercion() {
@@ -477,7 +467,7 @@ public class CoerceRewriter {
             if (expr instanceof IntegerLiteralExpr literal) {return literal.asNumber();}
             if (expr instanceof LongLiteralExpr literal) {return literal.asNumber();}
             if (expr instanceof DoubleLiteralExpr literal) {return new BigDecimal(String.valueOf(literal.asDouble()));}
-            return expr instanceof CharLiteralExpr literal ? (int) literal.asChar() : null;
+            return expr instanceof CharLiteralExpr literal ? (int) JavaLiterals.unescape(literal.getValue()).charAt(0) : null;
         } catch (NumberFormatException e) {
             return null; // too large, infinite or not a number
         }

@@ -96,7 +96,8 @@ class SameAsJavacTest {
             "Zone c = Zone.RED; switch (c) { case Zone.RED: return 1; } return 2; ==> 1 Integer",
             "Object c = sku; return switch (c) { case String s -> s; default -> 1; }; ==> str String",
             "Object c = sku; return switch (c) { case String s when s.isEmpty() -> 1; default -> 2; }; ==> 2 Integer",
-            "record P(int x) { } Object o = new P(5); return o instanceof P(int x) ? x : 0; ==> 5 Integer"})
+            "record P(int x) { } Object o = new P(5); return o instanceof P(int x) ? x : 0; ==> 5 Integer",
+            "record P(int x) { } Object o = new P(5); return o instanceof P(var x) ? x : 0; ==> 5 Integer"})
     void aProgramInTheJavaOfLaterIsValidWhereJavaHasIt(String program, String outcome) {
         boolean isKnown = Integer.parseInt(JavaConfiguration.findJavaVersion()) >= 21;
         assertThat(DepotRun.withJavac(program)).as("with javac").isEqualTo(isKnown ? outcome : DepotRun.INVALID);

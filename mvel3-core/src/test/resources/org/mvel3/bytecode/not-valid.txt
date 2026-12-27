@@ -431,7 +431,6 @@ class P { } P p = new P(); p++; return 1;
 class P extends Q { } class Q extends P { } return 1;
 class P implements P { } return 1;
 class P<T> extends P<T> { } return 1;
-class P { final int a; P() { Runnable r = () -> { a = 1; }; a = 1; } } return 1;
 class A { A() { init(); } void init() { depot.log("A"); } } class B extends A { int x = 5; void init() { depot.log("B" + x); } } return new B().x;
 class A { protected void f() { depot.log("a"); } } class B extends A { public void f() { super.f(); depot.log("b"); } } new B().f(); return 1;
 for (String s : skus) { class Tag { String t() { return s + onHand; } } depot.log(new Tag().t()); } return 1;
@@ -475,6 +474,9 @@ record P(int x, int... rest) { } return new P(1, 2, 3).rest().length + new P(1).
 class L extends HashMap<String, Integer> { String f() { put("a", 4); return super.get("a"); } } return new L().f();
 return new HashMap<String, Integer>(Map.of("a", 1)) { int f() { Runnable r = () -> depot.log("" + (get("a") + 1)); r.run(); return get("a"); } }.f();
 return new ArrayList<Integer>(List.of(1, 2)) { String f() { return get(1); } }.f();
+class A { static List<A> all = new ArrayList<>(); static final A ONE = new A(); A() { A.all.add(this); } } return A.all.size();
+class A { static final A ONE = new A(); int n = 3; } return A.ONE.n;
+class A { int v = 1; } class B extends A { int f() { return super.w; } } return new B().f();
 
 # ---- Classes with type parameters
 

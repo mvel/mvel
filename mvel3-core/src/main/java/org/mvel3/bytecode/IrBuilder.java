@@ -112,6 +112,7 @@ import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParse
 import org.mvel3.bytecode.ir.Ir;
 import org.mvel3.javacompiler.JavaConfiguration;
 import org.mvel3.transpiler.Reachability;
+import org.mvel3.util.JavaLiterals;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -2801,11 +2802,11 @@ public final class IrBuilder {
         } else if (e instanceof BooleanLiteralExpr) {
             return new Ir.Const(((BooleanLiteralExpr) e).getValue() ? 1 : 0, Type.BOOLEAN_TYPE);
         } else if (e instanceof CharLiteralExpr) {
-            return new Ir.Const((int) ((CharLiteralExpr) e).asChar(), Type.CHAR_TYPE);
+            return new Ir.Const((int) JavaLiterals.unescape(((CharLiteralExpr) e).getValue()).charAt(0), Type.CHAR_TYPE);
         } else if (e instanceof StringLiteralExpr) {
-            return new Ir.Const(((StringLiteralExpr) e).asString(), STRING);
+            return new Ir.Const(JavaLiterals.unescape(((StringLiteralExpr) e).getValue()), STRING);
         } else if (e instanceof TextBlockLiteralExpr) {
-            return new Ir.Const(((TextBlockLiteralExpr) e).asString(), STRING);
+            return new Ir.Const(JavaLiterals.textBlock(((TextBlockLiteralExpr) e).getValue()), STRING);
         } else if (e instanceof NullLiteralExpr) {
             Ir.Expr literal = new Ir.Const(null, OBJECT);
             nullLiterals.add(literal);

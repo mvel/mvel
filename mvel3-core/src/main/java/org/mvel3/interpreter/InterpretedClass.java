@@ -272,7 +272,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
         if (generics.containsKey(name)) {return generics.get(name);}
         if (typeParameters.containsKey(name)) {return typeParameters.get(name);}
         if (name.equals(simpleName)) {return Type.getObjectType(internalName);}
-        return Type.getType(scope.resolveClass(name));
+        return Type.getType(scope.resolveClassOrVariable(name)); // it may be a type parameter of a class around this one
     }
 
     /** The type with its type arguments, if it is a functional interface that has any, or null. */

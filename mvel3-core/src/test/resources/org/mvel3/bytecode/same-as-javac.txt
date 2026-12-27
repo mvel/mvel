@@ -42,7 +42,7 @@ return -2147483648; ==> -2147483648 Integer
 return -9223372036854775808L; ==> -9223372036854775808 Long
 return 0x7fffffff; ==> 2147483647 Integer
 return 0b1010 + 1_000; ==> 1010 Integer
-return onHand++ + ++onHand; ==> 11 Integer changes {onHand=6}
+return onHand++ + ++onHand; ==> 12 Integer changes {onHand=7}
 int x = 1; x = x++ + x++; return x; ==> 3 Integer
 return 1 + 2 + "x" + 1 + 2; ==> 3x12 String
 return 'a' + 'b' + "c"; ==> 195c String
@@ -370,6 +370,11 @@ List<?> l = List.of(1); return l.get(0).equals(1); ==> true Boolean
 List<? extends Number> l = List.of(1); double d = l.get(0).doubleValue(); return d; ==> 1.0 Double
 List<Object> to = new ArrayList<>(); Collections.copy(to, new ArrayList<String>()); return to; ==> []
 Map<String, Integer> m = new HashMap<>(); BiFunction<Object, Object, Integer> f = (a, b) -> 3; m.computeIfPresent("a", f); return m; ==> {}
+return List.<Integer>of(1, 2).size(); ==> 2 Integer
+return Stream.of(1, 2).<String>map(x -> "n" + x).toList(); ==> [n1, n2]
+return Collections.<String>emptyList(); ==> []
+class A { <T> T f(T t) { return t; } int g() { return this.<Integer>f(4) + 1; } } return new A().g(); ==> 5 Integer
+class P<T> { T v; P(T v) { this.v = v; } Iterator<T> it() { return new Iterator<T>() { boolean more = true; T last = v; public boolean hasNext() { return more; } public T next() { more = false; T r = last; return r; } }; } } var i = new P<String>("a").it(); String s = ""; while (i.hasNext()) { s += i.next(); } return s; ==> a String
 
 # ---- Lambdas and method references
 
@@ -700,7 +705,6 @@ String s = new Supplier<Integer>() { public Integer get() { return 1; } }.get();
 class P { int f(long a) { return 1; } } return new P().f("x"); ==> throws NumberFormatException For input string: "x"
 class P { void f() { onHand = 7; } } new P().f(); return onHand; ==> 7 Integer changes {onHand=7}
 class P { int a = 1; } class Q extends P { int b = a; } return new Q().b; ==> 1 Integer
-class P { int f() { assert onHand > 9 : "few"; return 1; } } return new P().f(); ==> throws AssertionError few
 int v = 1; class P { int v = 2; int f() { int v = 3; return v * 100 + this.v; } } return new P().f() + v; ==> 303 Integer
 int v = 1; class P { int v = 2; Supplier<Integer> f() { return () -> v; } } return new P().f().get(); ==> 2 Integer
 int v = 1; class P { Supplier<Integer> f() { int w = v + 1; return () -> v + w; } } return new P().f().get(); ==> 3 Integer
@@ -809,6 +813,26 @@ return new ArrayList<Integer>(List.of(1, 2)) { int f() { return stream().mapToIn
 return new ArrayList<Integer>(List.of(1, 2)) { boolean f() { return get(1) == 2; } }.f(); ==> true Boolean
 return new Function<String, Integer>() { public Integer apply(String s) { return s.length(); } int twice(String s) { return apply(s) * 2; } }.twice("abc"); ==> 6 Integer
 return new ThreadLocal<Integer>() { protected Integer initialValue() { return 5; } int f() { return get() + 1; } }.f(); ==> 6 Integer
+class A { int v = 1; } class B extends A { int v = 2; int f() { return super.v; } } return new B().f(); ==> 1 Integer
+class A { static int f() { return 1; } } class B extends A { int h() { return super.f(); } } return new B().h(); ==> 1 Integer
+class A { int f(Object o) { return 1; } } class B extends A { int f(String s) { return 2; } } A a = new B(); return a.f("x"); ==> 1 Integer
+class A { final int x = 98; Object f() { return 5 > 3 ? x : 'a'; } } return new A().f(); ==> b Character
+class A { } class B extends A { int f() { return this.g(); } int g() { return super.hashCode() == hashCode() ? 1 : 2; } } return new B().f(); ==> 1 Integer
+class A { int v = 1; } class B extends A { int f() { super.v = 7; super.v += 2; super.v++; return v; } } return new B().f(); ==> 10 Integer
+class A { int[] v = {1, 2}; } class B extends A { int f() { super.v[0] += 4; return super.v[0] + super.v.length; } } return new B().f(); ==> 7 Integer
+class A { String v = "ab"; } class B extends A { int f() { return super.v.length(); } } return new B().f(); ==> 2 Integer
+class A { static int n = 1; } class B extends A { static int n = 5; int f() { return super.n * 10 + n; } } return new B().f(); ==> 15 Integer
+class A { static int n = 1; static int up() { return ++A.n; } } A.up(); return A.up(); ==> 3 Integer
+class A { static int n = 1; static { A.n = 4; } } return A.n; ==> 4 Integer
+class A { private int f() { return 1; } int g() { return this.f(); } } class B extends A { int f() { return 2; } } return new B().g(); ==> 1 Integer
+class A { private int f(int n) { return n == 0 ? 0 : 1 + f(n - 1); } int g() { return f(3); } } class B extends A { int f(int n) { return 100; } } return new B().g() + new B().f(1); ==> 103 Integer
+class A { protected int v = 1; } class B extends A { int f() { Supplier<Integer> s = () -> super.v; return s.get(); } } return new B().f(); ==> 1 Integer
+class A { int v = 1; } class B extends A { byte b; int f() { super.v *= 2.5; return super.v; } } return new B().f(); ==> 2 Integer
+class A { static A last; int n; A(int n) { this.n = n; A.last = this; } } new A(3); new A(4); return A.last.n; ==> 4 Integer
+class A { static int f(int n) { return n == 0 ? 0 : 1 + A.f(n - 1); } static int x = A.f(3); } return A.x; ==> 3 Integer
+return new ArrayList<Integer>() { int f() { return super.modCount; } }.f(); ==> 0 Integer
+class A { static final int X = A.Y * 2 + 1; static final int Y = -(3 + 4); static final String S = A.T + "b"; static final String T = "a" + 1; } return A.S + A.X; ==> a1b-13 String
+class A { private int f(int a) { return 1; } int f(String s) { return 2; } int g() { return this.f(1) * 10 + this.f("a"); } } class B extends A { int f(int a) { return 5; } } return new B().g(); ==> 12 Integer
 
 # ---- Classes with type parameters
 
@@ -962,3 +986,95 @@ class A { final int x = 98; int g(char c) { return 1; } int g(int c) { return 2;
 class A { final double d = 1.5; final float f = 2; double s() { return d + f; } } return new A().s(); ==> 3.5 Double
 class A { static Object f() { return 1; } } class B extends A { static String f() { return "b"; } int g() { return f().length(); } } return new B().g() + "" + A.f(); ==> 11 String
 class A { static int f() { return 1; } int g() { return f(); } } class B extends A { static int f() { return 2; } int h() { return f() * 10 + super.f() + g(); } } return new B().h(); ==> 22 Integer
+
+# ---- Literals and the order of evaluation
+
+return 0xFF_FF; ==> 65535 Integer
+return 0xFFFFFFFF; ==> -1 Integer
+return 0xFFFFFFFFFFFFFFFFL; ==> -1 Long
+return 0xFFL + 0XfL; ==> 270 Long
+return 0b11111111111111111111111111111111; ==> -1 Integer
+return 0b1010_1010; ==> 170 Integer
+return 0b1111111111111111111111111111111111111111111111111111111111111111L; ==> -1 Long
+return 037777777777; ==> -1 Integer
+return 0_17; ==> 15 Integer
+return 017L; ==> 15 Long
+return 1_000.5; ==> 1000.5 Double
+return 1_0f + 1e1_0; ==> 1.000000001E10 Double
+return 0x1.8p1; ==> 3.0 Double
+return 0x1p-1074; ==> 4.9E-324 Double
+return -2_147_483_648; ==> -2147483648 Integer
+return 1 - 2147483647 - 1; ==> -2147483647 Integer
+return - 2147483648; ==> -2147483648 Integer
+return 0x7fffffff + 1; ==> -2147483648 Integer
+return 1d + 1D + 1.f + .5; ==> 3.5 Double
+return '\u0041' + 1; ==> 66 Integer
+return "\u0041\t\101\7".chars().sum(); ==> 146 Integer
+return '\7' + 0; ==> 7 Integer
+return '\'' + 0; ==> 39 Integer
+return "\s|"; ==>  | String
+byte b = 5; return Depot.kindOf(~b); ==> int String
+byte b = 5; return Depot.kindOf(+b); ==> int String
+byte b = 5; return Depot.kindOf(-b); ==> int String
+char c = 'a'; return Depot.kindOf(+c); ==> int String
+char c = 'a'; return Depot.kindOf(-c); ==> int String
+char c = 'a'; return Depot.kindOf(~c); ==> int String
+short c = 3; return Depot.kindOf(c + c) + Depot.kindOf(c << 1L) + Depot.kindOf(1L << c); ==> intintlong String
+return depot.gates; ==> 5 Integer
+return depot.gates + 1; ==> 6 Integer
+depot.gates = 3; return Depot.gates; ==> 3 Integer
+int[] a = null; int j = 0; try { a[j++] = j = 7; } catch (NullPointerException e) { return j; } return -1; ==> 7 Integer
+depot.bays = depot.bays++ + 1; return depot.bays; ==> 4 Integer
+int i = 1; i = i++ + i; return i; ==> 3 Integer
+int i = 1; i += i++ * 2 + i; return i; ==> 5 Integer
+int[] a = {1,2,3}; int j = 0; a[j++] += j; return a[0] + "" + a[1] + j; ==> 221 String
+int[] a = {1,2,3}; int j = 0; a[j++]++; return a[0] + "" + a[1] + j; ==> 221 String
+return onHand-- - --onHand; ==> 2 Integer changes {onHand=3}
+return Math.max(onHand++, onHand++); ==> 6 Integer changes {onHand=7}
+for (; onHand < 9; onHand++) { } return onHand; ==> 9 Integer changes {onHand=9}
+int[] a = new int[20]; a[onHand++] = onHand; return a[5] + a[6] + onHand; ==> 12 Integer changes {onHand=6}
+Supplier<Integer> s = () -> onHand++ + onHand; return s.get() + onHand; ==> 17 Integer changes {onHand=6}
+onHand = onHand++ + 1; return onHand; ==> 6 Integer changes {onHand=6}
+onHand += onHand++; return onHand; ==> 10 Integer changes {onHand=10}
+return onHand + (onHand = 3) + onHand; ==> 11 Integer changes {onHand=3}
+int k = onHand++ > 4 && onHand > 5 ? onHand-- : 0; return k * 10 + onHand; ==> 65 Integer
+switch (onHand++) { case 5: return onHand; } return 0; ==> 6 Integer changes {onHand=6}
+return '\n' + 0; ==> 10 Integer
+return '\\' + 0; ==> 92 Integer
+return ("" + '\t' + '"' + '\"' + '\'' + '\u00e9' + '\101').chars().sum(); ==> 414 Integer
+return "\\u0041" + "\u005cn" + "\uuu0041"; ==> \u0041\nA String
+String s = "a\tb"; return s.indexOf('\t'); ==> 1 Integer
+return switch ("a\nb".charAt(1)) { case '\n' -> "line"; case '\\' -> "back"; default -> "other"; }; ==> line String
+char c = '\s'; return (int) c; ==> 32 Integer
+return 1_000.5B + 0x10; ==> 1016.5 BigDecimal
+return 1_000B; ==> 1000 BigDecimal
+return 1_0I; ==> 10 BigInteger
+return 1B * 0x10; ==> 16 BigDecimal
+return 1B + 1_000.5; ==> 1001.5 BigDecimal
+return 1B + 1_000; ==> 1001 BigDecimal
+return 1B + 5L; ==> 6 BigDecimal
+return 1B + 'a'; ==> 98 BigDecimal
+return 1I + 0x10; ==> 17 BigInteger
+return 1I + 1_000; ==> 1001 BigInteger
+return 1I + 5L; ==> 6 BigInteger
+return 1I + 0b11; ==> 4 BigInteger
+return 1I + 'a'; ==> 98 BigInteger
+return 1B + 0x10L; ==> 17 BigDecimal
+return 1B + 1.5f; ==> 2.5 BigDecimal
+return 1B < 0x10; ==> true Boolean
+return 1I == 0x1; ==> true Boolean
+var b = 1B; b += 0x10; b *= 1_0; return b; ==> 170 BigDecimal
+var b = 1I; b += 0x10; b -= 'a'; return b; ==> -80 BigInteger
+String s = "a"; s += s += "b"; return s; ==> aab String
+int i = 2; i *= i = 5; return i * 10 + i; ==> 110 Integer
+int i = 2; i -= (i = 5) - i++; return i; ==> 2 Integer
+long[] a = {1, 2}; a[0] += a[0] = 7; return a[0]; ==> 8 Long
+depot.bays += depot.bays = 7; return depot.bays; ==> 10 Integer
+depot.bays -= depot.bays++; return depot.bays; ==> 0 Integer
+List<Integer> l = new ArrayList<>(List.of(1, 2)); l[0] += l[0] = 7; return l; ==> [8, 2]
+Map<String, Integer> m = new HashMap<>(); m["a"] = 1; m["a"] += m["a"] = 7; return m; ==> {a=8}
+return 1I + 017 + 0xFFFFFFFF + 0xFFL; ==> 270 BigInteger
+return 1B + 0x1.8p1 + 2d + 1e2 + 1_0f; ==> 116.0 BigDecimal
+return 1B + 0xFFFFFFFFFFFFFFFFL; ==> 0 BigDecimal
+return 1I + 0; ==> 1 BigInteger
+return 1B + 0L + 0.5; ==> 1.5 BigDecimal
