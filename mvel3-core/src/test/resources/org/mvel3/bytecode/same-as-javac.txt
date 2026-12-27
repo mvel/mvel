@@ -345,6 +345,9 @@ return skus.stream().collect(Collectors.toCollection(TreeSet::new)); ==> [a, b] 
 return skus.stream().collect(Collectors.toMap(x -> x, String::length)); ==> {a=1, b=1}
 return skus.stream().collect(Collectors.toMap(x -> x, x -> { return x; })); ==> {a=a, b=b}
 return skus.stream().sorted((a, b) -> b.compareTo(a)).toList(); ==> [b, a]
+return skus.stream().map(s -> { if (s.isEmpty()) { return 1; } return 2.5; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+return skus.stream().map(s -> { if (s.isEmpty()) { return 1; } return "a"; }).map(n -> Depot.kindOf(n)).toList(); ==> [Object, Object]
+return skus.stream().map(s -> { Supplier<Object> q = () -> { return 1; }; return s; }).map(n -> Depot.kindOf(n)).toList(); ==> [String, String]
 ToLongFunction<String> f = s -> s.length(); return f.applyAsLong("Anna"); ==> 4 Long
 return skus.stream().mapToDouble(s -> s.length()).sum(); ==> 2.0 Double
 return Arrays.asList(1, 2).stream().map(x -> x + 1).toList(); ==> [2, 3]
