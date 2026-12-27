@@ -4,6 +4,7 @@ import com.github.javaparser.Position;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
+import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
@@ -100,6 +101,10 @@ public final class RuleChecker {
         final boolean isFinal;
         final Class<?> type;
         boolean isStatic;
+        /** The value of a final boolean that is known before the code runs, or null. */
+        Boolean constant;
+        /** Whether it is a field of a class in the script. */
+        boolean isField;
 
         Variable(boolean isFinal, Class<?> type) {
             this.isFinal = isFinal;
@@ -115,6 +120,10 @@ public final class RuleChecker {
         final Set<String> innerTypes = new HashSet<>();
         /** Whether this is in a static method or a record, from which the variables around it cannot be used. */
         boolean isStatic;
+        /** The class that this is the body of, or null. */
+        ClassBody body;
+        /** The local classes that can be extended. */
+        final Map<String, ClassOrInterfaceDeclaration> classes = new HashMap<>();
         /** Whether names from outside may be declared again, as in the methods of a class. */
         final boolean isClass;
         /** Whether a name that is not known may be a property or an inherited field. */
@@ -152,6 +161,23 @@ public final class RuleChecker {
             return false;
         }
 
+        ClassOrInterfaceDeclaration findClass(String name) {
+            return classes.containsKey(name) ? classes.get(name) : types.contains(name) || parent == null ? null : parent.findClass(name);
+        }
+
+        /** Whether this is static code of the class around it, where there is no object. */
+        boolean isWithoutObject() {
+            for (Scope s = this; s != null && s.body == null; s = s.parent) {
+                if (s.isStatic) {return true;}
+            }
+            return false;
+        }
+
+        /** The innermost body of a class, or null. */
+        Scope findBody() {
+            return body != null || parent == null ? this : parent.findBody();
+        }
+
         boolean isType(String name) {
             return types.contains(name) || parent != null && parent.isType(name);
         }
@@ -160,6 +186,13 @@ public final class RuleChecker {
             return variables.containsKey(name) || !isClass && parent != null && parent.isDeclared(name);
         }
     }
+
+    /**
+     * @param members    what is declared in the class
+     * @param parentType the type that it extends or implements, or null
+     * @param parent     the class that it extends if that is declared in the script too, or null
+     */
+    private record ClassBody(List<BodyDeclaration<?>> members, ClassOrInterfaceType parentType, ClassOrInterfaceDeclaration parent) {}
 
     /** The variables without a value after a condition that was true, and after one that was false. */
     private record Unset(Set<Variable> ifTrue, Set<Variable> ifFalse) {}
@@ -175,6 +208,8 @@ public final class RuleChecker {
     private Scope scope;
     /** The variables that may have no value yet. After a return it is empty, as nothing can go wrong there. */
     private Set<Variable> unset = new HashSet<>();
+    /** The fields that are declared further down than the initializer that is checked. */
+    private Set<Variable> laterFields = Set.of();
     private final Map<Node, Set<Variable>> unsetAtBreak = new java.util.IdentityHashMap<>();
 
     private RuleChecker(String expression, Names names, boolean areNamesKnown, Node result) {
@@ -480,7 +515,7 @@ public final class RuleChecker {
     }
 
     private void checkRuns(Expression condition, Statement loop) {
-        if (condition instanceof BooleanLiteralExpr literal && !literal.getValue()) {
+        if (Boolean.FALSE.equals(constantOf(condition))) {
             throw error("Unreachable statement: the loop never runs", loop);
         }
     }
@@ -536,9 +571,13 @@ public final class RuleChecker {
     }
 
     /** The value of a condition such as !false, or null if it is only known when the code runs. */
-    private static Boolean constantOf(Expression condition) {
+    private Boolean constantOf(Expression condition) {
         if (condition instanceof BooleanLiteralExpr literal) {return literal.getValue();}
         if (condition instanceof EnclosedExpr enclosed) {return constantOf(enclosed.getInner());}
+        if (isName(condition)) {
+            Variable variable = scope.find(nameOf(condition));
+            return variable == null ? null : variable.constant;
+        }
         if (condition instanceof UnaryExpr unary && unary.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT) {
             Boolean value = constantOf(unary.getExpression());
             return value == null ? null : !value;
@@ -574,7 +613,8 @@ public final class RuleChecker {
             return isAnd ? new Unset(right.ifTrue(), both) : new Unset(both, right.ifFalse());
         }
         expression(expr);
-        return new Unset(new HashSet<>(unset), new HashSet<>(unset));
+        Boolean constant = constantOf(expr);
+        return new Unset(Boolean.FALSE.equals(constant) ? Set.of() : new HashSet<>(unset), Boolean.TRUE.equals(constant) ? Set.of() : new HashSet<>(unset));
     }
 
     private void expression(Expression expr) {
@@ -587,6 +627,13 @@ public final class RuleChecker {
         } else if (expr instanceof UnaryExpr unary && isIncrement(unary) && isName(unary.getExpression())) {
             read(unary.getExpression(), nameOf(unary.getExpression()));
             write(unary.getExpression(), true, null);
+        } else if (expr instanceof UnaryExpr unary && isIncrement(unary)) {
+            children(expr);
+            writeOwnField(unary.getExpression());
+        } else if (expr instanceof ThisExpr || expr instanceof SuperExpr) {
+            if (!isOnlyForUnset && scope.isWithoutObject()) {
+                throw error(expr + " cannot be used from a static context", expr);
+            }
         } else if (expr instanceof BinaryExpr binary) {
             if (binary.getOperator() == BinaryExpr.Operator.AND || binary.getOperator() == BinaryExpr.Operator.OR) {
                 Unset both = condition(expr);
@@ -632,6 +679,7 @@ public final class RuleChecker {
         } else if (expr instanceof MethodCallExpr call) {
             call.getScope().filter(target -> !isTypeOrPackage(target)).ifPresent(this::expression);
             call.getArguments().forEach(this::expression);
+            if (!isOnlyForUnset) {checkReach(call);}
             checkMethod(call);
         } else if (expr instanceof MethodReferenceExpr reference) {
             if (!(reference.getScope() instanceof TypeExpr) && !isTypeOrPackage(reference.getScope())) {
@@ -657,11 +705,19 @@ public final class RuleChecker {
         if (!(type instanceof RecordDeclaration)) {
             scope.innerTypes.add(type.getNameAsString());
         }
+        if (type instanceof ClassOrInterfaceDeclaration declaration) {
+            scope.classes.put(type.getNameAsString(), declaration);
+        }
         inScope(true, false, () -> {
             scope.isStatic = type instanceof RecordDeclaration;
             parameters.forEach(parameter -> scope.types.add(parameter.getNameAsString()));
             parents.forEach(this::checkType);
-            classBody(type.getMembers(), components, parents.isEmpty() ? null : parents.get(0));
+            ClassOrInterfaceType parent = parents.isEmpty() ? null : parents.get(0);
+            if (!isOnlyForUnset && parent != null) {
+                ClassOrInterfaceDeclaration extended = scope.findClass(parent.getNameWithScope());
+                if (extended != null) {checkConstructors(type, extended);}
+            }
+            classBody(type.getMembers(), components, parent);
         });
     }
 
@@ -682,46 +738,226 @@ public final class RuleChecker {
                 }
             }
             components.forEach(component -> scope.variables.put(component.getNameAsString(), new Variable(false, typeOf(component.getType()))));
+            Map<FieldDeclaration, List<Variable>> fields       = new java.util.LinkedHashMap<>();
+            Map<Variable, VariableDeclarator>     blankStatic  = new java.util.LinkedHashMap<>();
+            Map<Variable, VariableDeclarator>     blankFields  = new java.util.LinkedHashMap<>();
             for (BodyDeclaration<?> member : body) {
                 if (member instanceof TypeDeclaration<?> type) {scope.types.add(type.getNameAsString());}
-                if (member.isFieldDeclaration()) {
-                    member.asFieldDeclaration().getVariables().forEach(field -> {
+                if (member instanceof FieldDeclaration declaration) {
+                    List<Variable> declared = new ArrayList<>();
+                    declaration.getVariables().forEach(field -> {
                         checkType(field.getType());
-                        boolean isFinal = member.asFieldDeclaration().isFinal() && field.getInitializer().isPresent();
-                        Variable variable = new Variable(isFinal, typeOf(field.getType()));
-                        variable.isStatic = member.asFieldDeclaration().isStatic();
+                        boolean  isBlank  = declaration.isFinal() && field.getInitializer().isEmpty() && !isOnlyForUnset;
+                        Variable variable = new Variable(declaration.isFinal() && (isBlank || field.getInitializer().isPresent()), typeOf(field.getType()));
+                        variable.isStatic = declaration.isStatic();
+                        variable.isField  = true;
+                        if (variable.isFinal && field.getType().toString().equals("boolean") && !isBlank) {
+                            variable.constant = constantOf(field.getInitializer().get());
+                        }
                         scope.variables.put(field.getNameAsString(), variable);
+                        declared.add(variable);
+                        if (isBlank) {(declaration.isStatic() ? blankStatic : blankFields).put(variable, field);}
                     });
+                    fields.put(declaration, declared);
                 }
             }
-            for (BodyDeclaration<?> member : body) {
-                inScope(true, false, () -> {
-                    scope.isStatic = member instanceof NodeWithStaticModifier<?> modified && modified.isStatic()
-                                     || member instanceof InitializerDeclaration block && block.isStatic();
-                    if (member instanceof NodeWithTypeParameters<?> generic) {
-                        generic.getTypeParameters().forEach(parameter -> scope.types.add(parameter.getNameAsString()));
-                    }
-                    if (member instanceof CallableDeclaration<?> callable) {
-                        callable.getParameters().forEach(parameter -> checkType(parameter.getType()));
-                    }
-                    if (member instanceof FieldDeclaration field) {
-                        field.getVariables().forEach(variable -> variable.getInitializer().ifPresent(this::expression));
-                    } else if (member instanceof CompactConstructorDeclaration constructor) {
-                        components.forEach(p -> declare(p, p.getNameAsString(), false, typeOf(p.getType())));
-                        statement(constructor.getBody());
-                    } else if (member instanceof MethodDeclaration method) {
-                        method.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), typeOf(p.getType())));
-                        method.getBody().ifPresent(this::statement);
-                    } else if (member instanceof ConstructorDeclaration constructor) {
-                        constructor.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), typeOf(p.getType())));
-                        statement(constructor.getBody());
-                    } else if (member instanceof InitializerDeclaration initializer) {
-                        statement(initializer.getBody());
-                    }
-                });
+            ClassOrInterfaceDeclaration extended = parent == null ? null : scope.parent.findClass(parent.getNameWithScope());
+            scope.body = new ClassBody(body, parent, extended);
+            if (!isOnlyForUnset) {
+                if (extended != null && extended.isFinal()) {
+                    throw error("Class " + extended.getNameAsString() + " is final and cannot be extended", parent);
+                }
+                checkOverriding(body, extended);
             }
+
+            Set<Variable> outerLater = laterFields;
+            unset.removeIf(variable -> variable.isField); // those of a class around this one have a value when its methods run
+            Set<Variable> outside = new HashSet<>(unset);
+            initializers(body, true, fields, blankStatic);
+            checkAssigned(blankStatic);
+            unset = new HashSet<>(outside);
+            initializers(body, false, fields, blankFields);
+            Set<Variable> initialized = unset;
+            boolean hasConstructor = false;
+            for (BodyDeclaration<?> member : body) {
+                if (member instanceof FieldDeclaration || member instanceof InitializerDeclaration) {continue;}
+                unset = new HashSet<>(outside);
+                boolean isConstructor = member instanceof ConstructorDeclaration constructor && !callsOther(constructor);
+                if (isConstructor) {unset = new HashSet<>(initialized);}
+                hasConstructor |= member instanceof ConstructorDeclaration;
+                member(member, components);
+                if (isConstructor) {checkAssigned(blankFields);}
+            }
+            if (!hasConstructor) {
+                unset = initialized;
+                checkAssigned(blankFields);
+            }
+            laterFields = outerLater;
         });
         unset = before;
+    }
+
+    /** Whether the constructor starts with a call of another one of the class, which sets the fields. */
+    private static boolean callsOther(ConstructorDeclaration constructor) {
+        return constructor.getBody().getStatements().getFirst().filter(
+                first -> first instanceof ExplicitConstructorInvocationStmt call && call.isThis()).isPresent();
+    }
+
+    private void checkAssigned(Map<Variable, VariableDeclarator> blank) {
+        blank.forEach((variable, field) -> {
+            if (unset.contains(variable)) {
+                throw error("Variable " + field.getNameAsString() + " might not have been initialized: it is final and gets no value", field);
+            }
+        });
+    }
+
+    /** Checks the code that gives the fields their values, which runs in the order in which it is written. */
+    private void initializers(List<BodyDeclaration<?>> body, boolean isStatic, Map<FieldDeclaration, List<Variable>> fields,
+                              Map<Variable, VariableDeclarator> blank) {
+        laterFields = new HashSet<>();
+        if (!isOnlyForUnset) {
+            unset.addAll(blank.keySet());
+            fields.forEach((declaration, variables) -> {
+                if (declaration.isStatic() == isStatic) {laterFields.addAll(variables);}
+            });
+        }
+        for (BodyDeclaration<?> member : body) {
+            if (member instanceof FieldDeclaration field && field.isStatic() == isStatic
+                || member instanceof InitializerDeclaration block && block.isStatic() == isStatic) {
+                member(member, List.of());
+                if (member instanceof FieldDeclaration field) {laterFields.removeAll(fields.get(field));}
+            }
+        }
+        laterFields = Set.of();
+    }
+
+    private void member(BodyDeclaration<?> member, List<Parameter> components) {
+        inScope(true, false, () -> {
+            scope.isStatic = member instanceof NodeWithStaticModifier<?> modified && modified.isStatic()
+                             || member instanceof InitializerDeclaration block && block.isStatic();
+            if (member instanceof NodeWithTypeParameters<?> generic) {
+                generic.getTypeParameters().forEach(parameter -> scope.types.add(parameter.getNameAsString()));
+            }
+            if (member instanceof CallableDeclaration<?> callable) {
+                callable.getParameters().forEach(parameter -> checkType(parameter.getType()));
+            }
+            if (member instanceof FieldDeclaration field) {
+                field.getVariables().forEach(variable -> {
+                    variable.getInitializer().ifPresent(this::expression);
+                    if (!laterFields.isEmpty()) {laterFields.remove(scope.find(variable.getNameAsString()));}
+                });
+            } else if (member instanceof CompactConstructorDeclaration constructor) {
+                components.forEach(p -> declare(p, p.getNameAsString(), false, typeOf(p.getType())));
+                statement(constructor.getBody());
+            } else if (member instanceof MethodDeclaration method) {
+                method.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), typeOf(p.getType())));
+                method.getBody().ifPresent(this::statement);
+            } else if (member instanceof ConstructorDeclaration constructor) {
+                constructor.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), typeOf(p.getType())));
+                statement(constructor.getBody());
+            } else if (member instanceof InitializerDeclaration initializer) {
+                statement(initializer.getBody());
+            }
+        });
+    }
+
+    // ---- a class and the one it extends, if both are in the script
+
+    private void checkConstructors(TypeDeclaration<?> type, ClassOrInterfaceDeclaration parent) {
+        List<ConstructorDeclaration> all = parent.getConstructors();
+        if (all.isEmpty() || all.stream().anyMatch(constructor -> constructor.getParameters().isEmpty()
+                                                                  || constructor.getParameters().size() == 1 && constructor.getParameter(0).isVarArgs())) {
+            return;
+        }
+        String reason = "The constructor of " + parent.getNameAsString() + " takes arguments, so that of " + type.getNameAsString()
+                        + " has to start with super(...)";
+        if (type.getConstructors().isEmpty()) {throw error(reason, type);}
+        for (ConstructorDeclaration constructor : type.getConstructors()) {
+            if (constructor.getBody().getStatements().getFirst().filter(Statement::isExplicitConstructorInvocationStmt).isEmpty()) {
+                throw error(reason, constructor);
+            }
+        }
+    }
+
+    private void checkOverriding(List<BodyDeclaration<?>> body, ClassOrInterfaceDeclaration parent) {
+        for (BodyDeclaration<?> member : body) {
+            if (!(member instanceof MethodDeclaration method)) {continue;}
+            if (method.isStatic() && method.getAnnotationByName("Override").isPresent()) {
+                throw error("The static method " + method.getNameAsString() + "() overrides nothing", method);
+            }
+            Set<ClassOrInterfaceDeclaration> seen = new HashSet<>();
+            for (var c = parent; c != null && seen.add(c); c = parentOf(c)) {
+                for (MethodDeclaration other : c.getMethodsByName(method.getNameAsString())) {
+                    if (!other.isPrivate() && hasSameParameters(method, other)) {checkOverriding(method, other, c.getNameAsString());}
+                }
+            }
+        }
+    }
+
+    private ClassOrInterfaceDeclaration parentOf(ClassOrInterfaceDeclaration type) {
+        return type.getExtendedTypes().isEmpty() ? null : scope.findClass(type.getExtendedTypes(0).getNameWithScope());
+    }
+
+    private static boolean hasSameParameters(MethodDeclaration method, MethodDeclaration other) {
+        return method.getParameters().stream().map(p -> p.getTypeAsString() + p.isVarArgs()).toList()
+                     .equals(other.getParameters().stream().map(p -> p.getTypeAsString() + p.isVarArgs()).toList());
+    }
+
+    private void checkOverriding(MethodDeclaration method, MethodDeclaration other, String owner) {
+        String name = method.getNameAsString() + "()";
+        if (method.isStatic() != other.isStatic()) {
+            throw error(name + " cannot override " + name + " in " + owner + ": one of them is static", method);
+        }
+        if (other.isFinal()) {
+            throw error(name + " cannot override " + name + " in " + owner + ", which is final", method);
+        }
+        if (visibilityOf(method) < visibilityOf(other)) {
+            throw error(name + " cannot override " + name + " in " + owner + ", which can be called from more places", method);
+        }
+        Type type = method.getType(), otherType = other.getType();
+        if (!type.equals(otherType) && (isWithoutSubtypes(type) || isWithoutSubtypes(otherType))) {
+            throw error(name + " cannot override " + name + " in " + owner + ", which returns " + otherType + " and not " + type, method);
+        }
+    }
+
+    private static boolean isWithoutSubtypes(Type type) {
+        return type.isPrimitiveType() || type.isVoidType();
+    }
+
+    private static int visibilityOf(MethodDeclaration method) {
+        return method.isPublic() ? 3 : method.isProtected() ? 2 : method.isPrivate() ? 0 : 1;
+    }
+
+    /** Reports a call without an object in static code, and one of an abstract method through super. */
+    private void checkReach(MethodCallExpr call) {
+        String     name   = call.getNameAsString();
+        Expression target = call.getScope().orElse(null);
+        if (target instanceof SuperExpr && scope.findBody().body != null) {
+            Set<ClassOrInterfaceDeclaration> seen = new HashSet<>();
+            for (var c = scope.findBody().body.parent(); c != null && seen.add(c); c = parentOf(c)) {
+                List<MethodDeclaration> methods = c.getMethodsByName(name).stream()
+                                                   .filter(method -> method.getParameters().size() == call.getArguments().size()).toList();
+                if (methods.stream().anyMatch(method -> !method.isAbstract())) {return;}
+                if (!methods.isEmpty()) {
+                    throw error("super." + name + "() is abstract in " + c.getNameAsString(), call);
+                }
+            }
+        }
+        if (target != null) {return;}
+        boolean isInStatic = false;
+        for (Scope s = scope; s != null; s = s.parent) {
+            isInStatic |= s.isStatic;
+            if (s.body == null) {continue;}
+            List<MethodDeclaration> methods = s.body.members().stream().filter(MethodDeclaration.class::isInstance).map(MethodDeclaration.class::cast)
+                                                    .filter(method -> method.getNameAsString().equals(name)).toList();
+            if (s.body.parentType() != null) {return;} // which may have the method, or another one of this name
+            if (!methods.isEmpty()) {
+                if (isInStatic && methods.stream().noneMatch(MethodDeclaration::isStatic)) {
+                    throw error("The method " + name + "(), which is not static, cannot be called from a static context", call);
+                }
+                return;
+            }
+        }
     }
 
     private static boolean isName(Expression expr) {
@@ -736,6 +972,9 @@ public final class RuleChecker {
         Variable variable = scope.find(name);
         checkReach(node, name);
         if (variable != null) {
+            if (laterFields.contains(variable)) {
+                throw error("Illegal forward reference: " + name + " gets its value later", node);
+            }
             if (unset.contains(variable)) {
                 throw error("Variable " + name + " might not have been initialized", node);
             }
@@ -792,6 +1031,9 @@ public final class RuleChecker {
         if (declarator.getInitializer().isPresent()) {
             expression(declarator.getInitializer().get());
             unset.remove(variable);
+            if (variable != null && isFinal && (type == boolean.class || declarator.getType().toString().equals("boolean"))) {
+                variable.constant = constantOf(declarator.getInitializer().get());
+            }
         }
     }
 
@@ -800,6 +1042,7 @@ public final class RuleChecker {
         if (!isName(assign.getTarget())) {
             expression(assign.getTarget());
             expression(assign.getValue());
+            writeOwnField(assign.getTarget());
             return;
         }
         if (isCompound) {
@@ -807,6 +1050,19 @@ public final class RuleChecker {
         }
         expression(assign.getValue());
         write(assign.getTarget(), isCompound, typeOf(assign.getValue()));
+    }
+
+    /** For a field that is assigned as <code>this.count</code>. */
+    private void writeOwnField(Expression target) {
+        if (isOnlyForUnset || !(target instanceof FieldAccessExpr access) || !(access.getScope() instanceof ThisExpr self) || self.getTypeName().isPresent()) {
+            return;
+        }
+        Variable variable = scope.findBody().variables.get(access.getNameAsString());
+        if (variable == null || !variable.isField) {return;}
+        if (variable.isFinal && !isNeverRun && !unset.contains(variable)) {
+            throw error("Cannot assign a value to final variable " + access.getNameAsString(), target);
+        }
+        unset.remove(variable);
     }
 
     /** Whether it is a name such as java.util.List, or only the start of one that ends further out. */
