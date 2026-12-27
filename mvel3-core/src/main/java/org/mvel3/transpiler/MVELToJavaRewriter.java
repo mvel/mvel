@@ -2,6 +2,7 @@ package org.mvel3.transpiler;
 
 import com.github.javaparser.ast.AccessSpecifier;
 import com.github.javaparser.ast.DataKey;
+import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.BodyDeclaration;
@@ -4895,9 +4896,12 @@ public class MVELToJavaRewriter {
         throw new UnsolvedSymbolException("The node has neither a public field or a getter method for : " + name);
     }
 
-    /** The script can use all members of its own classes. */
+    /**
+     * The script can use all members of its own classes. A type solver can also read a class from its source file, as
+     * the language server does; that is not one of them.
+     */
     private static boolean isDeclaredInScript(ResolvedReferenceTypeDeclaration type) {
-        return type.toAst().isPresent();
+        return type.toAst().isPresent() && type.toAst().flatMap(Node::findCompilationUnit).flatMap(CompilationUnit::getStorage).isEmpty();
     }
 
     public static MethodUsage findGetterSetter(String getterSetter, String name, int x, ResolvedReferenceTypeDeclaration d) {

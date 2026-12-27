@@ -1,5 +1,8 @@
 package org.mvel3.transpiler;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -11,14 +14,20 @@ import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
+import com.github.javaparser.symbolsolver.javaparsermodel.TypeExtractor;
+import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
+import com.github.javaparser.symbolsolver.resolution.typesolvers.JavaParserTypeSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mvel3.test.res.Address;
 import org.mvel3.ClassManager;
 import org.mvel3.CompilerParameters;
 import org.mvel3.ContentType;
 import org.mvel3.ContextType;
 import org.mvel3.MVELBuilder;
+import org.mvel3.MvelTypeExtractor;
 import org.mvel3.test.res.Person;
 import org.mvel3.Type;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
@@ -35,6 +44,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * and asserts the resulting source.
  */
 public class CompilationUnitTranspilerTest {
+
+    @BeforeAll
+    static void useTheTypesOfMvel() {
+        TypeExtractor.setFactory(MvelTypeExtractor::new); // MVELCompiler does this when it is loaded
+    }
 
     /**
      * This test contains the following MVEL syntax:
@@ -123,9 +137,46 @@ public class CompilationUnitTranspilerTest {
         assertThat(actual).isEqualToIgnoringWhitespace(expected);
     }
 
+    /** As the language server does with the classes of a project. */
+    @Test
+    void aClassThatIsReadFromItsSourceIsNoClassOfTheScript(@TempDir Path sources) throws IOException {
+        Files.writeString(sources.resolve("Order.java"), """
+                public class Order {
+                    private int total;
+                    public int getTotal() { return total; }
+                    public void setTotal(int total) { this.total = total; }
+                }
+                """);
+        String actual = transpileCompilationUnit("""
+                public class Orders {
+                    private int count;
+                    public int add(Order o, Orders other) {
+                        o.total = 1;
+                        o.total += 2;
+                        other.count = o.total;
+                        return other.count;
+                    }
+                }
+                """, new CombinedTypeSolver(new ReflectionTypeSolver(false), new JavaParserTypeSolver(sources)));
+
+        assertThat(actual).isEqualToIgnoringWhitespace("""
+                public class Orders {
+                    private int count;
+                    public int add(Order o, Orders other) {
+                        o.setTotal(1);
+                        o.setTotal(o.getTotal() + 2);
+                        other.count = o.getTotal();
+                        return other.count;
+                    }
+                }
+                """);
+    }
+
     private String transpileCompilationUnit(String code) {
-        // Set up type solver and symbol resolver
-        TypeSolver typeSolver = new ReflectionTypeSolver(false);
+        return transpileCompilationUnit(code, new ReflectionTypeSolver(false));
+    }
+
+    private String transpileCompilationUnit(String code, TypeSolver typeSolver) {
         JavaSymbolSolver symbolSolver = new JavaSymbolSolver(typeSolver);
 
         ParserConfiguration conf = new ParserConfiguration();
