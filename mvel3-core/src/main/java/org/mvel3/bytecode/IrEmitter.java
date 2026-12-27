@@ -46,7 +46,8 @@ public final class IrEmitter {
         this.hierarchy = hierarchy;
     }
 
-    public byte[] emit(Ir.ClassDef c) {
+    /** @param nest the class around all others, and then those; just the one class if it has none in it */
+    public byte[] emit(Ir.ClassDef c, List<Ir.ClassDef> nest) {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
             @Override
             protected String getCommonSuperClass(String type1, String type2) {
@@ -56,6 +57,21 @@ public final class IrEmitter {
         cw.visit(Opcodes.V17, c.access, c.name, c.signature, c.superName, c.interfaces.toArray(new String[0]));
         if (c.sourceFile != null) {
             cw.visitSource(c.sourceFile, null);
+        }
+        if (c.outerName != null) {
+            cw.visitNestHost(nest.get(0).name);
+            cw.visitOuterClass(c.outerName, c.outerMethod, c.outerDescriptor);
+        }
+        for (Ir.ClassDef nested : nest.subList(1, nest.size())) {
+            if (c.outerName == null) {
+                cw.visitNestMember(nested.name);
+            }
+            cw.visitInnerClass(nested.name, null, nested.simpleName, nested.innerAccess);
+        }
+        if (c.components != null) {
+            for (Ir.FieldDef f : c.components) {
+                cw.visitRecordComponent(f.name, f.descriptor, f.signature).visitEnd();
+            }
         }
         for (Ir.FieldDef f : c.fields) {
             cw.visitField(f.access, f.name, f.descriptor, f.signature, null).visitEnd();
@@ -203,6 +219,8 @@ public final class IrEmitter {
                 return completes;
             } else if (s instanceof Ir.ExprStmt e) {
                 expr(e.expr, false);
+                return true;
+            } else if (s instanceof Ir.LocalClass) {
                 return true;
             } else if (s instanceof Ir.LocalDecl d) {
                 if (d.init != null) {

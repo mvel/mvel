@@ -16,6 +16,8 @@
 
 package org.mvel3.bytecode;
 
+import com.github.javaparser.ast.DataKey;
+import com.github.javaparser.ast.Node;
 import com.github.javaparser.resolution.declarations.ResolvedMethodLikeDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedTypeParameterDeclaration;
@@ -122,8 +124,15 @@ final class JvmTypes {
         throw new UnsupportedConstructException("type", t.describe());
     }
 
+    /** On the node that declares a local or anonymous class: its internal name, which nothing in the source says. */
+    static final DataKey<String> NAME_OF_CLASS = new DataKey<>() { };
+
     /** {@code java/util/Map$Entry} for the declaration of {@code java.util.Map.Entry}. */
     static String internalName(ResolvedReferenceTypeDeclaration d) {
+        Node node = d.toAst().orElse(null);
+        if (node != null && node.containsData(NAME_OF_CLASS)) {
+            return node.getData(NAME_OF_CLASS);
+        }
         String pkg = d.getPackageName();
         String cls = d.getClassName().replace('.', '$');
         return pkg == null || pkg.isEmpty() ? cls : pkg.replace('.', '/') + "/" + cls;

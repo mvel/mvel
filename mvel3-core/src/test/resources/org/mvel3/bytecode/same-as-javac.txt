@@ -357,6 +357,19 @@ Comparator<String> c = Comparator.comparing(String::length, Comparator.reverseOr
 Comparator<Map.Entry<String, Integer>> c = Comparator.comparing(Map.Entry::getValue); return 1; ==> 1 Integer
 Comparator<Map.Entry<String, Integer>> c = Map.Entry.comparingByValue(); return 1; ==> 1 Integer
 Map<String, Integer> m = new TreeMap<>(Map.of("a", 1)); for (Integer v : m.values()) { return v; } return 0; ==> 1 Integer
+List<? super Integer> l = new ArrayList<Number>(); l.add(5); return l; ==> [5]
+Predicate<Object> c = x -> true; return Stream.of(1, 2).filter(c).count(); ==> 2 Long
+List<Integer> l = new ArrayList<>(List.of(10, 9)); Comparator<Object> c = Comparator.comparing(o -> o.toString()); l.sort(c); return l; ==> [10, 9]
+Predicate<Number> c = x -> x.intValue() > 1; return Stream.of(1, 2).filter(c).count(); ==> 1 Long
+Consumer<? super String> c = x -> { }; c.accept("x"); return 1; ==> 1 Integer
+List<?> l = new ArrayList<String>(); l.add(null); return l; ==> [null]
+List<?> l = new ArrayList<String>(List.of("a")); return l.contains("a"); ==> true Boolean
+Map<String, ?> m = new HashMap<String, Integer>(); return m.get("a"); ==> null
+List<Number> l = new ArrayList<>(); Collections.addAll(l, 1, 2.5); return l; ==> [1, 2.5]
+List<?> l = List.of(1); return l.get(0).equals(1); ==> true Boolean
+List<? extends Number> l = List.of(1); double d = l.get(0).doubleValue(); return d; ==> 1.0 Double
+List<Object> to = new ArrayList<>(); Collections.copy(to, new ArrayList<String>()); return to; ==> []
+Map<String, Integer> m = new HashMap<>(); BiFunction<Object, Object, Integer> f = (a, b) -> 3; m.computeIfPresent("a", f); return m; ==> {}
 
 # ---- Lambdas and method references
 
@@ -614,3 +627,338 @@ int n = 1; Supplier<Supplier<Integer>> f = () -> () -> n; n = 2; return 1; ==> 1
 int n = 1; Supplier<Integer> s = () -> switch (n) { case 1 -> n; default -> 8; }; n++; return s.get(); ==> 8 Integer
 int[] v = {++onHand, 1}; return v[0]; ==> 6 Integer changes {onHand=6}
 depot.bays *= (++onHand); return onHand; ==> 6 Integer changes {onHand=6}
+
+# ---- Classes in a method
+
+var v = 1 + switch (onHand) { case 5 -> { Object s = new Object() { int a = 1; }; yield 1; } default -> 2; }; return v; ==> 2 Integer
+class P { int x; P(int y) { x = y; } } class Q extends P { int z = x + 1; Q(int y) { super(y * 2); } int sum() { return x + z; } } return new Q(5).sum(); ==> 21 Integer
+class P { int x; } class Q extends P { { x = 7; x++; x += 2; } } return new Q().x; ==> 10 Integer
+int k = 3; Runnable r = () -> { class P { int f() { return k + onHand; } } depot.gates = new P().f(); }; r.run(); return depot.gates; ==> 8 Integer
+int k = 3; class P { int f() { class Q { int g() { return k; } } return new Q().g(); } } return new P().f(); ==> 3 Integer
+int k = 3; class P { int f() { return k; } } Supplier<P> s = P::new; return s.get().f(); ==> 3 Integer
+int k = 3; class P { int f() { return k; } } Supplier<P> s = () -> new P(); return s.get().f(); ==> 3 Integer
+int k = 3; class P { int a; P(int a) { this.a = a; } int f() { return k * a; } } Function<Integer, P> s = P::new; return s.apply(4).f(); ==> 12 Integer
+int k = 3; class P { int f() { return k; } } class Q extends P { int g() { return f() + 1; } } return new Q().g(); ==> 4 Integer
+int k = 3; class P { int f() { return k; } } class Q extends P { Q() { super(); } Q(int i) { this(); } } return new Q(4).f(); ==> 3 Integer
+int k = 3; Object o = new Object() { int f = k; public String toString() { return "f" + f + k; } }; return o.toString(); ==> f33 String
+int k = 3; Object o = new Object() { public String toString() { return new Object() { public String toString() { return "in" + k; } }.toString(); } }; return o.toString(); ==> in3 String
+class P { public String toString() { Supplier<String> s = () -> "x" + this.hashCode(); return s.get().substring(0, 1); } } return new P().toString(); ==> x String
+class P { int n = 4; Supplier<Integer> s() { return () -> n; } } return new P().s().get(); ==> 4 Integer
+class P { int n = 4; Supplier<Integer> s = () -> n; } return new P().s.get(); ==> 4 Integer
+class P { static final int MAX = 4; final int k = 5; int f() { return MAX + k; } } return new P().f() + P.MAX; ==> 13 Integer
+class P { final int a; P(boolean b) { if (b) { a = 1; } else { a = 2; } } } return new P(true).a * 10 + new P(false).a; ==> 12 Integer
+class P { final int a; P() { this(4); } P(int a) { this.a = a; } } return new P().a; ==> 4 Integer
+class P { private int a = 2; private int f() { return a; } } return new P().f() + new P().a; ==> 4 Integer
+class P<T> { List<T> all = new ArrayList<>(); void add(T t) { all.add(t); } } var p = new P<String>(); p.add("a"); return p.all.get(0).length(); ==> 1 Integer
+class P<T> { T a; P(T a) { this.a = a; } T get() { return a; } } class Q extends P<String> { Q() { super("qq"); } int size() { return get().length(); } } return new Q().size(); ==> 2 Integer
+class P { <T> T same(T t) { return t; } } return new P().same("abc").length(); ==> 3 Integer
+class P extends RuntimeException { P(String m) { super(m); } } try { throw new P("no"); } catch (P e) { return e.getMessage(); } ==> no String
+class P extends RuntimeException { P(String m) { super(m); } } throw new P("no"); ==> throws P no
+class P { } return new P().getClass().getSimpleName(); ==> P String
+return new Object() { }.getClass().getSimpleName().isEmpty(); ==> true Boolean
+return new Object() { }.getClass().isAnonymousClass(); ==> true Boolean
+class P { } return P.class.isLocalClass() + " " + P.class.getEnclosingMethod().getName(); ==> true eval String
+class P { } return P.class.getModifiers() + " " + new Object() { }.getClass().getModifiers(); ==> 0 0 String
+return new ArrayList<String>() { }.getClass().getGenericSuperclass().toString(); ==> java.util.ArrayList<java.lang.String> String
+return new Comparator<String>() { public int compare(String a, String b) { return 0; } }.getClass().getGenericInterfaces()[0].toString(); ==> java.util.Comparator<java.lang.String> String
+abstract class P { abstract int f(); int g() { return f() + 1; } } class Q extends P { int f() { return 4; } } return new Q().g(); ==> 5 Integer
+abstract class P { abstract int f(); int g() { return f() + 1; } } P p = new P() { int f() { return 4; } }; return p.g(); ==> 5 Integer
+abstract class P { int k; P(int k) { this.k = k; } abstract int f(); } P p = new P(5) { int f() { return k * 2; } }; return p.f(); ==> 10 Integer
+class P { int f(int a) { return a; } int f(String a) { return a.length(); } int f(Object a) { return -1; } } return new P().f(3) + new P().f("four") * 10 + new P().f(2.5) * 100; ==> -57 Integer
+class P { int sum(int... a) { int s = 0; for (int i : a) s += i; return s; } } return new P().sum(1, 2, 3) + new P().sum(); ==> 6 Integer
+class P { static int made; int id; P() { id = ++made; } } new P(); new P(); return new P().id; ==> 3 Integer
+class P { int a = 1; { a = 5; } int b = a * 2; } return new P().b; ==> 10 Integer
+class P { P next; int v; P(int v, P next) { this.v = v; this.next = next; } } P p = new P(1, new P(2, null)); return p.next.v + p.v; ==> 3 Integer
+int k = 0; Runnable r = new Runnable() { public void run() { k++; } }; r.run(); r.run(); return k; ==> 2 Integer
+class P { int x; } P p = new P(); p.x += 5; p.x++; return p.x; ==> 6 Integer
+class P { P self() { return this; } int v = 9; } return new P().self().self().v; ==> 9 Integer
+class P { int v; public boolean equals(Object o) { return o instanceof P && ((P) o).v == v; } public int hashCode() { return v; } } return new HashSet<P>(Arrays.asList(new P(), new P())).size(); ==> 1 Integer
+class P { int v; public boolean equals(Object o) { return o instanceof P p && p.v == v; } public int hashCode() { return v; } } return new HashSet<P>(Arrays.asList(new P(), new P())).size(); ==> 1 Integer
+List<Supplier<Integer>> all = new ArrayList<>(); for (int i = 0; i < 3; i++) { int j = i; all.add(new Supplier<Integer>() { public Integer get() { return j * j; } }); } return all.get(2).get(); ==> 4 Integer
+for (int i = 0; i < 2; i++) { class P { int f() { return 1; } } onHand += new P().f(); } return onHand; ==> 7 Integer changes {onHand=7}
+class P { int f = 1; Runnable r() { return new Runnable() { public void run() { f = 6; } }; } } P p = new P(); p.r().run(); return p.f; ==> 6 Integer
+class P { String n() { return "p"; } String m() { return new Object() { String o() { return n(); } }.o(); } } return new P().m(); ==> p String
+class P implements Iterable<Integer> { public Iterator<Integer> iterator() { return List.of(1, 2).iterator(); } } int s = 0; for (int i : new P()) { s += i; } return s; ==> 3 Integer
+class P implements Function<Integer, Integer> { public Integer apply(Integer x) { return x + 1; } } return new P().andThen(x -> x * 2).apply(4); ==> 10 Integer
+class P implements Supplier<String> { public String get() { return "s"; } } Supplier<String> s = new P(); return s.get(); ==> s String
+class P { synchronized int f() { return 1; } } return new P().f(); ==> 1 Integer
+class P { int f() throws java.io.IOException { throw new java.io.IOException("io"); } } try { return new P().f(); } catch (java.io.IOException e) { return e.getMessage(); } ==> io String
+class P { P() throws java.io.IOException { throw new java.io.IOException("io"); } } try { return new P(); } catch (java.io.IOException e) { return e.getMessage(); } ==> io String
+class P { int f() { assert onHand > 4 : "few"; return 1; } } return new P().f(); ==> 1 Integer
+Depot d = new Depot() { }; return d.gates; ==> 5 Integer
+final class P { public String toString() { return "p"; } } return new P().toString(); ==> p String
+class P { int a, b = 2; long c = b; } return new P().a + new P().c; ==> 2 Long
+class P { boolean f(boolean b) { return switch (onHand) { case 5 -> true; default -> b; }; } } return new P().f(false); ==> true Boolean
+class P { char c = 'a'; byte b = 1; short s = 2; float f = 1; double d = f; } P p = new P(); return p.c + p.b + p.s + p.f + p.d; ==> 102.0 Double
+int k = 1; k = 2; class P { int f() { return k; } } return 1; ==> 1 Integer
+int k = 1; class P { int f() { return k; } } k = 2; return 1; ==> 1 Integer
+class P { int a = Integer.parseInt("1", "2"); } return 1; ==> 1 Integer
+class P<T> { T a; } P<String> p = new P<>(); int i = p.a; return 1; ==> throws NumberFormatException Cannot parse null string
+class P<T> { void f(T t) { } } new P<String>().f(1); return 1; ==> 1 Integer
+enum P { A } return 1; ==> 1 Integer
+String s = new Supplier<Integer>() { public Integer get() { return 1; } }.get(); return s; ==> 1 String
+class P { int f(long a) { return 1; } } return new P().f("x"); ==> throws NumberFormatException For input string: "x"
+class P { void f() { onHand = 7; } } new P().f(); return onHand; ==> 7 Integer changes {onHand=7}
+class P { int a = 1; } class Q extends P { int b = a; } return new Q().b; ==> 1 Integer
+class P { int f() { assert onHand > 9 : "few"; return 1; } } return new P().f(); ==> throws AssertionError few
+int v = 1; class P { int v = 2; int f() { int v = 3; return v * 100 + this.v; } } return new P().f() + v; ==> 303 Integer
+int v = 1; class P { int v = 2; Supplier<Integer> f() { return () -> v; } } return new P().f().get(); ==> 2 Integer
+int v = 1; class P { Supplier<Integer> f() { int w = v + 1; return () -> v + w; } } return new P().f().get(); ==> 3 Integer
+class A { int v = 1; } class B extends A { int v = 2; int f() { return v * 10 + super.v; } } return new B().f(); ==> 21 Integer
+class A { int v = 1; } class B extends A { int v = 2; } A a = new B(); return a.v; ==> 1 Integer
+class A { int v = 1; } class B extends A { int v = 2; } B b = new B(); return ((A) b).v * 10 + b.v; ==> 12 Integer
+int v = 9; class A { int v = 1; } class B extends A { int f() { return v; } } return new B().f(); ==> 1 Integer
+int v = 9; class A { int v = 1; } class B extends A { int f() { return new Object() { int g() { return v; } }.g(); } } return new B().f(); ==> 1 Integer
+int k = 7; class A { A() { init(); } void init() { } } class B extends A { int seen; void init() { seen = k; } } return new B().seen; ==> 7 Integer
+int k = 7; class A { A() { init(); } void init() { } } class B extends A { int seen = 0; void init() { seen = k; } } return new B().seen; ==> 0 Integer
+class A { static int n; static int next() { return ++n; } } class B extends A { int id = next(); } new B(); return new B().id; ==> 2 Integer
+class A { int f(Object o) { return 1; } } class B extends A { int f(String s) { return 2; } } return new B().f("a") * 10 + ((A) new B()).f("a"); ==> 21 Integer
+class A { int f(long o) { return 1; } } class B extends A { int f(Integer s) { return 2; } } return new B().f(3); ==> 1 Integer
+class A { int f(int... o) { return 1; } int f(int a) { return 2; } } return new A().f(3) * 100 + new A().f(3, 4) * 10 + new A().f(); ==> 211 Integer
+class A { Object f() { return "a"; } } class B extends A { String f() { return "b"; } } A a = new B(); return a.f(); ==> b String
+class A { private int f() { return 1; } int g() { return f(); } } class B extends A { int f() { return 2; } } return new B().g(); ==> 1 Integer
+class A { private int f() { return 1; } int g(A o) { return o.f(); } } class B extends A { int f() { return 2; } } return new A().g(new B()); ==> 1 Integer
+class A { static int f() { return 1; } } class B extends A { static int f() { return 2; } } return A.f() * 10 + B.f(); ==> 12 Integer
+abstract class A { abstract String n(); public String toString() { return "<" + n() + ">"; } } return List.of(new A() { String n() { return "x"; } }, new A() { String n() { return "y"; } }).toString(); ==> [<x>, <y>] String
+int n = 0; for (String s : skus) { Runnable r = new Runnable() { public void run() { n += s.length(); } }; r.run(); } return n; ==> 2 Integer
+int i = 2; class P { int f() { return i; } } i = 3; return new P().f(); ==> 3 Integer
+int i = 2; i++; class P { int f() { return i; } } return new P().f(); ==> 3 Integer
+int[] a = {1, 2}; class P { void f() { a[0] = 9; } } new P().f(); return a[0]; ==> 9 Integer
+class P { int[] a = {1, 2, 3}; int[][] b = new int[2][3]; int f() { b[1][2] = a[2]; return b[1][2] + b.length; } } return new P().f(); ==> 5 Integer
+class P { int a = 1, b = a + 1, c = a + b; } P p = new P(); return p.a + p.b + p.c; ==> 6 Integer
+class P { int a = b(); int b = 5; int b() { return b; } } return new P().a; ==> 0 Integer
+class P { long l; double d; boolean z; char c; String s; } P p = new P(); return "" + p.l + p.d + p.z + (int) p.c + p.s; ==> 00.0false0null String
+class P { int x; P set(int v) { x = v; return this; } } P p = new P(); p.set(p.x++ + ++p.x).set(p.x * 2); return p.x; ==> 4 Integer
+class P { int x = 3; } P p = new P(); p.x *= 2.5; p.x <<= 1; p.x ^= 1; return p.x; ==> 15 Integer
+class P { Integer x = 3; } P p = new P(); p.x++; p.x += 2; return p.x; ==> 6 Integer
+class P { String s = "a"; } P p = new P(); p.s += 1; p.s += 'c'; return p.s; ==> a1c String
+class P { List<P> kids = new ArrayList<>(); int n; P(int n) { this.n = n; } int sum() { int s = n; for (P k : kids) { s += k.sum(); } return s; } } P r = new P(1); r.kids.add(new P(2)); r.kids.add(new P(3)); r.kids.get(0).kids.add(new P(4)); return r.sum(); ==> 10 Integer
+class P { int fib(int n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); } } return new P().fib(12); ==> 144 Integer
+class P { static int fact(int n) { return n == 0 ? 1 : n * fact(n - 1); } } return P.fact(6); ==> 720 Integer
+class P implements Comparator<String> { public int compare(String a, String b) { return b.compareTo(a); } } List<String> l = new ArrayList<>(skus); l.sort(new P()); return l; ==> [b, a]
+class P implements Comparator<String> { public int compare(String a, String b) { return b.compareTo(a); } } List<String> l = new ArrayList<>(skus); l.sort(new P().reversed().thenComparing(new P())); return l; ==> [a, b]
+class P implements Iterator<Integer> { int i = 0; public boolean hasNext() { return i < 3; } public Integer next() { return i++; } } int s = 0; for (P p = new P(); p.hasNext(); ) { s += p.next(); } return s; ==> 3 Integer
+Iterator<Integer> it = new Iterator<>() { int i = 0; public boolean hasNext() { return i < 3; } public Integer next() { return i++; } }; int s = 0; while (it.hasNext()) { s += it.next(); } return s; ==> 3 Integer
+List<Integer> l = new ArrayList<Integer>() {{ add(1); add(onHand); }}; return l; ==> [1, 5]
+return new ArrayList<Integer>(List.of(1, 2)) { public Integer get(int i) { return super.get(i) * 10; } }.get(1); ==> 20 Integer
+return new Object() { int f(int n) { return n == 0 ? 0 : n + f(n - 1); } }.f(4); ==> 10 Integer
+var c = new Object() { int n = 0; void up() { n++; } }; c.up(); c.up(); return c.n; ==> 2 Integer
+var c = new Object() { int n = 0; }; skus.forEach(s -> c.n += s.length()); return c.n; ==> 2 Integer
+class P { int f() { while (true) { if (onHand > 3) { return 1; } } } } return new P().f(); ==> 1 Integer
+class P { int f() { throw new IllegalStateException("s"); } } return new P().f(); ==> throws IllegalStateException s
+class P { int f(int n) { switch (n) { case 1: return 10; case 2: return 20; default: return 0; } } } return new P().f(2); ==> 20 Integer
+class P { String f(int n) { return switch (n) { case 1, 2 -> "low"; case 3 -> { String s = "th"; yield s + "ree"; } default -> "high"; }; } } return new P().f(2) + new P().f(3) + new P().f(4); ==> lowthreehigh String
+class P { int f() { outer: for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) { if (i * j == 2) { return i * 10 + j; } if (j > i) { continue outer; } } } return -1; } } return new P().f(); ==> 12 Integer
+class E extends Exception { int code; E(int code) { super("code " + code); this.code = code; } } class P { int f(int n) throws E { if (n > 2) { throw new E(n); } return n; } } try { return new P().f(1) + new P().f(7); } catch (E e) { return e.code + e.getMessage(); } ==> 7code 7 String
+class E extends Exception { } class P { P() throws E { } } class Q extends P { Q() throws E { } } return new Q() != null; ==> true Boolean
+class E extends Exception { } class P { P() throws E { } } P p = new P() { }; return p != null; ==> true Boolean
+class E extends Exception { } class P { int a = f(); P() throws E { } int f() throws E { return 1; } } return new P().a; ==> 1 Integer
+class A { private A() { } int v = 3; } class B extends A { } return new B().v; ==> 3 Integer
+class A { int x = this.y; int y = 1; } return new A().x; ==> 0 Integer
+class A { static int x = A.y; static int y = 1; } return A.x; ==> 0 Integer
+class A { static final int X = 3; static int y = X + 1; } return A.y; ==> 4 Integer
+class A { static final int X = 3; int f(int n) { switch (n) { case X: return 1; default: return 2; } } } return new A().f(3); ==> 1 Integer
+class A { final int X = 3; int f(int n) { switch (n) { case X: return 1; default: return 2; } } } return new A().f(3); ==> 1 Integer
+class A { static final byte B = 3; byte f() { return B; } } return new A().f(); ==> 3 Byte
+class A { final int x = 3; byte f() { byte b = x; return b; } } return new A().f(); ==> 3 Byte
+class A { final int x; { x = 4; } } return new A().x; ==> 4 Integer
+class A { } A a = (A) (Object) "s"; return 1; ==> throws ClassCastException
+class A { } Object o = new A(); return o instanceof A && !(o instanceof Runnable); ==> true Boolean
+class A { int f() { return 1; } } Supplier<A> s = A::new; IntSupplier i = s.get()::f; return i.getAsInt(); ==> 1 Integer
+class A { int v; A(int v) { this.v = v; } int plus(A o) { return v + o.v; } } BiFunction<A, A, Integer> f = A::plus; return f.apply(new A(1), new A(2)); ==> 3 Integer
+class A { int v; A(int v) { this.v = v; } int getV() { return v; } } return Stream.of(new A(3), new A(1)).mapToInt(A::getV).sum(); ==> 4 Integer
+class A { int v; A(int v) { this.v = v; } int getV() { return v; } } return Stream.of(new A(3), new A(1)).sorted(Comparator.comparing(A::getV)).map(A::getV).toList(); ==> [1, 3]
+class A { int v; A(int v) { this.v = v; } int getV() { return v; } } return Stream.of(new A(3), new A(1), new A(3)).collect(Collectors.groupingBy(A::getV, TreeMap::new, Collectors.counting())); ==> {1=1, 3=2}
+class A { } A[] all = new A[2]; all[0] = new A(); return all.length + (all[1] == null ? 1 : 0); ==> 3 Integer
+class A { int v = 2; } A[] all = {new A(), new A()}; int s = 0; for (A a : all) { s += a.v; } return s; ==> 4 Integer
+class A { int v = 2; } List<A> all = List.of(new A(), new A()); int s = 0; for (A a : all) { s += a.v; } return s; ==> 4 Integer
+class A { int v = 2; } Map<String, A> m = new HashMap<>(); m.put("k", new A()); return m.get("k").v; ==> 2 Integer
+class A { int v = 2; } Optional<A> o = Optional.of(new A()); return o.map(a -> a.v).orElse(0); ==> 2 Integer
+class A { int v = 2; } var a = onHand > 3 ? new A() : null; return a.v; ==> 2 Integer
+class A { int f() { return 1; } } class B extends A { int f() { return 2; } } class C extends A { int f() { return 3; } } A a = onHand > 3 ? new B() : new C(); return a.f(); ==> 2 Integer
+class A { int f() { return 1; } } class B extends A { } class C extends A { } var a = onHand > 3 ? new B() : new C(); return a.f(); ==> 1 Integer
+class A { public boolean equals(Object o) { return true; } } return new A().equals(null) + " " + new A().hashCode() * 0; ==> true 0 String
+class A { protected Object clone() throws CloneNotSupportedException { return "c"; } } return new A().clone(); ==> c String
+class A implements Cloneable { int v = 4; A copy() throws CloneNotSupportedException { return (A) clone(); } } return new A().copy().v; ==> 4 Integer
+class A extends AbstractList<Integer> { public Integer get(int i) { return i * i; } public int size() { return 4; } } return new A(); ==> [0, 1, 4, 9]
+class A extends AbstractList<Integer> { public Integer get(int i) { return i * i; } public int size() { return 4; } } return new A().stream().mapToInt(i -> i).sum(); ==> 14 Integer
+class A extends AbstractMap<String, Integer> { public Set<Map.Entry<String, Integer>> entrySet() { return Set.of(Map.entry("a", 1)); } } return new A().get("a"); ==> 1 Integer
+enum C { RED } return 1; ==> 1 Integer
+record P(int x) { } record Q(P p) { } return new Q(new P(1)).equals(new Q(new P(1))); ==> true Boolean
+record P(String s) { P { if (s == null) { s = ""; } } } return new P(null).s().length(); ==> 0 Integer
+record P(List<Integer> l) { int sum() { int s = 0; for (int i : l) { s += i; } return s; } } return new P(picked).sum(); ==> 3000 Integer
+record P(int a, int b) { static P sum(P x, P y) { return new P(x.a + y.a, x.b + y.b); } } return Stream.of(new P(1, 2), new P(3, 4)).reduce(new P(0, 0), P::sum); ==> P[a=4, b=6] P
+record P(int a, int b) { P { if (a > b) { int t = a; a = b; b = t; } } } return new P(5, 2); ==> P[a=2, b=5] P
+record P(int x) implements Function<Integer, Integer> { public Integer apply(Integer y) { return x * y; } } return Stream.of(1, 2).map(new P(3)).toList(); ==> [3, 6]
+record P(int x) { static int count; static int next() { return ++count; } P() { this(next()); } } new P(); return new P(); ==> P[x=2] P
+class L extends ArrayList<Integer> { L() { super(List.of(1, 2)); } public Integer get(int i) { return super.get(i) * 10; } } return new L().get(1); ==> 20 Integer
+class L extends ArrayList<String> { L() { super(List.of("a", "bc")); } int f(int i) { return super.get(i).length() + this.get(i).length() + get(i).length(); } } return new L().f(1); ==> 6 Integer
+class L extends HashMap<String, Integer> { int f() { put("a", 4); int n = super.get("a"); return n + super.getOrDefault("b", 3); } } return new L().f(); ==> 7 Integer
+class L extends HashMap<String, List<Integer>> { int f() { put("a", List.of(4)); return super.get("a").get(0) + 1; } } return new L().f(); ==> 5 Integer
+class B<T> { T v; B(T v) { this.v = v; } T get() { return v; } } class C extends B<String> { C() { super("abc"); } String get() { return super.get().toUpperCase() + super.v.length(); } } return new C().get(); ==> ABC3 String
+class B<T> { T get() { return null; } } class C<T> extends B<T> { T get() { T t = super.get(); return t; } } return new C<String>().get(); ==> null
+class L extends ArrayList<Integer> { public boolean add(Integer i) { return super.add(i + 1); } } L l = new L(); l.add(1); return l; ==> [2]
+class L extends ArrayList<Integer> { public boolean add(Integer i) { return super.add("x"); } } return 1; ==> 1 Integer
+return new ArrayList<Integer>(List.of(1, 2)) { int f() { return get(1) * 10 + this.get(0) + super.get(0); } }.f(); ==> 22 Integer
+return new ArrayList<String>(List.of("a", "bc")) { int f() { return get(1).length() * 10; } }.f(); ==> 20 Integer
+return new ArrayList<List<Integer>>(List.of(List.of(1, 2))) { int f() { return get(0).get(1) * 10; } }.f(); ==> 20 Integer
+return new ArrayList<Integer>(List.of(1, 2)) { int f() { return new ArrayList<String>(List.of("abc")) { int g() { return get(0).length(); } }.g(); } }.f(); ==> 3 Integer
+return new ArrayList<Integer>(List.of(1, 2)) { int f() { int s = 0; for (int i = 0; i < size(); i++) { s += get(i); } return s; } }.f(); ==> 3 Integer
+return new ArrayList<Integer>(List.of(1, 2)) { int f() { int s = 0; for (int i : this) { s += i; } return s; } }.f(); ==> 3 Integer
+return new ArrayList<Integer>(List.of(1, 2)) { int f() { return stream().mapToInt(i -> i).sum(); } }.f(); ==> 3 Integer
+return new ArrayList<Integer>(List.of(1, 2)) { boolean f() { return get(1) == 2; } }.f(); ==> true Boolean
+return new Function<String, Integer>() { public Integer apply(String s) { return s.length(); } int twice(String s) { return apply(s) * 2; } }.twice("abc"); ==> 6 Integer
+return new ThreadLocal<Integer>() { protected Integer initialValue() { return 5; } int f() { return get() + 1; } }.f(); ==> 6 Integer
+
+# ---- Classes with type parameters
+
+class P<T> { T a; void f(Object o) { a = (T) o; } } P<String> p = new P<String>(); p.f("u"); return p.a; ==> u String
+class P<T> { T f(T t) { T b = t; return b; } } return new P<String>().f("v").length(); ==> 1 Integer
+class P<T> { T f(T t) { return t == null ? null : t; } } return new P<String>().f("v").length(); ==> 1 Integer
+class P<T> { List<T> l = new ArrayList<T>(); int f(T t) { l.add(t); return l.size(); } } return new P<String>().f("x"); ==> 1 Integer
+class P<T> { List<T> l = new ArrayList<>(); T f(T t) { l.add(t); return l.get(0); } } return new P<String>().f("z"); ==> z String
+class P<T> { T a; P(T a) { this.a = a; } } class Q<U> extends P<U> { Q(U u) { super(u); } } return new Q<String>("w").a; ==> w String
+class P<T> { T g(T t) { return t; } } class Q extends P<String> { String f() { return g("s"); } } return new Q().f(); ==> s String
+class P<T> { T g(T t) { return t; } } class Q extends P<String> { String g(String t) { return t + "!"; } } P<String> p = new Q(); return p.g("s"); ==> s! String
+class P<T> { T g(T t) { return t; } } class Q extends P<String> { String g(Integer t) { return "i"; } } return new Q().g(1) + new Q().g("a"); ==> ia String
+class P<T> { <U> U f(U u) { return u; } T g(T t) { return f(t); } } return new P<String>().g("k"); ==> k String
+class P<T> { <T> T f(T u) { return u; } } return new P<String>().f(4); ==> 4 String
+class P { <T> List<T> f(T u) { List<T> l = new ArrayList<>(); l.add(u); return l; } } return new P().f("a").get(0).length(); ==> 1 Integer
+class P<T> { Function<T, String> f = t -> "a" + t; } return new P<Integer>().f.apply(5); ==> a5 String
+class P<T> { T[] a = (T[]) new Object[1]; void f(T t) { a[0] = t; } } var p = new P<String>(); p.f("x"); return 1; ==> 1 Integer
+class P<T> { Optional<T> f(T t) { return Optional.of(t); } } return new P<String>().f("o").get(); ==> o String
+class P<T> { boolean f(T t) { return t.equals("x"); } int g(T t) { return t.hashCode(); } } return new P<String>().f("x"); ==> true Boolean
+class P<T> { boolean f(T t) { return t == "x"; } } return new P<String>().f("x"); ==> true Boolean
+class P<T> { boolean f(T t) { return t == 1; } } return new P<Integer>().f(1); ==> true Boolean
+class P<T> { boolean f(T t) { return t instanceof String s && s.length() == 1; } } return new P<Object>().f("x"); ==> true Boolean
+class P<T> { String f(T t) { return (String) t; } } return new P<Object>().f("x"); ==> x String
+class P<T> { int f(T t) { return (int) t; } } return new P<Object>().f(3); ==> 3 Integer
+class P<K, V> { Map<K, V> m = new HashMap<>(); V f(K k, V v) { m.put(k, v); return m.get(k); } } return new P<String, Integer>().f("x", 2) + 1; ==> 3 Integer
+class P<T> { P<T> next; T v; P(T v, P<T> n) { this.v = v; next = n; } } return new P<String>("a", new P<String>("b", null)).next.v; ==> b String
+class P<T> { T v; P(T v) { this.v = v; } } P<String> p = new P<>("s"); return p.v; ==> s String
+class P<T> { T v; P(T v) { this.v = v; } } var p = new P<>("s"); return p.v.length(); ==> 1 Integer
+class P<T> { T v; P(T v) { this.v = v; } T get() { return v; } } return new P<Integer>(5).get() + 1; ==> 6 Integer
+class P<T> implements Supplier<T> { T v; public T get() { return v; } } return new P<String>().get(); ==> null
+class P<T> implements Comparator<T> { public int compare(T a, T b) { return a.toString().compareTo(b.toString()); } } List<Integer> l = new ArrayList<>(List.of(10, 9)); l.sort(new P<Integer>()); return l; ==> [10, 9]
+class P<T> { T v; Runnable f(T t) { return () -> { v = t; }; } } var p = new P<String>(); p.f("q").run(); return p.v; ==> q String
+class P<T> { T v; Supplier<T> f() { return new Supplier<T>() { public T get() { return v; } }; } } return new P<String>().f().get(); ==> null
+class P<T> { T v; } P<String> p = new P<String>(); p.v = "a"; return p.v.length(); ==> 1 Integer
+class P<T> { T f() { throw new RuntimeException("t"); } } return new P<String>().f(); ==> throws RuntimeException t
+class P<T> { T f(T t) { return switch (onHand) { case 5 -> t; default -> null; }; } } return new P<String>().f("sw"); ==> sw String
+class P<T> implements Consumer<T> { public void accept(Object o) { } } return 1; ==> 1 Integer
+class P<T> implements Consumer<List<T>> { public void accept(List<T> o) { } } return 1; ==> 1 Integer
+class P<T> implements Consumer<List<T>> { public void accept(List o) { } } return 1; ==> 1 Integer
+class P<T> implements Supplier<List<T>> { public ArrayList<T> get() { return new ArrayList<T>(); } } return new P<String>().get(); ==> []
+class P<T> { T v; Supplier<T> f = () -> v; } return new P<String>().f.get(); ==> null
+class P<T> { T v; Supplier<T> f = () -> { return v; }; } return new P<String>().f.get(); ==> null
+class P<T> { T v; T f(Supplier<T> s) { return s.get(); } T g() { return f(() -> v); } } return new P<String>().g(); ==> null
+class P<T> { List<T> l = new ArrayList<>(); void f(T t) { l.add(t); l.forEach(x -> l.contains(x)); } String g() { return l.stream().map(x -> "" + x).collect(Collectors.joining()); } } P<Integer> p = new P<>(); p.f(4); return p.g(); ==> 4 String
+class P<T> { List<T> l = new ArrayList<>(); List<T> f(Predicate<? super T> t) { l.removeIf(t); return l; } } P<Integer> p = new P<>(); p.l.add(4); return p.f(x -> x > 3); ==> []
+class P<T> { T v; } P<?> p = new P<Integer>(); p.v = null; return p.v; ==> null
+class P<T> { T v; void s(T t) { v = t; } } P<? super Integer> p = new P<Number>(); p.s(1); return p.v; ==> 1 Integer
+
+# ---- Records
+
+record P(int x, String y) { } return new P(1, "a").x() + new P(1, "a").y(); ==> 1a String
+record P(int x, String y) { } return new P(1, "a").toString(); ==> P[x=1, y=a] String
+record P(int x, String y) { } return new P(1, "a").equals(new P(1, "a")) && !new P(1, "a").equals(new P(2, "a")); ==> true Boolean
+record P(int x, String y) { } return new P(1, "a").hashCode() == new P(1, "a").hashCode(); ==> true Boolean
+record P() { } return new P().toString() + new P().equals(new P()); ==> P[]true String
+record P(int x) { P { if (x < 0) { throw new IllegalArgumentException("low"); } } } return new P(-1); ==> throws IllegalArgumentException low
+record P(int x) { P { x = x * 2; } } return new P(4).x(); ==> 8 Integer
+record P(int x) { P { if (x < 0) { x = 0; } } int twice() { return x * 2; } } return new P(4).twice() + new P(-4).twice(); ==> 8 Integer
+record P(int x) { P(int x) { this.x = x + 1; } } return new P(4).x(); ==> 5 Integer
+record P(int x) { P() { this(9); } } return new P().x(); ==> 9 Integer
+record P(int x) { public int x() { return x + 100; } } return new P(4).x() + " " + new P(4); ==> 104 P[x=4] String
+record P(int x) { public String toString() { return "P" + x; } } return new P(4).toString(); ==> P4 String
+record P(int x) { public boolean equals(Object o) { return true; } } return new P(4).equals(new P(5)); ==> true Boolean
+record P(int x) { public int hashCode() { return 7; } } return new P(4).hashCode(); ==> 7 Integer
+record P(int x) { static int made = 0; P { made++; } } new P(1); new P(2); return P.made; ==> 2 Integer
+record P(int x) { static P of(int x) { return new P(x); } } return P.of(3).x(); ==> 3 Integer
+record P(int x) implements Comparable<P> { public int compareTo(P o) { return x - o.x; } } return new P(3).compareTo(new P(1)); ==> 2 Integer
+record P<T>(T v) { } return new P<String>("abc").v().length(); ==> 3 Integer
+record P<T>(T v) { } return new P<>("abc").v().length(); ==> 3 Integer
+record P<A, B>(A a, B b) { P<B, A> swap() { return new P<>(b, a); } } return new P<>("abc", 1).swap().a() + 1; ==> 2 Integer
+record P<T>(List<T> v) { T first() { return v.get(0); } } return new P<String>(List.of("abc")).first().length(); ==> 3 Integer
+record P(List<String> v) { P { v = List.copyOf(v); } } return new P(skus).v(); ==> [a, b]
+record P(int x) { } return Stream.of(1, 2).map(P::new).map(P::x).toList(); ==> [1, 2]
+record P(int x) { } return Stream.of(1, 2).map(i -> new P(i)).mapToInt(p -> p.x()).sum(); ==> 3 Integer
+record P(String n, int x) { } return Stream.of(new P("a", 1), new P("b", 2)).collect(Collectors.toMap(P::n, P::x)); ==> {a=1, b=2}
+record P(String n, int x) { } return Stream.of(new P("b", 1), new P("a", 2)).sorted(Comparator.comparing(P::n)).map(P::x).toList(); ==> [2, 1]
+record P(String n, int x) { } Map<P, Integer> m = new HashMap<>(); m.put(new P("a", 1), 5); return m.get(new P("a", 1)); ==> 5 Integer
+record P(int x) { } return P.class.isRecord() + " " + P.class.getRecordComponents()[0].getName() + " " + P.class.getSimpleName() + P.class.getModifiers(); ==> true x P24 String
+record P(List<String> x) { } return P.class.getRecordComponents()[0].getGenericType().toString(); ==> java.util.List<java.lang.String> String
+record P(int x) { } return P.class.getEnclosingMethod() != null; ==> true Boolean
+record P(int x) { } return P.class.isLocalClass(); ==> true Boolean
+record P(int x) { } Object o = new P(5); return o instanceof P p ? p.x() : 0; ==> 5 Integer
+record P(double d, float f, long l, char c, byte b, short s, boolean z) { } return new P(1.5, 2f, 3L, 'c', (byte) 4, (short) 5, true).toString(); ==> P[d=1.5, f=2.0, l=3, c=c, b=4, s=5, z=true] String
+record P(double d) { } return new P(0.0).equals(new P(-0.0)) + " " + new P(Double.NaN).equals(new P(Double.NaN)); ==> false true String
+record P(int x) { Supplier<Integer> s() { return () -> x; } } return new P(3).s().get(); ==> 3 Integer
+record P(int x) { int f() { class Q { int g() { return x; } } return new Q().g(); } } return new P(3).f(); ==> 3 Integer
+record P(int x) { int f() { return new Object() { int g() { return x; } }.g(); } } return new P(3).f(); ==> 3 Integer
+class Q { int f() { record P(int x) { } return new P(6).x(); } } return new Q().f(); ==> 6 Integer
+Supplier<Object> s = () -> { record P(int x) { } return new P(6).x(); }; return s.get(); ==> 6 Integer
+for (int i = 0; i < 2; i++) { record P(int x) { } onHand += new P(i).x(); } return onHand; ==> 6 Integer changes {onHand=6}
+record P(int x) { } record Q(P p, int y) { } return new Q(new P(1), 2).p().x() + new Q(new P(1), 2).toString(); ==> 1Q[p=P[x=1], y=2] String
+record P(int x) { } return new P(1).x; ==> 1 Integer
+record P(int x) { public P { } } return new P(1).x(); ==> 1 Integer
+record P(int x) { public P(int x) { this.x = x; } } return new P(1).x(); ==> 1 Integer
+record P(Integer x) { } return new P(null).x(); ==> null
+record P(int x) { private int f() { return x; } int g() { return f() + this.x + this.x(); } } return new P(2).g(); ==> 6 Integer
+final record P(int x) { } return new P(1).x(); ==> 1 Integer
+record P(int x) { P with(int y) { return new P(y); } } return new P(1).with(5); ==> P[x=5] P
+record P(int x) { } var p = new P(1); return p; ==> P[x=1] P
+record P(String a) { P { a = a.trim(); Objects.requireNonNull(a); } } return new P(" b ").a(); ==> b String
+record P(int a) { P { for (int i = 0; i < 3; i++) { a += i; } } } return new P(1).a(); ==> 4 Integer
+int k = 3; record P(int x) { } return new P(k).x(); ==> 3 Integer
+int x = 3; record P(int x) { int f() { return x; } } return new P(1).f(); ==> 1 Integer
+class Q { static int f() { return 1; } } record P(int x) { int f() { return Q.f(); } } return new P(1).f(); ==> 1 Integer
+record P(List<String> x) { public List<String> x() { return List.of("own"); } } return new P(null).x(); ==> [own]
+record P(int x) { P(final int x) { this.x = x; } } return new P(2).x(); ==> 2 Integer
+record P(int run) implements IntSupplier { public int getAsInt() { return run; } } return IntStream.generate(new P(3)).limit(2).sum(); ==> 6 Integer
+record P(int getAsInt) implements IntSupplier { } return IntStream.generate(new P(3)).limit(2).sum(); ==> 6 Integer
+record P(String get) implements Supplier<String> { } return Stream.generate(new P("g")).limit(2).toList(); ==> [g, g]
+record P(int x) { public boolean equals(P o) { return true; } } return new P(1).equals(new P(2)) + " " + new P(1).equals((Object) new P(2)); ==> true false String
+record P(int x) { public int hashCode(int y) { return y; } } return new P(1).hashCode(4); ==> 4 Integer
+record P(int x) { P { int y = x; x = y + 1; } } return new P(2).x(); ==> 3 Integer
+record P(int a, int b) { P(int a) { this(a, a); } int sum() { return a + b; } } return new P(4).sum(); ==> 8 Integer
+record P(long a) { } return new P(4).a(); ==> 4 Long
+record P(Long a) { } return new P(4L).a(); ==> 4 Long
+record P(Object a) { } return new P(4).a(); ==> 4 Integer
+record P(int[] a) { } return new P(new int[] {4}).a()[0]; ==> 4 Integer
+record P<A, B>(A a, B b) { P<A, String> with(String b) { return new P<>(a, b); } } return new P<>(1, 2).with("w").b(); ==> w String
+record P(int x) { P(int x) { x = 3; this.x = x; } } return new P(4).x(); ==> 3 Integer
+record P(int x) { P { int k = this.x; } } return 1; ==> 1 Integer
+
+# ---- Constants in fields
+
+class A { final int x = 98; Object f() { return onHand > 3 ? x : 'a'; } } return new A().f(); ==> b Character
+class A { static final int X = 98; Object f() { return onHand > 3 ? X : 'a'; } } return new A().f(); ==> b Character
+class A { final int x = 98; Object f() { return onHand > 3 ? this.x : 'a'; } } return new A().f(); ==> 98 Integer
+class A { final int x = 98; } A a = new A(); return onHand > 3 ? a.x : 'a'; ==> 98 Integer
+class A { static final int X = 98; } return onHand > 3 ? A.X : 'a'; ==> b Character
+class A { final int x; A() { x = 98; } Object f() { return onHand > 3 ? x : 'a'; } } return new A().f(); ==> 98 Integer
+class A { final boolean on = true; int f() { while (on) { if (onHand > 3) { return 1; } } } } return new A().f(); ==> 1 Integer
+class A { static final boolean ON = true; int f() { while (ON) { if (onHand > 3) { return 1; } } } } return new A().f(); ==> 1 Integer
+class A { final boolean on = true; int f() { int a; if (on) { a = 1; } return a; } } return 1; ==> 1 Integer
+class A { final boolean on = true; int f() { int a; if (on && (a = 1) > 0) { return a; } return 3; } } return new A().f(); ==> 1 Integer
+class A { final boolean on = true; int f() { int a; if (on || onHand > 1) { a = 2; } else { return 5; } return a; } } return new A().f(); ==> 2 Integer
+class A { static final String S = "a" + 1; boolean f() { return S.equals("a1"); } } return new A().f(); ==> true Boolean
+class A { static final String S = "k"; int f(String s) { switch (s) { case S: return 1; case S + "2": return 2; default: return 3; } } } return new A().f("k2"); ==> 2 Integer
+class A { static final int X = A.Y + 1; static final int Y = 2; } return A.X; ==> 3 Integer
+class A { static final int X = A.Y + 1; static final int Y = 2; byte f() { byte b = X; return b; } } return new A().f(); ==> 3 Byte
+class A { static final int X = 3; } class B { static final int Y = A.X * 2; } switch (6) { case B.Y: return 1; default: return 2; } ==> 1 Integer
+class A { static final int X = 3; } class B extends A { int f(int n) { switch (n) { case X: return 1; case B.X + 1: return 2; default: return 3; } } } return new B().f(4); ==> 2 Integer
+class A { static final long X = 3; int f(int n) { switch (n) { case (int) X: return 1; default: return 2; } } } return new A().f(3); ==> 1 Integer
+class A { static final byte X = 3; Object f() { return onHand > 3 ? X : 'a'; } } return new A().f(); ==> 3 Integer
+class A { static final short X = (short) 70000; int f() { return X; } } return new A().f(); ==> 4464 Integer
+class A { static final char C = 'a' + 1; } return A.C; ==> b Character
+final int k = 3; class A { final int x = k; int f(int n) { switch (n) { case x: return 1; default: return 2; } } } return new A().f(3); ==> 1 Integer
+int k = 3; class A { final int x = k; Object f() { return onHand > 3 ? x : 'a'; } } return new A().f(); ==> 3 Integer
+return new Object() { final int x = 98; Object f() { return onHand > 3 ? x : 'a'; } }.f(); ==> b Character
+return new Object() { static final int X = 3; int f(int n) { return switch (n) { case X -> 1; default -> 2; }; } }.f(3); ==> 1 Integer
+record P(int v) { static final int MAX = 9; P { if (v > MAX) { v = MAX; } } int kind() { return switch (v) { case MAX -> 1; default -> 0; }; } } return new P(12).kind(); ==> 1 Integer
+class A { final int x = 98; int g(char c) { return 1; } int g(int c) { return 2; } int f() { return g(x); } } return new A().f(); ==> 2 Integer
+class A { final double d = 1.5; final float f = 2; double s() { return d + f; } } return new A().s(); ==> 3.5 Double
+class A { static Object f() { return 1; } } class B extends A { static String f() { return "b"; } int g() { return f().length(); } } return new B().g() + "" + A.f(); ==> 11 String
+class A { static int f() { return 1; } int g() { return f(); } } class B extends A { static int f() { return 2; } int h() { return f() * 10 + super.f() + g(); } } return new B().h(); ==> 22 Integer

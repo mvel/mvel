@@ -271,9 +271,9 @@ class DirectBytecodeTest {
 
     // ----------------------------------------------------------------- what is left to javac, and how
 
-    /** The backend does not compile anonymous classes. */
+    /** The backend does not write annotations into a class. */
     private static final String SMALLEST_PICK = "return java.util.Collections.max(picked, new java.util.Comparator<Integer>() {"
-            + " public int compare(Integer a, Integer b) { return b - a; } });";
+            + " @Deprecated public int compare(Integer a, Integer b) { return b - a; } });";
 
     private static CompilerParameters<Map<String, Object>, Void, Object> smallestPick() {
         return MVEL.map().var("onHand", int.class).var("picked", List.class, "<Integer>").out(Object.class).block(SMALLEST_PICK).build();
@@ -288,14 +288,14 @@ class DirectBytecodeTest {
         assertThat(pick).isEqualTo(3);
         assertThat(direct()).isZero();
         assertThat(fallback()).isEqualTo(1);
-        assertThat(fallback("ObjectCreationExpr")).isEqualTo(1);
+        assertThat(fallback("annotation")).isEqualTo(1);
     }
 
     @Test
     void inRequireModeSuchARuleIsAnError() {
         assertThatThrownBy(() -> evaluate(smallestPick(), warehouse()))
                 .isInstanceOf(UnsupportedConstructException.class)
-                .hasMessageContaining("anonymous class");
+                .hasMessageContaining("annotation");
     }
 
     @Test
@@ -580,8 +580,8 @@ class DirectBytecodeTest {
 
     private static final String REORDER = "return onHand < 10 ? \"reorder\" : \"enough\";";
     private static final String PALLETS = "return switch (onHand) { case 0 -> 0; default -> (onHand + 11) / 12; };";
-    /** An anonymous class, which the backend leaves to javac. */
-    private static final String LARGEST = "return Collections.max(List.of(onHand, 9), new Comparator<Integer>() { public int compare(Integer a, Integer b) { return a - b; } });";
+    /** An annotation, which the backend leaves to javac. */
+    private static final String LARGEST = "return Collections.max(List.of(onHand, 9), new Comparator<Integer>() { @Deprecated public int compare(Integer a, Integer b) { return a - b; } });";
 
     @Test
     void aBatchSendsOnlyWhatTheBackendCannotCompileToJavac() {

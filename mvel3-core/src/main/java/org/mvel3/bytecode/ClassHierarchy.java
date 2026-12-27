@@ -24,7 +24,8 @@ import java.util.Map;
  * an interface. It is asked by internal name ({@code java/util/List}).
  *
  * <p>Classes are looked up through a class loader without initialising them. A class that is being compiled
- * in the same run cannot be loaded yet, so it is registered by name with its superclass.
+ * in the same run cannot be loaded yet, so it is registered by name with its superclass; or, where classes are
+ * nested, stands in for itself as a {@linkplain #defineStub stub}.
  */
 public final class ClassHierarchy {
 
@@ -35,6 +36,26 @@ public final class ClassHierarchy {
     private final Map<String, String> pendingSuper = new HashMap<>();
     private final Map<String, Boolean> pendingInterface = new HashMap<>();
     private final Map<String, Class<?>> loaded = new HashMap<>();
+    private StubLoader stubs;
+
+    /** Holds the stubs of one compilation, and nothing that ever runs. */
+    private static final class StubLoader extends ClassLoader {
+        StubLoader(ClassLoader parent) {
+            super(parent);
+        }
+
+        Class<?> define(String name, byte[] bytes) {
+            Class<?> c = defineClass(name, bytes, 0, bytes.length);
+            resolveClass(c);
+            return c;
+        }
+
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+            Class<?> own = findLoadedClass(name); // before the parent, which may have a class of an earlier compilation by that name
+            return own != null ? own : super.loadClass(name, resolve);
+        }
+    }
 
     public ClassHierarchy(ClassLoader classLoader) {
         this.classLoader = classLoader != null ? classLoader : ClassHierarchy.class.getClassLoader();
@@ -43,6 +64,24 @@ public final class ClassHierarchy {
     public void register(String internalName, String superInternalName, boolean isInterface) {
         pendingSuper.put(internalName, superInternalName == null ? OBJECT : superInternalName);
         pendingInterface.put(internalName, isInterface);
+    }
+
+    /**
+     * Makes a class known that is being compiled: from here on {@link #load} gives a class with its members, but
+     * without code. The JVM checks it as it does any class: that it extends no final class, for one.
+     *
+     * @throws LinkageError if there can be no such class
+     */
+    void defineStub(String internalName, byte[] bytes) {
+        if (stubs == null) {
+            stubs = new StubLoader(classLoader);
+        }
+        loaded.put(internalName, stubs.define(internalName.replace('/', '.'), bytes));
+    }
+
+    /** Whether it stands for a class that is being compiled. */
+    static boolean isStub(Class<?> c) {
+        return c.getClassLoader() instanceof StubLoader;
     }
 
     /** The class, or null if it cannot be loaded. */

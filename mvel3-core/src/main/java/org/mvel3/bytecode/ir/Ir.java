@@ -53,6 +53,17 @@ public final class Ir {
         public final List<MethodDef> methods = new ArrayList<>();
         /** The file to name in stack traces and to open in a debugger. */
         public String sourceFile;
+        /** For a class in a method, the class around it; otherwise null. */
+        public String outerName;
+        /** For a class in a method, that method; null where it stands in an initializer. */
+        public String outerMethod;
+        public String outerDescriptor;
+        /** The name in the source of a class in a method, or null for an anonymous one. */
+        public String simpleName;
+        /** The modifiers a nested class has for reflection; those of the class file leave some out. */
+        public int innerAccess;
+        /** For a record, its components; otherwise null. */
+        public List<FieldDef> components;
     }
 
     public static final class FieldDef {
@@ -294,6 +305,8 @@ public final class Ir {
         public final List<Expr> args;
         /** The exceptions the constructor declares, as internal names. */
         public List<String> exceptions = List.of();
+        /** The variables of the method that the class uses: they have a value by now, and never get another. */
+        public List<Local> captured = List.of();
 
         public New(String owner, String descriptor, List<Expr> args) {
             super(Type.getObjectType(owner));
@@ -507,6 +520,16 @@ public final class Ir {
 
         public ExprStmt(Expr expr) {
             this.expr = expr;
+        }
+    }
+
+    /** The declaration of a class in a method. It does nothing, but what the class uses must be there by now. */
+    public static final class LocalClass extends Stmt {
+        /** The variables of the method that the class uses. */
+        public final List<Local> captured;
+
+        public LocalClass(List<Local> captured) {
+            this.captured = captured;
         }
     }
 

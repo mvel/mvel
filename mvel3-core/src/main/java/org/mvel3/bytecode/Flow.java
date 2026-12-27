@@ -1,6 +1,7 @@
 package org.mvel3.bytecode;
 
 import org.mvel3.bytecode.ir.Ir;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -101,6 +103,9 @@ final class Flow {
     private Set<Ir.Local> mustNotChange;
     private Map<Ir.Local, Integer> declaredInLoop;
     private int loopDepth;
+    private Ir.ClassDef cls;
+    /** While a constructor is looked at: the final fields of the class, each as a variable that it has to set once. */
+    private Map<String, Ir.Local> finalFields = Map.of();
     /** Whether the class runs a script. */
     private boolean isEvaluator;
     /** The checked exceptions that the statements so far can throw, inside the try being looked at. */
@@ -113,6 +118,7 @@ final class Flow {
     }
 
     void check(Ir.ClassDef cls) {
+        this.cls = cls;
         isEvaluator = cls.interfaces.contains("org/mvel3/Evaluator");
         for (Ir.MethodDef m : cls.methods) {
             if (m.body != null) {
@@ -135,8 +141,20 @@ final class Flow {
             declare(p);
             now.assign(p);
         }
-        if (stmt(m.body) && Type.getReturnType(m.descriptor).getSort() != Type.VOID) {
-            throw broken("missing return", m.name);
+        finalFields = new LinkedHashMap<>();
+        for (Ir.FieldDef f : m.name.equals("<init>") ? cls.fields : List.<Ir.FieldDef>of()) {
+            if ((f.access & (Opcodes.ACC_FINAL | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC)) == Opcodes.ACC_FINAL) {
+                Ir.Local field = new Ir.Local(f.name, Type.getType(f.descriptor), -1, false);
+                field.isFinal = true;
+                declare(field);
+                finalFields.put(f.name, field);
+            }
+        }
+        if (stmt(m.body)) {
+            if (Type.getReturnType(m.descriptor).getSort() != Type.VOID) {
+                throw broken("missing return", m.name);
+            }
+            finalFields.values().forEach(this::read);
         }
         for (Ir.Local l : declaredInLoop.keySet()) {
             if (l.isEffectivelyFinal) {
@@ -191,6 +209,23 @@ final class Flow {
         assignments.add(l);
     }
 
+    /** A class uses the variables: they have a value, and it does not change. */
+    private void capture(List<Ir.Local> variables) {
+        for (Ir.Local l : variables) {
+            read(l);
+            if (!l.synthetic) {
+                mustNotChange.add(l);
+            }
+        }
+    }
+
+    /** The final field that a constructor reads or sets, as a variable; null if it is not one of the object it creates. */
+    private Ir.Local finalField(String owner, String name, Ir.Expr receiver) {
+        boolean isOwn = owner.equals(cls.name) && receiver instanceof Ir.LocalLoad
+                        && ((Ir.LocalLoad) receiver).local.synthetic && ((Ir.LocalLoad) receiver).local.name.equals("this");
+        return isOwn ? finalFields.get(name) : null;
+    }
+
     private void read(Ir.Local l) {
         if ((!l.synthetic || l.isResult) && now.assigned != null && !now.assigned.contains(l)) {
             throw broken("variable without a value", l.name);
@@ -207,6 +242,9 @@ final class Flow {
             return all(((Ir.Group) s).statements);
         } else if (s instanceof Ir.ExprStmt) {
             expr(((Ir.ExprStmt) s).expr);
+            return true;
+        } else if (s instanceof Ir.LocalClass) {
+            capture(((Ir.LocalClass) s).captured);
             return true;
         } else if (s instanceof Ir.LocalDecl) {
             Ir.LocalDecl d = (Ir.LocalDecl) s;
@@ -237,6 +275,7 @@ final class Flow {
             if (r.value != null) {
                 expr(r.value);
             }
+            finalFields.values().forEach(this::read); // the constructor ends here
             now = State.unreachable();
             return false;
         } else if (s instanceof Ir.Throw) {
@@ -574,10 +613,20 @@ final class Flow {
             read(((Ir.LocalInc) e).local);
             changed.add(((Ir.LocalInc) e).local);
         } else if (e instanceof Ir.FieldLoad) {
-            optional(((Ir.FieldLoad) e).receiver);
+            Ir.FieldLoad f = (Ir.FieldLoad) e;
+            optional(f.receiver);
+            Ir.Local field = finalField(f.owner, f.name, f.receiver);
+            if (field != null) {
+                read(field);
+            }
         } else if (e instanceof Ir.FieldStore) {
-            optional(((Ir.FieldStore) e).receiver);
-            expr(((Ir.FieldStore) e).value);
+            Ir.FieldStore f = (Ir.FieldStore) e;
+            optional(f.receiver);
+            expr(f.value);
+            Ir.Local field = finalField(f.owner, f.name, f.receiver);
+            if (field != null) {
+                assign(field);
+            }
         } else if (e instanceof Ir.ArrayLoad) {
             expr(((Ir.ArrayLoad) e).array);
             expr(((Ir.ArrayLoad) e).index);
@@ -595,8 +644,12 @@ final class Flow {
             optional(((Ir.Call) e).receiver);
             ((Ir.Call) e).args.forEach(this::expr);
             ((Ir.Call) e).exceptions.forEach(this::raise);
+            if (((Ir.Call) e).name.equals("<init>") && ((Ir.Call) e).owner.equals(cls.name)) {
+                finalFields.values().forEach(now::assign); // the other constructor has set them
+            }
         } else if (e instanceof Ir.New) {
             ((Ir.New) e).args.forEach(this::expr);
+            capture(((Ir.New) e).captured);
             ((Ir.New) e).exceptions.forEach(this::raise);
         } else if (e instanceof Ir.Dynamic) {
             for (Ir.Expr a : ((Ir.Dynamic) e).args) {

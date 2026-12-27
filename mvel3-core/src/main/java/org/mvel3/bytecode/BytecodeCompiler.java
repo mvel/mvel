@@ -68,7 +68,7 @@ public final class BytecodeCompiler {
         Map<String, byte[]> result = new LinkedHashMap<>();
         for (Ir.ClassDef c : classes) {
             try {
-                result.put(c.name.replace('/', '.'), emitter.emit(c));
+                result.put(c.name.replace('/', '.'), emitter.emit(c, classes));
             } catch (RuntimeException e) {
                 throw new UnsupportedConstructException("emitter failure", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
             }

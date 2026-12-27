@@ -15,6 +15,7 @@ import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.UnaryExpr;
+import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.resolution.declarations.ResolvedConstructorDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
@@ -30,7 +31,9 @@ import java.util.List;
  * {@code new Pair<String, Integer>("bolts", 12)}. The symbol solver does not infer them, and without them
  * everything that comes out of the pair is an Object.
  *
- * <p>Only the plain case is done, where each type parameter is the type of one constructor argument and
+ * <p>For an anonymous class they are only filled in from the variable that it is the initial value of.
+ *
+ * <p>Otherwise only the plain case is done, where each type parameter is the type of one constructor argument and
  * nothing around the expression has a say (JLS 18.5.2): the initial value of a {@code var}, what a method is
  * called on or a field is read from, and an argument that a method takes as it is. Everything else keeps its
  * diamond.
@@ -50,6 +53,9 @@ final class Diamonds {
         // From the inside out: new Box<>(new Box<>(5))
         List<ObjectCreationExpr> creations = unit.findAll(ObjectCreationExpr.class, Node.TreeTraversal.POSTORDER);
         for (ObjectCreationExpr o : creations) {
+            if (o.getType().isUsingDiamondOperator() && o.getAnonymousClassBody().isPresent() && fillFromVariable(o)) {
+                return true;
+            }
             if (o.getType().isUsingDiamondOperator() && o.getAnonymousClassBody().isEmpty() && standsAlone(o)) {
                 try {
                     NodeList<Type> arguments = infer(o);
@@ -63,6 +69,23 @@ final class Diamonds {
             }
         }
         return false;
+    }
+
+    /** {@code Comparator<String> c = new Comparator<>() { .. }}: here the type of the variable decides. */
+    private static boolean fillFromVariable(ObjectCreationExpr o) {
+        Node parent = o.getParentNode().orElse(null);
+        Type type = parent instanceof VariableDeclarator ? ((VariableDeclarator) parent).getType() : null;
+        if (!(type instanceof ClassOrInterfaceType) || !((ClassOrInterfaceType) type).getNameWithScope().equals(o.getType().getNameWithScope())) {
+            return false;
+        }
+        NodeList<Type> arguments = ((ClassOrInterfaceType) type).getTypeArguments().orElse(new NodeList<>());
+        if (arguments.isEmpty() || arguments.stream().anyMatch(Type::isWildcardType)) {
+            return false;
+        }
+        NodeList<Type> copies = new NodeList<>();
+        arguments.forEach(argument -> copies.add(argument.clone()));
+        o.getType().setTypeArguments(copies);
+        return true;
     }
 
     /** Whether the type of an expression depends on nothing but itself. */

@@ -81,7 +81,7 @@ final class TypeArguments {
      * @param returned what the result has to be, or null if that does not matter
      */
     boolean fit(Executable m, List<ResolvedType> passed, ResolvedType returned) {
-        if (!takesAll(m, passed)) {
+        if (!takesAll(m, passed) || !takesAll(m, passed)) { // the second time with what the later arguments say
             return false;
         }
         if (returned == null || !isKnown(returned)) {
@@ -197,10 +197,23 @@ final class TypeArguments {
         }
         if (wanted instanceof WildcardType) {
             java.lang.reflect.Type[] lower = ((WildcardType) wanted).getLowerBounds();
-            return lower.length > 0 || takes(((WildcardType) wanted).getUpperBounds()[0], given)
-                                       && isErasedSubtype(given, ((WildcardType) wanted).getUpperBounds()[0]);
+            if (lower.length > 0) {
+                return reaches(given, lower[0]);
+            }
+            return takes(((WildcardType) wanted).getUpperBounds()[0], given)
+                   && isErasedSubtype(given, ((WildcardType) wanted).getUpperBounds()[0]);
         }
         return isSame(wanted, given);
+    }
+
+    /** A type is this one or wider: a {@code Comparator<Object>} can sort strings, a {@code Comparator<Integer>} can not. */
+    private boolean reaches(ResolvedType type, java.lang.reflect.Type lower) {
+        if (lower instanceof TypeVariable) {
+            Binding b = bindings.get(lower);
+            return b == null || b.types.stream().allMatch(t -> isAssignable.test(erase(t), erase(type)));
+        }
+        Class<?> raw = raw(lower);
+        return raw == null || isAssignable.test(Type.getType(raw), erase(type));
     }
 
     private boolean isErasedSubtype(ResolvedType type, java.lang.reflect.Type bound) {

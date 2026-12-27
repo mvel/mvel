@@ -43,6 +43,7 @@ In `mvel3-core`, package `org.mvel3.bytecode`:
 |---|---|
 | `ir.Ir` | The IR: classes, methods, statements and expressions with every type and member spelled out |
 | `IrBuilder` | JavaParser AST → IR. Asks the symbol solver what names, calls and constructors refer to; works out conversions itself |
+| `ClassStubs`, `ClassRules`, `Records` | A class in a method: its outline, loaded before its code is built so that the code can refer to it; what javac checks in it and the bridges it needs; what a record has of itself |
 | `JvmTypes` | Solver types → erased JVM types; boxing, unboxing, numeric promotion |
 | `TypeArguments` | Whether a call or method reference fits the type arguments written where it is used (section 6) |
 | `ClassHierarchy` | Subtype questions about classes on the class path and classes under compilation; also answers ASM's common-superclass question for stack map frames |
@@ -52,7 +53,7 @@ In `mvel3-core`, package `org.mvel3.bytecode`:
 | `DirectBytecode` | The switch (`off` / `prefer` / `require`) and the statistics |
 
 Wired in at `MVELCompiler.compileEvaluatorClass` and `compileEvaluatorClassWithPersistence`: the two places
-where a single evaluator is compiled. `MVELBatchCompiler` still always uses javac.
+where a single evaluator is compiled. `MVELBatchCompiler` hands javac only what the backend declines.
 
 Three small changes outside the package: `ClassManager.discard` (forget classes the JVM refused, so javac's
 can be defined under the same name), `KieMemoryCompiler.persist` made public (class files of either compiler
@@ -262,19 +263,19 @@ What these numbers say and do not say:
   instead of handing to javac. Three were programs javac rejects that the backend accepted (a variable
   declared twice, and a private method called in two tests), which led to the rule in section 6.
 - The table is from JDK 21. On 2026-12-27 `mvn clean verify` with `prefer` was run over all modules on JDK 17,
-  21 and 25: no failures. On 21 and 25 there are, with the backend's own tests, 3481 units, 3348 direct, 69 compiled by
-  javac, 64 rejected by javac too, none refused by the JVM. The 69 are mostly new parts of the language, with tests of
-  their own: classes (30) and records (9) in a script, anonymous classes (21), `switch` with patterns or `case null`
-  (3) or with values of different types (2), and what depends on a type that is not known (4). Java 17 has fewer, as it
-  has no patterns in a `switch`.
+  21 and 25: no failures. On 21 and 25 there are, with the backend's own tests, 3690 units, 3603 direct, 23 compiled by
+  javac, 64 rejected by javac too, none refused by the JVM. The 23 are record patterns (5), `switch` with patterns or
+  `case null` (4) or with values of different types (2), annotations in a class (4, for tests of the hand-over), type
+  parameters with a bound (2), and what depends on a type that is not known (6). Java 17 has fewer, as it has no such
+  patterns.
 
 ### Compared with javac
 
 Two tests compile a program both ways, run both classes and compare all that can be seen: the result and its
 class, what was thrown, what was logged and in which order, and which variables changed.
 
-- `SameAsJavacTest` reads programs from text files, one on a line: 564 valid ones with their outcome, 213 that javac
-  rejects and the backend must decline, and 23 valid ones that are still left to javac.
+- `SameAsJavacTest` reads programs from text files, one on a line: 900 valid ones with their outcome, 573 that javac
+  rejects and the backend must decline, and 46 valid ones that are still left to javac.
 - `RandomProgramsTest` makes programs up from a seed, 100 in a normal build. `-Dmvel3.bytecode.random.programs` and
   `-Dmvel3.bytecode.random.seed` make it search further.
 
@@ -299,6 +300,12 @@ invalid programs accepted, and no wrong result. javac refuses a lambda in a `swi
 and it takes `yield (switch (n) { case 1, 2 -> ..` for the call of a method, because of the comma. The first is declined
 now; for the second the parser drops the parentheses, so that it is valid MVEL in both modes. With both in
 place 983 valid made-up programs gave the same result both ways and 341 invalid ones were declined.
+
+Classes in a method, anonymous classes, their type parameters and records were added on 2026-12-27, with about 700
+programs. What went wrong at first shows where the difficulties are: a constant field. `final int x = 98` makes
+`rush ? x : 'a'` a char, `while (on)` a loop without an end if `on` is a final field that is true, and a constant is known
+before the class is initialised, also when it stands further down. The backend read such a field like any other, which
+gave a wrong value in 4 programs and accepted 2 invalid ones. It now works constants out as javac does (JLS 4.12.4, 15.29).
 
 Made-up programs also test what comes before the backend. After a merge with main, 200 of 1100 were refused in compiled
 mode although they are valid: `int[] v = {++onHand, 1}`, where `onHand` is an input of the script. The solver did not
@@ -359,7 +366,8 @@ The tree handed to javac is the original. Where the solver was wrong for more th
 - `super::method`, and `Type::method` for a method of an object that has variable arguments, as `String::formatted`.
 - A conditional between a number and the result of a generic method, as an argument or as the result of a lambda whose
   type is to be inferred: `map(n -> n > 9 ? Collections.min(picked) : 0.0)`.
-- Local and anonymous classes, nested classes, records, enums and interfaces as compiled units; inner-class creation.
+- Enums and interfaces in a method, classes that are members of another, annotations in a class, and two classes of one
+  name in a method. A type parameter with a bound. An anonymous class whose type is not all written out: `new HashMap<>() {..}`.
 - Qualified `this` and `super`; a cast to an intersection type; record patterns.
 - What the solver cannot infer: the result of a lambda with a block, where an overload depends on it.
 

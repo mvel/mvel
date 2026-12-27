@@ -95,6 +95,16 @@ final class Overloads {
             // every interface has the public methods of Object
             addMethods(Object.class.getMethods(), name, false, result);
         }
+        // Within the classes being compiled every method can be called.
+        for (Class<?> c = owner; c != null && ClassHierarchy.isStub(c); c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                boolean isNew = !Modifier.isPublic(m.getModifiers()) && (c == owner || !Modifier.isPrivate(m.getModifiers()))
+                                && result.stream().noneMatch(known -> Arrays.equals(known.getParameterTypes(), m.getParameterTypes()));
+                if (isNew) {
+                    addMethods(new Method[] {m}, name, wantStatic, result);
+                }
+            }
+        }
         return result;
     }
 
@@ -198,7 +208,7 @@ final class Overloads {
     }
 
     static List<Constructor<?>> constructors(Class<?> owner) {
-        return Arrays.asList(owner.getConstructors());
+        return Arrays.asList(ClassHierarchy.isStub(owner) ? owner.getDeclaredConstructors() : owner.getConstructors());
     }
 
     /**
