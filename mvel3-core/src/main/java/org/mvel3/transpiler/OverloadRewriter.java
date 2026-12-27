@@ -1,5 +1,6 @@
 package org.mvel3.transpiler;
 
+import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.BinaryExpr.Operator;
 import com.github.javaparser.ast.expr.BooleanLiteralExpr;
@@ -53,6 +54,13 @@ public class OverloadRewriter {
     }
 
 
+    private static final Map<BinaryExpr.Operator, String> BIT_METHODS = Map.of(
+            BinaryExpr.Operator.BINARY_AND, "and",
+            BinaryExpr.Operator.BINARY_OR, "or",
+            BinaryExpr.Operator.XOR, "xor",
+            BinaryExpr.Operator.LEFT_SHIFT, "shiftLeft",
+            BinaryExpr.Operator.SIGNED_RIGHT_SHIFT, "shiftRight");
+
     private void bigDecimalOverload() {
         Function<Holder, Expression> overloadBigDecimal = e -> {
             if (isQuantityType(e.getRightType()) && e.getOperator() == BinaryExpr.Operator.MULTIPLY) {
@@ -66,6 +74,15 @@ public class OverloadRewriter {
         };
 
         Function<Holder, Expression> overloadBigInteger = e -> {
+            String bitMethod = BIT_METHODS.get(e.getOperator());
+            if (bitMethod != null) {
+                Expression right = e.getRight().clone();
+                boolean isShift  = bitMethod.startsWith("shift");
+                if (isShift && !e.getRightType().describe().equals("int")) {
+                    right = new MethodCallExpr(new EnclosedExpr(new CastExpr(new ClassOrInterfaceType(null, "Number"), right)), "intValue");
+                }
+                return new MethodCallExpr(e.getLeft().clone(), bitMethod, NodeList.nodeList(right));
+            }
             return rewriteBigNumberOperator(e.getLeft(), e.getRight(), e.getOperator(), false, BigInteger.class.getSimpleName(), e.needsCast());
         };
 

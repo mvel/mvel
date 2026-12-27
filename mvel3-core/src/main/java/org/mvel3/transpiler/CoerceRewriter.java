@@ -361,10 +361,19 @@ public class CoerceRewriter {
         Function<Expression, Expression> coerce = coercions.get(key);
 
         if (coerce != null) {
+            if (context.getUnit() != null && isBigNumber(targetType)) {
+                // The conversion names the class, which the expression itself need not have imported.
+                context.getUnit().addImport(targetType.describe());
+            }
             return coerce.apply(sourceExpr);
         }
 
         return null;
+    }
+
+    private static boolean isBigNumber(ResolvedType type) {
+        String name = type.describe();
+        return name.equals(BigDecimal.class.getCanonicalName()) || name.equals(BigInteger.class.getCanonicalName());
     }
 
     private String describe(ResolvedType type) {

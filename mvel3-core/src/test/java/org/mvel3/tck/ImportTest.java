@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.ClassManager;
 import org.mvel3.MVEL;
+import org.mvel3.Mode;
 import org.mvel3.Type;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
@@ -15,9 +16,12 @@ import org.mvel3.test.res.Cheesery;
 import org.mvel3.test.res.Foo;
 import org.mvel3.test.res.MyClass;
 import org.mvel3.test.res.MyInterface;
+import org.mvel3.test.res.Person;
 import org.mvel3.test.res.Status;
 import org.mvel3.test.res.User;
+import org.mvel3.transpiler.context.Declaration;
 
+import java.math.BigDecimal;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
@@ -622,5 +626,38 @@ public class ImportTest implements DualModeTest {
         public static <T> Matcher<T> any(Class<T> type) {
             return (Matcher<T>) new IsInstanceOf(type);
         }
+    }
+
+    /** What the compiler adds by itself, a conversion for example, does not need an import in the expression. */
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void conversions_needNoImports(ExecutionMode mode) {
+        assertThat(pay(mode, "employee.salary = 43")).isEqualTo(new BigDecimal("43"));
+        assertThat(pay(mode, "employee.salary = 43.5")).isEqualTo(new BigDecimal("43.5"));
+        assertThat(pay(mode, "employee.salary = \"43.5\"")).isEqualTo(new BigDecimal("43.5"));
+        assertThat(pay(mode, "employee.salary += 1")).isEqualTo(new BigDecimal("11"));
+        assertThat(pay(mode, "employee.salary++; employee.salary")).isEqualTo(new BigDecimal("11"));
+        assertThat(pay(mode, "employee.salary + 1")).isEqualTo(new BigDecimal("11"));
+        assertThat(pay(mode, "employee.salary * 1.5")).isEqualTo(new BigDecimal("15.0"));
+        assertThat(pay(mode, "employee.salary > 9")).isEqualTo(true);
+        assertThat(pay(mode, "employee.salary == 10")).isEqualTo(true);
+        assertThat(pay(mode, "-employee.salary")).isEqualTo(new BigDecimal("-10"));
+        assertThat(pay(mode, "employee.setSalary(7); employee.salary")).isEqualTo(new BigDecimal("7"));
+        assertThat(pay(mode, "5I + 0.5")).isEqualTo(new BigDecimal("5.5"));
+        assertThat(pay(mode, "[1, 2].map(day -> day + 1).toList()")).isEqualTo(List.of(2, 3));
+        assertThat(pay(mode, "[\"mon\": 8][\"mon\"]")).isEqualTo(8);
+    }
+
+    private static Object pay(ExecutionMode mode, String statements) {
+        Person employee = new Person("Ann");
+        employee.setSalary(BigDecimal.TEN);
+        int last = statements.lastIndexOf("; ") + 1;
+        String block = statements.substring(0, last) + " return " + statements.substring(last) + ";";
+        return MVEL.<Object>map(Declaration.from(Map.of("employee", Type.type(Person.class))))
+                   .<Object>out(Object.class)
+                   .block(block)
+                   .imports(Set.of())
+                   .compile(Mode.valueOf(mode.name()))
+                   .eval(new HashMap<>(Map.of("employee", employee)));
     }
 }

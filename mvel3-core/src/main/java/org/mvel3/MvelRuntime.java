@@ -3,6 +3,9 @@ package org.mvel3;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 public class MvelRuntime {
 
@@ -126,6 +129,69 @@ public class MvelRuntime {
             }
         }
         return "";
+    }
+
+    /** <code>variable++</code> as <code>before(variable, variable = variable.add(...))</code>. */
+    public static <T> T before(T before, T after) {
+        return before;
+    }
+
+    /** <code>target.property++</code>: writes the new value and returns the old one. */
+    public static <T, V> V postUpdate(T target, Function<? super T, ? extends V> get, BiConsumer<? super T, ? super V> set) {
+        V before = get.apply(target);
+        set.accept(target, before);
+        return before;
+    }
+
+    /** <code>++target.property</code>: writes the new value and returns it. */
+    public static <T, V> V preUpdate(T target, Function<? super T, ? extends V> get, BiConsumer<? super T, ? super V> set) {
+        set.accept(target, get.apply(target));
+        return get.apply(target);
+    }
+
+    /** <code>target[key]++</code>: writes the new value and returns the old one. */
+    public static <T, K, V> V postUpdate(T target, K key, BiFunction<? super T, ? super K, ? extends V> get, Setter<? super T, ? super K, ? super V> set) {
+        V before = get.apply(target, key);
+        set.accept(target, key, before);
+        return before;
+    }
+
+    /** <code>++target[key]</code>: writes the new value and returns it. */
+    public static <T, K, V> V preUpdate(T target, K key, BiFunction<? super T, ? super K, ? extends V> get, Setter<? super T, ? super K, ? super V> set) {
+        set.accept(target, key, get.apply(target, key));
+        return get.apply(target, key);
+    }
+
+    /** <code>target.property = value</code> where the value is used. */
+    public static <T, V> V assign(T target, V value, BiConsumer<? super T, ? super V> set) {
+        set.accept(target, value);
+        return value;
+    }
+
+    /** <code>target[key] = value</code> where the value is used. */
+    public static <T, K, V> V assign(T target, K key, V value, Setter<? super T, ? super K, ? super V> set) {
+        set.accept(target, key, value);
+        return value;
+    }
+
+    /** <code>target.property += operand</code> where the value is used, or the target may be evaluated only once. */
+    public static <T, R, V> V update(T target, R operand, BiFunction<? super T, ? super R, ? extends V> compute, BiConsumer<? super T, ? super V> set) {
+        return assign(target, compute.apply(target, operand), set);
+    }
+
+    /** <code>target[key] += operand</code> where the value is used, or the target may be evaluated only once. */
+    public static <T, K, R, V> V update(T target, K key, R operand, Operation<? super T, ? super K, ? super R, ? extends V> compute, Setter<? super T, ? super K, ? super V> set) {
+        return assign(target, key, compute.apply(target, key, operand), set);
+    }
+
+    @FunctionalInterface
+    public interface Operation<T, K, R, V> {
+        V apply(T target, K key, R operand);
+    }
+
+    @FunctionalInterface
+    public interface Setter<T, K, V> {
+        void accept(T target, K key, V value);
     }
 
     @SuppressWarnings("unchecked")
@@ -266,5 +332,10 @@ public class MvelRuntime {
             }
         }
         return false;
+    }
+
+    /** @return the number, or null if it is null, which makes a comparison false rather than an error */
+    public static java.math.BigDecimal toBigDecimal(java.math.BigInteger value) {
+        return value == null ? null : new java.math.BigDecimal(value);
     }
 }

@@ -100,6 +100,7 @@ import com.github.javaparser.resolution.types.ResolvedReferenceType;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.mvel3.bytecode.ir.Ir;
 import org.mvel3.javacompiler.JavaConfiguration;
+import org.mvel3.transpiler.Reachability;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -933,14 +934,25 @@ public final class IrBuilder {
             return new Ir.ExprStmt(statementExpression(e)).at(line);
         } else if (s instanceof IfStmt) {
             IfStmt i = (IfStmt) s;
+            Scope ifScope = null;
             pushScope();
             try {
+                ifScope = ctx.scope;
                 Ir.Expr condition = condition(i.getCondition());
                 Ir.Stmt then = scoped(i.getThenStmt());
                 Ir.Stmt otherwise = i.getElseStmt().isPresent() ? scoped(i.getElseStmt().get()) : null;
                 return new Ir.If(condition, then, otherwise).at(line);
             } finally {
                 popScope();
+                if (i.getElseStmt().isEmpty() && Reachability.isEnd(i.getThenStmt())) {
+                    // if (!(x instanceof String s)) { return; } has s in what follows
+                    for (String name : boundBy(i.getCondition(), false)) {
+                        Ir.Local local = ifScope.locals.get(name);
+                        if (local != null) {
+                            ctx.scope.locals.put(name, local);
+                        }
+                    }
+                }
             }
         } else if (s instanceof WhileStmt) {
             WhileStmt w = (WhileStmt) s;
@@ -1186,6 +1198,23 @@ public final class IrBuilder {
             values.add(initializer(v, element));
         }
         return new Ir.ArrayInit(arrayType, values).at(line(e));
+    }
+
+    /** The names of the patterns that have matched if the condition has the given outcome (JLS 6.3.1). */
+    private static List<String> boundBy(Expression condition, boolean outcome) {
+        Expression e = unwrap(condition);
+        if (e instanceof UnaryExpr && ((UnaryExpr) e).getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT) {
+            return boundBy(((UnaryExpr) e).getExpression(), !outcome);
+        }
+        if (e instanceof BinaryExpr && ((BinaryExpr) e).getOperator() == (outcome ? BinaryExpr.Operator.AND : BinaryExpr.Operator.OR)) {
+            List<String> names = new ArrayList<>(boundBy(((BinaryExpr) e).getLeft(), outcome));
+            names.addAll(boundBy(((BinaryExpr) e).getRight(), outcome));
+            return names;
+        }
+        if (outcome && e instanceof InstanceOfExpr && ((InstanceOfExpr) e).getPattern().orElse(null) instanceof TypePatternExpr) {
+            return List.of(((TypePatternExpr) ((InstanceOfExpr) e).getPattern().get()).getNameAsString());
+        }
+        return List.of();
     }
 
     private Ir.Stmt forLoop(ForStmt f, String label) {
@@ -3459,6 +3488,9 @@ public final class IrBuilder {
             ResolvedType written = withoutWildcard(owner.useThisTypeParametersOnTheGivenType(method.getParamType(i)));
             t.writtenParameters.add(written);
             Type p = erase(written);
+            if (isPrimitive(p) && !isPrimitive(declared[i])) {
+                p = wrapper(p); // the solver has asList(1, 2) as a list of int
+            }
             // A primitive stays as declared; a reference may be more specific than the declaration.
             t.parameterTypes[i] = isPrimitive(declared[i]) || !isReference(p) ? declared[i] : p;
             t.vague[i] = t.parameterTypes[i].equals(declared[i]) && isVariable(method.getDeclaration().getParam(i).getType());
@@ -3483,6 +3515,12 @@ public final class IrBuilder {
             Parameter p = l.getParameter(i);
             if (!p.getType().isUnknownType() && !isVar(p.getType())) {
                 parameterTypes[i] = parameterType(p);
+            } else if (target.vague[i]) {
+                Type used = typeWhereUsed(p.getNameAsString(), l);
+                if (used != null && !used.equals(parameterTypes[i])) {
+                    parameterTypes[i] = used;
+                    target.vague[i] = false;
+                }
             }
         }
 
@@ -3533,6 +3571,22 @@ public final class IrBuilder {
         Type instantiated = Type.getMethodType(target.returnType, parameterTypes);
         return new Ir.Dynamic(target.methodName, site.toString(), LAMBDA_METAFACTORY,
                               new Object[] {Type.getMethodType(target.declaredDescriptor), implementation, instantiated}, args);
+    }
+
+    /**
+     * The type that a parameter has in the body of the lambda, or null if that is not known. The solver may know it
+     * there only: for toMap(x -> x, ..) it says that the lambda takes any object, but that x is a String.
+     */
+    private static Type typeWhereUsed(String parameter, LambdaExpr l) {
+        for (NameExpr n : l.getBody().findAll(NameExpr.class, n -> n.getNameAsString().equals(parameter))) {
+            try {
+                Type type = erase(withoutWildcard(n.calculateResolvedType()));
+                return isPrimitive(type) ? wrapper(type) : type; // the solver has asList(1, 2) as a list of int
+            } catch (RuntimeException | StackOverflowError unknown) {
+                // another place may tell
+            }
+        }
+        return null;
     }
 
     private Ir.MethodDef lambdaBody(LambdaExpr l, FunctionalTarget target, Type[] parameterTypes, Map<String, Ir.Local> captured, boolean isStatic) {
@@ -3587,10 +3641,10 @@ public final class IrBuilder {
                 if (target.returnType.getSort() == Type.VOID) {
                     def.body.add(new Ir.ExprStmt(statementExpression(value)).at(line(value)));
                 } else {
-                    Ir.Expr result = initializer(value, target.returnType);
+                    Ir.Expr result = expression(value);
                     sameTypeArguments(target.writtenReturn, value);
                     sameNumber(value, result);
-                    def.body.add(new Ir.Return(result).at(line(value)));
+                    def.body.add(new Ir.Return(assigned(result, target.returnType)).at(line(value)));
                 }
             } else {
                 def.body = block((BlockStmt) body);

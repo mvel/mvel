@@ -151,6 +151,33 @@ class DirectBytecodeTest {
     }
 
     @Test
+    void aGuardWithANegatedPatternNamesTheValueInWhatFollows() {
+        Object code = evaluate(MVEL.map().var("skus", List.class, "<String>").out(Object.class).block(
+                "Object first = skus.get(0);\n" +
+                "if (!(first instanceof String sku)) { return 0; }\n" +
+                "return sku.length();").build(), warehouse());
+
+        assertThat(code).isEqualTo(((List<?>) warehouse().get("skus")).get(0).toString().length());
+        assertThat(direct()).isEqualTo(1);
+        assertThat(fallback()).isZero();
+    }
+
+    @Test
+    void anAssignmentWhoseValueIsUsedIsCompiledWithoutJavac() {
+        Map<String, Object> vars = warehouse();
+        vars.put("clerk", new org.mvel3.test.res.Person("Ann"));
+        for (String assignment : List.of("clerk.age = 40", "clerk.age += 2", "++clerk.age", "clerk.salary = 43")) {
+            evaluate(MVEL.map().var("clerk", org.mvel3.test.res.Person.class).out(Object.class).block("return " + assignment + ";").build(), vars);
+        }
+
+        org.mvel3.test.res.Person clerk = (org.mvel3.test.res.Person) vars.get("clerk");
+        assertThat(clerk.getAge()).isEqualTo(43);
+        assertThat(clerk.getSalary()).isEqualByComparingTo("43");
+        assertThat(direct()).isEqualTo(4);
+        assertThat(fallback()).isZero();
+    }
+
+    @Test
     void aReorderDecisionChoosesBetweenBranches() {
         CompilerParameters<Map<String, Object>, Void, Object> rule =
                 MVEL.map().var("onHand", int.class).var("reorderPoint", int.class).out(Object.class).block(
@@ -367,6 +394,23 @@ class DirectBytecodeTest {
         assertThat(direct()).isEqualTo(3);
     }
 
+    @Test
+    void anOverloadIsChosenByTheTypeThatALambdaParameterHas() {
+        assertThat(evaluate(labelRule("return skus.stream().map(sku -> { return sku; }).map(sku -> ShelfLabels.print(sku)).findFirst().get();"), warehouse()))
+                .isEqualTo("SKU bolt-m6");
+        assertThat(direct()).isEqualTo(1);
+    }
+
+    @Test
+    void theNameOfAPatternIsKnownWhereTheValueFits() {
+        assertThat(evaluate(labelRule("Object sku = skus.get(2); if (sku instanceof String s && s.length() > 3) { return s.toUpperCase(); } return \"?\";"), warehouse()))
+                .isEqualTo("WASHER");
+        assertThat(evaluate(labelRule("Object sku = skus.get(2); return sku instanceof Integer || sku instanceof String s && s.isEmpty();"), warehouse()))
+                .isEqualTo(false);
+        assertThat(evaluate(labelRule("Object sku = picked.get(1); return sku instanceof String s ? s : \"none\";"), warehouse())).isEqualTo("none");
+        assertThat(direct()).isEqualTo(3);
+    }
+
     static Stream<Arguments> rulesThatHangOnAnInferredType() {
         return Stream.of(
                 // a Bin<String>, and with it which label is printed
@@ -385,15 +429,15 @@ class DirectBytecodeTest {
         assertThat(direct()).isEqualTo(1);
     }
 
-    /** A lambda with a block: the backend does not know as well as javac does what comes out of it, so it must not guess. */
-    private static final String LABEL_OF_A_BLOCK_LAMBDA =
-            "return skus.stream().map(sku -> { return sku; }).map(sku -> ShelfLabels.print(sku)).findFirst().get();";
+    /** What comes out of the first lambda is an object, whatever it is when the rule runs. The backend does not know that as well as javac does, so it must not guess. */
+    private static final String LABEL_OF_ANYTHING =
+            "return skus.stream().map(sku -> { Object label = sku; return label; }).map(label -> ShelfLabels.print(label)).findFirst().get();";
 
     @Test
     void aRuleWhoseMeaningHangsOnATypeOnlyJavacKnowsIsLeftToJavac() {
         DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
 
-        assertThat(evaluate(labelRule(LABEL_OF_A_BLOCK_LAMBDA), warehouse())).isEqualTo("SKU bolt-m6");
+        assertThat(evaluate(labelRule(LABEL_OF_ANYTHING), warehouse())).isEqualTo("[bolt-m6]");
         assertThat(direct()).isZero();
         assertThat(fallback()).isEqualTo(1);
     }
@@ -402,7 +446,7 @@ class DirectBytecodeTest {
     void theStatisticsTellAGapInTheBackendFromARuleNobodyCanCompile() {
         DirectBytecode.setMode(DirectBytecode.Mode.PREFER);
 
-        evaluate(labelRule(LABEL_OF_A_BLOCK_LAMBDA), warehouse());
+        evaluate(labelRule(LABEL_OF_ANYTHING), warehouse());
         assertThatThrownBy(() -> evaluate(labelRule("return skus.weigh();"), warehouse())).isInstanceOf(MVELCompilationException.class);
 
         DirectBytecode.Statistics now = DirectBytecode.statistics();

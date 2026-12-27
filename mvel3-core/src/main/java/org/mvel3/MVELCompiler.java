@@ -235,7 +235,7 @@ public class MVELCompiler {
             }
         }
 
-        TranspiledResult input = MVELTranspiler.transpile(info, evalPre);
+        TranspiledResult input = MVELTranspiler.transpile(info, evalPre, returnsLastValue);
 
         return input;
     }

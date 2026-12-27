@@ -19,6 +19,7 @@ import org.mvel3.test.ExecutionMode;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -1074,4 +1075,102 @@ public class ArithmeticTest implements DualModeTest {
         assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsBNull));
     }
 
+    // A sum of more than two parts, where only some of them are BigDecimal or BigInteger: every int in it
+    // takes the type of what it is added to.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anInvoiceTotal_mixesBigDecimalAndInt(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("price", Type.type(BigDecimal.class), "quantity", Type.type(int.class));
+        Map<String, Object> vars = Map.of("price", new BigDecimal("2.5"), "quantity", 4);
+
+        assertThat(eval(mode, "price * 2 + 3", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("8.0"));
+        assertThat(eval(mode, "price * quantity + 3", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("13.0"));
+        assertThat(eval(mode, "3 + price * quantity", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("13.0"));
+        assertThat(eval(mode, "price + quantity + 3", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("9.5"));
+        assertThat(eval(mode, "(price + 1) * (price - 1) - 2", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("3.25"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void anInvoiceTotal_isComparedWithAnInt(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("price", Type.type(BigDecimal.class));
+        Map<String, Object> vars = Map.of("price", new BigDecimal("2.5"));
+
+        assertThat(eval(mode, "price * 2 + 3 > 7", types, new HashMap<>(vars))).isEqualTo(true);
+        assertThat(eval(mode, "price * 2 + 3 == 8", types, new HashMap<>(vars))).isEqualTo(true);
+        assertThat(eval(mode, "price * 2 + 3 < 7 || price * 4 - 1 > 8", types, new HashMap<>(vars))).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bigDecimalLiterals_inALongerSum(ExecutionMode mode) {
+        assertThat(eval(mode, "1.5B * 2 + 3")).isEqualTo(new BigDecimal("6.0"));
+        assertThat(eval(mode, "{ var total = 1.5B * 2; total = total * 2 + 3; total; }")).isEqualTo(new BigDecimal("9.0"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aRefund_isTheNegatedBigDecimal(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("price", Type.type(BigDecimal.class));
+        Map<String, Object>  vars  = Map.of("price", new BigDecimal("2.5"));
+        assertThat(eval(mode, "-price", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("-2.5"));
+        assertThat(eval(mode, "-(price + 1) * 2", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("-7.0"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bigIntegerLiterals_needNoImport(ExecutionMode mode) {
+        assertThat(eval(mode, "2I * 3 + 4")).isEqualTo(BigInteger.valueOf(10));
+    }
+
+    // Numbers of different types. A BigDecimal keeps its decimals, whatever it is calculated with.
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aBigDecimalWithAnyOtherNumber_staysExact(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("price", Type.type(BigDecimal.class));
+        Map<String, Object>  vars  = Map.of("price", new BigDecimal("2.5"));
+        assertThat(eval(mode, "price + 3L", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("5.5"));
+        assertThat(eval(mode, "3L * price", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("7.5"));
+        assertThat(eval(mode, "price % 2L", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("0.5"));
+        assertThat(eval(mode, "price + 0.5", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("3.0"));
+        assertThat(eval(mode, "price + 2I", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("4.5"));
+        assertThat(eval(mode, "{ price += 3L; price; }", types, new HashMap<>(vars))).isEqualTo(new BigDecimal("5.5"));
+        assertThat(eval(mode, "price ** 2", types, new HashMap<>(vars))).isEqualTo(6.25);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aBigIntegerWithAnyOtherNumber(ExecutionMode mode) {
+        assertThat(eval(mode, "12345678901234567890I + 3L")).isEqualTo(new BigInteger("12345678901234567893"));
+        assertThat(eval(mode, "5I + 0.5")).isEqualTo(new BigDecimal("5.5"));
+        assertThat(eval(mode, "0.5 * 5I")).isEqualTo(new BigDecimal("2.5"));
+        assertThat(eval(mode, "5000000000B + 1")).isEqualTo(new BigDecimal("5000000001"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void bigNumbers_areComparedExactly(ExecutionMode mode) {
+        assertThat(eval(mode, "12345678901234567890.1B < 12345678901234567890.2B")).isEqualTo(true);
+        assertThat(eval(mode, "12345678901234567891I == 12345678901234567892I")).isEqualTo(false);
+        assertThat(eval(mode, "5I < 5.5")).isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void floats_stayFloats(ExecutionMode mode) {
+        assertThat(eval(mode, "1.5f + 1.5f")).isEqualTo(3.0f);
+        assertThat(eval(mode, "{ float speed = 1.5f; speed * 2; }")).isEqualTo(3.0f);
+        assertThat(eval(mode, "1.5f + 0.5")).isEqualTo(2.0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aCharacter_isANumber(ExecutionMode mode) {
+        assertThat(eval(mode, "{ char grade = 'a'; grade + 1; }")).isEqualTo(98);
+        assertThat(eval(mode, "{ char grade = 'a'; grade < 98; }")).isEqualTo(true);
+        assertThat(eval(mode, "{ char grade = 'a'; grade == 97; }")).isEqualTo(true);
+        assertThat(eval(mode, "{ char grade = 'a'; -grade; }")).isEqualTo(-97);
+    }
 }
