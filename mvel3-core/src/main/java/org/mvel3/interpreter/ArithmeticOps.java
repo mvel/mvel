@@ -129,6 +129,10 @@ public class ArithmeticOps {
         throw new ArithmeticException("Cannot negate: " + val);
     }
 
+    public static boolean equal(Object left, Object right) {
+        return intEquals(left, right);
+    }
+
     static boolean intEquals(Object left, Object right) {
         if (left instanceof Integer li && right instanceof Integer ri) {return li.intValue() == ri.intValue();}
         if (left == right) {return true;}

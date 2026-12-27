@@ -42,7 +42,7 @@ class ConstraintTranspilerTest implements TranspilerTest {
     @Test
     void testBigDecimalStringEquality() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = salary == \"90\";}",
-                       "{var x = _this.getSalary().compareTo(new BigDecimal(\"90\")) == 0;}");
+                       "{var x = org.mvel3.MvelRuntime.equal(_this.getSalary(), \"90\");}");
     }
 
     @Test
@@ -102,43 +102,43 @@ class ConstraintTranspilerTest implements TranspilerTest {
     @Test
     void testBigDecimalStringNonEquality() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = salary != \"90\";}",
-                       "{var x = _this.getSalary().compareTo(new BigDecimal(\"90\")) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getSalary(), \"90\");}");
     }
 
     @Test
     void testRootObjectWithPropertyAndBigRewrite() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = salary != 90;}",
-                       "{var x = _this.getSalary().compareTo(BigDecimal.valueOf(90)) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getSalary(), 90);}");
     }
 
     @Test
     void testRootObjectWithNestedPropertiesAndBigRewrite() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = parent.salary != 90;}",
-                       "{var x = _this.getParent().getSalary().compareTo(BigDecimal.valueOf(90)) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getParent().getSalary(), 90);}");
     }
 
     @Test
     void testRootObjectWithPropertyAndNestedMethdAndBigRewrite() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = parent.getSalary() != 90;}",
-                       "{var x = _this.getParent().getSalary().compareTo(BigDecimal.valueOf(90)) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getParent().getSalary(), 90);}");
     }
 
     @Test
     void testRootObjectWithMethodAndBigRewrite() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = getSalary() != 90;}",
-                       "{var x = _this.getSalary().compareTo(BigDecimal.valueOf(90)) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getSalary(), 90);}");
     }
 
     @Test
     void testRootObjectWithMethodAndNestedPropertyAndBigRewrite() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = getParent().salary != 90;}",
-                       "{var x = _this.getParent().getSalary().compareTo(BigDecimal.valueOf(90)) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getParent().getSalary(), 90);}");
     }
 
     @Test
     void testRootObjectWithMethodAndNestedMethodAndBigRewrite() {
         testExpression(c -> c.withDeclaration(Declaration.of("_this", Person.class)), "{var x = getParent().getSalary() != 90;}",
-                       "{var x = _this.getParent().getSalary().compareTo(BigDecimal.valueOf(90)) != 0;}");
+                       "{var x = !org.mvel3.MvelRuntime.equal(_this.getParent().getSalary(), 90);}");
     }
 
     @Test

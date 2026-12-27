@@ -104,6 +104,14 @@ type system. It dispatches on AST node type and handles:
 - **Reference equality** (`==`, `!=`): Rewritten to `java.util.Objects.equals()`
   for reference types, preserving `==` for primitives, null comparisons,
   and enums.
+- **Comparisons with null**: null equals only null. `<`, `>`, `<=` and `>=`
+  are all false if either side is null, in both modes, as in MVEL2 and in
+  Drools rules. So `age < 18` does not match a missing age, but neither does
+  `age >= 18`, and `!(age < 18)` is true for it: write `age == null` to test
+  for a missing value. Arithmetic on null still throws.
+- **Comparisons of numbers**: numbers of different types are compared by value
+  (`1 == 1.5` is false for an `int` and a `Double`); a number equals a String
+  that holds the same number.
 - **Increment/decrement write-back**: `x++`/`--x` on context variables
   writes the updated value back to the context map/list/pojo.
 - **List/map literals**: `[1, 2]` → `MvelRuntime.listOf(1, 2)`,

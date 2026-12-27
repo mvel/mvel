@@ -281,6 +281,70 @@ public class ModeParityTest {
 
     @ParameterizedTest
     @EnumSource(Mode.class)
+    void nullNumberEqualsOnlyNullAndHasNoOrder(Mode mode) {
+        Map<Class<?>, Object> numbers = new HashMap<>(Map.of(
+                Integer.class, 1, Long.class, 1L, Short.class, (short) 1, Byte.class, (byte) 1, Double.class, 1.0,
+                Float.class, 1f, BigDecimal.class, BigDecimal.ONE, BigInteger.class, BigInteger.ONE));
+        numbers.forEach((type, one) -> {
+            variable("n", type, null);
+            variable("m", type, one);
+            for (String other : List.of("1", "m", "1B")) {
+                check(mode, "n == " + other, false);
+                check(mode, other + " == n", false);
+                check(mode, "n != " + other, true);
+                for (String op : List.of("<", ">", "<=", ">=")) {
+                    check(mode, "n " + op + " " + other, false);
+                    check(mode, other + " " + op + " n", false);
+                }
+            }
+            check(mode, "n == n", true);
+            check(mode, "!(n < 1)", true);
+            check(mode, "n == null || n < 1", true);
+            check(mode, "m == 1 && m <= 1 && !(m > 1)", true);
+            assertThatThrownBy(() -> eval(mode, "n + 1")).isInstanceOf(RuntimeException.class);
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void nullFromACall(Mode mode) {
+        variable("ages", Map.class, "<String, Integer>", new HashMap<>(Map.of("Ann", 7)));
+
+        check(mode, "ages.get(\"Bob\") < 18", false);
+        check(mode, "ages.get(\"Bob\") == 18", false);
+        check(mode, "ages.get(\"Bob\") != 18", true);
+        check(mode, "ages.get(\"Ann\") < 18", true);
+        check(mode, "Integer[] a = new Integer[1]; int k = 0; a[k++] == 0; return k;", 1);
+        check(mode, "Boolean b = null; return b == true;", false);
+        check(mode, "Character c = null; return c == 'a';", false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void differentTypesOfNumbersAreCompared(Mode mode) {
+        variable("i", int.class, 1);
+        variable("n", Integer.class, 1);
+        variable("l", Long.class, 1L);
+        variable("s", Short.class, (short) 1);
+        variable("d", Double.class, 1.5);
+        variable("o", Object.class, 1L);
+        variable("amount", BigDecimal.class, new BigDecimal("1.0"));
+        variable("big", BigInteger.class, BigInteger.ONE);
+
+        check(mode, "i == d", false);
+        check(mode, "i < d", true);
+        check(mode, "d > n", true);
+        check(mode, "l == s", true);
+        check(mode, "n != l", false);
+        check(mode, "o == i", true);
+        check(mode, "amount == o", true);
+        check(mode, "amount == big", true);
+        check(mode, "big < d", true);
+        check(mode, "i == \"abc\"", false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
     void in(Mode mode) {
         variable("i", int.class, 5);
         variable("l", List.class, "<Integer>", List.of(5, 6));

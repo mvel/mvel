@@ -965,7 +965,7 @@ class MVELTranspilerTest implements TranspilerTest {
         test("    BigDecimal zero = 0;\n" +
                      "    if(zero == 23) {}\n",
              "BigDecimal zero = BigDecimal.valueOf(0);\n" +
-                     "    if (zero.compareTo(BigDecimal.valueOf(23)) == 0) {}");
+                     "    if ((zero != null && zero.compareTo(BigDecimal.valueOf(23)) == 0)) {}");
     }
 
     @Test
@@ -973,7 +973,7 @@ class MVELTranspilerTest implements TranspilerTest {
         test("BigDecimal zero = 0;\n" +
                      "    if(zero != 23) {}",
              "BigDecimal zero = BigDecimal.valueOf(0);\n" +
-                     "    if (zero.compareTo(BigDecimal.valueOf(23)) != 0) {}");
+                     "    if ((zero == null || zero.compareTo(BigDecimal.valueOf(23)) != 0)) {}");
     }
 
     @Test

@@ -2720,6 +2720,146 @@ public class MVELToJavaRewriter {
     }
 
     public Expression rewrite(BinaryExprTypes binExprTypes) {
+        Expression   left      = binExprTypes.left;
+        ResolvedType leftType  = binExprTypes.leftType;
+        Expression   right     = binExprTypes.right;
+        ResolvedType rightType = binExprTypes.rightType;
+
+        Expression rewritten = rewriteOperator(binExprTypes);
+        return isComparison(binExprTypes.getBinaryExpr().getOperator())
+               ? compareNull(binExprTypes, left, leftType, right, rightType, rewritten) : rewritten;
+    }
+
+    private static boolean isComparison(BinaryExpr.Operator op) {
+        return op == BinaryExpr.Operator.EQUALS || op == BinaryExpr.Operator.NOT_EQUALS || isOrder(op);
+    }
+
+    private static boolean isOrder(BinaryExpr.Operator op) {
+        return op == BinaryExpr.Operator.LESS || op == BinaryExpr.Operator.LESS_EQUALS
+               || op == BinaryExpr.Operator.GREATER || op == BinaryExpr.Operator.GREATER_EQUALS;
+    }
+
+    /**
+     * Lets a comparison use null where Java would unbox it: null equals only null, and it is neither less nor greater
+     * than anything, so that all four order operators give false.
+     *
+     * @param comparison the rewritten comparison, or null if it stays as it is
+     */
+    private Expression compareNull(BinaryExprTypes types, Expression left, ResolvedType leftType,
+                                   Expression right, ResolvedType rightType, Expression comparison) {
+        BinaryExpr.Operator op = types.getBinaryExpr().getOperator();
+        if (leftType == null || rightType == null || leftType.isNull() || rightType.isNull()) {
+            return comparison;
+        }
+        boolean isChanged = types.left != left || types.right != right;
+        if (comparison != null && comparison.containsData(NULL_SAFE)) {
+            return comparison;
+        }
+        boolean isUnboxed = isBoxed(leftType) || isBoxed(rightType)
+                            || !isOrder(op) && (isBigNumber(leftType) || isBigNumber(rightType)) // compareTo
+                            || isChanged && (isAssignableBy(stringType, leftType) || isAssignableBy(stringType, rightType));
+        if (!isUnboxed) {
+            return comparison;
+        }
+
+        List<Expression> nullable = new ArrayList<>();
+        if (!leftType.isPrimitive() && !left.isLiteralExpr()) {nullable.add(left);}
+        if (!rightType.isPrimitive() && !right.isLiteralExpr()) {nullable.add(right);}
+        if (nullable.isEmpty()) {
+            return comparison;
+        }
+        if (nullable.stream().allMatch(Expression::isNameExpr)) {
+            Expression value = comparison != null ? comparison
+                    : new BinaryExpr(types.left.clone(), types.right.clone(), op);
+            return new EnclosedExpr(guardNull(op, nullable, value));
+        }
+        // anything but a variable must not be evaluated twice
+        if (!isPlainValue(leftType) || !isPlainValue(rightType)) {
+            return comparison;
+        }
+        if (isOrder(op)) {
+            return new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), "relational",
+                    new NodeList<>(left.clone(), new StringLiteralExpr(op.asString()), right.clone()));
+        }
+        Expression equal = new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), "equal",
+                new NodeList<>(left.clone(), right.clone()));
+        return op == BinaryExpr.Operator.EQUALS ? equal : new UnaryExpr(equal, UnaryExpr.Operator.LOGICAL_COMPLEMENT);
+    }
+
+    private static Expression guardNull(BinaryExpr.Operator op, List<Expression> names, Expression comparison) {
+        boolean isNotEqual = op == BinaryExpr.Operator.NOT_EQUALS;
+        if (isOrder(op) || names.size() == 1) {
+            // x != null && y != null && x < y, or x == null || x != 1
+            BinaryExpr.Operator join = isNotEqual ? BinaryExpr.Operator.OR : BinaryExpr.Operator.AND;
+            Expression          test = null;
+            for (Expression name : names) {
+                Expression check = nullCheck(name, isNotEqual);
+                test = test == null ? check : new BinaryExpr(test, check, join);
+            }
+            return new BinaryExpr(test, comparison, join);
+        }
+        Expression left  = names.get(0);
+        Expression right = names.get(1);
+        return new ConditionalExpr(
+                new BinaryExpr(nullCheck(left, true), nullCheck(right, true), BinaryExpr.Operator.OR),
+                new BinaryExpr(nullCheck(left, !isNotEqual), nullCheck(right, !isNotEqual),
+                               isNotEqual ? BinaryExpr.Operator.OR : BinaryExpr.Operator.AND),
+                comparison);
+    }
+
+    private static Expression nullCheck(Expression name, boolean isNull) {
+        return new BinaryExpr(name.clone(), new NullLiteralExpr(),
+                              isNull ? BinaryExpr.Operator.EQUALS : BinaryExpr.Operator.NOT_EQUALS);
+    }
+
+    private boolean isBoxed(ResolvedType type) {
+        return type.isReferenceType()
+               && (isNumericType(type) || type.asReferenceType().getQualifiedName().equals("java.lang.Boolean"));
+    }
+
+    private static boolean isBigNumber(ResolvedType type) {
+        return type.isReferenceType() && Set.of("java.math.BigDecimal", "java.math.BigInteger")
+                                            .contains(type.asReferenceType().getQualifiedName());
+    }
+
+    /** Whether it is a literal that is known to be a number, such as "5". */
+    private static boolean isNumberText(Expression expr) {
+        if (!expr.isStringLiteralExpr()) {
+            return false;
+        }
+        try {
+            new java.math.BigDecimal(expr.asStringLiteralExpr().asString());
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** Whether Java can compare a big number with the other type only after converting both. */
+    private static boolean needsWiderType(ResolvedType big, ResolvedType other) {
+        if (!isBigNumber(big)) {
+            return false;
+        }
+        String  name       = other.describe();
+        boolean isFraction = Set.of("float", "double", "java.lang.Float", "java.lang.Double").contains(name);
+        return isBigNumber(other) && !name.equals(big.describe())
+               || name.equals("java.lang.Byte")
+               || isFraction && big.describe().equals("java.math.BigInteger");
+    }
+
+    private static boolean isObject(ResolvedType type) {
+        return type != null && type.isReferenceType() && type.asReferenceType().isJavaLangObject();
+    }
+
+    /** Whether the runtime compares values of the type as the compiled code does. */
+    private boolean isPlainValue(ResolvedType type) {
+        return type.isPrimitive() || isBoxed(type) || isBigNumber(type)
+               || type.isReferenceType() && type.asReferenceType().getQualifiedName().equals("java.lang.String");
+    }
+
+    private Expression rewriteOperator(BinaryExprTypes binExprTypes) {
+        Expression originalLeft  = binExprTypes.left;
+        Expression originalRight = binExprTypes.right;
         Expression left = binExprTypes.left;
         ResolvedType leftType = binExprTypes.leftType;
 
@@ -2742,13 +2882,26 @@ public class MVELToJavaRewriter {
 
         Expression coerced;
         BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
+        if (isComparison(op) && leftType != null && rightType != null
+            && (needsWiderType(leftType, rightType) || needsWiderType(rightType, leftType)
+                || isObject(leftType) && isPlainValue(rightType) || isPlainValue(leftType) && isObject(rightType)
+                || !isOrder(op) && isLeftTypeString && isBigNumber(rightType)
+                || !isOrder(op) && isLeftTypeString && isStandardNumericType(rightType) && !isNumberText(left)
+                || !isOrder(op) && isRightTypeString && isStandardNumericType(leftType) && !isNumberText(right))) {
+            // the types are known only when it runs, or neither can hold the value of the other
+            Expression result = isOrder(op) ? rewriteObjectRelational(binExprTypes) : rewriteReferenceEquality(binExprTypes, left, right);
+            if (result != null) {
+                result.setData(NULL_SAFE, true);
+                return result;
+            }
+        }
         boolean isArithmetic = op == BinaryExpr.Operator.PLUS || op == BinaryExpr.Operator.MINUS
                 || op == BinaryExpr.Operator.MULTIPLY || op == BinaryExpr.Operator.DIVIDE
                 || op == BinaryExpr.Operator.REMAINDER;
 
-        if (isArithmetic && isStandardNumericType(leftType) && isStandardNumericType(rightType)) {
+        if ((isArithmetic || isComparison(op)) && isStandardNumericType(leftType) && isStandardNumericType(rightType)) {
             // Java handles numeric promotion (int→double, etc.) automatically.
-            // Don't coerce — narrowing (Double→int) causes wrong results (e.g. integer division).
+            // Don't coerce — narrowing (Double→int) causes wrong results (e.g. integer division, or 1 == 1.5).
         } else if ((coerced = coercer.coerce(rightType, right, leftType)) != null)  {
             right     = coerced;
             rightType = leftType;
@@ -2763,7 +2916,7 @@ public class MVELToJavaRewriter {
 
         Expression rewritten = overloader.overload(leftType, left, right, binExprTypes.binaryExpr.getOperator(), rightType);
         if (rewritten == null) {
-            rewritten = rewriteReferenceEquality(binExprTypes);
+            rewritten = rewriteReferenceEquality(binExprTypes, originalLeft, originalRight);
         }
         if (rewritten == null) {
             rewritten = rewriteObjectRelational(binExprTypes);
@@ -2829,7 +2982,8 @@ public class MVELToJavaRewriter {
         }
         boolean leftIsObject = !leftType.isPrimitive() && leftType.describe().equals("java.lang.Object");
         boolean rightIsObject = !rightType.isPrimitive() && rightType.describe().equals("java.lang.Object");
-        if (!leftIsObject && !rightIsObject && !(isComparableObject(leftType) && isComparableObject(rightType))) {
+        if (!leftIsObject && !rightIsObject && !needsWiderType(leftType, rightType) && !needsWiderType(rightType, leftType)
+            && !(isComparableObject(leftType) && isComparableObject(rightType))) {
             return null;
         }
 
@@ -2845,7 +2999,10 @@ public class MVELToJavaRewriter {
                && type.asReferenceType().getAllAncestors().stream().anyMatch(a -> a.getQualifiedName().equals("java.lang.Comparable"));
     }
 
-    private Expression rewriteReferenceEquality(BinaryExprTypes binExprTypes) {
+    /** Marks a comparison that works for null as it is. */
+    private static final com.github.javaparser.ast.DataKey<Boolean> NULL_SAFE = new com.github.javaparser.ast.DataKey<>() {};
+
+    private Expression rewriteReferenceEquality(BinaryExprTypes binExprTypes, Expression... originalOperands) {
         BinaryExpr.Operator op = binExprTypes.getBinaryExpr().getOperator();
         if (op != BinaryExpr.Operator.EQUALS && op != BinaryExpr.Operator.NOT_EQUALS) {
             return null;
@@ -2877,14 +3034,22 @@ public class MVELToJavaRewriter {
             return null;
         }
 
-        MethodCallExpr equalsCall = new MethodCallExpr(
-                new NameExpr("java.util.Objects"), "equals",
-                new NodeList<>(left.clone(), right.clone()));
+        // Objects.equals finds no two numbers of different types equal
+        boolean isMixed = leftType != null && rightType != null
+                          && (isObject(leftType) || isPlainValue(leftType)) && (isObject(rightType) || isPlainValue(rightType))
+                          && (isObject(leftType) || !leftType.describe().equals(rightType.describe()));
+        MethodCallExpr equalsCall = isMixed
+                ? new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), "equal",
+                                     new NodeList<>(left.clone(), right.clone()))
+                : new MethodCallExpr(new NameExpr("java.util.Objects"), "equals",
+                                     new NodeList<>(left.clone(), right.clone()));
 
-        if (op == BinaryExpr.Operator.NOT_EQUALS) {
-            return new UnaryExpr(equalsCall, UnaryExpr.Operator.LOGICAL_COMPLEMENT);
+        Expression result = op == BinaryExpr.Operator.NOT_EQUALS
+                            ? new UnaryExpr(equalsCall, UnaryExpr.Operator.LOGICAL_COMPLEMENT) : equalsCall;
+        if (left == originalOperands[0] && right == originalOperands[1]) {
+            result.setData(NULL_SAFE, true); // a coerced operand may have been unboxed
         }
-        return equalsCall;
+        return result;
     }
 
     private boolean isEnum(ResolvedType type) {

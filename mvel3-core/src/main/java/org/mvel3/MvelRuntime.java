@@ -78,6 +78,11 @@ public class MvelRuntime {
         return org.mvel3.interpreter.ArithmeticOps.relational(left, op, right);
     }
 
+    /** <code>left == right</code> for numbers of any type, characters, booleans and strings. Null equals only null. */
+    public static boolean equal(Object left, Object right) {
+        return org.mvel3.interpreter.ArithmeticOps.equal(left, right);
+    }
+
     /** <code>value in container</code> for a range or a collection. */
     public static boolean in(Object value, Object container) {
         if (container instanceof org.mvel3.units.Range<?> range) {
