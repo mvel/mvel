@@ -405,7 +405,7 @@ public class ModeParityTest {
         check(mode, "Thread.sleep(1); return 1;", 1);
         check(mode, "try { new java.io.FileInputStream(\"/no/such/file\"); } catch (java.io.IOException e) { return \"caught\"; } return null;", "caught");
         assertThatThrownBy(() -> eval(mode, "throw new java.io.IOException(\"q\");")).hasMessageContaining("q");
-        assertThatThrownBy(() -> eval(mode, "new java.io.FileInputStream(\"/no/such/file\")")).hasMessageContaining("/no/such/file");
+        assertThatThrownBy(() -> eval(mode, "new java.io.FileInputStream(\"/no/such/file\")")).hasMessageContaining(new java.io.File("/no/such/file").getPath());
     }
 
     @ParameterizedTest
