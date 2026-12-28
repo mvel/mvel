@@ -56,6 +56,10 @@ Object lightMeal = classify.invoke(helper, new Object[] { Integer.valueOf(150) }
 if (!"light".equals(lightMeal)) {
     throw new RuntimeException("classify(150) returned '" + lightMeal + "', expected 'light'");
 }
+Object moderateMeal = classify.invoke(helper, new Object[] { Integer.valueOf(200) });
+if (!"moderate".equals(moderateMeal)) {
+    throw new RuntimeException("classify(200) returned '" + moderateMeal + "', expected 'moderate'");
+}
 Object heavyMeal = classify.invoke(helper, new Object[] { Integer.valueOf(600) });
 if (!"heavy".equals(heavyMeal)) {
     throw new RuntimeException("classify(600) returned '" + heavyMeal + "', expected 'heavy'");

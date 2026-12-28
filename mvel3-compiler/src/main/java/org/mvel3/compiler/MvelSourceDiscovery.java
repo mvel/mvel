@@ -96,8 +96,8 @@ public class MvelSourceDiscovery {
     }
 
     private void checkMvelSchemaCollisions(Map<String, Path> mvelFqns,
-                                             Map<String, SchemaFile> schemaFiles,
-                                             List<MvelDiagnostic> diagnostics) {
+                                            Map<String, SchemaFile> schemaFiles,
+                                            List<MvelDiagnostic> diagnostics) {
         for (Map.Entry<String, SchemaFile> entry : schemaFiles.entrySet()) {
             String fqn = entry.getKey();
             Path mvelFile = mvelFqns.get(fqn);

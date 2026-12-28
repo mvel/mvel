@@ -46,6 +46,12 @@ public class MvelProjectCompiler {
             discovered = discoverMvelFilesOnly();
         }
 
+        if (diagnostics.stream().anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR)) {
+            return new ProjectCompilationResult(List.of(), metaModel,
+                    new MvelTypeSolver(metaModel, new MvelSourceTypeSolver(), classLoader),
+                    diagnostics, mode, classFilter);
+        }
+
         MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
         MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources, classLoader);
 
