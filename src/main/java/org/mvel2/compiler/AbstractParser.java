@@ -23,6 +23,7 @@ import java.util.WeakHashMap;
 
 import org.mvel2.CompileException;
 import org.mvel2.ErrorDetail;
+import org.mvel2.MVEL;
 import org.mvel2.Operator;
 import org.mvel2.ParserContext;
 import org.mvel2.ast.ASTNode;
@@ -1254,7 +1255,7 @@ public class AbstractParser implements Parser, Serializable {
 
   public ASTNode handleSubstatement(Substatement stmt) {
     if (stmt.getStatement() != null && stmt.getStatement().isLiteralOnly()) {
-      return new LiteralNode(stmt.getStatement().getValue(null, null, null), pCtx);
+      return new LiteralNode(MVEL.executeExpression(stmt.getStatement()), pCtx);
     }
     else {
       return stmt;
