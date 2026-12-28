@@ -17,6 +17,7 @@
 package org.mvel3.bytecode;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -35,6 +36,7 @@ public final class ClassHierarchy {
     /** Classes under compilation: internal name to internal name of the superclass. */
     private final Map<String, String> pendingSuper = new HashMap<>();
     private final Map<String, Boolean> pendingInterface = new HashMap<>();
+    private final Map<String, List<String>> pendingInterfaces = new HashMap<>();
     private final Map<String, Class<?>> loaded = new HashMap<>();
     private StubLoader stubs;
 
@@ -64,6 +66,14 @@ public final class ClassHierarchy {
     public void register(String internalName, String superInternalName, boolean isInterface) {
         pendingSuper.put(internalName, superInternalName == null ? OBJECT : superInternalName);
         pendingInterface.put(internalName, isInterface);
+    }
+
+    public record ClassInfo(int access, String superName, List<String> interfaces, String signature) {}
+
+    public void registerUnit(String internalName, ClassInfo info) {
+        pendingSuper.put(internalName, info.superName() == null ? OBJECT : info.superName());
+        pendingInterface.put(internalName, (info.access() & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0);
+        pendingInterfaces.put(internalName, info.interfaces() != null ? info.interfaces() : List.of());
     }
 
     /**
@@ -119,7 +129,18 @@ public final class ClassHierarchy {
         }
         String pending = pendingSuper.get(sub);
         if (pending != null) {
-            return isSubtype(pending, sup);
+            if (isSubtype(pending, sup)) {
+                return true;
+            }
+            List<String> ifaces = pendingInterfaces.get(sub);
+            if (ifaces != null) {
+                for (String iface : ifaces) {
+                    if (isSubtype(iface, sup)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
         Class<?> a = load(sub);
         Class<?> b = load(sup);
