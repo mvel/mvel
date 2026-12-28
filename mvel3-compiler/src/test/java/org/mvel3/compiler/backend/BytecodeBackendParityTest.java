@@ -60,6 +60,45 @@ class BytecodeBackendParityTest {
         verifyCrossFileBehavior(bytecodeResult.bytecode(), "bytecode");
     }
 
+    @Test
+    void preferModeFallsBackGracefullyForUnsupportedConstructs() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-unsupported");
+        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.stats().fallback())
+                .as("unsupported enum should fall back")
+                .isGreaterThanOrEqualTo(1);
+        assertThat(result.bytecode()).containsKey("com.example.Status");
+
+        var fallbackDiags = result.diagnostics().stream()
+                .filter(d -> d.phase() == org.mvel3.compiler.MvelDiagnostic.Phase.BYTECODE)
+                .toList();
+        assertThat(fallbackDiags).isNotEmpty();
+        assertThat(fallbackDiags.get(0).message())
+                .as("fallback diagnostic should explain what's unsupported")
+                .contains("enum constants with class bodies");
+
+        Class<?> statusClass = loadClass(result.bytecode(), "com.example.Status");
+        assertThat(statusClass.isEnum()).isTrue();
+    }
+
+    @Test
+    void requireModeFailsWithActionableErrorForUnsupportedConstructs() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-unsupported");
+        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.stats().fallback())
+                .as("require mode should detect fallback units")
+                .isGreaterThanOrEqualTo(1);
+
+        var fallbackDiags = result.diagnostics().stream()
+                .filter(d -> d.phase() == org.mvel3.compiler.MvelDiagnostic.Phase.BYTECODE)
+                .toList();
+        assertThat(fallbackDiags).isNotEmpty();
+        assertThat(fallbackDiags.get(0).file()).contains("Status.mvel");
+        assertThat(fallbackDiags.get(0).message()).contains("enum constants with class bodies");
+    }
+
     private void verifyBehavior(Map<String, byte[]> bytecode, String backend) throws Exception {
         MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
 
@@ -129,6 +168,10 @@ class BytecodeBackendParityTest {
         Method countExpensive = inventoryClass.getDeclaredMethod("countExpensive", products.getClass(), double.class);
         assertThat(countExpensive.invoke(inventory, products, 15.0))
                 .as(backend + ": countExpensive").isEqualTo(1);
+    }
+
+    private Class<?> loadClass(Map<String, byte[]> bytecode, String name) throws Exception {
+        return new MapClassLoader(bytecode, getClass().getClassLoader()).loadClass(name);
     }
 
     private ProjectCompilationResult compile(String projectPath) {

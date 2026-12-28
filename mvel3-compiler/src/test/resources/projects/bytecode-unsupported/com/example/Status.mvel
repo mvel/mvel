@@ -1,0 +1,12 @@
+package com.example;
+
+public enum Status {
+    ACTIVE {
+        public String label() { return "Active"; }
+    },
+    INACTIVE {
+        public String label() { return "Inactive"; }
+    };
+
+    public abstract String label();
+}
