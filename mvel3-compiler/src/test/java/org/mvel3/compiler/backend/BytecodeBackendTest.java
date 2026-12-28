@@ -110,6 +110,56 @@ class BytecodeBackendTest {
         assertThat(result.stats().fallback()).isEqualTo(0);
     }
 
+    @Test
+    void enumCompilesToBytecodeWithValuesAndValueOf() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-enum");
+        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.bytecode()).containsKey("com.example.Triage");
+        assertThat(result.stats().direct()).isEqualTo(1);
+
+        Class<?> triageClass = loadClass(result.bytecode(), "com.example.Triage");
+        assertThat(triageClass.isEnum()).isTrue();
+        Object[] values = (Object[]) triageClass.getDeclaredMethod("values").invoke(null);
+        assertThat(values).hasSize(3);
+        assertThat(values[0].toString()).isEqualTo("RED");
+        assertThat(values[1].toString()).isEqualTo("YELLOW");
+        assertThat(values[2].toString()).isEqualTo("GREEN");
+        Object yellow = triageClass.getDeclaredMethod("valueOf", String.class).invoke(null, "YELLOW");
+        assertThat(((Enum<?>) yellow).ordinal()).isEqualTo(1);
+    }
+
+    @Test
+    void interfaceCompilesToBytecodeWithCorrectFlags() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-interface");
+        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.bytecode()).containsKey("com.example.Diagnosable");
+        assertThat(result.stats().direct()).isEqualTo(1);
+
+        Class<?> diagnosable = loadClass(result.bytecode(), "com.example.Diagnosable");
+        assertThat(diagnosable.isInterface()).isTrue();
+        assertThat(diagnosable.getDeclaredMethods()).hasSize(1);
+        assertThat(diagnosable.getDeclaredMethods()[0].getName()).isEqualTo("diagnose");
+    }
+
+    @Test
+    void enumCompilesDirectlyInCrossFileProject() throws Exception {
+        // The enum itself compiles directly; a class referencing it may fall back
+        // because TwoPassCompiler.pass1() doesn't register EnumDeclaration in MvelSourceTypeSolver.
+        ProjectCompilationResult frontEnd = compile("bytecode-enum-crossfile");
+        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.bytecode()).containsKey("com.example.Severity");
+        assertThat(result.stats().direct()).isGreaterThanOrEqualTo(1);
+    }
+
     private ProjectCompilationResult compile(String projectName) {
         return MvelProjectCompiler.builder()
                 .sourceRoot(Path.of("src/test/resources/projects/" + projectName))
