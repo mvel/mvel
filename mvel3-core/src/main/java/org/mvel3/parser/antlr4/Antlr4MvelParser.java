@@ -16,18 +16,6 @@
 
 package org.mvel3.parser.antlr4;
 
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.Reader;
-import java.nio.charset.Charset;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Predicate;
-
 import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
@@ -68,6 +56,18 @@ import org.mvel3.parser.Provider;
 import org.mvel3.util.ProviderUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
+import java.nio.charset.Charset;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Predicate;
 
 import static org.mvel3.parser.Providers.provider;
 
@@ -131,6 +131,46 @@ public class Antlr4MvelParser implements MvelParser {
             throw new MVELParseException("Parse error: " + e.getMessage(), expression, 0, 0, e);
         }
     }
+
+    public static Mvel3Parser.MvelCompilationUnitContext parseCompilationUnitAsAntlrAST(String source) {
+        return parseCompilationUnitAsAntlrAST(source, name -> false);
+    }
+
+    public static Mvel3Parser.MvelCompilationUnitContext parseCompilationUnitAsAntlrAST(
+            String source, Predicate<String> isOperator) {
+        try {
+            CharStream        charStream = CharStreams.fromString(source);
+            Mvel3Lexer        lexer      = new Mvel3Lexer(charStream);
+            CommonTokenStream tokens     = new CommonTokenStream(lexer);
+            Mvel3Parser       parser     = new Mvel3Parser(tokens);
+            parser.setOperators(isOperator);
+            parser.getInterpreter().setPredictionMode(PredictionMode.LL);
+
+            List<String> errors = new ArrayList<>();
+            parser.addErrorListener(new BaseErrorListener() {
+                @Override
+                public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol,
+                                        int line, int charPositionInLine, String msg, RecognitionException e) {
+                    errors.add(String.format("line %d:%d %s", line, charPositionInLine, msg));
+                }
+            });
+
+            Mvel3Parser.MvelCompilationUnitContext tree = parser.mvelCompilationUnit();
+
+            if (!errors.isEmpty()) {
+                String firstError = errors.get(0);
+                throw new MVELParseException("Parse errors: " + String.join(", ", errors),
+                                             source, extractLine(firstError), extractColumn(firstError));
+            }
+
+            return tree;
+        } catch (MVELParseException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new MVELParseException("Parse error: " + e.getMessage(), source, 0, 0, e);
+        }
+    }
+
 
     /**
      * @return The configuration for this parser.
