@@ -16,6 +16,9 @@ public class MvelProjectCompiler {
     private final ClassLoader classLoader;
     private final MetaModel metaModel;
     private final BiFunction<Path, String, TypeDescriptor> schemaParser;
+    private final org.mvel3.Mode                           mode;
+    private final org.mvel3.ClassFilter                    classFilter;
+
 
     private MvelProjectCompiler(Builder builder) {
         this.sourceRoots = builder.sourceRoots;
@@ -23,6 +26,8 @@ public class MvelProjectCompiler {
                 ? builder.classLoader : getClass().getClassLoader();
         this.metaModel = builder.metaModel != null ? builder.metaModel : new MetaModel();
         this.schemaParser = builder.schemaParser;
+        this.mode = builder.mode;
+        this.classFilter = builder.classFilter;
     }
 
     public static Builder builder() {
@@ -47,7 +52,7 @@ public class MvelProjectCompiler {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(discovered.mvelFiles());
 
-        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics);
+        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter);
     }
 
     private MvelSourceDiscovery.Result discoverMvelFilesOnly() {
@@ -76,6 +81,9 @@ public class MvelProjectCompiler {
         private ClassLoader classLoader;
         private MetaModel metaModel;
         private BiFunction<Path, String, TypeDescriptor> schemaParser;
+        private org.mvel3.Mode                           mode = org.mvel3.Mode.COMPILED;
+        private org.mvel3.ClassFilter                    classFilter;
+
 
         public Builder sourceRoot(Path root) {
             this.sourceRoots.add(root);
@@ -101,6 +109,17 @@ public class MvelProjectCompiler {
             this.schemaParser = schemaParser;
             return this;
         }
+
+        public Builder mode(org.mvel3.Mode mode) {
+            this.mode = mode;
+            return this;
+        }
+
+        public Builder classFilter(org.mvel3.ClassFilter classFilter) {
+            this.classFilter = classFilter;
+            return this;
+        }
+
 
         public MvelProjectCompiler build() {
             if (sourceRoots.isEmpty()) {

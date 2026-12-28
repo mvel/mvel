@@ -9,7 +9,9 @@ public record ProjectCompilationResult(
         List<MvelCompilationUnit> units,
         MetaModel metaModel,
         MvelTypeSolver typeSolver,
-        List<MvelDiagnostic> diagnostics
+        List<MvelDiagnostic> diagnostics,
+        org.mvel3.Mode mode,
+        org.mvel3.ClassFilter classFilter
 ) {
     public boolean hasErrors() {
         return diagnostics.stream()
