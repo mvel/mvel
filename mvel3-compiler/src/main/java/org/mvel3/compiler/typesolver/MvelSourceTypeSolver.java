@@ -47,11 +47,12 @@ public class MvelSourceTypeSolver implements TypeSolver {
             if (decl instanceof EnumDeclaration ed) {
                 return SymbolReference.solved(new JavaParserEnumDeclaration(ed, solver));
             }
-            ClassOrInterfaceDeclaration cid = (ClassOrInterfaceDeclaration) decl;
-            ResolvedReferenceTypeDeclaration resolved = cid.isInterface()
-                    ? new JavaParserInterfaceDeclaration(cid, solver)
-                    : new JavaParserClassDeclaration(cid, solver);
-            return SymbolReference.solved(resolved);
+            if (decl instanceof ClassOrInterfaceDeclaration cid) {
+                ResolvedReferenceTypeDeclaration resolved = cid.isInterface()
+                        ? new JavaParserInterfaceDeclaration(cid, solver)
+                        : new JavaParserClassDeclaration(cid, solver);
+                return SymbolReference.solved(resolved);
+            }
         }
         if (decl instanceof ClassOrInterfaceDeclaration cid) {
             return SymbolReference.solved(new MvelSourceTypeDeclaration(name, cid));

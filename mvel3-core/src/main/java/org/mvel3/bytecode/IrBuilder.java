@@ -594,6 +594,7 @@ public final class IrBuilder {
         for (TypeDeclaration<?> type : unit.getTypes()) {
             String name = (pkg.isEmpty() ? "" : pkg.replace('.', '/') + "/") + type.getNameAsString();
             if (type instanceof com.github.javaparser.ast.body.EnumDeclaration) {
+                nameClasses(type, name, new HashSet<>());
                 buildEnum((com.github.javaparser.ast.body.EnumDeclaration) type, name);
             } else if (type instanceof ClassOrInterfaceDeclaration) {
                 ClassOrInterfaceDeclaration cid = (ClassOrInterfaceDeclaration) type;
