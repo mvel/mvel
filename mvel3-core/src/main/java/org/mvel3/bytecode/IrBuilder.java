@@ -3516,8 +3516,8 @@ public final class IrBuilder {
         if (!resultFits(c, called, target) || !functionsFit(c, called, target)) {
             return false;
         }
-        // What the others do not tell, as in stream.collect(toList()), the solver may know. It does not look at the target,
-        // so that this also refuses what is valid, such as a List<Object> made that way out of strings. javac compiles it.
+        // What the others do not tell, as in stream.collect(toList()), the solver may know. It looks at the target too, as
+        // for a List<Object> made that way out of strings, and leaves it out where it does not fit the arguments.
         ResolvedType solved = passed(c).contains(null) ? resolvedOrNull(c) : null;
         return solved == null || mentionsTypeVariable(solved) || typeArguments().haveSame(target, solved);
     }

@@ -21,7 +21,6 @@ int n = onHand > 3 ? Depot.same(5) : 2L; return n; ==> 5 Integer
 
 # ---- Generic types and inference
 
-List<Object> l = skus.stream().collect(Collectors.toList()); return l; ==> [a, b]
 List<Integer> l = new ArrayList<>(List.of(10, 9)); Comparator<Number> c = Comparator.comparing(o -> o.intValue()); l.sort(c); return l; ==> [9, 10]
 Comparator<Number> c = Comparator.comparing(o -> o.intValue()); return Collections.max(List.of(3, 5), c); ==> 5 Integer
 List<Object> to = new ArrayList<>(); Consumer<Object> c = to::add; List.of("a").forEach(c); return to; ==> [a]

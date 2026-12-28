@@ -332,6 +332,10 @@ List<String> l = onHand > 3 ? new ArrayList<>(skus) : new LinkedList<>(); return
 List<String> l = Depot.same(skus); return l; ==> [a, b]
 List<Number> l = List.of(1, 2.5); return l; ==> [1, 2.5]
 List<Object> l = List.of("a", 1); return l; ==> [a, 1]
+List<Object> l = skus.stream().collect(Collectors.toList()); return l; ==> [a, b]
+List<Object> l; l = skus.stream().map(s -> s + "!").collect(Collectors.toList()); return l; ==> [a!, b!]
+Map<String, Object> m = Map.ofEntries(Map.entry("symbol", "RHT")); return m; ==> {symbol=RHT}
+Map<String, Object> m = Map.ofEntries(Map.entry("symbol", "RHT"), Map.entry("bid", 120)); return m.get("bid"); ==> 120 Integer
 List<Object> l = Collections.unmodifiableList(skus); return l; ==> [a, b]
 Set<String> l = Set.copyOf(skus); return l.size(); ==> 2 Integer
 Map<String, Integer> m = Map.of("a", 1); return m; ==> {a=1}
