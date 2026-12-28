@@ -1,8 +1,8 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-28 — #736 Batch 4 complete, 5 items done waiting)
+## Last Session (2026-12-28 — #735, #736 landed on main)
 
-Completed Batch 4 (DX+config) of #736 mvel3-maven-plugin. Batch 5 (parity) is blocked by #731 — bytecode backend can't compile file-mode .mvel classes. #736 is marked done on its branch; 5 done items (#730, #733, #734, #735, #736) waiting to land via `work end`.
+Completed Batch 4 (DX+config) of #736 mvel3-maven-plugin. Landed #735 and #736 on main via `work end`. #730, #733, #734 were already landed in previous sessions.
 
 ### What was built
 
