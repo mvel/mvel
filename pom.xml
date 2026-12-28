@@ -75,6 +75,7 @@
         <module>mvel3-trait-jsonp</module>
         <module>mvel3-tinkerpop</module>
         <module>mvel3-jgrapht</module>
+        <module>mvel3-maven-plugin</module>
     </modules>
 
     <properties>

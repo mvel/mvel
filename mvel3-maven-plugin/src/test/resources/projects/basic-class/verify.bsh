@@ -1,0 +1,46 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+
+File classFile = new File(basedir, "target/classes/com/example/hospital/Patient.class");
+if (!classFile.exists()) {
+    throw new RuntimeException("Patient.class not found in target/classes");
+}
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+Class patientClass = loader.loadClass("com.example.hospital.Patient");
+
+Constructor[] ctors = patientClass.getDeclaredConstructors();
+Constructor ctor = null;
+for (int i = 0; i < ctors.length; i++) {
+    if (ctors[i].getParameterCount() == 2) {
+        ctor = ctors[i];
+        break;
+    }
+}
+if (ctor == null) {
+    throw new RuntimeException("No 2-arg constructor found on Patient. Found " + ctors.length + " constructors.");
+}
+Object patient = ctor.newInstance(new Object[] { "Alice", Integer.valueOf(1990) });
+
+Method[] methods = patientClass.getDeclaredMethods();
+Method calcAge = null;
+Method greeting = null;
+for (int i = 0; i < methods.length; i++) {
+    if (methods[i].getName().equals("calculateAge")) calcAge = methods[i];
+    if (methods[i].getName().equals("greeting")) greeting = methods[i];
+}
+
+if (calcAge == null) throw new RuntimeException("calculateAge method not found");
+if (greeting == null) throw new RuntimeException("greeting method not found");
+
+Object age = calcAge.invoke(patient, new Object[] { Integer.valueOf(2026) });
+if (!age.equals(Integer.valueOf(36))) {
+    throw new RuntimeException("calculateAge returned " + age + ", expected 36");
+}
+
+Object greet = greeting.invoke(patient, new Object[0]);
+if (!"Hello, Alice".equals(greet)) {
+    throw new RuntimeException("greeting returned '" + greet + "', expected 'Hello, Alice'");
+}

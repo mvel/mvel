@@ -1,0 +1,20 @@
+package com.example.hospital;
+
+public class Patient {
+
+    String name;
+    int birthYear;
+
+    public Patient(String name, int birthYear) {
+        this.name = name;
+        this.birthYear = birthYear;
+    }
+
+    public int calculateAge(int currentYear) {
+        return currentYear - birthYear;
+    }
+
+    public String greeting() {
+        return "Hello, " + name;
+    }
+}
