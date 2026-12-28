@@ -126,26 +126,10 @@ public class EvalContext {
         return isTransparent ? parent.addVariable(name, type, value) : declareVariable(name, type, value);
     }
 
-    public void declareClass(InterpretedClass type) {
+    void declareClass(InterpretedClass type) {
         if (localClasses == null) {localClasses = new java.util.HashMap<>();}
         localClasses.put(type.getSimpleName(), type);
     }
-
-    private Map<String, String> forwardDeclarations;
-
-    public void declareForwardType(String simpleName, String internalName) {
-        if (forwardDeclarations == null) {forwardDeclarations = new java.util.HashMap<>();}
-        forwardDeclarations.put(simpleName, internalName);
-    }
-
-    public String getForwardDeclaration(String name) {
-        if (forwardDeclarations != null) {
-            String found = forwardDeclarations.get(name);
-            if (found != null) {return found;}
-        }
-        return parent != null ? parent.getForwardDeclaration(name) : null;
-    }
-
 
     /** All local classes that can be seen here. */
     java.util.stream.Stream<InterpretedClass> localClasses() {
@@ -153,7 +137,10 @@ public class EvalContext {
         return parent == null ? here : java.util.stream.Stream.concat(here, parent.localClasses());
     }
 
-    /** The class of the script with that name, which can be a type inside a class, as in <code>Order.Line</code>, or null. */
+    /**
+     * The class of the script with that name, or null. It can be a type inside a class, as in <code>Order.Line</code>, and
+     * the name can start with the package.
+     */
     InterpretedClass findLocal(String name) {
         String[]         parts = name.split("\\.");
         InterpretedClass found = null;
@@ -162,6 +149,14 @@ public class EvalContext {
         }
         for (int i = 1; i < parts.length && found != null; i++) {
             found = found.member(parts[i], null);
+        }
+        if (found == null && parts.length > 1) {
+            InterpretedClass outer = localClasses().filter(local -> (name + ".").startsWith(local.getName() + ".")).findFirst().orElse(null);
+            if (outer == null) {return null;}
+            found = outer;
+            for (int i = outer.getName().split("\\.").length; i < parts.length && found != null; i++) {
+                found = found.member(parts[i], null);
+            }
         }
         return found;
     }

@@ -137,8 +137,12 @@ public final class InterpretedClass implements InterpretedObject.Code {
     private Class<?>             type;
     private MethodHandles.Lookup lookup;
 
+    /**
+     * @param fullName the name with its package if the class is declared in a file, or null
+     * @param loader   the one of the other classes that are declared together with this one, or null
+     */
     private InterpretedClass(Kind kind, String simpleName, InterpretedClass outerClass, boolean isInner, int access,
-                             ParserRuleContext declaration, EvalContext scope, String expression) {
+                             ParserRuleContext declaration, EvalContext scope, String expression, String fullName, Loader loader) {
         this.kind           = kind;
         this.scope          = outerClass == null ? scope : new ClassScope(outerClass.scope, outerClass, null);
         this.expression     = expression;
@@ -157,15 +161,16 @@ public final class InterpretedClass implements InterpretedObject.Code {
         this.constants      = new ArrayList<>();
         this.initializers   = new ArrayList<>();
         if (outerClass != null) {
-            loader       = outerClass.loader;
+            this.loader  = outerClass.loader;
             internalName = outerClass.internalName + "$" + simpleName;
         } else {
             type         = scope.getClasses().get(declaration);
-            loader       = type == null ? new Loader() : (Loader) type.getClassLoader();
+            this.loader  = type != null ? (Loader) type.getClassLoader() : loader != null ? loader : new Loader();
             internalName = type != null ? Type.getInternalName(type)
+                                        : fullName != null ? fullName.replace('.', '/')
                                         : "org/mvel3/script" + COUNTER.incrementAndGet() + "/" + (isAnonymous ? "Anonymous" : simpleName);
         }
-        loader.codes.putIfAbsent(internalName.replace('/', '.'), this);
+        this.loader.codes.putIfAbsent(getName(), this);
     }
 
     /** The code of an inner class for the object that it belongs to. */
@@ -191,10 +196,33 @@ public final class InterpretedClass implements InterpretedObject.Code {
         this.initializers   = other.initializers;
     }
 
+    /**
+     * A class that is declared in a file.
+     *
+     * @param name   the name of the class with its package
+     * @param source what the file contains
+     */
+    public record InFile(String name, ParserRuleContext declaration, List<String> modifiers, String source) {}
 
-    public static InterpretedClass forDeclaration(ParserRuleContext declaration, List<String> modifiers, EvalContext scope, String expression) {
+    /**
+     * Makes the classes of the files of a project, which may refer to each other in any order. They are declared in the
+     * scope.
+     */
+    public static List<InterpretedClass> declareAll(List<InFile> written, EvalContext scope) {
         synchronized (scope.getClasses()) {
-            return new InterpretedClass(declaration, modifiers, null, scope, expression).finish();
+            List<InterpretedClass> result = new ArrayList<>();
+            Loader                 loader = null;
+            for (InFile file : written) {
+                InterpretedClass declared = new InterpretedClass(file.declaration(), file.modifiers(), null, new EvalContext(scope),
+                                                                 file.source(), file.name(), loader);
+                loader = declared.loader;
+                scope.declareClass(declared);
+                result.add(declared);
+            }
+            // The JVM asks for the classes that one refers to as soon as it is used, so all of them have to be read before
+            result.forEach(InterpretedClass::readMembers);
+            result.forEach(InterpretedClass::makeDeclared);
+            return result;
         }
     }
 
@@ -203,7 +231,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
         List<String> modifiers = written.classOrInterfaceModifier().stream().map(ParserRuleContext::getText).toList();
         synchronized (scope.getClasses()) {
             ParserRuleContext declaration = written.getRuleContext(ParserRuleContext.class, written.classOrInterfaceModifier().size());
-            return new InterpretedClass(declaration, modifiers, null, scope, expression).finish();
+            return new InterpretedClass(declaration, modifiers, null, scope, expression, null, null).finish();
         }
     }
 
@@ -211,7 +239,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
     static InterpretedClass anonymous(Class<?> parent, InterpretedClass parentCode, Mvel3Parser.ClassBodyContext body,
                                       EvalContext scope, String expression) {
         synchronized (scope.getClasses()) {
-            InterpretedClass result = new InterpretedClass(Kind.CLASS, "", null, false, 0, body, scope, expression);
+            InterpretedClass result = new InterpretedClass(Kind.CLASS, "", null, false, 0, body, scope, expression, null, null);
             result.parent     = parent;
             result.parentCode = parentCode;
             result.readMemberTypes();
@@ -219,11 +247,12 @@ public final class InterpretedClass implements InterpretedObject.Code {
         }
     }
 
-    private InterpretedClass(ParserRuleContext declaration, List<String> modifiers, InterpretedClass outerClass, EvalContext scope, String expression) {
+    private InterpretedClass(ParserRuleContext declaration, List<String> modifiers, InterpretedClass outerClass, EvalContext scope, String expression,
+                             String fullName, Loader loader) {
         this(kindOf(declaration), declaration.getRuleContext(Mvel3Parser.IdentifierContext.class, 0).getText(), outerClass,
              outerClass != null && outerClass.kind != Kind.INTERFACE && kindOf(declaration) == Kind.CLASS && !modifiers.contains("static"),
              (modifiers.contains("abstract") ? Opcodes.ACC_ABSTRACT : 0)
-             | (modifiers.contains("final") || kindOf(declaration) == Kind.RECORD ? Opcodes.ACC_FINAL : 0), declaration, scope, expression);
+             | (modifiers.contains("final") || kindOf(declaration) == Kind.RECORD ? Opcodes.ACC_FINAL : 0), declaration, scope, expression, fullName, loader);
         readMemberTypes();
     }
 
@@ -237,6 +266,11 @@ public final class InterpretedClass implements InterpretedObject.Code {
 
     private InterpretedClass finish() {
         readMembers();
+        makeDeclared();
+        return this;
+    }
+
+    private void makeDeclared() {
         if (type == null) {
             try {
                 make();
@@ -245,7 +279,6 @@ public final class InterpretedClass implements InterpretedObject.Code {
             }
             scope.getClasses().put(declaration, type);
         }
-        return this;
     }
 
     private void make() {
@@ -332,7 +365,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
     private void addMemberType(ParserRuleContext member, List<Mvel3Parser.ModifierContext> modifiers) {
         if (member instanceof Mvel3Parser.ClassDeclarationContext || member instanceof Mvel3Parser.RecordDeclarationContext
             || member instanceof Mvel3Parser.EnumDeclarationContext || member instanceof Mvel3Parser.InterfaceDeclarationContext) {
-            InterpretedClass inner = new InterpretedClass(member, modifiers.stream().map(ParserRuleContext::getText).toList(), this, null, expression);
+            InterpretedClass inner = new InterpretedClass(member, modifiers.stream().map(ParserRuleContext::getText).toList(), this, null, expression, null, null);
             if (memberTypes.put(inner.simpleName, inner) != null) {
                 throw new IllegalArgumentException("Class " + inner.simpleName + " is already defined in class " + simpleName);
             }
@@ -633,11 +666,16 @@ public final class InterpretedClass implements InterpretedObject.Code {
 
     // ---- making the class
 
+    /** The name with its package. */
+    public String getName() {
+        return internalName.replace('/', '.');
+    }
+
     /** The JVM class, which is made if there is none yet. */
     public Class<?> getType() {
         if (type == null) {
             try {
-                type = loader.loadClass(internalName.replace('/', '.'));
+                type = loader.loadClass(getName());
             } catch (ClassNotFoundException e) {
                 throw new IllegalStateException(e);
             }

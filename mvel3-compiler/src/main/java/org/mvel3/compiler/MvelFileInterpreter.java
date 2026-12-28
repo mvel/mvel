@@ -1,5 +1,6 @@
 package org.mvel3.compiler;
 
+import org.antlr.v4.runtime.ParserRuleContext;
 import org.mvel3.ClassFilter;
 import org.mvel3.interpreter.EvalContext;
 import org.mvel3.interpreter.InterpretedClass;
@@ -13,20 +14,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class MvelFileInterpreter {
 
     private final Map<String, InterpretedClass> classRegistry = new LinkedHashMap<>();
     private final Map<String, Class<?>> loadedClasses = new LinkedHashMap<>();
-    private final EvalContext projectContext;
-    private final ProjectClassLoader projectLoader;
 
     public MvelFileInterpreter(ProjectCompilationResult compilationResult,
                                ClassFilter classFilter) {
-        this.projectLoader = new ProjectClassLoader(getClass().getClassLoader());
-        this.projectContext = new EvalContext(Map.of());
-        projectContext.withClassLoader(projectLoader);
+        EvalContext projectContext = new EvalContext(Map.of());
+        projectContext.withClassLoader(getClass().getClassLoader());
         if (classFilter != null) {
             projectContext.withClassFilter(classFilter);
         }
@@ -34,103 +31,38 @@ public class MvelFileInterpreter {
             projectContext.withMetaModel(compilationResult.metaModel());
         }
 
-        List<ParsedUnit> parsed = new ArrayList<>();
+        List<InterpretedClass.InFile> declarations = new ArrayList<>();
         for (MvelCompilationUnit unit : compilationResult.units()) {
-            parsed.addAll(parseUnit(unit));
+            declarations.addAll(parseUnit(unit));
         }
-
-        for (ParsedUnit pu : parsed) {
-            projectContext.declareForwardType(pu.simpleName, pu.internalName);
-        }
-
-        for (ParsedUnit pu : parsed) {
-            createClass(pu);
+        for (InterpretedClass declared : InterpretedClass.declareAll(declarations, projectContext)) {
+            classRegistry.put(declared.getName(), declared);
+            loadedClasses.put(declared.getName(), declared.getType());
         }
     }
 
-    private record ParsedUnit(String packageName, String simpleName, String fqn,
-                               String internalName, String source,
-                               Mvel3Parser.TypeDeclarationContext typeDecl,
-                               Set<String> imports) {}
-
-    private List<ParsedUnit> parseUnit(MvelCompilationUnit unit) {
-        List<ParsedUnit> result = new ArrayList<>();
+    private static List<InterpretedClass.InFile> parseUnit(MvelCompilationUnit unit) {
+        List<InterpretedClass.InFile> result = new ArrayList<>();
         try {
             String source = Files.readString(unit.mvelFile());
-            Mvel3Parser.MvelCompilationUnitContext tree =
-                    Antlr4MvelParser.parseCompilationUnitAsAntlrAST(source);
-            String packageName = unit.packageName();
-            Mvel3Parser.CompilationunitContext cu = tree.compilationunit();
-
-            Set<String> fileImports = new java.util.LinkedHashSet<>();
-            for (Mvel3Parser.ImportDeclarationContext imp : cu.importDeclaration()) {
-                String importName = imp.qualifiedName().getText();
-                if (imp.MUL() != null) {
-                    fileImports.add(importName + ".*");
-                } else {
-                    fileImports.add(importName);
-                }
-            }
-
+            Mvel3Parser.CompilationunitContext cu =
+                    Antlr4MvelParser.parseCompilationUnitAsAntlrAST(source).compilationunit();
             for (Mvel3Parser.TypeDeclarationContext typeDecl : cu.typeDeclaration()) {
-                String simpleName = extractSimpleName(typeDecl);
-                if (simpleName != null) {
-                    String fqn = packageName.isEmpty() ? simpleName : packageName + "." + simpleName;
-                    String internalName = fqn.replace('.', '/');
-                    result.add(new ParsedUnit(packageName, simpleName, fqn, internalName,
-                            source, typeDecl, fileImports));
+                ParserRuleContext declaration = typeDecl.classDeclaration() != null
+                        ? typeDecl.classDeclaration() : typeDecl.recordDeclaration();
+                if (declaration == null) {
+                    continue;
                 }
+                String simpleName = declaration.getRuleContext(Mvel3Parser.IdentifierContext.class, 0).getText();
+                String name = unit.packageName().isEmpty() ? simpleName : unit.packageName() + "." + simpleName;
+                List<String> modifiers = typeDecl.classOrInterfaceModifier().stream()
+                        .map(ParserRuleContext::getText).toList();
+                result.add(new InterpretedClass.InFile(name, declaration, modifiers, source));
             }
         } catch (IOException e) {
             throw new RuntimeException("Failed to read: " + unit.mvelFile(), e);
         }
         return result;
-    }
-
-    private String extractSimpleName(Mvel3Parser.TypeDeclarationContext typeDecl) {
-        if (typeDecl.classDeclaration() != null) {
-            return typeDecl.classDeclaration().identifier().getText();
-        } else if (typeDecl.recordDeclaration() != null) {
-            return typeDecl.recordDeclaration().identifier().getText();
-        }
-        return null;
-    }
-
-    private void createClass(ParsedUnit pu) {
-        EvalContext fileContext = new EvalContext(projectContext);
-
-        List<String> modifiers = pu.typeDecl.classOrInterfaceModifier().stream()
-                .map(org.antlr.v4.runtime.ParserRuleContext::getText).toList();
-        org.antlr.v4.runtime.ParserRuleContext declaration = null;
-        if (pu.typeDecl.classDeclaration() != null) {
-            declaration = pu.typeDecl.classDeclaration();
-        } else if (pu.typeDecl.recordDeclaration() != null) {
-            declaration = pu.typeDecl.recordDeclaration();
-        }
-        if (declaration == null) {
-            return;
-        }
-
-        InterpretedClass ic = InterpretedClass.forDeclaration(declaration, modifiers, fileContext, pu.source);
-        classRegistry.put(pu.fqn, ic);
-        loadedClasses.put(pu.fqn, ic.getType());
-        projectLoader.register(pu.fqn, ic.getType());
-        projectContext.declareClass(ic);
-    }
-
-    private static class ProjectClassLoader extends ClassLoader {
-        private final Map<String, Class<?>> classes = new LinkedHashMap<>();
-
-        ProjectClassLoader(ClassLoader parent) { super(parent); }
-
-        void register(String name, Class<?> clazz) { classes.put(name, clazz); }
-
-        @Override
-        protected Class<?> findClass(String name) throws ClassNotFoundException {
-            Class<?> clazz = classes.get(name);
-            if (clazz != null) return clazz;
-            throw new ClassNotFoundException(name);
-        }
     }
 
     public Class<?> loadClass(String fqn) throws ClassNotFoundException {
