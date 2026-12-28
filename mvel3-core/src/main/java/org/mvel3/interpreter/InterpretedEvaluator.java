@@ -11,6 +11,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.ContextType;
 import org.mvel3.Evaluator;
+import org.mvel3.Type;
 import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
@@ -150,8 +151,8 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         Node      code  = new Mvel3ToJavaParserVisitor().visit(tree);
         BlockStmt block = code instanceof BlockStmt statements ? statements
                           : new BlockStmt(NodeList.nodeList(hasResult ? new ReturnStmt((Expression) code) : new ExpressionStmt((Expression) code)));
-        Map<String, Class<?>> inputs = new HashMap<>();
-        variableDeclarations.forEach(d -> inputs.put(d.name(), d.type().getClazz()));
+        Map<String, Type<?>> inputs = new HashMap<>();
+        variableDeclarations.forEach(d -> inputs.put(d.name(), d.type()));
         RuleChecker.check(block, expression, inputs, RuleChecker.Names.of(imports, staticImports, classLoader, metaModel == null),
                           areNamesKnown, hasResult);
     }

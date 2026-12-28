@@ -14,6 +14,9 @@ import org.mvel3.parser.antlr4.mveltojavaparser.TokenRangeConverter;
  */
 public final class PowerExpressionConverter {
 
+    /** Marks the call that stands for the operator, unlike one that is written as <code>Math.pow(a, b)</code>. */
+    public static final com.github.javaparser.ast.DataKey<Boolean> IS_POWER = new com.github.javaparser.ast.DataKey<>() {};
+
     private PowerExpressionConverter() {
     }
 
@@ -24,11 +27,13 @@ public final class PowerExpressionConverter {
         Expression exponent = (Expression) visitor.visit(ctx.expression(1));
 
         // a ** b  →  Math.pow(a, b)
-        return new MethodCallExpr(
+        MethodCallExpr power = new MethodCallExpr(
                 TokenRangeConverter.createTokenRange(ctx),
                 new NameExpr("Math"),
                 null,
                 new com.github.javaparser.ast.expr.SimpleName("pow"),
                 new NodeList<>(base, exponent));
+        power.setData(IS_POWER, true);
+        return power;
     }
 }
