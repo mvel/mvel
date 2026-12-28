@@ -85,6 +85,19 @@ public class ControlFlowTests extends AbstractTest {
     assertEquals("skat!", test("isdef someWierdVar ? 'squid' : 'skat!';"));
   }
 
+  public void testLiteralTernaryInArithmetic() {
+    String expression = "(1 > 2 ? 4 + 5 : 6 - 1) * 2";
+    assertEquals(10, eval(expression));
+    assertEquals(10, executeExpression(compileExpression(expression)));
+  }
+
+  public void testNestedLiteralTernaries() {
+    String expression = "flag ? (5 == 5 ? 4 + 5 : 6 - 1) : (1 > 2 ? 4 + 5 : 6 - 1)";
+    Serializable compiled = compileExpression(expression);
+    assertEquals(9, executeExpression(compiled, Collections.singletonMap("flag", true)));
+    assertEquals(5, executeExpression(compiled, Collections.singletonMap("flag", false)));
+  }
+
   public void testEmptyIf() {
     assertEquals(5, test("a = 5; if (a == 5) { }; return a;"));
   }
