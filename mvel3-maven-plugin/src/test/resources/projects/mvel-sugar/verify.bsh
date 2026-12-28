@@ -1,0 +1,62 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+Class clazz = loader.loadClass("com.example.recipe.RecipeHelper");
+Object helper = clazz.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+// firstIngredient with non-null list
+Method firstIngr = clazz.getMethod("firstIngredient", new Class[] { List.class });
+List ingredients = new ArrayList();
+ingredients.add("flour");
+ingredients.add("sugar");
+Object first = firstIngr.invoke(helper, new Object[] { ingredients });
+if (!"flour".equals(first)) {
+    throw new RuntimeException("firstIngredient returned '" + first + "', expected 'flour'");
+}
+
+// firstIngredient with null
+Object nullResult = firstIngr.invoke(helper, new Object[] { null });
+if (!"none".equals(nullResult)) {
+    throw new RuntimeException("firstIngredient(null) returned '" + nullResult + "', expected 'none'");
+}
+
+// firstIngredient with empty list
+Object emptyResult = firstIngr.invoke(helper, new Object[] { new ArrayList() });
+if (!"none".equals(emptyResult)) {
+    throw new RuntimeException("firstIngredient([]) returned '" + emptyResult + "', expected 'none'");
+}
+
+// describeServing with values
+Method describe = clazz.getMethod("describeServing", new Class[] { String.class, Integer.class });
+Object desc = describe.invoke(helper, new Object[] { "Pasta", Integer.valueOf(4) });
+if (!"Pasta serves 4".equals(desc)) {
+    throw new RuntimeException("describeServing returned '" + desc + "'");
+}
+
+// describeServing with nulls
+Object descNull = describe.invoke(helper, new Object[] { null, null });
+if (!"unknown dish serves 1".equals(descNull)) {
+    throw new RuntimeException("describeServing(null, null) returned '" + descNull + "'");
+}
+
+// totalCalories: 30g protein, 50g carbs, 20g fat = 120 + 200 + 180 = 500
+Method totalCal = clazz.getMethod("totalCalories", new Class[] { int.class, int.class, int.class });
+Object cal = totalCal.invoke(helper, new Object[] { Integer.valueOf(30), Integer.valueOf(50), Integer.valueOf(20) });
+if (!cal.equals(Integer.valueOf(500))) {
+    throw new RuntimeException("totalCalories returned " + cal + ", expected 500");
+}
+
+// classify
+Method classify = clazz.getMethod("classify", new Class[] { int.class });
+Object lightMeal = classify.invoke(helper, new Object[] { Integer.valueOf(150) });
+if (!"light".equals(lightMeal)) {
+    throw new RuntimeException("classify(150) returned '" + lightMeal + "', expected 'light'");
+}
+Object heavyMeal = classify.invoke(helper, new Object[] { Integer.valueOf(600) });
+if (!"heavy".equals(heavyMeal)) {
+    throw new RuntimeException("classify(600) returned '" + heavyMeal + "', expected 'heavy'");
+}

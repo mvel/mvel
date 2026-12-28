@@ -1,0 +1,33 @@
+package com.example.recipe;
+
+import java.util.List;
+import java.util.ArrayList;
+
+public class RecipeHelper {
+
+    public String firstIngredient(List ingredients) {
+        return ingredients != null && ingredients.size() > 0
+            ? (String) ingredients.get(0)
+            : "none";
+    }
+
+    public String describeServing(String dishName, Integer servings) {
+        String name = dishName != null ? dishName : "unknown dish";
+        int count = servings != null ? servings.intValue() : 1;
+        return name + " serves " + count;
+    }
+
+    public int totalCalories(int protein, int carbs, int fat) {
+        return protein * 4 + carbs * 4 + fat * 9;
+    }
+
+    public String classify(int totalCalories) {
+        if (totalCalories < 200) {
+            return "light";
+        } else if (totalCalories < 500) {
+            return "moderate";
+        } else {
+            return "heavy";
+        }
+    }
+}
