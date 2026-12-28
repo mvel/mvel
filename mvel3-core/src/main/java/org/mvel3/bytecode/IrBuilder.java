@@ -3001,9 +3001,29 @@ public final class IrBuilder {
         if (ctx.isLambda && owner.equals(cls.name) && ctx.outermost().name.equals("<init>") && isFinalField(owner, f.getName())) {
             throw unsupported(at, "a final field in a lambda in a constructor, which may not have set it yet");
         }
-        Ir.FieldLoad load = new Ir.FieldLoad(owner, f.getName(), type, receiver);
+        Type written = writtenType(owner, f.getName(), type);
+        Ir.FieldLoad load = new Ir.FieldLoad(owner, f.getName(), written, receiver);
         load.mayBeConstant = at instanceof NameExpr && mayBeConstant(owner, f.getName(), type);
-        return load;
+        return written.equals(type) ? load : new Ir.Cast(load, type);
+    }
+
+    /**
+     * The type that a field has where it is declared. For one that a class inherits with type arguments, as from
+     * {@code Box<String>}, the solver has the type argument in the place of the type variable.
+     */
+    private Type writtenType(String owner, String name, Type solved) {
+        if (!isReference(solved)) {
+            return solved;
+        }
+        Class<?> type = hierarchy.load(owner);
+        if (type != null) {
+            for (java.lang.reflect.Field f : type.getDeclaredFields()) {
+                if (f.getName().equals(name)) {
+                    return Type.getType(f.getType());
+                }
+            }
+        }
+        return solved;
     }
 
     /** Whether the expression before the dot names a type. */
@@ -3109,6 +3129,14 @@ public final class IrBuilder {
 
     private Ir.Expr fieldAccess(FieldAccessExpr f) {
         declaredByNow(f.getScope());
+        if (mayHide(f)) {
+            Ir.Expr object = expression(f.getScope());
+            java.lang.reflect.Field own = fieldOfAnonymous(object, f.getNameAsString());
+            if (own != null) {
+                return new Ir.FieldLoad(object.type.getInternalName(), own.getName(), Type.getType(own.getType()), object);
+            }
+            hidesNone(object, f);
+        }
         ResolvedValueDeclaration d = null;
         try {
             d = f.resolve();
@@ -3141,6 +3169,63 @@ public final class IrBuilder {
         java.lang.reflect.Field field = fieldOf(isSuper ? hierarchy.load(cls.superName) : current.stub, f.getName());
         if (field == null || !Type.getInternalName(field.getDeclaringClass()).equals(ownerOf(f))) {
             throw unsupported(at, "field of another class");
+        }
+    }
+
+    /**
+     * Whether an anonymous class of the method has a field of the name, and the object may be one of it. The solver only
+     * knows what the class extends, and finds the field that this one hides.
+     */
+    private boolean mayHide(FieldAccessExpr f) {
+        Expression scope = unwrap(f.getScope());
+        if (scope instanceof ObjectCreationExpr) {
+            Optional<FieldDeclaration> own = ((ObjectCreationExpr) scope).getAnonymousClassBody().stream().flatMap(NodeList::stream)
+                    .filter(BodyDeclaration::isFieldDeclaration).map(BodyDeclaration::asFieldDeclaration)
+                    .filter(d -> d.getVariables().stream().anyMatch(v -> v.getNameAsString().equals(f.getNameAsString()))).findFirst();
+            if (own.isPresent() && own.get().isStatic()) {
+                throw unsupported(f, "static field of an anonymous class");
+            }
+            return own.isPresent();
+        }
+        if (classesInMethods.values().stream().noneMatch(c -> declaresInAnonymous(c, f.getNameAsString()))) {
+            return false;
+        }
+        if (scope instanceof NameExpr && lookup(((NameExpr) scope).getNameAsString()) != null) {
+            return true;
+        }
+        if (canBeAnonymous(scope)) {
+            throw unsupported(f, "field that an anonymous class may hide");
+        }
+        return false;
+    }
+
+    /** Whether the type of an expression that is no local variable can be an anonymous class, which only type arguments bring about. */
+    private static boolean canBeAnonymous(Expression e) {
+        if (e instanceof ThisExpr || e instanceof SuperExpr || e instanceof CastExpr) {
+            return false;
+        }
+        try {
+            if (e instanceof MethodCallExpr) {
+                return mentionsTypeVariable(((MethodCallExpr) e).resolve().getReturnType());
+            }
+            if (e instanceof NameExpr || e instanceof FieldAccessExpr) {
+                ResolvedValueDeclaration d = e instanceof NameExpr ? ((NameExpr) e).resolve() : ((FieldAccessExpr) e).resolve();
+                return !d.isField() || mentionsTypeVariable(d.getType());
+            }
+        } catch (RuntimeException | StackOverflowError unresolved) {
+            // it may be the name of a class, or what an anonymous class has
+            return !(e instanceof NameExpr);
+        }
+        return true;
+    }
+
+    private static boolean declaresInAnonymous(ClassContext c, String field) {
+        return c != null && c.name == null && c.stub != null && Arrays.stream(c.stub.getDeclaredFields()).anyMatch(f -> f.getName().equals(field));
+    }
+
+    private void hidesNone(Ir.Expr object, FieldAccessExpr f) {
+        if (object.type.getSort() == Type.OBJECT && declaresInAnonymous(classesInMethods.get(object.type.getInternalName()), f.getNameAsString())) {
+            throw unsupported(f, "field of an anonymous class");
         }
     }
 
@@ -3909,6 +3994,23 @@ public final class IrBuilder {
         abstract Ir.Expr store(Ir.Expr value);
     }
 
+    /** The place of a field that an anonymous class declares itself. */
+    private Place ownField(Ir.Expr object, FieldAccessExpr target, boolean reused, RuntimeException unresolved) {
+        java.lang.reflect.Field own = fieldOfAnonymous(object, target.getNameAsString());
+        if (own == null || java.lang.reflect.Modifier.isFinal(own.getModifiers())) {
+            throw unresolved == null ? unsupported(target, "assignment to a final field") : unresolved(target, unresolved);
+        }
+        Type type = Type.getType(own.getType());
+        List<Ir.Stmt> setup = new ArrayList<>();
+        Ir.Expr kept = keep(object, reused, setup);
+        Place p = new Place(type) {
+            @Override Ir.Expr load() { return new Ir.FieldLoad(object.type.getInternalName(), own.getName(), type, kept); }
+            @Override Ir.Expr store(Ir.Expr value) { return new Ir.FieldStore(object.type.getInternalName(), own.getName(), type, kept, value); }
+        };
+        p.setup.addAll(setup);
+        return p;
+    }
+
     /**
      * @param reused whether the place is both read and written, so that what it is made of (the object of a
      *               field, the array and the index of an element) must be evaluated once and kept
@@ -3932,26 +4034,25 @@ public final class IrBuilder {
         if (target instanceof NameExpr || target instanceof FieldAccessExpr) {
             ResolvedValueDeclaration d;
             try {
+                if (target instanceof FieldAccessExpr && mayHide((FieldAccessExpr) target)) {
+                    Ir.Expr object = expression(((FieldAccessExpr) target).getScope());
+                    if (fieldOfAnonymous(object, ((FieldAccessExpr) target).getNameAsString()) != null) {
+                        return ownField(object, (FieldAccessExpr) target, reused, null);
+                    }
+                    hidesNone(object, (FieldAccessExpr) target);
+                }
                 d = target instanceof NameExpr ? ((NameExpr) target).resolve() : ((FieldAccessExpr) target).resolve();
+            } catch (UnsupportedConstructException e) {
+                throw e;
             } catch (RuntimeException e) {
                 Place inherited = isNest && target instanceof NameExpr ? inheritedField(((NameExpr) target).getNameAsString(), target, true) : null;
                 if (inherited != null) {
                     return inherited;
                 }
-                Ir.Expr object = isNest && target instanceof FieldAccessExpr ? expression(((FieldAccessExpr) target).getScope()) : null;
-                java.lang.reflect.Field own = object == null ? null : fieldOfAnonymous(object, ((FieldAccessExpr) target).getNameAsString());
-                if (own == null || java.lang.reflect.Modifier.isFinal(own.getModifiers())) {
+                if (!isNest || !(target instanceof FieldAccessExpr)) {
                     throw unresolved(target, e);
                 }
-                Type type = Type.getType(own.getType());
-                List<Ir.Stmt> setup = new ArrayList<>();
-                Ir.Expr kept = keep(object, reused, setup);
-                Place p = new Place(type) {
-                    @Override Ir.Expr load() { return new Ir.FieldLoad(object.type.getInternalName(), own.getName(), type, kept); }
-                    @Override Ir.Expr store(Ir.Expr value) { return new Ir.FieldStore(object.type.getInternalName(), own.getName(), type, kept, value); }
-                };
-                p.setup.addAll(setup);
-                return p;
+                return ownField(expression(((FieldAccessExpr) target).getScope()), (FieldAccessExpr) target, reused, e);
             }
             if (!d.isField()) {
                 throw unsupported(target, "cannot assign to " + target);
@@ -3984,9 +4085,11 @@ public final class IrBuilder {
             Ir.Expr receiver = named != null ? named : scope == null ? thisRef(target) : coerce(expression(scope), Type.getObjectType(owner));
             List<Ir.Stmt> setup = new ArrayList<>();
             Ir.Expr kept = keep(receiver, reused, setup);
+            Type written = writtenType(owner, name, type);
             Place p = new Place(type) {
-                @Override Ir.Expr load() { return new Ir.FieldLoad(owner, name, type, kept); }
-                @Override Ir.Expr store(Ir.Expr value) { return new Ir.FieldStore(owner, name, type, kept, value); }
+                @Override Ir.Expr load() { return cast(new Ir.FieldLoad(owner, name, written, kept)); }
+                @Override Ir.Expr store(Ir.Expr value) { return cast(new Ir.FieldStore(owner, name, written, kept, value)); }
+                private Ir.Expr cast(Ir.Expr e) { return written.equals(type) ? e : new Ir.Cast(e, type); }
             };
             p.setup.addAll(setup);
             return p;

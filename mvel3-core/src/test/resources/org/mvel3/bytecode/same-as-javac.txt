@@ -1143,3 +1143,19 @@ final boolean on = true; int a; if (!on || onHand > 3) { a = 3; } else { a = 4; 
 final boolean on = true; int a; boolean b = on || (a = 1) > 0; return b; ==> true Boolean
 final boolean on = true; { int a; if (!on) { return a; } } return 1; ==> 1 Integer
 class P { void f() { return; } int g() { f(); return 1; } } return new P().g(); ==> 1 Integer
+
+# a field that an anonymous class hides
+class A { int v = 1; A me() { return this; } } class B extends A { int v = 2; } var a = new B() { int v = 5; }; return a.v * 100 + ((B) a).v * 10 + ((A) a).v; ==> 521 Integer
+class A { int v = 1; A me() { return this; } } class B extends A { int v = 2; } var a = new B() { int v = 5; }; return (a).v * 10 + a.me().v; ==> 51 Integer
+class B { int v = 2; } var a = new B() { int v = 5; }; a.v = 6; a.v += 2; a.v++; return a.v * 10 + ((B) a).v; ==> 92 Integer
+class B { int v = 2; } B a = new B() { int v = 5; }; a.v = 6; return a.v; ==> 6 Integer
+class B { int v = 2; } var a = new B() { int w = 5; }; a.v = 6; return a.v * 10 + a.w; ==> 65 Integer
+class B { int v = 2; } var a = new B() { int v = 5; int sum() { return v * 10 + this.v + super.v; } }; return a.sum(); ==> 57 Integer
+class B { int v = 2; } return new B() { int v = 5; }.v; ==> 5 Integer
+
+# a field that a class inherits with a type argument
+class T<X> { X x; } class U extends T<String> { } U u = new U(); u.x = "abc"; return u.x.length(); ==> 3 Integer
+class T<X> { X x; } class U extends T<String> { String get() { return x; } void set(String s) { x = s; this.x = s + "d"; } } U u = new U(); u.set("abc"); return u.get(); ==> abcd String
+class T<X> { X x; } class U extends T<Integer> { int up() { x = 3; x++; x += 2; return x; } } U u = new U(); u.x = 1; u.x += 4; u.x++; return u.x * 10 + u.up(); ==> 66 Integer
+class T<X> { X x; } class U extends T<String> { } U u = new U(); String s = u.x = "ab"; return s + u.x; ==> abab String
+class T<X> { X[] x; } class U extends T<String> { } U u = new U(); u.x = new String[] {"a"}; return u.x[0].length(); ==> 1 Integer

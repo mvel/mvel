@@ -82,3 +82,4 @@ interface I { int f(); } return 1; ==> 1 Integer
 interface I { int f(int n); } I i = n -> n + 1; return i.f(onHand); ==> 6 Integer
 class A { static class B { int n = 3; } } return new A.B().n; ==> 3 Integer
 class A { int n = 3; class B { int f() { return n; } } } return new A().new B().f(); ==> 3 Integer
+class B { int v = 2; } var a = new B() { static int v = 5; }; return a.v; ==> 5 Integer
