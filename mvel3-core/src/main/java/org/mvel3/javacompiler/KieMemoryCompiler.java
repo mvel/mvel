@@ -19,8 +19,6 @@ package org.mvel3.javacompiler;
 import org.mvel3.ClassManager;
 import org.mvel3.util.PortablePath;
 
-import java.lang.invoke.MethodHandles;
-
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -164,8 +162,9 @@ public class KieMemoryCompiler {
                 compiler.compile( classNames, reader, store, classLoader) :
                 compiler.compile( classNames, reader, store, classLoader, compilerSettings);
 
+        CompilationProblem[] allProblems = concatenate(res.getErrors(), res.getWarnings());
         if (res.getErrors().length > 0) {
-            throw new KieMemoryCompilerException(Arrays.toString( res.getErrors() ));
+            throw new KieMemoryCompilerException(Arrays.toString(res.getErrors()), allProblems);
         }
 
         Map<String, byte[]> toReturn = new HashMap<>();
@@ -192,4 +191,12 @@ public class KieMemoryCompiler {
         }
         return s.replace( '/', '.' );
     }
+
+    private static CompilationProblem[] concatenate(CompilationProblem[] a, CompilationProblem[] b) {
+        CompilationProblem[] result = new CompilationProblem[a.length + b.length];
+        System.arraycopy(a, 0, result, 0, a.length);
+        System.arraycopy(b, 0, result, a.length, b.length);
+        return result;
+    }
+
 }

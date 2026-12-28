@@ -18,11 +18,24 @@ package org.mvel3.javacompiler;
 
 public class KieMemoryCompilerException extends RuntimeException {
 
+    private final CompilationProblem[] problems;
+
     public KieMemoryCompilerException(String message, Throwable cause) {
         super(message, cause);
+        this.problems = new CompilationProblem[0];
     }
 
     public KieMemoryCompilerException(String message) {
         super(message);
+        this.problems = new CompilationProblem[0];
+    }
+
+    public KieMemoryCompilerException(String message, CompilationProblem[] problems) {
+        super(message);
+        this.problems = problems;
+    }
+
+    public CompilationProblem[] getProblems() {
+        return problems;
     }
 }

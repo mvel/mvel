@@ -1,0 +1,8 @@
+package com.example;
+
+class TypeMismatch {
+    int getValue() {
+        String s = "hello";
+        return s;
+    }
+}

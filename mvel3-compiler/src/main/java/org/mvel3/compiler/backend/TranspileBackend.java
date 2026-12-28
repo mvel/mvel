@@ -5,8 +5,10 @@ import org.mvel3.compiler.MvelDiagnostic;
 import org.mvel3.compiler.PositionTrackingPrinter;
 import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.compiler.SourcePositionMap;
+import org.mvel3.javacompiler.CompilationProblem;
 import org.mvel3.javacompiler.JavaCompilerSettings;
 import org.mvel3.javacompiler.KieMemoryCompiler;
+import org.mvel3.javacompiler.KieMemoryCompilerException;
 import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.trait.MetaModel;
 import org.mvel3.trait.TypeDescriptor;
@@ -49,10 +51,13 @@ public class TranspileBackend {
             injectSmaps(bytecode, sourceMaps);
 
             return new Result(bytecode, companionFqns, sourceMaps, diagnostics);
+        } catch (KieMemoryCompilerException e) {
+            mapJavacDiagnostics(e, sourceMaps, diagnostics);
+            return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
         } catch (Exception e) {
             diagnostics.add(new MvelDiagnostic(
                     MvelDiagnostic.Severity.ERROR,
-                    MvelDiagnostic.Phase.CODEGEN,
+                    MvelDiagnostic.Phase.JAVAC,
                     "", 0, 0, "JAVAC_ERROR",
                     "Java compilation failed: " + e.getMessage()));
             return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
@@ -101,6 +106,46 @@ public class TranspileBackend {
                 .findFirst()
                 .map(td -> td.getNameAsString())
                 .orElse(unit.mvelFile().getFileName().toString().replace(".mvel", ""));
+    }
+
+
+    private void mapJavacDiagnostics(KieMemoryCompilerException e,
+                                     Map<String, SourcePositionMap> sourceMaps,
+                                     List<MvelDiagnostic> diagnostics) {
+        CompilationProblem[] problems = e.getProblems();
+        if (problems.length == 0) {
+            diagnostics.add(new MvelDiagnostic(
+                    MvelDiagnostic.Severity.ERROR,
+                    MvelDiagnostic.Phase.JAVAC,
+                    "", 0, 0, "JAVAC_ERROR",
+                    "Java compilation failed: " + e.getMessage()));
+            return;
+        }
+
+        for (CompilationProblem problem : problems) {
+            String javaFile = problem.getFileName();
+            String fqn      = javaFile.replace('/', '.').replaceFirst("\\.java$", "");
+
+            SourcePositionMap sourceMap = sourceMaps.get(fqn);
+            String            mvelFile  = sourceMap != null ? sourceMap.mvelFile() : javaFile;
+            int               mvelLine  = sourceMap != null ? sourceMap.mapJavaLineToMvel(problem.getStartLine()) : problem.getStartLine();
+            if (mvelLine < 0) {
+                mvelLine = problem.getStartLine();
+            }
+
+            MvelDiagnostic.Severity severity = problem.isError()
+                                               ? MvelDiagnostic.Severity.ERROR
+                                               : MvelDiagnostic.Severity.WARNING;
+
+            diagnostics.add(new MvelDiagnostic(
+                    severity,
+                    MvelDiagnostic.Phase.JAVAC,
+                    mvelFile,
+                    mvelLine,
+                    problem.getStartColumn(),
+                    "JAVAC_ERROR",
+                    problem.getMessage()));
+        }
     }
 
     private void injectSmaps(Map<String, byte[]> bytecode,

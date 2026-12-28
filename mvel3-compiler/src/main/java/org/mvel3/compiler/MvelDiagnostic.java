@@ -6,5 +6,5 @@ public record MvelDiagnostic(
 ) {
     public enum Severity { ERROR, WARNING, INFO }
     public enum Phase { PARSE, SCHEMA_DISCOVERY, SIGNATURE_EXTRACTION,
-                        SEMANTIC_ANALYSIS, CODEGEN }
+                        SEMANTIC_ANALYSIS, CODEGEN, JAVAC }
 }

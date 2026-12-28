@@ -75,6 +75,34 @@ class TranspileBackendTest {
     }
 
     @Test
+    void javacTypeErrorMapsBackToMvelSourcePosition() {
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                                                               .sourceRoot(Path.of("src/test/resources/projects/typeerror"))
+                                                               .build()
+                                                               .compile();
+
+        TranspileBackend        backend = new TranspileBackend();
+        TranspileBackend.Result result  = backend.compile(frontEnd);
+
+        assertThat(result.hasErrors()).isTrue();
+
+        var javacErrors = result.diagnostics().stream()
+                                .filter(d -> d.phase() == org.mvel3.compiler.MvelDiagnostic.Phase.JAVAC)
+                                .filter(d -> d.severity() == org.mvel3.compiler.MvelDiagnostic.Severity.ERROR)
+                                .toList();
+
+        assertThat(javacErrors).isNotEmpty();
+        org.mvel3.compiler.MvelDiagnostic first = javacErrors.get(0);
+        assertThat(first.file()).as("diagnostic should reference .mvel file")
+                                .endsWith(".mvel");
+        assertThat(first.line()).as("line should be mapped to MVEL source")
+                                .isGreaterThan(0);
+        assertThat(first.message()).as("should contain type mismatch message")
+                                   .containsIgnoringCase("incompatible types");
+    }
+
+
+    @Test
     void companionGenerationProducesSourceForSchemaTypes() {
         ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
                 .sourceRoot(Path.of("src/test/resources/projects/simple"))
