@@ -51,6 +51,16 @@ public class LiteralParsingTests extends AbstractTest {
         MVEL.eval("'\\uFFFF::'"));
   }
 
+  public void testUniHexLowerCase() {
+    assertEquals("\u00e9::",
+        MVEL.eval("'\\u00e9::'"));
+  }
+
+  public void testUniHexMixedCase() {
+    assertEquals("\uAbCd",
+        MVEL.eval("\"\\uAbCd\""));
+  }
+
   public void testNumLiterals() {
     assertEquals(1e1f,
         MVEL.eval("1e1f"));
