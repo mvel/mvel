@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: bold; }
+    .box { fill: #f0f4ff; stroke: #4a5568; stroke-width: 1.5; rx: 6; }
+    .box-active { fill: #e8f5e9; stroke: #2e7d32; stroke-width: 2; rx: 6; }
+    .box-deferred { fill: #fff3e0; stroke: #ef6c00; stroke-width: 1.5; rx: 6; stroke-dasharray: 5,3; }
+    .arrow { stroke: #4a5568; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .label { font-size: 11px; fill: #718096; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4a5568"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="25" text-anchor="middle" class="title">Maven Plugin Pipeline</text>
+
+  <!-- Source Discovery -->
+  <rect x="20" y="50" width="130" height="50" class="box"/>
+  <text x="85" y="72" text-anchor="middle">Source Discovery</text>
+  <text x="85" y="88" text-anchor="middle" class="label">src/main/mvel/</text>
+
+  <!-- Schema Discovery -->
+  <rect x="20" y="120" width="130" height="50" class="box"/>
+  <text x="85" y="142" text-anchor="middle">Schema Discovery</text>
+  <text x="85" y="158" text-anchor="middle" class="label">.schema.json/.yaml</text>
+
+  <!-- MvelProjectCompiler -->
+  <rect x="190" y="75" width="160" height="60" class="box-active"/>
+  <text x="270" y="100" text-anchor="middle">MvelProjectCompiler</text>
+  <text x="270" y="118" text-anchor="middle" class="label">front-end: 2-pass compile</text>
+
+  <!-- arrows to compiler -->
+  <line x1="150" y1="75" x2="190" y2="95" class="arrow"/>
+  <line x1="150" y1="145" x2="190" y2="115" class="arrow"/>
+
+  <!-- Backend Split -->
+  <rect x="400" y="45" width="140" height="50" class="box-active"/>
+  <text x="470" y="67" text-anchor="middle">TranspileBackend</text>
+  <text x="470" y="83" text-anchor="middle" class="label">→ javac → bytecode</text>
+
+  <rect x="400" y="115" width="140" height="50" class="box-deferred"/>
+  <text x="470" y="137" text-anchor="middle">BytecodeCompiler</text>
+  <text x="470" y="153" text-anchor="middle" class="label">→ IR → ASM (#764)</text>
+
+  <rect x="400" y="185" width="140" height="50" class="box-deferred"/>
+  <text x="470" y="207" text-anchor="middle">IR Interpreter</text>
+  <text x="470" y="223" text-anchor="middle" class="label">deferred (#763)</text>
+
+  <!-- arrows to backends -->
+  <line x1="350" y1="95" x2="400" y2="70" class="arrow"/>
+  <line x1="350" y1="105" x2="400" y2="140" class="arrow"/>
+  <line x1="350" y1="115" x2="400" y2="210" class="arrow"/>
+
+  <!-- Persist -->
+  <rect x="580" y="45" width="120" height="50" class="box-active"/>
+  <text x="640" y="67" text-anchor="middle">persist()</text>
+  <text x="640" y="83" text-anchor="middle" class="label">target/classes/</text>
+
+  <line x1="540" y1="70" x2="580" y2="70" class="arrow"/>
+
+  <!-- Legend -->
+  <rect x="20" y="270" width="16" height="12" class="box-active"/>
+  <text x="42" y="281" class="label">Working</text>
+  <rect x="120" y="270" width="16" height="12" class="box-deferred"/>
+  <text x="142" y="281" class="label">Deferred / blocked</text>
+
+  <!-- Mode label -->
+  <text x="470" y="260" text-anchor="middle" class="label">mode: transpile (default) | bytecode (#764) | interpreted (#763)</text>
+</svg>

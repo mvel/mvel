@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: bold; }
+    .box { fill: #f0f4ff; stroke: #4a5568; stroke-width: 1.5; rx: 6; }
+    .box-ir { fill: #fff9c4; stroke: #f9a825; stroke-width: 2; rx: 6; }
+    .box-wrong { fill: #ffebee; stroke: #c62828; stroke-width: 1.5; rx: 6; stroke-dasharray: 5,3; }
+    .arrow { stroke: #4a5568; stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+    .arrow-wrong { stroke: #c62828; stroke-width: 1.5; fill: none; marker-end: url(#ah-red); stroke-dasharray: 5,3; }
+    .label { font-size: 11px; fill: #718096; }
+    .label-red { font-size: 11px; fill: #c62828; }
+  </style>
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4a5568"/>
+    </marker>
+    <marker id="ah-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#c62828"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="25" text-anchor="middle" class="title">IR as Shared Foundation</text>
+
+  <!-- Shared front-end -->
+  <rect x="20" y="55" width="200" height="55" class="box"/>
+  <text x="120" y="78" text-anchor="middle">Shared Front-End</text>
+  <text x="120" y="95" text-anchor="middle" class="label">parse → rewrite → attribution</text>
+
+  <!-- IR -->
+  <rect x="260" y="55" width="140" height="55" class="box-ir"/>
+  <text x="330" y="78" text-anchor="middle" font-weight="bold">Typed IR</text>
+  <text x="330" y="95" text-anchor="middle" class="label">every node has a JVM type</text>
+
+  <line x1="220" y1="82" x2="260" y2="82" class="arrow"/>
+
+  <!-- Backends from IR -->
+  <rect x="450" y="45" width="130" height="40" class="box"/>
+  <text x="515" y="70" text-anchor="middle">ASM Emitter</text>
+  <line x1="400" y1="70" x2="450" y2="65" class="arrow"/>
+
+  <rect x="450" y="100" width="130" height="40" class="box"/>
+  <text x="515" y="125" text-anchor="middle">IR Walker</text>
+  <line x1="400" y1="90" x2="450" y2="120" class="arrow"/>
+
+  <!-- Outputs -->
+  <text x="620" y="70" class="label">→ bytecode</text>
+  <text x="620" y="125" class="label">→ result</text>
+
+  <!-- Transpile (odd one out) -->
+  <rect x="260" y="170" width="140" height="45" class="box"/>
+  <text x="330" y="190" text-anchor="middle">JavaParser AST</text>
+  <text x="330" y="205" text-anchor="middle" class="label">print → javac</text>
+  <line x1="220" y1="100" x2="260" y2="185" class="arrow"/>
+  <text x="380" y="205" class="label">→ bytecode</text>
+
+  <!-- Current interpreter - wrong path -->
+  <text x="340" y="255" text-anchor="middle" class="title" style="font-size:13px">Current interpreter (bypasses front-end)</text>
+  <rect x="20" y="265" width="150" height="30" class="box-wrong"/>
+  <text x="95" y="285" text-anchor="middle" class="label-red">re-parse from disk</text>
+  <line x1="170" y1="280" x2="210" y2="280" class="arrow-wrong"/>
+  <rect x="210" y="265" width="150" height="30" class="box-wrong"/>
+  <text x="285" y="285" text-anchor="middle" class="label-red">Method.invoke()</text>
+  <line x1="360" y1="280" x2="400" y2="280" class="arrow-wrong"/>
+  <rect x="400" y="265" width="150" height="30" class="box-wrong"/>
+  <text x="475" y="285" text-anchor="middle" class="label-red">no type resolution</text>
+</svg>

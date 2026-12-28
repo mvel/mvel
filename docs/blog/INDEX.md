@@ -87,3 +87,4 @@
 | [2026-12-27-mdp01-the-invisible-compiler.md](2026-12-27-mdp01-the-invisible-compiler.md) | 2026-12-27 | DX layer completes #619: SMAP injection, source position tracking, stack trace sanitisation make the file-mode compiler invisible |
 | [2026-12-28-mdp01-closing-source-position-gap.md](2026-12-28-mdp01-closing-source-position-gap.md) | 2026-12-28 | TokenRange on outer AST nodes and javac diagnostic mapping back to .mvel source positions |
 | [2026-12-28-mdp02-interpreting-mvel-files.md](2026-12-28-mdp02-interpreting-mvel-files.md) | 2026-12-28 | MvelFileInterpreter — interpreting .mvel files with ClassFilter enforcement for LLM sandboxing |
+| [2026-12-28-mdp03-maven-plugin-and-the-ir-question.md](2026-12-28-mdp03-maven-plugin-and-the-ir-question.md) | 2026-12-28 | Maven plugin design, IR-as-foundation insight, and what the interpreter got wrong |
