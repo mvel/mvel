@@ -76,6 +76,7 @@ public final class CompilationUnitConverter {
             cu.setModule(moduleDecl);
         }
 
+        cu.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return cu;
     }
 

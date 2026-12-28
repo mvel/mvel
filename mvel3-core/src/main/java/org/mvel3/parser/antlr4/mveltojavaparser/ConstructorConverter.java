@@ -64,6 +64,7 @@ public final class ConstructorConverter {
         if (ctx.typeParameters() != null) {
             constructorDecl.setTypeParameters(TypeConverter.convertTypeParameters(ctx.typeParameters(), mvel3toJavaParserVisitor));
         }
+        constructorDecl.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return constructorDecl;
     }
 }

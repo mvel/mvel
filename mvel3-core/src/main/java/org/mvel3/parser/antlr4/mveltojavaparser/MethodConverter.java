@@ -68,6 +68,7 @@ public final class MethodConverter {
             }
         }
 
+        methodDecl.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return methodDecl;
     }
 
@@ -78,6 +79,7 @@ public final class MethodConverter {
         if (ctx.typeParameters() != null) {
             methodDecl.setTypeParameters(TypeConverter.convertTypeParameters(ctx.typeParameters(), mvel3toJavaParserVisitor));
         }
+        methodDecl.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return methodDecl;
     }
 

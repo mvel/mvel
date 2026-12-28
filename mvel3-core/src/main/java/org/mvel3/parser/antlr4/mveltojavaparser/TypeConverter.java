@@ -94,6 +94,7 @@ public final class TypeConverter {
             classDecl.getMembers().addAll(TypeConverter.convertClassBodyDeclarations(ctx.classBody().classBodyDeclaration(), mvel3toJavaParserVisitor));
         }
 
+        classDecl.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return classDecl;
     }
 
