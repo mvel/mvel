@@ -191,6 +191,13 @@ public final class InterpretedClass implements InterpretedObject.Code {
         this.initializers   = other.initializers;
     }
 
+
+    public static InterpretedClass forDeclaration(ParserRuleContext declaration, List<String> modifiers, EvalContext scope, String expression) {
+        synchronized (scope.getClasses()) {
+            return new InterpretedClass(declaration, modifiers, null, scope, expression).finish();
+        }
+    }
+
     /** The class for a declaration among the statements of a script. */
     static InterpretedClass declared(Mvel3Parser.LocalTypeDeclarationContext written, EvalContext scope, String expression) {
         List<String> modifiers = written.classOrInterfaceModifier().stream().map(ParserRuleContext::getText).toList();
@@ -627,7 +634,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
     // ---- making the class
 
     /** The JVM class, which is made if there is none yet. */
-    Class<?> getType() {
+    public Class<?> getType() {
         if (type == null) {
             try {
                 type = loader.loadClass(internalName.replace('/', '.'));

@@ -126,7 +126,7 @@ public class EvalContext {
         return isTransparent ? parent.addVariable(name, type, value) : declareVariable(name, type, value);
     }
 
-    void declareClass(InterpretedClass type) {
+    public void declareClass(InterpretedClass type) {
         if (localClasses == null) {localClasses = new java.util.HashMap<>();}
         localClasses.put(type.getSimpleName(), type);
     }
