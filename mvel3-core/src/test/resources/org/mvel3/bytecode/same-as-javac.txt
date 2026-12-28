@@ -254,7 +254,6 @@ Depot.gates = ++onHand; return Depot.gates; ==> 6 Integer changes {onHand=6}
 Depot.book("x", (onHand *= 3)); return onHand; ==> 15 Integer log x changes {onHand=15}
 byte b = 3; return List.of(b + b, b << 1L, +b).get(0); ==> 6 Integer
 return "a" == Integer.valueOf(5); ==> false Boolean
-return sku == depot; ==> false Boolean
 
 # ---- Which overload is called
 

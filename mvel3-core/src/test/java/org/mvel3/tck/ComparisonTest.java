@@ -1215,11 +1215,10 @@ public class ComparisonTest implements DualModeTest {
 
     @Test
     void strTriangleEqualsEquals() {
-        Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "t.strLabel == t", Boolean.class, Set.of(),
-                Map.of("t", Type.type(OperatorTriangle.class)));
-        OperatorTriangle t = new OperatorTriangle();
-        assertThat(eval.eval(Map.of("t", t))).isFalse();
+        // a text is never a triangle, so this can only be a mistake
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("t.strLabel == t", Boolean.class, Set.of(),
+                                                                 Map.of("t", Type.type(OperatorTriangle.class))))
+                .hasMessageContaining("Incomparable types: String and OperatorTriangle");
     }
 
 
@@ -1417,7 +1416,7 @@ public class ComparisonTest implements DualModeTest {
     @Test
     void jIRA167b() {
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
-                "current.parent == null ? node.isServer() : (node == current.parent)",
+                "current.parent == null ? node.isServer() : (node.toString() == current.parent)",
                 Object.class, Set.of(),
                 Map.of("current", Type.type(JIRA167Step.class), "node", Type.type(JIRA167Node.class)));
         assertThat(eval.eval(Map.of("current", new JIRA167Step(), "node", new JIRA167Node()))).isEqualTo(true);

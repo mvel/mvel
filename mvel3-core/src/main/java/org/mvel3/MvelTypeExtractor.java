@@ -46,6 +46,7 @@ import org.mvel3.parser.ast.expr.RuleDeclaration;
 import org.mvel3.parser.ast.expr.RuleJoinedPatterns;
 import org.mvel3.parser.ast.expr.RulePattern;
 import org.mvel3.parser.ast.expr.WithStatement;
+import org.mvel3.transpiler.CoerceRewriter;
 
 import java.util.List;
 import java.util.Optional;
@@ -131,8 +132,25 @@ public class MvelTypeExtractor extends TypeExtractor {
         if (node.getExpressions().isEmpty()) {
             return listReferenceType;
         }
-        ResolvedType elementType = node.getExpressions().get(0).accept(this, solveLambdas);
+        ResolvedType elementType = elementTypeOf(node.getExpressions().stream().map(element -> element.accept(this, solveLambdas)).toList());
         return new ReferenceTypeImpl(typeSolver.solveType("java.util.List"), List.of(elementType));
+    }
+
+    /** Number for different numbers and Object for a mix of plain values. Else the type of the first element. */
+    private ResolvedType elementTypeOf(List<ResolvedType> types) {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        types.forEach(type -> names.add(type.isPrimitive() ? type.asPrimitive().getBoxTypeQName() : type.describe()));
+        if (names.size() > 1) {
+            if (types.stream().allMatch(type -> CoerceRewriter.isNumber(type) && !names.contains("java.lang.Character"))) {
+                return new ReferenceTypeImpl(typeSolver.solveType("java.lang.Number"));
+            }
+            if (types.stream().allMatch(type -> CoerceRewriter.isNumber(type) || names.contains(type.describe())
+                                                && List.of("java.lang.String", "java.lang.Boolean", "boolean").contains(type.describe())
+                                                || type == ResolvedPrimitiveType.BOOLEAN)) {
+                return objectReferenceType;
+            }
+        }
+        return types.get(0);
     }
 
     public ResolvedType visit(ListCreationLiteralExpressionElement node, Boolean solveLambdas) {

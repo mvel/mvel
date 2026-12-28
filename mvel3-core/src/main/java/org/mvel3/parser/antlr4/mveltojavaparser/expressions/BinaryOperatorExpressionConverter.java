@@ -12,6 +12,9 @@ import static org.mvel3.parser.util.AstUtils.getBinaryExprOperator;
 
 public final class BinaryOperatorExpressionConverter {
 
+    /** The part of the ANTLR tree that the expression was made from. */
+    public static final com.github.javaparser.ast.DataKey<Mvel3Parser.BinaryOperatorExpressionContext> SOURCE = new com.github.javaparser.ast.DataKey<>() {};
+
     private BinaryOperatorExpressionConverter() {
     }
 
@@ -26,12 +29,16 @@ public final class BinaryOperatorExpressionConverter {
         // Handle assignment operators separately
         AssignExpr.Operator assignOp = getAssignOperator(operatorText);
         if (assignOp != null) {
-            return new AssignExpr(TokenRangeConverter.createTokenRange(ctx), left, right, assignOp);
+            AssignExpr assignment = new AssignExpr(TokenRangeConverter.createTokenRange(ctx), left, right, assignOp);
+            assignment.setData(SOURCE, ctx);
+            return assignment;
         }
 
         // Handle other binary operators
         BinaryExpr.Operator operator = getBinaryExprOperator(operatorText);
-        return new BinaryExpr(TokenRangeConverter.createTokenRange(ctx), left, right, operator);
+        BinaryExpr binary = new BinaryExpr(TokenRangeConverter.createTokenRange(ctx), left, right, operator);
+        binary.setData(SOURCE, ctx);
+        return binary;
     }
 
     /**

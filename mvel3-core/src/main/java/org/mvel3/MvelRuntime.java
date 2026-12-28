@@ -104,6 +104,12 @@ public class MvelRuntime {
         return org.mvel3.interpreter.ArithmeticOps.equal(left, right);
     }
 
+    /** <code>left == right</code> for objects that are compared with <code>compareTo</code>. Null equals only null. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean sameOrder(Comparable left, Comparable right) {
+        return left == right || left != null && right != null && left.compareTo(right) == 0;
+    }
+
     /** <code>value in container</code> for a range or a collection. */
     public static boolean in(Object value, Object container) {
         if (container instanceof org.mvel3.units.Range<?> range) {

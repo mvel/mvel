@@ -49,7 +49,8 @@ class RandomProgramsTest {
             String direct = DepotRun.direct(program);
 
             if (withJavac.equals(DepotRun.INVALID)) {
-                assertThat(direct).as("not valid, seed %d: %s", seed, program).startsWith(DepotRun.DECLINED);
+                assertThat(direct).as("not valid, seed %d: %s", seed, program)
+                                  .matches(result -> result.equals(DepotRun.INVALID) || result.startsWith(DepotRun.DECLINED), "is refused as well");
             } else if (direct.startsWith(DepotRun.DECLINED)) {
                 leftToJavac++;
             } else {

@@ -131,6 +131,14 @@ A script gives the same result compiled and interpreted, or fails in both. Where
   before it has a value; a loop that never runs; a value that is not a statement; `true == 1`; `o.size()` on a value
   that is declared as `Object`. `RuleChecker` reports this for the interpreter, from names and declared types only,
   and reports unknown variables and classes too.
+- **Operands of types that do not match** are refused, as in Java, whether or not a value is null: `Boolean == Integer`,
+  `String < Boolean`, `LocalDate - 1`, `null + 1`. `OperandRules` decides this for both modes. The interpreter calls it
+  in `RuleChecker`, and compiled mode in `MVELToJavaRewriter`. A number can also be compared with a String by `==`.
+- **A List or Map without a type** gives elements whose type is not known before the code runs, so they can be
+  calculated with: `List z = l; z.get(0) + 1`. A value that is declared as `Object` cannot. As in Java, what is
+  calculated with such an element cannot select an overloaded method: `Math.max(z.get(0) + 1, 2)`.
+- **A list literal with numbers of different types**, such as `[1, 2.5]`, is a list of `Number`, and one with other
+  values a list of `Object`.
 - **What goes beyond Java**: a lambda or anonymous class can change a variable around it (`CapturedVariables`);
   `<` compares anything that is `Comparable`; an `if` or loop at the end gives the value of its last statement
   (`LastValue`); a variable that nothing declares is declared by its first value, also inside an expression.

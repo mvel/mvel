@@ -393,6 +393,9 @@ public class CoerceRewriter {
     public Expression convertNumber(ResolvedType sourceType, Expression source, ResolvedType targetType) {
         Class<?> from = sourceType.isNull() ? null : NUMBERS.get(sourceType.describe());
         Class<?> to   = NUMBERS.get(targetType.describe());
+        if (from == null && to != null && MVELToJavaRewriter.isUntyped(source)) {
+            return withRuntime("convert", source, targetType);
+        }
         if (from == null || to == null || from == to || to == Number.class) {
             return null;
         }

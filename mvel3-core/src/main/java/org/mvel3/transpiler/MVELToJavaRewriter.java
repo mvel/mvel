@@ -3,6 +3,7 @@ package org.mvel3.transpiler;
 import com.github.javaparser.ast.AccessSpecifier;
 import com.github.javaparser.ast.DataKey;
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.Position;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.BodyDeclaration;
@@ -76,6 +77,7 @@ import com.github.javaparser.resolution.types.ResolvedType;
 import com.github.javaparser.resolution.types.ResolvedTypeVariable;
 import com.github.javaparser.utils.Pair;
 import org.mvel3.MVELBuilder;
+import org.mvel3.MVELCompilationException;
 import org.mvel3.MvelRuntime;
 import org.mvel3.operator.OperatorDescriptor;
 import org.mvel3.operator.OperatorRegistry;
@@ -93,6 +95,7 @@ import org.mvel3.parser.ast.expr.MapCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpressionKeyValuePair;
 import org.mvel3.parser.ast.expr.NullSafeFieldAccessExpr;
 import org.mvel3.parser.ast.expr.NullSafeMethodCallExpr;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PowerExpressionConverter;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
 import org.slf4j.Logger;
@@ -842,6 +845,11 @@ public class MVELToJavaRewriter {
                         unaryExpr.replace(new MethodCallExpr(unaryExpr.getExpression(), "negate"));
                         break;
                     }
+                    if (unaryExpr.getOperator() == UnaryExpr.Operator.MINUS && canBeNumber(unaryExpr.getExpression(), typeOrNull(unaryExpr.getExpression()))
+                        && isObject(typeOrNull(unaryExpr.getExpression()))) {
+                        unaryExpr.replace(calculateAtRuntime("negate", true, unaryExpr.getExpression()));
+                        break;
+                    }
 
                     if (isIncrementOrDecrement(unaryExpr.getOperator()) &&
                         unaryExpr.getExpression().isNameExpr()) {
@@ -1053,6 +1061,9 @@ public class MVELToJavaRewriter {
                     }
                 }
 
+                if (methodCall.containsData(PowerExpressionConverter.IS_POWER)) {
+                    refuse(OperandRules.powerProblem(operandClass(methodCall.getArgument(0)), operandClass(methodCall.getArgument(1))), methodCall);
+                }
                 if (methodCall.getNameAsString().equals("pow") && methodCall.getScope().filter(s -> s.toString().equals("Math")).isPresent()) {
                     for (Expression argument : new ArrayList<>(methodCall.getArguments())) {
                         ResolvedType type = typeOrNull(argument);
@@ -1560,8 +1571,10 @@ public class MVELToJavaRewriter {
             String name = names.iterator().next();
             return name.equals("Object") ? null : new ClassOrInterfaceType(null, name);
         }
-        return !names.isEmpty() && names.stream().allMatch(MVELToJavaRewriter::isNumberName)
-               ? new ClassOrInterfaceType(null, "Number") : null;
+        if (names.isEmpty()) {return null;}
+        return names.stream().allMatch(MVELToJavaRewriter::isNumberName) ? new ClassOrInterfaceType(null, "Number")
+               : names.stream().allMatch(name -> isNumberName(name) || name.matches("String|Boolean|Character")) ? new ClassOrInterfaceType(null, "Object")
+               : null;
     }
 
     /** Casts the name of a variable with a list literal to a list with the type of the elements. */
@@ -2899,7 +2912,7 @@ public class MVELToJavaRewriter {
         if (operand instanceof NameExpr nameExpr) {
             NameExpr owner = ownerOf(nameExpr);
             if (owner == null) {
-                return isBigNumber(nameExpr) && addOne(unaryExpr, nameExpr);
+                return isCalculated(nameExpr) && addOne(unaryExpr, nameExpr);
             }
             FieldAccessExpr property = new FieldAccessExpr(owner, nameExpr.getNameAsString());
             unaryExpr.setExpression(property);
@@ -2925,7 +2938,7 @@ public class MVELToJavaRewriter {
             rewriteNode(element.getName());
             target     = element.getName();
             targetType = typeOrNull(target);
-            if (targetType != null && targetType.isArray() && isBigNumber(element)) {
+            if (targetType != null && targetType.isArray() && isCalculated(element)) {
                 rewriteNode(element.getIndex());
                 return addOne(unaryExpr, element);
             }
@@ -2956,6 +2969,12 @@ public class MVELToJavaRewriter {
     }
 
     /** a++ becomes a += 1, and that becomes what it always does. */
+    /** Whether Java has no ++ for it. */
+    private static boolean isCalculated(Expression number) {
+        ResolvedType type = typeOrNull(number);
+        return isBigNumber(number) || isObject(type) && canBeNumber(number, type);
+    }
+
     private boolean addOne(UnaryExpr unaryExpr, Expression operand) {
         AssignExpr assignExpr = new AssignExpr(operand.clone(), new IntegerLiteralExpr("1"),
                                                isIncrement(unaryExpr) ? AssignExpr.Operator.PLUS : AssignExpr.Operator.MINUS);
@@ -3317,6 +3336,10 @@ public class MVELToJavaRewriter {
             targetType = getActualResolvedTypeForTypeParameter(targetType, scopeType);
         }
 
+        if (targetType.isTypeVariable() && isUsedWithoutType(scope)) {
+            targetType = new com.github.javaparser.resolution.model.typesystem.ReferenceTypeImpl(context.getTypeSolver().getSolvedJavaLangObject());
+        }
+
         ResolvedType valueType;
         try {
             valueType = value.calculateResolvedType();
@@ -3326,7 +3349,13 @@ public class MVELToJavaRewriter {
         Expression preCoercedValue = value;
         ResolvedType preCoercedType = valueType;
 
-        boolean isNumeric = isCompound && CoerceRewriter.isNumber(targetType) && CoerceRewriter.isNumber(valueType);
+        boolean isUntyped = isCompound && isObject(targetType) && (setter != null ? isUsedWithoutType(scope) : isUntyped(target));
+        if (isCompound) {
+            refuse(OperandRules.compoundProblem(getOperator(assignExpr), isUntyped ? OperandRules.Any.class : operandClass(targetType),
+                                                operandClass(value, valueType)), assignExpr);
+        }
+
+        boolean isNumeric = isCompound && (isUntyped || CoerceRewriter.isNumber(targetType)) && canBeNumber(value, valueType);
         if (isNumeric && setter == null && isJavaCompound(targetType, valueType, getOperator(assignExpr))) {
             return;
         }
@@ -3473,6 +3502,11 @@ public class MVELToJavaRewriter {
             ResolvedType result = com.github.javaparser.resolution.types.ResolvedPrimitiveType.byName(resultOf(leftName, rightName, operator));
             Expression   cast   = coercer.castNumber(result, calculation, leftType);
             return cast != null ? cast : calculation;
+        }
+        String helper = isObject(leftType) || isObject(rightType) ? NUMBER_METHODS.getOrDefault(operator, SHIFT_METHODS.get(operator)) : null;
+        if (helper != null) {
+            Expression result = calculateAtRuntime(helper, false, calculation.getLeft(), calculation.getRight());
+            return isObject(leftType) && !CoerceRewriter.isNumber(leftType) ? result : CoerceRewriter.withRuntime("cast", result, leftType);
         }
         Expression rewritten = rewrite(types);
         return CoerceRewriter.withRuntime("cast", rewritten != null ? rewritten : calculation, leftType);
@@ -3650,12 +3684,102 @@ public class MVELToJavaRewriter {
         types.setLeft(binExpr.getLeft(), typeOfOperand(binExpr.getLeft()));
         types.setRight(binExpr.getRight(), typeOfOperand(binExpr.getRight()));
 
+        refuse(OperandRules.problem(binExpr.getOperator(), operandClass(binExpr.getLeft(), types.getLeftType()),
+                                    operandClass(binExpr.getRight(), types.getRightType())), binExpr);
         if (types.getLeftType() != null && types.getRightType() != null) {
             Expression rewritten = rewrite(types);
             if (rewritten != null) {
                 binExpr.replace(rewritten);
             }
         }
+    }
+
+    private void refuse(String problem, Node node) {
+        if (problem != null) {
+            Position position = node.getRange().map(range -> range.begin).orElse(new Position(0, 0));
+            throw new MVELCompilationException("Compilation failed: " + problem, context.getEvaluatorInfo().expression(),
+                                               position.line, position.column, problem);
+        }
+    }
+
+    private Class<?> operandClass(Expression operand) {
+        return operandClass(operand, typeOrNull(operand));
+    }
+
+    private Class<?> operandClass(Expression operand, ResolvedType type) {
+        return isObject(type) && isUntyped(operand) ? OperandRules.Any.class : operandClass(type);
+    }
+
+    /**
+     * Whether what the value is, is only known when the code runs, as for an element of a <code>List</code> without a
+     * type. A value that is declared as Object is not meant.
+     */
+    static boolean isUntyped(Expression expr) {
+        if (expr instanceof EnclosedExpr enclosed) {return isUntyped(enclosed.getInner());}
+        if (expr instanceof MethodCallExpr call && call.getScope().isPresent()) {
+            return isCalculatedAtRuntime(call) || isUsedWithoutType(call.getScope().get()) && !isMethodOfObject(call);
+        }
+        if (expr instanceof ArrayAccessExpr access) {return isUsedWithoutType(access.getName());}
+        if (!(expr instanceof NameExpr name)) {return false;}
+        Node declaration;
+        try {
+            declaration = name.resolve().toAst().orElse(null);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        VariableDeclarator variable = declaration instanceof VariableDeclarator declarator ? declarator
+                : declaration instanceof VariableDeclarationExpr all && all.getVariables().size() == 1 ? all.getVariable(0) : null;
+        if (variable != null) {
+            if (!variable.getType().isVarType()) {return false;}
+            return variable.getInitializer().isPresent() ? isUntyped(variable.getInitializer().get())
+                   : variable.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof ForEachStmt loop && isUsedWithoutType(loop.getIterable());
+        }
+        return declaration instanceof Parameter parameter && parameter.getType().isUnknownType()
+               && parameter.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof MethodCallExpr call
+               && call.getScope().isPresent() && isUsedWithoutType(call.getScope().get());
+    }
+
+    /** Whether it is a List without a type or what a method of one returns, such as its stream. */
+    private static boolean isUsedWithoutType(Expression expr) {
+        if (expr instanceof EnclosedExpr enclosed) {return isUsedWithoutType(enclosed.getInner());}
+        ResolvedType type = typeOrNull(expr);
+        if (isRaw(type)) {return true;}
+        return expr instanceof MethodCallExpr call && call.getScope().isPresent() && type != null && type.isReferenceType()
+               && !type.asReferenceType().typeParametersValues().isEmpty() && isUsedWithoutType(call.getScope().get());
+    }
+
+    /** Whether it is a class that has type parameters, and is used without them. */
+    private static boolean isRaw(ResolvedType type) {
+        return type != null && type.isReferenceType() && type.asReferenceType().isRawType();
+    }
+
+    private static boolean isMethodOfObject(MethodCallExpr call) {
+        try {
+            return !call.resolve().getReturnType().isTypeVariable();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    static boolean isCalculatedAtRuntime(Expression expr) {
+        return expr instanceof MethodCallExpr call && call.getScope().filter(scope -> scope.toString().equals(ARITHMETIC)).isPresent();
+    }
+
+    private static final String ARITHMETIC = "org.mvel3.interpreter.ArithmeticOps";
+
+    /** The class for {@link OperandRules}, or null if there is none, as for a type of the script. */
+    private Class<?> operandClass(ResolvedType type) {
+        if (type == null) {return null;}
+        if (type.isNull()) {return OperandRules.Null.class;}
+        if (type.isPrimitive()) {return org.mvel3.util.ClassUtils.convertPrimitiveNameToType(type.describe());}
+        if (type.isArray()) {
+            Class<?> component = operandClass(type.asArrayType().getComponentType());
+            return component == null ? Object[].class : component.arrayType();
+        }
+        if (!type.isReferenceType()) {return null;}
+        var declaration = type.asReferenceType().getTypeDeclaration().orElse(null);
+        if (type.describe().startsWith(org.mvel3.units.ReifiableArrayList.class.getName())) {return List.class;}
+        return declaration == null || declaration.toAst().isPresent() ? null : resolveClassByName(type.asReferenceType().getQualifiedName());
     }
 
     private ResolvedType bigDecimalType() {
@@ -3725,7 +3849,9 @@ public class MVELToJavaRewriter {
         if (comparison != null && comparison.containsData(NULL_SAFE)) {
             return comparison;
         }
-        boolean isUnboxed = isBoxed(leftType) || isBoxed(rightType)
+        boolean isCompareTo = comparison instanceof BinaryExpr compared && compared.getLeft() instanceof MethodCallExpr call
+                              && call.getNameAsString().equals("compareTo");
+        boolean isUnboxed = isCompareTo || isBoxed(leftType) || isBoxed(rightType)
                             || !isOrder(op) && (isBigNumber(leftType) || isBigNumber(rightType)) // compareTo
                             || isChanged && (isAssignableBy(stringType, leftType) || isAssignableBy(stringType, rightType));
         if (!isUnboxed) {
@@ -3744,7 +3870,12 @@ public class MVELToJavaRewriter {
             return new EnclosedExpr(guardNull(op, nullable, value));
         }
         // anything but a variable must not be evaluated twice
-        if (!isPlainValue(leftType) || !isPlainValue(rightType)) {
+        if (isCompareTo && !(isPlainValue(leftType) && isPlainValue(rightType)) && isComparableObject(leftType) && isComparableObject(rightType)) {
+            if (!isOrder(op)) {
+                Expression isSame = new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), "sameOrder", new NodeList<>(left.clone(), right.clone()));
+                return op == BinaryExpr.Operator.EQUALS ? isSame : new UnaryExpr(isSame, UnaryExpr.Operator.LOGICAL_COMPLEMENT);
+            }
+        } else if (!isPlainValue(leftType) || !isPlainValue(rightType)) {
             return comparison;
         }
         if (isOrder(op)) {
@@ -3817,8 +3948,11 @@ public class MVELToJavaRewriter {
                || isFraction && big.describe().equals("java.math.BigInteger");
     }
 
+    /** Whether values of the type can be numbers, which is only known when the code runs. */
     private static boolean isObject(ResolvedType type) {
-        return type != null && type.isReferenceType() && type.asReferenceType().isJavaLangObject();
+        return type != null && type.isReferenceType()
+               && Set.of("java.lang.Object", "java.lang.Number", "java.lang.Comparable", "java.io.Serializable", "java.lang.constant.Constable")
+                     .contains(type.asReferenceType().getQualifiedName());
     }
 
     /** Whether the runtime compares values of the type as the compiled code does. */
@@ -3827,12 +3961,26 @@ public class MVELToJavaRewriter {
                || type.isReferenceType() && type.asReferenceType().getQualifiedName().equals("java.lang.String");
     }
 
+    /** The methods of ArithmeticOps for values whose types are only known when the code runs. */
     private static final Map<BinaryExpr.Operator, String> NUMBER_METHODS = Map.of(
             BinaryExpr.Operator.PLUS, "add", BinaryExpr.Operator.MINUS, "subtract", BinaryExpr.Operator.MULTIPLY, "multiply",
-            BinaryExpr.Operator.DIVIDE, "divide", BinaryExpr.Operator.REMAINDER, "modulo");
+            BinaryExpr.Operator.DIVIDE, "divide", BinaryExpr.Operator.REMAINDER, "modulo", BinaryExpr.Operator.BINARY_AND, "bitAnd",
+            BinaryExpr.Operator.BINARY_OR, "bitOr", BinaryExpr.Operator.XOR, "bitXor");
 
-    private static boolean isNumberType(ResolvedType type) {
-        return type != null && type.describe().equals("java.lang.Number");
+    private static final Map<BinaryExpr.Operator, String> SHIFT_METHODS = Map.of(
+            BinaryExpr.Operator.LEFT_SHIFT, "shiftLeft", BinaryExpr.Operator.SIGNED_RIGHT_SHIFT, "shiftRight",
+            BinaryExpr.Operator.UNSIGNED_RIGHT_SHIFT, "unsignedShiftRight");
+
+    private static boolean canBeNumber(Expression expr, ResolvedType type) {
+        return type != null && (CoerceRewriter.isNumber(type) || isObject(type) && isUntyped(expr));
+    }
+
+    /** @param isNumber whether the result is a number, and not a text or a boolean */
+    private static Expression calculateAtRuntime(String method, boolean isNumber, Expression... operands) {
+        NodeList<Expression> arguments = new NodeList<>();
+        for (Expression operand : operands) {arguments.add(operand.clone());}
+        Expression call = new MethodCallExpr(new NameExpr(ARITHMETIC), method, arguments);
+        return isNumber ? new EnclosedExpr(new CastExpr(new ClassOrInterfaceType(null, "Number"), call)) : call;
     }
 
     private static boolean isShift(BinaryExpr.Operator operator) {
@@ -3897,11 +4045,12 @@ public class MVELToJavaRewriter {
             binExprTypes.binaryExpr.setRight(right);
         }
 
-        String helper = isNumberType(leftType) || isNumberType(rightType) ? NUMBER_METHODS.get(op) : null;
-        if (helper != null && CoerceRewriter.isNumber(leftType) && CoerceRewriter.isNumber(rightType)) {
+        String helper = canBeNumber(left, leftType) && canBeNumber(right, rightType) && (isObject(leftType) || isObject(rightType)) ? NUMBER_METHODS.getOrDefault(op, SHIFT_METHODS.get(op)) : null;
+        if (helper != null) {
             // What number it is, is only known when the code runs.
-            return new EnclosedExpr(new CastExpr(new ClassOrInterfaceType(null, "Number"), new MethodCallExpr(
-                    new NameExpr("org.mvel3.interpreter.ArithmeticOps"), helper, NodeList.nodeList(left.clone(), right.clone()))));
+            return calculateAtRuntime(helper, CoerceRewriter.isNumber(leftType) && CoerceRewriter.isNumber(rightType)
+                                              || op != BinaryExpr.Operator.PLUS && !(op == BinaryExpr.Operator.BINARY_AND
+                                                 || op == BinaryExpr.Operator.BINARY_OR || op == BinaryExpr.Operator.XOR), left, right);
         }
 
         if (isStandardNumericType(leftType) && isStandardNumericType(rightType)) {
@@ -3985,9 +4134,7 @@ public class MVELToJavaRewriter {
         if (leftType == null || rightType == null) {
             return null;
         }
-        boolean leftIsObject = !leftType.isPrimitive() && leftType.describe().equals("java.lang.Object");
-        boolean rightIsObject = !rightType.isPrimitive() && rightType.describe().equals("java.lang.Object");
-        if (!leftIsObject && !rightIsObject && !needsWiderType(leftType, rightType) && !needsWiderType(rightType, leftType)
+        if (!isObject(leftType) && !isObject(rightType) && !needsWiderType(leftType, rightType) && !needsWiderType(rightType, leftType)
             && !(isComparableObject(leftType) && isComparableObject(rightType))) {
             return null;
         }
@@ -4645,6 +4792,9 @@ public class MVELToJavaRewriter {
         rangeExpr.getLeft().ifPresent(this::rewriteNode);
         rangeExpr.getRight().ifPresent(this::rewriteNode);
         rangeExpr.getStep().ifPresent(this::rewriteNode);
+        if (rangeExpr.getLeft().isPresent() && rangeExpr.getRight().isPresent()) {
+            refuse(OperandRules.rangeProblem(operandClass(rangeExpr.getLeft().get()), operandClass(rangeExpr.getRight().get())), rangeExpr);
+        }
 
         if (rangeExpr.getParentNode().isPresent() && rangeExpr.getParentNode().get() instanceof ArrayAccessExpr) {
             return;
@@ -5053,7 +5203,13 @@ public class MVELToJavaRewriter {
                     ? creation.getArgument(0).asMethodCallExpr().getArguments() : new NodeList<>();
             boolean isTyped  = list.getParentNode().orElse(null) instanceof ForEachStmt || !elements.isEmpty() && isUsedDirectly(list);
             String  factory  = (isTyped ? "typedListOf" : "listOf") + (elements.size() == 1 ? "One" : "");
-            list.replace(new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), factory, new NodeList<>(elements)));
+            MethodCallExpr typed = new MethodCallExpr(new NameExpr("org.mvel3.MvelRuntime"), factory, new NodeList<>(elements));
+            if (isTyped && list instanceof ObjectCreationExpr creation) {
+                // or javac finds a type that Java cannot name, such as Number & Comparable<...>
+                creation.getType().getTypeArguments().filter(types -> types.size() == 1 && types.get(0).asString().matches("Number|Object"))
+                        .ifPresent(types -> typed.setTypeArguments(types.get(0).clone()));
+            }
+            list.replace(typed);
         }
         for (MethodCallExpr mapOf : root.findAll(MethodCallExpr.class, call -> call.containsData(MAP_LITERAL))) {
             NodeList<Expression> entries = new NodeList<>();

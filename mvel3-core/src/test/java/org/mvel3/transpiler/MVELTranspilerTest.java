@@ -298,13 +298,13 @@ class MVELTranspilerTest implements TranspilerTest {
 
     @Test
     void testConvertPropertyToAccessorFor() {
-        String expectedJavaCode =  "for (int i = 0; i < $p.getAddresses(); i++) {\n" +
+        String expectedJavaCode =  "for (int i = 0; i < $p.getAddresses().size(); i++) {\n" +
                 "  results.add($p.getName());\n" +
                 "}";
 
         test(ctx -> {ctx.addDeclaration("$p", Person.class);
                  ctx.addDeclaration("results", List.class, "<String>");},
-             "for(int i = 0; i < $p.addresses; i++) {\n" +
+             "for(int i = 0; i < $p.addresses.size(); i++) {\n" +
                      "  results.add($p.name);\n" +
                      "} ",
              expectedJavaCode);

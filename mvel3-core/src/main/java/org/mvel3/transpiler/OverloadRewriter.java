@@ -261,7 +261,7 @@ public class OverloadRewriter {
         }
 
         String subjectDesc = subject.describe();
-        if (subjectDesc.equals("java.lang.String") || subjectDesc.startsWith("java.lang.")) {
+        if (subjectDesc.startsWith("java.")) {
             return null;
         }
 

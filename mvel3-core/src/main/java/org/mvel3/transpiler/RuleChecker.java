@@ -21,15 +21,23 @@ import com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters;
 import com.github.javaparser.ast.nodeTypes.modifiers.NodeWithStaticModifier;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.ast.type.TypeParameter;
+import com.github.javaparser.ast.type.WildcardType;
 import org.mvel3.MVELCompilationException;
 import org.mvel3.MvelTypeExtractor;
 import org.mvel3.interpreter.EvalContext;
 import org.mvel3.parser.printer.PrintUtil;
 import org.mvel3.parser.ast.expr.AbstractContextStatement;
+import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
+import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.OOPathExpr;
+import org.mvel3.parser.ast.expr.RangeExpr;
+import org.mvel3.parser.antlr4.Antlr4MvelParser;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.BinaryOperatorExpressionConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.PowerExpressionConverter;
 
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -100,6 +108,8 @@ public final class RuleChecker {
     private static final class Variable {
         final boolean isFinal;
         final Class<?> type;
+        /** The type with its arguments, where more is known than the name of the type. */
+        java.lang.reflect.Type genericType;
         boolean isStatic;
         /** The value of a final boolean that is known before the code runs, or null. */
         Boolean constant;
@@ -109,6 +119,12 @@ public final class RuleChecker {
         Variable(boolean isFinal, Class<?> type) {
             this.isFinal = isFinal;
             this.type    = type;
+            this.genericType = type;
+        }
+
+        Variable withGeneric(java.lang.reflect.Type genericType) {
+            this.genericType = genericType == OperandRules.Null.class ? Object.class : genericType; // for 'x = null'
+            return this;
         }
     }
 
@@ -212,6 +228,9 @@ public final class RuleChecker {
     private Set<Variable> laterFields = Set.of();
     private final Map<Node, Set<Variable>> unsetAtBreak = new java.util.IdentityHashMap<>();
 
+    /** The parts of the ANTLR tree that add something to a text. */
+    private final Set<Object> textAdditions = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
     private RuleChecker(String expression, Names names, boolean areNamesKnown, Node result) {
         this.expression    = expression;
         this.names         = names;
@@ -242,18 +261,21 @@ public final class RuleChecker {
      * @param hasResult     whether the value of the last statement is the result of the code
      * @throws MVELCompilationException for the first error
      */
-    public static void check(BlockStmt code, String expression, Map<String, Class<?>> inputs, Names names,
+    public static Set<Object> check(BlockStmt code, String expression, Map<String, org.mvel3.Type<?>> inputs, Names names,
                              boolean areNamesKnown, boolean hasResult) {
         VariableAnalyser analyser = new VariableAnalyser(inputs.keySet());
         code.accept(analyser, null);
 
         RuleChecker checker = new RuleChecker(expression, names, areNamesKnown, hasResult ? code : null);
         Scope all = new Scope(null, true, false);
-        inputs.forEach((name, type) -> all.variables.put(name, new Variable(false, type)));
+        checker.scope = all;
+        inputs.forEach((name, type) -> all.variables.put(name, new Variable(false, type.getClazz())));
+        analyser.getUsed().forEach(name -> all.variables.get(name).withGeneric(checker.genericOf(inputs.get(name))));
         // Only an input that the code uses becomes a variable of the generated method, whose name is taken then.
         checker.scope = new Scope(all, true, false);
         analyser.getUsed().forEach(name -> checker.scope.variables.put(name, all.variables.get(name)));
         code.getStatements().forEach(checker::statement);
+        return checker.textAdditions;
     }
 
     /** Only reports variables that may have no value where they are read. */
@@ -296,6 +318,11 @@ public final class RuleChecker {
         }
     }
 
+    private Variable declare(Node node, String name, boolean isFinal, Type type) {
+        Variable variable = declare(node, name, isFinal, typeOf(type));
+        return variable == null ? null : variable.withGeneric(genericOf(type));
+    }
+
     private Variable declare(Node node, String name, boolean isFinal, Class<?> type) {
         if (name.equals("_")) {return null;}
         if (scope.isDeclared(name)) {
@@ -329,7 +356,7 @@ public final class RuleChecker {
         }
         if (node instanceof AssignExpr assign && !isWholeStatement && assign.getOperator() == AssignExpr.Operator.ASSIGN
             && isName(assign.getTarget()) && scope.find(nameOf(assign.getTarget())) == null) {
-            Variable variable = new Variable(false, typeOf(assign.getValue()));
+            Variable variable = new Variable(false, typeOf(assign.getValue())).withGeneric(valueType(assign.getValue()));
             scope.variables.put(nameOf(assign.getTarget()), variable);
             unset.add(variable);
         }
@@ -356,7 +383,7 @@ public final class RuleChecker {
             expression(expressionStmt.getExpression());
         } else if (stmt instanceof IfStmt ifStmt) {
             inScope(() -> { // of a pattern in the condition
-                Unset condition = condition(ifStmt.getCondition());
+                Unset condition = test(ifStmt.getCondition());
                 Boolean constant = constantOf(ifStmt.getCondition());
                 unset = new HashSet<>(condition.ifTrue());
                 inBranch(Boolean.FALSE.equals(constant), ifStmt.getThenStmt());
@@ -367,12 +394,12 @@ public final class RuleChecker {
             });
             if (Reachability.isEnd(ifStmt.getThenStmt())) { // 'if (!(x instanceof String s)) {return;}' leaves s
                 ifStmt.getCondition().findAll(TypePatternExpr.class).forEach(pattern -> scope.variables.putIfAbsent(
-                        pattern.getNameAsString(), new Variable(false, typeOf(pattern.getType()))));
+                        pattern.getNameAsString(), new Variable(false, typeOf(pattern.getType())).withGeneric(genericOf(pattern.getType()))));
             }
         } else if (stmt instanceof WhileStmt whileStmt) {
             checkRuns(whileStmt.getCondition(), stmt);
             inScope(() -> {
-                Unset condition = condition(whileStmt.getCondition());
+                Unset condition = test(whileStmt.getCondition());
                 unset = new HashSet<>(condition.ifTrue());
                 inScope(() -> statement(whileStmt.getBody()));
                 unset = new HashSet<>(condition.ifFalse());
@@ -380,13 +407,13 @@ public final class RuleChecker {
             addBreaks(stmt);
         } else if (stmt instanceof DoStmt doStmt) {
             inScope(() -> statement(doStmt.getBody()));
-            unset = new HashSet<>(condition(doStmt.getCondition()).ifFalse());
+            unset = new HashSet<>(test(doStmt.getCondition()).ifFalse());
             addBreaks(stmt);
         } else if (stmt instanceof ForStmt forStmt) {
             forStmt.getCompare().ifPresent(compare -> checkRuns(compare, stmt));
             inScope(() -> {
                 forStmt.getInitialization().forEach(this::expression);
-                Unset condition = forStmt.getCompare().map(this::condition).orElseGet(() -> new Unset(new HashSet<>(unset), Set.of()));
+                Unset condition = forStmt.getCompare().map(this::test).orElseGet(() -> new Unset(new HashSet<>(unset), Set.of()));
                 unset = new HashSet<>(condition.ifTrue());
                 inScope(() -> statement(forStmt.getBody()));
                 forStmt.getUpdate().forEach(this::expression);
@@ -398,8 +425,11 @@ public final class RuleChecker {
             Set<Variable> before = new HashSet<>(unset);
             inScope(() -> {
                 VariableDeclarationExpr variable = forEachStmt.getVariable();
-                declare(variable, forEachStmt.getVariableDeclarator().getNameAsString(), variable.isFinal(),
-                        typeOf(forEachStmt.getVariableDeclarator().getType()));
+                Type type = forEachStmt.getVariableDeclarator().getType();
+                Variable element = declare(variable, forEachStmt.getVariableDeclarator().getNameAsString(), variable.isFinal(), type);
+                if (element != null && type.isVarType()) {
+                    element.genericType = GenericTypes.looped(valueType(forEachStmt.getIterable()));
+                }
                 inScope(() -> statement(forEachStmt.getBody()));
             });
             unset = before;
@@ -500,7 +530,7 @@ public final class RuleChecker {
             inScope(() -> {
                 Parameter parameter = clause.getParameter();
                 declare(parameter, parameter.getNameAsString(), parameter.isFinal() || parameter.getType().isUnionType(),
-                        typeOf(parameter.getType()));
+                        parameter.getType());
                 statement(clause.getBody());
             });
             after.addAll(unset);
@@ -591,6 +621,13 @@ public final class RuleChecker {
         return null;
     }
 
+    /** The condition of a statement or of <code>? :</code>. */
+    private Unset test(Expression expr) {
+        Unset result = condition(expr);
+        refuse(OperandRules.conditionProblem(valueClass(expr)), expr);
+        return result;
+    }
+
     private Unset condition(Expression expr) {
         if (expr instanceof EnclosedExpr enclosed) {
             return condition(enclosed.getInner());
@@ -600,6 +637,7 @@ public final class RuleChecker {
         }
         if (expr instanceof UnaryExpr unary && unary.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT) {
             Unset inner = condition(unary.getExpression());
+            checkOperand(unary);
             return new Unset(inner.ifFalse(), inner.ifTrue());
         }
         if (expr instanceof BinaryExpr binary
@@ -608,6 +646,7 @@ public final class RuleChecker {
             Unset   left  = condition(binary.getLeft());
             unset = new HashSet<>(isAnd ? left.ifTrue() : left.ifFalse());
             Unset         right = condition(binary.getRight());
+            checkOperands(binary);
             Set<Variable> both  = new HashSet<>(isAnd ? left.ifFalse() : left.ifTrue());
             both.addAll(isAnd ? right.ifFalse() : right.ifTrue());
             return isAnd ? new Unset(right.ifTrue(), both) : new Unset(both, right.ifFalse());
@@ -626,10 +665,15 @@ public final class RuleChecker {
             assign(assign);
         } else if (expr instanceof UnaryExpr unary && isIncrement(unary) && isName(unary.getExpression())) {
             read(unary.getExpression(), nameOf(unary.getExpression()));
+            checkOperand(unary);
             write(unary.getExpression(), true, null);
         } else if (expr instanceof UnaryExpr unary && isIncrement(unary)) {
             children(expr);
+            checkOperand(unary);
             writeOwnField(unary.getExpression());
+        } else if (expr instanceof UnaryExpr unary) {
+            children(expr);
+            checkOperand(unary);
         } else if (expr instanceof ThisExpr || expr instanceof SuperExpr) {
             if (!isOnlyForUnset && scope.isWithoutObject()) {
                 throw error(expr + " cannot be used from a static context", expr);
@@ -642,9 +686,9 @@ public final class RuleChecker {
                 return;
             }
             children(expr);
-            checkComparable(binary);
+            checkOperands(binary);
         } else if (expr instanceof ConditionalExpr conditional) {
-            Unset condition = condition(conditional.getCondition());
+            Unset condition = test(conditional.getCondition());
             unset = new HashSet<>(condition.ifTrue());
             expression(conditional.getThenExpr());
             Set<Variable> afterThen = unset;
@@ -657,8 +701,11 @@ public final class RuleChecker {
         } else if (expr instanceof LambdaExpr lambda) {
             Set<Variable> before = new HashSet<>(unset);
             inScope(() -> {
-                lambda.getParameters().forEach(parameter -> declare(parameter, parameter.getNameAsString(), parameter.isFinal(),
-                                                                    typeOf(parameter.getType())));
+                for (int i = 0; i < lambda.getParameters().size(); i++) {
+                    Parameter parameter = lambda.getParameter(i);
+                    Variable  variable  = declare(parameter, parameter.getNameAsString(), parameter.isFinal(), parameter.getType());
+                    if (variable != null && variable.genericType == null) {variable.genericType = parameterType(lambda, i);}
+                }
                 statement(lambda.getBody());
             });
             unset = before;
@@ -666,7 +713,7 @@ public final class RuleChecker {
             expression(instanceOf.getExpression());
             checkInstanceOf(instanceOf);
         } else if (expr instanceof TypePatternExpr pattern) {
-            declare(pattern, pattern.getNameAsString(), false, typeOf(pattern.getType()));
+            declare(pattern, pattern.getNameAsString(), false, pattern.getType());
         } else if (expr instanceof RecordPatternExpr recordPattern) {
             recordPattern.getPatternList().forEach(this::expression);
         } else if (expr instanceof CastExpr cast) {
@@ -680,6 +727,9 @@ public final class RuleChecker {
             call.getScope().filter(target -> !isTypeOrPackage(target)).ifPresent(this::expression);
             call.getArguments().forEach(this::expression);
             if (!isOnlyForUnset) {checkReach(call);}
+            if (call.containsData(PowerExpressionConverter.IS_POWER)) {
+                refuse(OperandRules.powerProblem(valueClass(call.getArgument(0)), valueClass(call.getArgument(1))), call);
+            }
             checkMethod(call);
         } else if (expr instanceof MethodReferenceExpr reference) {
             if (!(reference.getScope() instanceof TypeExpr) && !isTypeOrPackage(reference.getScope())) {
@@ -692,6 +742,11 @@ public final class RuleChecker {
                 throw error("The local class " + creation.getType() + " cannot be created from a static context", creation);
             }
             creation.getAnonymousClassBody().ifPresent(body -> classBody(body, List.of(), creation.getType()));
+        } else if (expr instanceof RangeExpr range) {
+            children(expr);
+            if (range.getLeft().isPresent() && range.getRight().isPresent()) {
+                refuse(OperandRules.rangeProblem(valueClass(range.getLeft().get()), valueClass(range.getRight().get())), range);
+            }
         } else if (hasOwnNames(expr)) {
             inScope(false, true, () -> children(expr));
         } else {
@@ -737,7 +792,7 @@ public final class RuleChecker {
                     scope.variables.putIfAbsent(field.getName(), inherited(field));
                 }
             }
-            components.forEach(component -> scope.variables.put(component.getNameAsString(), new Variable(false, typeOf(component.getType()))));
+            components.forEach(component -> scope.variables.put(component.getNameAsString(), new Variable(false, typeOf(component.getType())).withGeneric(genericOf(component.getType()))));
             Map<FieldDeclaration, List<Variable>> fields       = new java.util.LinkedHashMap<>();
             Map<Variable, VariableDeclarator>     blankStatic  = new java.util.LinkedHashMap<>();
             Map<Variable, VariableDeclarator>     blankFields  = new java.util.LinkedHashMap<>();
@@ -748,7 +803,8 @@ public final class RuleChecker {
                     declaration.getVariables().forEach(field -> {
                         checkType(field.getType());
                         boolean  isBlank  = declaration.isFinal() && field.getInitializer().isEmpty() && !isOnlyForUnset;
-                        Variable variable = new Variable(declaration.isFinal() && (isBlank || field.getInitializer().isPresent()), typeOf(field.getType()));
+                        Variable variable = new Variable(declaration.isFinal() && (isBlank || field.getInitializer().isPresent()), typeOf(field.getType()))
+                                .withGeneric(genericOf(field.getType()));
                         variable.isStatic = declaration.isStatic();
                         variable.isField  = true;
                         if (variable.isFinal && field.getType().toString().equals("boolean") && !isBlank) {
@@ -847,13 +903,13 @@ public final class RuleChecker {
                     if (!laterFields.isEmpty()) {laterFields.remove(scope.find(variable.getNameAsString()));}
                 });
             } else if (member instanceof CompactConstructorDeclaration constructor) {
-                components.forEach(p -> declare(p, p.getNameAsString(), false, typeOf(p.getType())));
+                components.forEach(p -> declare(p, p.getNameAsString(), false, p.getType()));
                 statement(constructor.getBody());
             } else if (member instanceof MethodDeclaration method) {
-                method.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), typeOf(p.getType())));
+                method.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), p.getType()));
                 method.getBody().ifPresent(this::statement);
             } else if (member instanceof ConstructorDeclaration constructor) {
-                constructor.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), typeOf(p.getType())));
+                constructor.getParameters().forEach(p -> declare(p, p.getNameAsString(), p.isFinal(), p.getType()));
                 statement(constructor.getBody());
             } else if (member instanceof InitializerDeclaration initializer) {
                 statement(initializer.getBody());
@@ -987,7 +1043,7 @@ public final class RuleChecker {
     }
 
     private static Variable inherited(java.lang.reflect.Field field) {
-        Variable variable = new Variable(false, field.getType());
+        Variable variable = new Variable(false, field.getType()).withGeneric(field.getGenericType() instanceof java.lang.reflect.TypeVariable<?> ? null : field.getGenericType());
         variable.isStatic = java.lang.reflect.Modifier.isStatic(field.getModifiers());
         return variable;
     }
@@ -998,8 +1054,8 @@ public final class RuleChecker {
         }
     }
 
-    /** @param type the type of the value, if this declares the variable */
-    private void write(Expression target, boolean isRead, Class<?> type) {
+    /** @param value the value, if this may declare the variable */
+    private void write(Expression target, boolean isRead, Expression value) {
         String   name     = nameOf(target);
         Variable variable = scope.find(name);
         if (variable == null) {
@@ -1007,7 +1063,7 @@ public final class RuleChecker {
                 if (areNamesKnown && !(target.getParentNode().flatMap(Node::getParentNode).orElse(null) instanceof ExpressionStmt)) {
                     throw error(notDeclared(name), target);
                 }
-                scope.variables.put(name, new Variable(false, type)); // the assignment declares it
+                scope.variables.put(name, new Variable(false, typeOf(value)).withGeneric(valueType(value))); // the assignment declares it
             }
             return;
         }
@@ -1026,6 +1082,8 @@ public final class RuleChecker {
                             : typeOf(declarator.getType());
         Variable variable = declare(declarator, declarator.getNameAsString(), isFinal, type);
         if (variable != null) {
+            variable.genericType = declarator.getType().isVarType() ? declarator.getInitializer().map(this::valueType).orElse(null)
+                                                                    : genericOf(declarator.getType());
             unset.add(variable);
         }
         if (declarator.getInitializer().isPresent()) {
@@ -1042,6 +1100,7 @@ public final class RuleChecker {
         if (!isName(assign.getTarget())) {
             expression(assign.getTarget());
             expression(assign.getValue());
+            checkOperands(assign);
             writeOwnField(assign.getTarget());
             return;
         }
@@ -1049,7 +1108,8 @@ public final class RuleChecker {
             read(assign.getTarget(), nameOf(assign.getTarget()));
         }
         expression(assign.getValue());
-        write(assign.getTarget(), isCompound, typeOf(assign.getValue()));
+        checkOperands(assign);
+        write(assign.getTarget(), isCompound, assign.getValue());
     }
 
     /** For a field that is assigned as <code>this.count</code>. */
@@ -1105,6 +1165,109 @@ public final class RuleChecker {
         return type instanceof ClassOrInterfaceType || type.isPrimitiveType() ? names.findClass(name) : null;
     }
 
+    private java.lang.reflect.Type genericOf(org.mvel3.Type<?> type) {
+        if (type.getGenerics() == null || type.getGenerics().isEmpty()) {return type.getClazz();}
+        var parsed = new Antlr4MvelParser().parseType("T" + type.getGenerics());
+        java.lang.reflect.Type[] arguments = new java.lang.reflect.Type[type.getClazz().getTypeParameters().length];
+        parsed.getResult().filter(ClassOrInterfaceType.class::isInstance).map(ClassOrInterfaceType.class::cast)
+              .flatMap(ClassOrInterfaceType::getTypeArguments).ifPresent(types -> {
+                  for (int i = 0; i < Math.min(arguments.length, types.size()); i++) {arguments[i] = genericOf(types.get(i));}
+              });
+        return GenericTypes.of(type.getClazz(), arguments);
+    }
+
+    /** The type with its arguments. */
+    private java.lang.reflect.Type genericOf(Type type) {
+        if (type.isArrayType()) {
+            Class<?> component = GenericTypes.classOf(genericOf(type.asArrayType().getComponentType()));
+            return component == null ? null : component.arrayType();
+        }
+        Class<?> raw = typeOf(type);
+        if (raw == null || !(type instanceof ClassOrInterfaceType named) || named.getTypeArguments().isEmpty()) {return raw;}
+        java.lang.reflect.Type[] arguments = named.getTypeArguments().get().stream().map(
+                argument -> argument instanceof WildcardType wildcard ? wildcard.getExtendedType().map(this::genericOf).orElse(Object.class)
+                                                                      : genericOf(argument)).toArray(java.lang.reflect.Type[]::new);
+        return GenericTypes.of(raw, arguments.length > 0 ? arguments : new java.lang.reflect.Type[raw.getTypeParameters().length]);
+    }
+
+    private Class<?> valueClass(Expression expr) {
+        return GenericTypes.classOf(valueType(expr));
+    }
+
+    /** As {@link #typeOf(Expression)}, but it also looks into the classes, for the types of properties, methods and elements. */
+    private java.lang.reflect.Type valueType(Expression expr) {
+        if (expr instanceof EnclosedExpr enclosed) {return valueType(enclosed.getInner());}
+        if (expr instanceof NullLiteralExpr) {return OperandRules.Null.class;}
+        if (expr instanceof BigDecimalLiteralExpr) {return java.math.BigDecimal.class;}
+        if (expr instanceof BigIntegerLiteralExpr) {return java.math.BigInteger.class;}
+        if (expr instanceof TextBlockLiteralExpr) {return String.class;}
+        if (expr instanceof CastExpr cast) {return genericOf(cast.getType());}
+        if (expr instanceof ObjectCreationExpr creation && creation.getAnonymousClassBody().isEmpty()) {return genericOf(creation.getType());}
+        if (expr instanceof ArrayCreationExpr array) {return genericOf(array.createdType());}
+        if (expr instanceof AssignExpr assign) {return valueType(assign.getTarget());}
+        if (expr instanceof BinaryExpr binary) {return resultOf(binary.getOperator(), valueClass(binary.getLeft()), valueClass(binary.getRight()));}
+        if (expr instanceof UnaryExpr unary) {
+            if (unary.getOperator() == UnaryExpr.Operator.LOGICAL_COMPLEMENT) {
+                return isBoolean(valueClass(unary.getExpression())) ? boolean.class : null;
+            }
+            return isIncrement(unary) ? valueType(unary.getExpression())
+                                      : GenericTypes.calculated(valueClass(unary.getExpression()), int.class, false);
+        }
+        if (expr instanceof ConditionalExpr conditional) {
+            java.lang.reflect.Type then = valueType(conditional.getThenExpr());
+            return then != null && then != OperandRules.Null.class && then.equals(valueType(conditional.getElseExpr())) ? then : null;
+        }
+        if (isName(expr)) {
+            Variable variable = scope.hasOtherNames ? null : scope.find(nameOf(expr)); // else it may be a property
+            return variable == null ? null : variable.genericType;
+        }
+        if (expr.getClass() == FieldAccessExpr.class) {
+            FieldAccessExpr access = (FieldAccessExpr) expr;
+            Class<?>        owner  = classNamed(access.getScope());
+            return owner != null ? GenericTypes.field(owner, access.getNameAsString())
+                                 : GenericTypes.property(valueType(access.getScope()), access.getNameAsString());
+        }
+        if (expr.getClass() == MethodCallExpr.class && ((MethodCallExpr) expr).getScope().isPresent()) {
+            MethodCallExpr call  = (MethodCallExpr) expr;
+            Class<?>       owner = classNamed(call.getScope().get());
+            return GenericTypes.method(owner != null ? owner : valueType(call.getScope().get()), call.getNameAsString(), call.getArguments().size());
+        }
+        if (expr instanceof ArrayAccessExpr access) {return GenericTypes.element(valueType(access.getName()));}
+        return typeOf(expr);
+    }
+
+    /** The type that the parameter of a lambda gets from the method that it is passed to, as in <code>names.forEach(name -> ...)</code>. */
+    private java.lang.reflect.Type parameterType(LambdaExpr lambda, int index) {
+        if (!(lambda.getParentNode().orElse(null) instanceof MethodCallExpr call) || call.getClass() != MethodCallExpr.class || call.getScope().isEmpty()
+            || classNamed(call.getScope().get()) != null) {
+            return null;
+        }
+        return GenericTypes.lambdaParameter(valueType(call.getScope().get()), call.getNameAsString(), call.getArguments().size(),
+                                            call.getArguments().indexOf(lambda), lambda.getParameters().size(), index);
+    }
+
+    /** The class if the expression is the name of one, or null. */
+    private Class<?> classNamed(Expression expr) {
+        String name = MvelTypeExtractor.qualifiedName(expr);
+        return name == null || scope.hasOtherNames || scope.isType(name) || scope.find(name.contains(".") ? name.substring(0, name.indexOf('.')) : name) != null
+               ? null : names.findClass(name);
+    }
+
+    private static Class<?> resultOf(BinaryExpr.Operator operator, Class<?> left, Class<?> right) {
+        return switch (operator) {
+            case EQUALS, NOT_EQUALS, LESS, LESS_EQUALS, GREATER, GREATER_EQUALS -> boolean.class;
+            case AND, OR -> isBoolean(left) && isBoolean(right) ? boolean.class : null;
+            case BINARY_AND, BINARY_OR, XOR -> isBoolean(left) && isBoolean(right) ? boolean.class : GenericTypes.calculated(left, right, false);
+            case LEFT_SHIFT, SIGNED_RIGHT_SHIFT, UNSIGNED_RIGHT_SHIFT -> GenericTypes.calculated(left, right, true);
+            case PLUS -> left == String.class || right == String.class ? String.class : GenericTypes.calculated(left, right, false);
+            default -> GenericTypes.calculated(left, right, false);
+        };
+    }
+
+    private static boolean isBoolean(Class<?> type) {
+        return type == boolean.class || type == Boolean.class;
+    }
+
     /** The type of the expression, or null if it takes more than the names and types in the code to know it. */
     private Class<?> typeOf(Expression expr) {
         if (expr instanceof EnclosedExpr enclosed) {return typeOf(enclosed.getInner());}
@@ -1123,7 +1286,7 @@ public final class RuleChecker {
         }
         if (expr instanceof BinaryExpr binary) {
             return switch (binary.getOperator()) {
-                case AND, OR, EQUALS, NOT_EQUALS, LESS, LESS_EQUALS, GREATER, GREATER_EQUALS -> boolean.class;
+                case EQUALS, NOT_EQUALS, LESS, LESS_EQUALS, GREATER, GREATER_EQUALS -> boolean.class;
                 default -> null;
             };
         }
@@ -1134,26 +1297,29 @@ public final class RuleChecker {
         return null;
     }
 
-    private static boolean isBoolean(Class<?> type) {
-        return type == boolean.class || type == Boolean.class;
+    private void refuse(String problem, Node node) {
+        if (problem != null && !isOnlyForUnset) {throw error(problem, node);}
     }
 
-    private static boolean isNumber(Class<?> type) {
-        return type != null && (Number.class.isAssignableFrom(type) || type.isPrimitive() && type != boolean.class
-                                || type == Character.class);
+    private void addsText(Expression addition) {
+        if (addition.containsData(BinaryOperatorExpressionConverter.SOURCE)) {textAdditions.add(addition.getData(BinaryOperatorExpressionConverter.SOURCE));}
     }
 
-    private void checkComparable(BinaryExpr binary) {
-        switch (binary.getOperator()) {
-            case EQUALS, NOT_EQUALS, LESS, LESS_EQUALS, GREATER, GREATER_EQUALS -> {
-                Class<?> left  = typeOf(binary.getLeft());
-                Class<?> right = typeOf(binary.getRight());
-                if (isBoolean(left) && isNumber(right) || isNumber(left) && isBoolean(right)) {
-                    throw error("Incomparable types: " + left.getSimpleName() + " and " + right.getSimpleName(), binary);
-                }
-            }
-            default -> { }
-        }
+    private void checkOperands(BinaryExpr binary) {
+        Class<?> left  = valueClass(binary.getLeft());
+        Class<?> right = valueClass(binary.getRight());
+        refuse(OperandRules.problem(binary.getOperator(), left, right), binary);
+        if (binary.getOperator() == BinaryExpr.Operator.PLUS && (left == String.class || right == String.class)) {addsText(binary);}
+    }
+
+    private void checkOperands(AssignExpr assign) {
+        assign.getOperator().toBinaryOperator().ifPresent(operator -> refuse(
+                OperandRules.compoundProblem(operator, valueClass(assign.getTarget()), valueClass(assign.getValue())), assign));
+        if (assign.getOperator() == AssignExpr.Operator.PLUS && valueClass(assign.getTarget()) == String.class) {addsText(assign);}
+    }
+
+    private void checkOperand(UnaryExpr unary) {
+        refuse(OperandRules.problem(unary.getOperator(), valueClass(unary.getExpression())), unary);
     }
 
     private void checkInstanceOf(InstanceOfExpr instanceOf) {

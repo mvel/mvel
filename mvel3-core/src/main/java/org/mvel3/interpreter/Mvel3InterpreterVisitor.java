@@ -80,6 +80,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         }
     }
 
+    /** Whether the class of the left side can have a method for the operator. Those of Java have none, though a List has an add method. */
+    private static boolean canHaveOperators(Object left, Object right) {
+        return left != null && right != null && !left.getClass().getName().startsWith("java.")
+               && !(left instanceof java.util.Collection && left.getClass().getPackage() == org.mvel3.units.ReifiableArrayList.class.getPackage()); // what [1, 2] makes
+    }
+
     private static java.lang.invoke.MethodHandle lookupBinaryConvention(Class<?> leftType, String methodName, Class<?> rightType) {
         ConventionCacheKey            key    = new ConventionCacheKey(leftType, methodName, rightType);
         java.lang.invoke.MethodHandle cached = operatorMethodCache.get(key);
@@ -413,48 +419,42 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
             Object left = visit(ctx.expression(0));
             if ("&&".equals(op)) {
-                if (left != null && !(left instanceof Number) && !(left instanceof Boolean) && !(left instanceof String)) {
-                    Object rightVal = visit(ctx.expression(1));
-                    try {
-                        java.lang.invoke.MethodHandle andMethod = lookupBinaryConvention(left.getClass(), "and", rightVal.getClass());
-                        if (andMethod != null) {
-                            return andMethod.invoke(left, rightVal);
-                        }
-                    } catch (Throwable t) {
-                        if (t instanceof RuntimeException re) throw re;
-                        throw wrapException(new RuntimeException(t), ctx);
-                    }
+                if (!canHaveOperators(left, left)) {return toBoolean(left) && toBoolean(visit(ctx.expression(1)));}
+                Object other = visit(ctx.expression(1));
+                java.lang.invoke.MethodHandle method = other == null ? null : lookupBinaryConvention(left.getClass(), "and", other.getClass());
+                if (method == null) {return toBoolean(left) && toBoolean(other);}
+                try {
+                    return method.invoke(left, other);
+                } catch (Throwable t) {
+                    if (t instanceof RuntimeException re) throw re;
+                    throw wrapException(new RuntimeException(t), ctx);
                 }
-                return toBoolean(left) && toBoolean(visit(ctx.expression(1)));
             }
             if ("||".equals(op)) {
-                if (left != null && !(left instanceof Number) && !(left instanceof Boolean) && !(left instanceof String)) {
-                    Object rightVal = visit(ctx.expression(1));
-                    try {
-                        java.lang.invoke.MethodHandle orMethod = lookupBinaryConvention(left.getClass(), "or", rightVal.getClass());
-                        if (orMethod != null) {
-                            return orMethod.invoke(left, rightVal);
-                        }
-                    } catch (Throwable t) {
-                        if (t instanceof RuntimeException re) throw re;
-                        throw wrapException(new RuntimeException(t), ctx);
-                    }
+                if (!canHaveOperators(left, left)) {return toBoolean(left) || toBoolean(visit(ctx.expression(1)));}
+                Object other = visit(ctx.expression(1));
+                java.lang.invoke.MethodHandle method = other == null ? null : lookupBinaryConvention(left.getClass(), "or", other.getClass());
+                if (method == null) {return toBoolean(left) || toBoolean(other);}
+                try {
+                    return method.invoke(left, other);
+                } catch (Throwable t) {
+                    if (t instanceof RuntimeException re) throw re;
+                    throw wrapException(new RuntimeException(t), ctx);
                 }
-                return toBoolean(left) || toBoolean(visit(ctx.expression(1)));
             }
 
             Object right = visit(ctx.expression(1));
             return switch (op) {
                 case "+" -> {
-                    if (left != null && !(left instanceof Number) && !(left instanceof String)) {
+                    if (canHaveOperators(left, right)) {
                         java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "add", right.getClass());
                         if (h == null) h = lookupBinaryConvention(left.getClass(), "shift", right.getClass());
                         if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
                     }
-                    yield ArithmeticOps.add(left, right);
+                    yield add(left, right, ctx);
                 }
                 case "-" -> {
-                    if (left != null && !(left instanceof Number)) {
+                    if (canHaveOperators(left, right)) {
                         java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "subtract", right.getClass());
                         if (h == null) h = lookupBinaryConvention(left.getClass(), "unshift", right.getClass());
                         if (h == null) h = lookupBinaryConvention(left.getClass(), "distance", right.getClass());
@@ -463,7 +463,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     yield ArithmeticOps.subtract(left, right);
                 }
                 case "*" -> {
-                    if (left != null && !(left instanceof Number)) {
+                    if (canHaveOperators(left, right)) {
                         java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "multiply", right.getClass());
                         if (h == null) h = lookupBinaryConvention(left.getClass(), "multiplyBy", right.getClass());
                         if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
@@ -471,7 +471,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                     yield multiply(left, right);
                 }
                 case "/" -> {
-                    if (left != null && !(left instanceof Number)) {
+                    if (canHaveOperators(left, right)) {
                         java.lang.invoke.MethodHandle h = lookupBinaryConvention(left.getClass(), "divideBy", right.getClass());
                         if (h == null) h = lookupBinaryConvention(left.getClass(), "divide", right.getClass());
                         if (h != null) { try { yield h.invoke(left, right); } catch (Throwable t) { throw wrapException(t instanceof Exception ex ? ex : new RuntimeException(t), ctx); } }
@@ -1076,8 +1076,12 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return ArithmeticOps.multiply(left, right);
     }
 
+    private Object add(Object left, Object right, ParserRuleContext ctx) {
+        return (left == null || right == null) && evalContext.addsTexts(ctx) ? String.valueOf(left) + right : ArithmeticOps.add(left, right);
+    }
+
     private Object applyCompoundOp(Object left, Object right, String op, ParserRuleContext ctx) {
-        if (left != null && !(left instanceof Number) && !(left instanceof String)) {
+        if (canHaveOperators(left, right)) {
             java.lang.invoke.MethodHandle h = switch (op) {
                 case "+=" -> {
                     var r = lookupBinaryConvention(left.getClass(), "add", right.getClass());
@@ -1109,7 +1113,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
         }
         return switch (op) {
-            case "+=" -> ArithmeticOps.add(left, right);
+            case "+=" -> add(left, right, ctx);
             case "-=" -> ArithmeticOps.subtract(left, right);
             case "*=" -> multiply(left, right);
             case "/=" -> ArithmeticOps.divide(left, right);
@@ -1146,7 +1150,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     static boolean toBoolean(Object val) {
         if (val instanceof Boolean b) return b;
-        if (val == null) return false;
+        if (val == null) {throw new NullPointerException("null is neither true nor false");}
         throw new InterpreterException("Cannot convert to boolean: " + val, 0, 0, String.valueOf(val), null, null);
     }
 

@@ -11,6 +11,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.ContextType;
 import org.mvel3.Evaluator;
+import org.mvel3.Type;
 import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
@@ -107,6 +108,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
     /** The classes that the script declares, by their declaration. */
     private final Map<ParserRuleContext, Class<?>> classes = new IdentityHashMap<>();
 
+    /** The additions with a String, which add texts also if both values are null. */
+    private Set<Object> textAdditions = Set.of();
+
     private org.mvel3.ClassFilter               classFilter;
     private org.mvel3.operator.OperatorRegistry operators;
 
@@ -150,9 +154,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         Node      code  = new Mvel3ToJavaParserVisitor().visit(tree);
         BlockStmt block = code instanceof BlockStmt statements ? statements
                           : new BlockStmt(NodeList.nodeList(hasResult ? new ReturnStmt((Expression) code) : new ExpressionStmt((Expression) code)));
-        Map<String, Class<?>> inputs = new HashMap<>();
-        variableDeclarations.forEach(d -> inputs.put(d.name(), d.type().getClazz()));
-        RuleChecker.check(block, expression, inputs, RuleChecker.Names.of(imports, staticImports, classLoader, metaModel == null),
+        Map<String, Type<?>> inputs = new HashMap<>();
+        variableDeclarations.forEach(d -> inputs.put(d.name(), d.type()));
+        textAdditions = RuleChecker.check(block, expression, inputs, RuleChecker.Names.of(imports, staticImports, classLoader, metaModel == null),
                           areNamesKnown, hasResult);
     }
 
@@ -226,7 +230,7 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         if (classLoader != null) {
             evalCtx.withClassLoader(classLoader);
         }
-        evalCtx.withClassFilter(classFilter).withOperators(operators).withClasses(classes);
+        evalCtx.withClassFilter(classFilter).withOperators(operators).withClasses(classes).withTextAdditions(textAdditions);
         if (fuzzySetProvider != null) {
             evalCtx.withFuzzySetProvider(fuzzySetProvider);
         }

@@ -671,6 +671,12 @@ class A { int f() { return 1; } } class B extends A { static int f() { return 2;
 class A { public static int f() { return 1; } } class B extends A { static int f() { return 2; } } return 1;
 class A { static void f() { } } class E extends Exception { } class B extends A { static void f() throws E { } } return 1;
 
+# ---- Operands that do not match
+
+return sku == depot;
+return onHand == null;
+return onHand + depot;
+
 # ---- Constant conditions
 
 boolean on = true; int a; if (on) { a = 1; } return a;

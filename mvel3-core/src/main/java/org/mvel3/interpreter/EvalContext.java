@@ -49,6 +49,19 @@ public class EvalContext {
         this.classLoader = parent.classLoader;
         this.classFilter = parent.classFilter;
         this.operators   = parent.operators;
+        this.textAdditions = parent.textAdditions;
+    }
+
+    private Set<Object> textAdditions = Set.of();
+
+    EvalContext withTextAdditions(Set<Object> textAdditions) {
+        this.textAdditions = textAdditions;
+        return this;
+    }
+
+    /** Whether one of the operands is declared as a String, which cannot be seen if its value is null. */
+    boolean addsTexts(Object addition) {
+        return textAdditions.contains(addition);
     }
 
     public Object getVariable(String name) {
