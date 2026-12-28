@@ -86,11 +86,12 @@ public final class OperandRules {
     public static String compoundProblem(BinaryExpr.Operator operator, Class<?> target, Class<?> value) {
         Kind kind = kindOf(target);
         if (kindOf(value) == Kind.TEXT && kind != Kind.TEXT) {
-            if (kind == Kind.NUMBER) {return null;}
-            if (kind == Kind.BOOLEAN || kind == Kind.NUMBER || kind == Kind.OTHER && !hasMethods(operator, target)) {
+            if (kind == Kind.NUMBER) {return problem(operator, target, target) == null ? null : bad(operator, target, value);}
+            if (kind == Kind.BOOLEAN || kind == Kind.OTHER && !hasMethods(operator, target)) {
                 return bad(operator, target, value);
             }
         }
+        if (kind == Kind.OTHER && Enum.class.isAssignableFrom(target)) {return bad(operator, target, value);} // a | b is a set, and no constant
         return problem(operator, target, value);
     }
 
@@ -167,6 +168,10 @@ public final class OperandRules {
         if (operator == BinaryExpr.Operator.PLUS && (l == Kind.TEXT || r == Kind.TEXT)) {return true;}
         if (hasMethods(operator, left) || hasMethods(operator, right)) {return true;} // which types they take is seen later
         return isNumeric(l) && isNumeric(r) || mayHaveMethods(l, r);
+    }
+
+    static boolean isNumber(Class<?> type) {
+        return kindOf(type) == Kind.NUMBER;
     }
 
     private static boolean isNumeric(Kind kind) {

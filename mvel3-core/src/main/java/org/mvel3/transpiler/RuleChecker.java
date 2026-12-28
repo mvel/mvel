@@ -1456,7 +1456,8 @@ public final class RuleChecker {
         }
         assign.getOperator().toBinaryOperator().ifPresent(operator -> refuse(
                 OperandRules.compoundProblem(operator, valueClass(assign.getTarget()), valueClass(assign.getValue())), assign));
-        if (assign.getOperator() == AssignExpr.Operator.PLUS && valueClass(assign.getTarget()) == String.class) {addsText(assign);}
+        if (assign.getOperator() == AssignExpr.Operator.PLUS && (target == String.class || target != null && !OperandRules.isNumber(target)
+                                                                 && valueClass(assign.getValue()) == String.class)) {addsText(assign);}
     }
 
     private void checkOperand(UnaryExpr unary) {

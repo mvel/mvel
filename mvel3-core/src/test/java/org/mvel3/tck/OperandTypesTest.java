@@ -94,6 +94,7 @@ public class OperandTypesTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void onlyNumbers_areCalculatedWith(Mode mode) {
+        refused(mode, "Double weight = 2.5; weight <<= \"2\"; return weight;", "Bad operand types for <<: Double and String");
         refused(mode, "return product.isOnSale * 2;", "Bad operand types for *: Boolean and int");
         refused(mode, "return delivery - 1;", "Bad operand types for -: LocalDate and int");
         refused(mode, "return 2 ** true;", "Bad operand types for **: int and boolean");
@@ -129,6 +130,7 @@ public class OperandTypesTest {
         check(mode, "return product.shelf + 1;", "null1");
         check(mode, "String row = null; String place = null; return row + place;", "nullnull");
         check(mode, "String row = null; row += null; return row;", "nullnull");
+        check(mode, "Object row = null; row += product.shelf; return row;", "nullnull");
     }
 
     /** Every operator with every pair of types, each with a value and with null. */
@@ -203,6 +205,7 @@ public class OperandTypesTest {
     @EnumSource(Mode.class)
     void constantsOfAnEnum_areCombinedToASet(Mode mode) {
         check(mode, "return DayOfWeek.MONDAY | DayOfWeek.FRIDAY | DayOfWeek.SUNDAY;", EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY, DayOfWeek.SUNDAY));
+        refused(mode, "DayOfWeek day = DayOfWeek.MONDAY; day |= DayOfWeek.FRIDAY; return day;", "Bad operand types for |: DayOfWeek and DayOfWeek");
         refused(mode, "return DayOfWeek.MONDAY | 1;", "Bad operand types for |: DayOfWeek and int");
     }
 
