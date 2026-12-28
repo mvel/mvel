@@ -75,7 +75,7 @@ public class MVELTranspiler {
     /** @param returnsLastValue whether the caller makes the value of the last statement of a block its result */
     public static <T, K, R>  TranspiledResult transpile(CompilerParameters<T, K, R> evalInfo, EvalPre evalPre, boolean returnsLastValue) {
 
-        TypeSolver typeSolver = buildTypeSolver(evalInfo.classLoader());
+        TypeSolver typeSolver = new LocalEnumSolver(buildTypeSolver(evalInfo.classLoader()));
         JavaSymbolSolver solver = new JavaSymbolSolver(typeSolver);
 
         ParserConfiguration conf = new ParserConfiguration();
@@ -161,6 +161,10 @@ public class MVELTranspiler {
 
         CompilationUnit unit = new CompilationUnit(context.getGeneratedPackageName());
         context.setUnit(unit);
+
+        if (context.getTypeSolver() instanceof LocalEnumSolver solver) {
+            solver.addAll(blockStmt, context.getGeneratedPackageName());
+        }
 
         evalInfo.imports().stream().forEach(s -> unit.addImport(s));
 

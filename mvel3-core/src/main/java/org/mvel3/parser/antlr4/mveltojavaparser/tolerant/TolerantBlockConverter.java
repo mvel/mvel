@@ -124,8 +124,7 @@ public final class TolerantBlockConverter {
         } else if (ctx.statement() != null) {
             return StatementConverter.convertStatement(ctx.statement(), mvel3toJavaParserVisitor);
         } else if (ctx.localTypeDeclaration() != null) {
-            // TODO: Handle local type declarations if needed
-            throw new UnsupportedOperationException("Local type declarations not yet implemented");
+            return org.mvel3.parser.antlr4.mveltojavaparser.BlockConverter.convertLocalType(ctx, mvel3toJavaParserVisitor);
         }
 
         //===== Tolerant mode handling =====

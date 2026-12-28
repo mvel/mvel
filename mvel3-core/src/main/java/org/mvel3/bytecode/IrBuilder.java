@@ -4105,7 +4105,11 @@ public final class IrBuilder {
         if (a.getOperator() == AssignExpr.Operator.PLUS && isString(p.type)) {
             result = concat(p.load(), value);
         } else {
-            result = backTo(arithmetic(operatorOf(a.getOperator()), p.load(), value, a), p.type);
+            result = arithmetic(operatorOf(a.getOperator()), p.load(), value, a);
+            if (unboxed(p.type) != null && !unboxed(p.type).equals(result.type)) { // Java has no cast from an int to a Short
+                throw unsupported(a, result.type.getClassName() + " assigned to " + p.type.getClassName());
+            }
+            result = backTo(result, p.type);
         }
         return withSetup(p, p.store(result));
     }

@@ -1,12 +1,15 @@
 package org.mvel3.transpiler;
 
 import com.github.javaparser.Position;
+import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
+import com.github.javaparser.ast.body.EnumConstantDeclaration;
+import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.InitializerDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -31,6 +34,7 @@ import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
+import org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt;
 import org.mvel3.parser.ast.expr.OOPathExpr;
 import org.mvel3.parser.ast.expr.RangeExpr;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
@@ -134,6 +138,8 @@ public final class RuleChecker {
         /** The local classes and the type parameters. */
         final Set<String> types = new HashSet<>();
         final Set<String> innerTypes = new HashSet<>();
+        /** The types that the script declares. */
+        final Map<String, TypeDeclaration<?>> scriptTypes = new HashMap<>();
         /** Whether this is in a static method or a record, from which the variables around it cannot be used. */
         boolean isStatic;
         /** The class that this is the body of, or null. */
@@ -192,6 +198,17 @@ public final class RuleChecker {
         /** The innermost body of a class, or null. */
         Scope findBody() {
             return body != null || parent == null ? this : parent.findBody();
+        }
+
+        TypeDeclaration<?> findDeclared(String name) {
+            return types.contains(name) ? scriptTypes.get(name) : parent == null ? null : parent.findDeclared(name);
+        }
+
+        void declare(TypeDeclaration<?> type) {
+            types.add(type.getNameAsString());
+            scriptTypes.put(type.getNameAsString(), type);
+            if (!isStatic(type)) {innerTypes.add(type.getNameAsString());}
+            if (type instanceof ClassOrInterfaceDeclaration declaration) {classes.put(type.getNameAsString(), declaration);}
         }
 
         boolean isType(String name) {
@@ -355,12 +372,21 @@ public final class RuleChecker {
             return;
         }
         if (node instanceof AssignExpr assign && !isWholeStatement && assign.getOperator() == AssignExpr.Operator.ASSIGN
-            && isName(assign.getTarget()) && scope.find(nameOf(assign.getTarget())) == null) {
+            && isName(assign.getTarget()) && scope.find(nameOf(assign.getTarget())) == null && !isVariableOfLoop(assign)) {
             Variable variable = new Variable(false, typeOf(assign.getValue())).withGeneric(valueType(assign.getValue()));
             scope.variables.put(nameOf(assign.getTarget()), variable);
             unset.add(variable);
         }
         node.getChildNodes().forEach(child -> declareAssigned(child, false));
+    }
+
+    /** Whether the head of the loop around it declares the variable, as in <code>for (int i = 0; i < 3; i = i + 1)</code>. */
+    private static boolean isVariableOfLoop(AssignExpr assign) {
+        String name = nameOf(assign.getTarget());
+        return assign.findAncestor(Statement.class).filter(ForStmt.class::isInstance).map(ForStmt.class::cast).stream()
+                     .flatMap(loop -> loop.getInitialization().stream()).filter(VariableDeclarationExpr.class::isInstance)
+                     .flatMap(first -> ((VariableDeclarationExpr) first).getVariables().stream())
+                     .anyMatch(variable -> variable.getNameAsString().equals(name));
     }
 
     private void statement(Statement stmt) {
@@ -466,6 +492,8 @@ public final class RuleChecker {
         } else if (stmt instanceof LocalRecordDeclarationStmt local) {
             typeDeclaration(local.getRecordDeclaration(), local.getRecordDeclaration().getTypeParameters(),
                             local.getRecordDeclaration().getParameters(), List.of());
+        } else if (stmt instanceof LocalEnumDeclarationStmt local) {
+            typeDeclaration(local.getEnumDeclaration(), List.of(), List.of(), List.of());
         } else if (stmt instanceof AbstractContextStatement<?, ?> with) {
             expression(with.getTarget());
             inScope(false, true, () -> with.getExpressions().forEach(this::statement));
@@ -737,11 +765,13 @@ public final class RuleChecker {
             }
         } else if (expr instanceof ObjectCreationExpr creation) {
             creation.getArguments().forEach(this::expression);
-            checkType(creation.getType());
-            if (!isOnlyForUnset && scope.isClassOutOfReach(creation.getType().getNameWithScope())) {
+            boolean isOfObject = creation.getScope().isPresent(); // order.new Line(), whose type is known when the code runs
+            creation.getScope().ifPresent(this::expression);
+            if (!isOfObject) {checkType(creation.getType());}
+            if (!isOfObject && !isOnlyForUnset && scope.isClassOutOfReach(creation.getType().getNameWithScope())) {
                 throw error("The local class " + creation.getType() + " cannot be created from a static context", creation);
             }
-            creation.getAnonymousClassBody().ifPresent(body -> classBody(body, List.of(), creation.getType()));
+            creation.getAnonymousClassBody().ifPresent(body -> classBody(body, List.of(), creation.getType(), null));
         } else if (expr instanceof RangeExpr range) {
             children(expr);
             if (range.getLeft().isPresent() && range.getRight().isPresent()) {
@@ -756,30 +786,94 @@ public final class RuleChecker {
 
     private void typeDeclaration(TypeDeclaration<?> type, List<TypeParameter> parameters, List<Parameter> components,
                                  List<ClassOrInterfaceType> parents) {
-        scope.types.add(type.getNameAsString());
-        if (!(type instanceof RecordDeclaration)) {
-            scope.innerTypes.add(type.getNameAsString());
-        }
-        if (type instanceof ClassOrInterfaceDeclaration declaration) {
-            scope.classes.put(type.getNameAsString(), declaration);
+        scope.declare(type);
+        if (!isOnlyForUnset && (type.hasModifier(Modifier.Keyword.SEALED) || type.hasModifier(Modifier.Keyword.NON_SEALED))) {
+            throw error("A class or interface in a script cannot be sealed or non-sealed, as Java allows neither in a method", type);
         }
         inScope(true, false, () -> {
-            scope.isStatic = type instanceof RecordDeclaration;
+            scope.isStatic = isStatic(type);
             parameters.forEach(parameter -> scope.types.add(parameter.getNameAsString()));
-            parents.forEach(this::checkType);
+            parentsOf(type).forEach(this::checkType);
+            parentsOf(type).forEach(parent -> checkParent(type, parent));
             ClassOrInterfaceType parent = parents.isEmpty() ? null : parents.get(0);
             if (!isOnlyForUnset && parent != null) {
                 ClassOrInterfaceDeclaration extended = scope.findClass(parent.getNameWithScope());
                 if (extended != null) {checkConstructors(type, extended);}
             }
-            classBody(type.getMembers(), components, parent);
+            classBody(type.getMembers(), components, parent, type);
         });
     }
 
-    private void classBody(List<BodyDeclaration<?>> body, List<Parameter> components, ClassOrInterfaceType parent) {
+    private void checkParent(TypeDeclaration<?> type, ClassOrInterfaceType parent) {
+        TypeDeclaration<?> declared = isOnlyForUnset ? null : findDeclared(parent.getNameWithScope());
+        if (declared != null) {
+            if (declared instanceof EnumDeclaration || declared instanceof RecordDeclaration) {
+                throw error((declared instanceof EnumDeclaration ? "The enum " : "The record ") + parent + " cannot be extended", parent);
+            }
+            boolean isExtended = type instanceof ClassOrInterfaceDeclaration declaration && declaration.getExtendedTypes().contains(parent);
+            boolean mustBeInterface = !isExtended || ((ClassOrInterfaceDeclaration) type).isInterface();
+            if (declared.asClassOrInterfaceDeclaration().isInterface() != mustBeInterface) {
+                throw error(parent + (mustBeInterface ? " is not an interface" : " is an interface, which a class implements"), parent);
+            }
+        }
+    }
+
+    /** The types that it extends or implements. */
+    private static List<ClassOrInterfaceType> parentsOf(TypeDeclaration<?> type) {
+        List<ClassOrInterfaceType> result = new ArrayList<>();
+        if (type instanceof ClassOrInterfaceDeclaration declaration) {
+            result.addAll(declaration.getExtendedTypes());
+            result.addAll(declaration.getImplementedTypes());
+        } else if (type instanceof RecordDeclaration declaration) {
+            result.addAll(declaration.getImplementedTypes());
+        } else if (type instanceof EnumDeclaration declaration) {
+            result.addAll(declaration.getImplementedTypes());
+        }
+        return result;
+    }
+
+    /** The declaration in the script for a name such as <code>Order.Line</code>, or null if there is none. */
+    private TypeDeclaration<?> findDeclared(String name) {
+        String[]           parts = name.split("\\.");
+        TypeDeclaration<?> found = scope.findDeclared(parts[0]);
+        for (int i = 1; i < parts.length && found != null; i++) {
+            found = memberType(found, parts[i], new HashSet<>());
+        }
+        return found;
+    }
+
+    private TypeDeclaration<?> memberType(TypeDeclaration<?> type, String name, Set<TypeDeclaration<?>> seen) {
+        if (type == null || !seen.add(type)) {return null;}
+        for (BodyDeclaration<?> member : type.getMembers()) {
+            if (member instanceof TypeDeclaration<?> inner && inner.getNameAsString().equals(name)) {return inner;}
+        }
+        return parentsOf(type).stream().map(parent -> memberType(findDeclared(parent.getNameWithScope()), name, seen))
+                              .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** Makes the types known that a class gets from the one that it extends. */
+    private void declareInherited(TypeDeclaration<?> type, Set<TypeDeclaration<?>> seen) {
+        if (type == null || !seen.add(type)) {return;}
+        type.getMembers().forEach(member -> {
+            if (member instanceof TypeDeclaration<?> inner && !scope.types.contains(inner.getNameAsString())) {scope.declare(inner);}
+        });
+        parentsOf(type).forEach(parent -> declareInherited(findDeclared(parent.getNameWithScope()), seen));
+    }
+
+    /** Whether the type cannot use the variables around it, or the object. */
+    private static boolean isStatic(TypeDeclaration<?> type) {
+        return !(type instanceof ClassOrInterfaceDeclaration declaration) || declaration.isInterface() || declaration.isStatic()
+               || type.getParentNode().orElse(null) instanceof ClassOrInterfaceDeclaration around && around.isInterface();
+    }
+
+    /** @param type the declaration with this body, or null for an anonymous class */
+    private void classBody(List<BodyDeclaration<?>> body, List<Parameter> components, ClassOrInterfaceType parent, TypeDeclaration<?> type) {
         Set<Variable> before     = new HashSet<>(unset);
         Class<?>      superclass = parent == null ? Object.class : typeOf(parent);
-        inScope(true, superclass == null, () -> {
+        List<ClassOrInterfaceType> parents = type != null ? parentsOf(type) : parent != null ? List.of(parent) : List.of();
+        boolean hasOtherNames = superclass == null || parents.stream().anyMatch(other -> findDeclared(other.getNameWithScope()) != null);
+        inScope(true, hasOtherNames, () -> {
+            parents.forEach(other -> declareInherited(findDeclared(other.getNameWithScope()), new HashSet<>()));
             for (Class<?> c = superclass; c != null; c = c.getSuperclass()) {
                 for (var field : c.getDeclaredFields()) {
                     if ((field.getModifiers() & (java.lang.reflect.Modifier.PUBLIC | java.lang.reflect.Modifier.PROTECTED)) != 0) {
@@ -792,12 +886,28 @@ public final class RuleChecker {
                     scope.variables.putIfAbsent(field.getName(), inherited(field));
                 }
             }
+            parents.stream().map(this::typeOf).filter(other -> other != null && other.isInterface()).forEach(other -> {
+                for (var field : other.getFields()) {scope.variables.putIfAbsent(field.getName(), inherited(field));}
+            });
             components.forEach(component -> scope.variables.put(component.getNameAsString(), new Variable(false, typeOf(component.getType())).withGeneric(genericOf(component.getType()))));
+            boolean isInterface = type instanceof ClassOrInterfaceDeclaration declaring && declaring.isInterface();
+            if (type instanceof EnumDeclaration declaring) {
+                for (EnumConstantDeclaration constant : declaring.getEntries()) {
+                    Variable variable = new Variable(true, null).withGeneric(OperandRules.Declared.class);
+                    variable.isStatic = true;
+                    variable.isField  = true;
+                    if (scope.variables.put(constant.getNameAsString(), variable) != null && !isOnlyForUnset) {
+                        throw error("Variable " + constant.getNameAsString() + " is already defined", constant);
+                    }
+                }
+            }
             Map<FieldDeclaration, List<Variable>> fields       = new java.util.LinkedHashMap<>();
             Map<Variable, VariableDeclarator>     blankStatic  = new java.util.LinkedHashMap<>();
             Map<Variable, VariableDeclarator>     blankFields  = new java.util.LinkedHashMap<>();
             for (BodyDeclaration<?> member : body) {
-                if (member instanceof TypeDeclaration<?> type) {scope.types.add(type.getNameAsString());}
+                if (member instanceof TypeDeclaration<?> inner) {scope.declare(inner);} // known before any field or method uses it
+            }
+            for (BodyDeclaration<?> member : body) {
                 if (member instanceof FieldDeclaration declaration) {
                     List<Variable> declared = new ArrayList<>();
                     declaration.getVariables().forEach(field -> {
@@ -805,7 +915,7 @@ public final class RuleChecker {
                         boolean  isBlank  = declaration.isFinal() && field.getInitializer().isEmpty() && !isOnlyForUnset;
                         Variable variable = new Variable(declaration.isFinal() && (isBlank || field.getInitializer().isPresent()), typeOf(field.getType()))
                                 .withGeneric(genericOf(field.getType()));
-                        variable.isStatic = declaration.isStatic();
+                        variable.isStatic = declaration.isStatic() || isInterface;
                         variable.isField  = true;
                         if (variable.isFinal && field.getType().toString().equals("boolean") && !isBlank) {
                             variable.constant = constantOf(field.getInitializer().get());
@@ -829,6 +939,15 @@ public final class RuleChecker {
             Set<Variable> outerLater = laterFields;
             unset.removeIf(variable -> variable.isField); // those of a class around this one have a value when its methods run
             Set<Variable> outside = new HashSet<>(unset);
+            if (type instanceof EnumDeclaration declaring) {
+                for (EnumConstantDeclaration constant : declaring.getEntries()) {
+                    inScope(true, false, () -> {
+                        scope.isStatic = true;
+                        constant.getArguments().forEach(this::expression);
+                    });
+                    if (!constant.getClassBody().isEmpty()) {classBody(constant.getClassBody(), List.of(), null, null);}
+                }
+            }
             initializers(body, true, fields, blankStatic);
             checkAssigned(blankStatic);
             unset = new HashSet<>(outside);
@@ -915,6 +1034,17 @@ public final class RuleChecker {
                 statement(initializer.getBody());
             }
         });
+        if (member instanceof TypeDeclaration<?> type) {innerType(type);}
+    }
+
+    private void innerType(TypeDeclaration<?> type) {
+        if (type instanceof ClassOrInterfaceDeclaration declaration) {
+            typeDeclaration(type, declaration.getTypeParameters(), List.of(), declaration.isInterface() ? List.of() : declaration.getExtendedTypes());
+        } else if (type instanceof RecordDeclaration declaration) {
+            typeDeclaration(type, declaration.getTypeParameters(), declaration.getParameters(), List.of());
+        } else if (type instanceof EnumDeclaration) {
+            typeDeclaration(type, List.of(), List.of(), List.of());
+        }
     }
 
     // ---- a class and the one it extends, if both are in the script
@@ -1131,7 +1261,7 @@ public final class RuleChecker {
         if (text == null || scope.find(text.contains(".") ? text.substring(0, text.indexOf('.')) : text) != null) {
             return false;
         }
-        if (scope.isType(text)) {return true;}
+        if (scope.isType(text) || findDeclared(text) != null) {return true;}
         Expression name = expr;
         while (names.findClass(MvelTypeExtractor.qualifiedName(name)) == null) {
             if (!(name.getParentNode().orElse(null) instanceof FieldAccessExpr access) || access.getScope() != name) {
@@ -1149,7 +1279,7 @@ public final class RuleChecker {
         if (!areNamesKnown || !names.areTypesKnown()) {return;}
         if (type instanceof ClassOrInterfaceType named) {
             String name = named.getNameWithScope();
-            if (!scope.isType(name) && names.findClass(name) == null) {
+            if (!scope.isType(name) && findDeclared(name) == null && names.findClass(name) == null) {
                 throw error("Cannot find class " + name, type);
             }
             named.getTypeArguments().ifPresent(arguments -> arguments.forEach(this::checkType));
@@ -1161,7 +1291,7 @@ public final class RuleChecker {
     private Class<?> typeOf(Type type) {
         if (type.isVarType() || type.isUnknownType() || type.isUnionType()) {return null;}
         String name = type instanceof ClassOrInterfaceType named ? named.getNameWithScope() : type.asString();
-        if (scope.isType(name)) {return null;}
+        if (scope.isType(name) || findDeclared(name) != null) {return null;}
         return type instanceof ClassOrInterfaceType || type.isPrimitiveType() ? names.findClass(name) : null;
     }
 
@@ -1182,6 +1312,7 @@ public final class RuleChecker {
             Class<?> component = GenericTypes.classOf(genericOf(type.asArrayType().getComponentType()));
             return component == null ? null : component.arrayType();
         }
+        if (type instanceof ClassOrInterfaceType named && findDeclared(named.getNameWithScope()) != null) {return OperandRules.Declared.class;}
         Class<?> raw = typeOf(type);
         if (raw == null || !(type instanceof ClassOrInterfaceType named) || named.getTypeArguments().isEmpty()) {return raw;}
         java.lang.reflect.Type[] arguments = named.getTypeArguments().get().stream().map(
@@ -1223,6 +1354,11 @@ public final class RuleChecker {
         }
         if (expr.getClass() == FieldAccessExpr.class) {
             FieldAccessExpr access = (FieldAccessExpr) expr;
+            String          owned  = MvelTypeExtractor.qualifiedName(access.getScope());
+            if (owned != null && scope.find(owned) == null && findDeclared(owned) instanceof EnumDeclaration declared) {
+                boolean isConstant = declared.getEntries().stream().anyMatch(entry -> entry.getNameAsString().equals(access.getNameAsString()));
+                return isConstant ? OperandRules.Declared.class : null;
+            }
             Class<?>        owner  = classNamed(access.getScope());
             return owner != null ? GenericTypes.field(owner, access.getNameAsString())
                                  : GenericTypes.property(valueType(access.getScope()), access.getNameAsString());
@@ -1313,6 +1449,11 @@ public final class RuleChecker {
     }
 
     private void checkOperands(AssignExpr assign) {
+        Class<?> target = valueClass(assign.getTarget());
+        if (assign.getOperator() != AssignExpr.Operator.ASSIGN && !isOnlyForUnset && valueClass(assign.getValue()) == String.class
+            && (target == Character.class || target == Byte.class || target == Short.class)) { // the sum is an int, which javac does not box
+            throw error("Cannot assign the result of " + assign.getOperator().asString() + " with a text to " + target.getSimpleName(), assign);
+        }
         assign.getOperator().toBinaryOperator().ifPresent(operator -> refuse(
                 OperandRules.compoundProblem(operator, valueClass(assign.getTarget()), valueClass(assign.getValue())), assign));
         if (assign.getOperator() == AssignExpr.Operator.PLUS && valueClass(assign.getTarget()) == String.class) {addsText(assign);}

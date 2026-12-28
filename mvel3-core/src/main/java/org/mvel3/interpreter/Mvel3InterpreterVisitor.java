@@ -861,11 +861,17 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private Object setField(Object target, Class<?> type, String propName, Object value, boolean isCast, ParserRuleContext ctx) {
+        InterpretedClass.ClassScope scope = evalContext.getClassScope();
         try {
             java.lang.reflect.Field f = type.getField(propName);
+            if (InterpretedClass.isFinal(f) && (scope == null || scope.getSelf() != target)) {
+                throw createException("Cannot assign a value to final variable " + propName, ctx);
+            }
             Object converted = toProperty(MethodInvoker.asFunctional(value, f.getGenericType()), f.getType(), isCast);
             f.set(target, converted);
             return converted;
+        } catch (InterpreterException e) {
+            throw e;
         } catch (Exception e) {
             throw createException("Cannot assign property '" + propName + "' on " + type.getName(), ctx);
         }
@@ -1081,6 +1087,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
     private Object applyCompoundOp(Object left, Object right, String op, ParserRuleContext ctx) {
+        if (left instanceof Character && right instanceof String text && !text.isEmpty()) {right = text.charAt(0);} // converted to the type of the variable
         if (canHaveOperators(left, right)) {
             java.lang.invoke.MethodHandle h = switch (op) {
                 case "+=" -> {
@@ -1823,6 +1830,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (target == null) {
             throw nullAccess("Cannot access member on null", ctx);
         }
+        if (ctx.innerCreator() != null) {return createInner(target, ctx.innerCreator(), ctx);}
         return dispatchInstance(target, ctx);
     }
 
@@ -2675,7 +2683,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 throw createException("Cannot create method reference on null", ctx);
             }
             return target instanceof Class<?> type
-                   ? new InterpretedMethodReference(type, methodName)
+                   ? new InterpretedMethodReference(type, methodName).in(evalContext)
                    : new InterpretedMethodReference(target, methodName);
         }
 
@@ -2709,7 +2717,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             Class<?> clazz = evalContext.resolveClass(className);
             Object[] args  = evaluateArguments(creator.classCreatorRest().arguments());
             if (creator.classCreatorRest().classBody() != null) {
-                return createAnonymousClass(clazz, args, creator.classCreatorRest().classBody(), ctx);
+                return createAnonymousClass(clazz, null, args, creator.classCreatorRest().classBody(), ctx);
             }
             return constructInstance(clazz, args, ctx);
         }
@@ -2736,9 +2744,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         throw createException("Unsupported object creation: " + ctx.getText(), ctx);
     }
 
-    private Object createAnonymousClass(Class<?> type, Object[] args, Mvel3Parser.ClassBodyContext body, ParserRuleContext ctx) {
+    private Object createAnonymousClass(Class<?> type, InterpretedClass parentCode, Object[] args, Mvel3Parser.ClassBodyContext body, ParserRuleContext ctx) {
         try {
-            return new InterpretedClass(type, body, evalContext, expression).create(args);
+            return InterpretedClass.anonymous(type, parentCode, body, evalContext, expression).create(args);
         } catch (IllegalArgumentException e) {
             throw createException(e.getMessage(), ctx);
         }
@@ -2747,14 +2755,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     @Override
     public Object visitLocalTypeDeclaration(Mvel3Parser.LocalTypeDeclarationContext ctx) {
         try {
-            if (ctx.classDeclaration() != null) {
-                boolean isAbstract = ctx.classOrInterfaceModifier().stream().anyMatch(modifier -> modifier.getText().equals("abstract"));
-                evalContext.declareClass(new InterpretedClass(ctx.classDeclaration(), isAbstract, evalContext, expression));
-            } else if (ctx.recordDeclaration() != null) {
-                evalContext.declareClass(new InterpretedClass(ctx.recordDeclaration(), evalContext, expression));
-            } else {
-                throw createException("Only a class or a record can be declared in a script", ctx);
-            }
+            evalContext.declareClass(InterpretedClass.declared(ctx, evalContext, expression));
         } catch (IllegalArgumentException e) {
             throw createException(e.getMessage(), ctx);
         }
@@ -2802,9 +2803,44 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
     }
 
 
+    /** Creates an object of an inner class for another object, as in <code>order.new Line(3)</code>. */
+    private Object createInner(Object outer, Mvel3Parser.InnerCreatorContext creator, ParserRuleContext ctx) {
+        String                       name = creator.identifier().getText();
+        Object[]                     args = evaluateArguments(creator.classCreatorRest().arguments());
+        Mvel3Parser.ClassBodyContext body = creator.classCreatorRest().classBody();
+        InterpretedClass             code = InterpretedClass.innerClassOf(outer, name);
+        if (code != null) {
+            return body != null ? createAnonymousClass(code.getType(), code, args, body, ctx) : constructInstance(code.getType(), code, args, ctx);
+        }
+        for (Class<?> c = outer.getClass(); c != null; c = c.getSuperclass()) {
+            for (Class<?> inner : c.getDeclaredClasses()) {
+                if (inner.getSimpleName().equals(name)) {
+                    Object[] all = new Object[args.length + 1];
+                    all[0] = outer;
+                    System.arraycopy(args, 0, all, 1, args.length);
+                    return body != null ? createAnonymousClass(inner, null, all, body, ctx) : constructInstance(inner, all, ctx);
+                }
+            }
+        }
+        throw createException("No class " + name + " in " + outer.getClass().getName(), ctx);
+    }
+
     private Object constructInstance(Class<?> clazz, Object[] args, org.antlr.v4.runtime.ParserRuleContext ctx) {
+        return constructInstance(clazz, null, args, ctx);
+    }
+
+    /** @param code the code of the class if it belongs to a certain object, or null */
+    private Object constructInstance(Class<?> clazz, InterpretedClass code, Object[] args, org.antlr.v4.runtime.ParserRuleContext ctx) {
         if (InterpretedObject.class.isAssignableFrom(clazz)) {
-            args = InterpretedClass.withCode(clazz, args, null, evalContext);
+            if (clazz.isEnum() || java.lang.reflect.Modifier.isAbstract(clazz.getModifiers())) {
+                throw createException("No object of " + clazz.getSimpleName() + " can be created: it is "
+                                      + (clazz.isEnum() ? "an enum" : clazz.isInterface() ? "an interface" : "abstract"), ctx);
+            }
+            try {
+                args = InterpretedClass.withCode(clazz, args, code, evalContext);
+            } catch (IllegalArgumentException e) {
+                throw createException(e.getMessage(), ctx);
+            }
         }
         var c = MethodInvoker.Target.select(java.util.List.of(clazz.getConstructors()), args);
         if (c != null) {
@@ -2818,7 +2854,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             }
         }
         throw createException("No matching constructor for " + clazz.getSimpleName()
-                              + " with " + args.length + " argument(s)", ctx);
+                              + " with " + (args.length - (InterpretedObject.class.isAssignableFrom(clazz) ? 1 : 0)) + " argument(s)", ctx);
     }
 
     private static Class<?> boxType(Class<?> c) {

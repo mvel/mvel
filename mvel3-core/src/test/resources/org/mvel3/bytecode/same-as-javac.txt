@@ -712,7 +712,6 @@ int k = 1; class P { int f() { return k; } } k = 2; return 1; ==> 1 Integer
 class P { int a = Integer.parseInt("1", "2"); } return 1; ==> 1 Integer
 class P<T> { T a; } P<String> p = new P<>(); int i = p.a; return 1; ==> throws NumberFormatException Cannot parse null string
 class P<T> { void f(T t) { } } new P<String>().f(1); return 1; ==> 1 Integer
-enum P { A } return 1; ==> 1 Integer
 String s = new Supplier<Integer>() { public Integer get() { return 1; } }.get(); return s; ==> 1 String
 class P { int f(long a) { return 1; } } return new P().f("x"); ==> throws NumberFormatException For input string: "x"
 class P { void f() { onHand = 7; } } new P().f(); return onHand; ==> 7 Integer changes {onHand=7}
@@ -799,7 +798,6 @@ class A implements Cloneable { int v = 4; A copy() throws CloneNotSupportedExcep
 class A extends AbstractList<Integer> { public Integer get(int i) { return i * i; } public int size() { return 4; } } return new A(); ==> [0, 1, 4, 9]
 class A extends AbstractList<Integer> { public Integer get(int i) { return i * i; } public int size() { return 4; } } return new A().stream().mapToInt(i -> i).sum(); ==> 14 Integer
 class A extends AbstractMap<String, Integer> { public Set<Map.Entry<String, Integer>> entrySet() { return Set.of(Map.entry("a", 1)); } } return new A().get("a"); ==> 1 Integer
-enum C { RED } return 1; ==> 1 Integer
 record P(int x) { } record Q(P p) { } return new Q(new P(1)).equals(new Q(new P(1))); ==> true Boolean
 record P(String s) { P { if (s == null) { s = ""; } } } return new P(null).s().length(); ==> 0 Integer
 record P(List<Integer> l) { int sum() { int s = 0; for (int i : l) { s += i; } return s; } } return new P(picked).sum(); ==> 3000 Integer

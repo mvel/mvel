@@ -163,6 +163,8 @@ public final class InterfaceConverter {
         if (commonBody.methodBody() != null && commonBody.methodBody().block() != null) {
             BlockStmt body = (BlockStmt) BlockConverter.convertBlock(commonBody.methodBody().block(), mvel3toJavaParserVisitor);
             methodDecl.setBody(body);
+        } else {
+            methodDecl.removeBody(); // a new declaration has an empty one
         }
 
         // Handle modifiers from interfaceMethodModifier* and parent interfaceBodyDeclaration

@@ -4,6 +4,7 @@ import java.util.List;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.expr.VariableDeclarationExpr;
 import com.github.javaparser.ast.stmt.BlockStmt;
@@ -12,6 +13,7 @@ import com.github.javaparser.ast.stmt.LocalClassDeclarationStmt;
 import com.github.javaparser.ast.stmt.LocalRecordDeclarationStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import org.mvel3.parser.antlr4.Mvel3Parser;
+import org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 import org.mvel3.parser.antlr4.mveltojavaparser.tolerant.TolerantBlockConverter;
 
@@ -63,25 +65,25 @@ public final class BlockConverter {
             } else if (ctx.statement() != null) {
                 return StatementConverter.convertStatement(ctx.statement(), mvel3toJavaParserVisitor);
             } else if (ctx.localTypeDeclaration() != null) {
-                Mvel3Parser.LocalTypeDeclarationContext localCtx = ctx.localTypeDeclaration();
-                if (localCtx.classDeclaration() != null) {
-                    ClassOrInterfaceDeclaration classDecl = (ClassOrInterfaceDeclaration) TypeConverter.convertClassDeclaration(localCtx.classDeclaration(), mvel3toJavaParserVisitor);
-                    LocalClassDeclarationStmt stmt = new LocalClassDeclarationStmt(classDecl);
-                    stmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-                    return stmt;
-                } else if (localCtx.interfaceDeclaration() != null) {
-                    ClassOrInterfaceDeclaration interfaceDecl = (ClassOrInterfaceDeclaration) InterfaceConverter.convertInterfaceDeclaration(localCtx.interfaceDeclaration(), mvel3toJavaParserVisitor);
-                    LocalClassDeclarationStmt stmt = new LocalClassDeclarationStmt(interfaceDecl);
-                    stmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-                    return stmt;
-                } else if (localCtx.recordDeclaration() != null) {
-                    RecordDeclaration recordDecl = (RecordDeclaration) RecordConverter.convertRecordDeclaration(localCtx.recordDeclaration(), mvel3toJavaParserVisitor);
-                    LocalRecordDeclarationStmt stmt = new LocalRecordDeclarationStmt(recordDecl);
-                    stmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-                    return stmt;
-                }
+                return convertLocalType(ctx, mvel3toJavaParserVisitor);
             }
             return null;
         }
+    }
+
+    public static Statement convertLocalType(final Mvel3Parser.BlockStatementContext ctx, final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+        Mvel3Parser.LocalTypeDeclarationContext localCtx = ctx.localTypeDeclaration();
+        Statement stmt;
+        if (localCtx.classDeclaration() != null) {
+            stmt = new LocalClassDeclarationStmt((ClassOrInterfaceDeclaration) TypeConverter.convertClassDeclaration(localCtx.classDeclaration(), mvel3toJavaParserVisitor));
+        } else if (localCtx.interfaceDeclaration() != null) {
+            stmt = new LocalClassDeclarationStmt((ClassOrInterfaceDeclaration) InterfaceConverter.convertInterfaceDeclaration(localCtx.interfaceDeclaration(), mvel3toJavaParserVisitor));
+        } else if (localCtx.recordDeclaration() != null) {
+            stmt = new LocalRecordDeclarationStmt((RecordDeclaration) RecordConverter.convertRecordDeclaration(localCtx.recordDeclaration(), mvel3toJavaParserVisitor));
+        } else {
+            stmt = new LocalEnumDeclarationStmt((EnumDeclaration) EnumConverter.convertEnumDeclaration(localCtx.enumDeclaration(), mvel3toJavaParserVisitor));
+        }
+        stmt.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+        return stmt;
     }
 }

@@ -89,6 +89,9 @@ public class JavaRulesTest {
         check(mode, "var b = 5I; b += 1.5; return b;", BigInteger.valueOf(6));
         check(mode, "long x = 5; x *= 1.5; return x;", 7L);
         check(mode, "char c = 'a'; c += 1; return c;", 'b');
+        check(mode, "int x = 1; x += \"2\"; return x;", 3);
+        check(mode, "char c = 0; c += \"b\"; return c;", 'b');
+        refused(mode, "Short x = 1; x += \"2\"; return x;", "Short");
         check(mode, "double d = 1; d += 2; return d;", 3.0);
         check(mode, "long x = 6; return x & 3;", 2L);
     }
@@ -102,6 +105,7 @@ public class JavaRulesTest {
         check(mode, "if ((z = i) > 3) { return z; } return 0;", 5);
         check(mode, "while ((z = l.size()) < 5) { l.add(z); } return z;", 5);
         check(mode, "for (int x = 0; (z = x) < 3; x++) { l.add(z); } return z;", 3);
+        check(mode, "for (int x = 0; x < 3; x = x + 2) { z = x; } return i;", 5);
         check(mode, "if (i > 3) l.add(z = 5); return l;", List.of(3, 1, 2, 5));
         check(mode, "if (i > 3) z = 5; return 1;", 1);
         check(mode, "switch (i) { case 5 -> l.add(z = 9); default -> { } } return l;", List.of(3, 1, 2, 9));

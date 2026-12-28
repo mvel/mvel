@@ -30,6 +30,9 @@ public final class OperandRules {
     /** Stands for the type of an element of a <code>List</code> without a type, and of what is calculated with it. */
     public static final class Any {private Any() {}}
 
+    /** Stands for a type that the script declares. */
+    public static final class Declared {private Declared() {}}
+
     private enum Kind {
         BOOLEAN, NUMBER, TEXT,
         /** It is only known when the code runs. */
@@ -121,6 +124,7 @@ public final class OperandRules {
     private static boolean canBeEqual(Class<?> left, Class<?> right) {
         Kind l = kindOf(left);
         Kind r = kindOf(right);
+        if (left == Declared.class && isPlain(r) || right == Declared.class && isPlain(l)) {return false;}
         if (l == Kind.UNKNOWN || r == Kind.UNKNOWN) {return true;}
         if (l == Kind.NULL || r == Kind.NULL) {return !left.isPrimitive() && !right.isPrimitive();}
         if (isOpen(l) || isOpen(r)) {return true;}
@@ -143,6 +147,10 @@ public final class OperandRules {
 
     private static boolean isOpen(Kind kind) {
         return kind == Kind.UNKNOWN || kind == Kind.ANY || kind == Kind.OBJECT;
+    }
+
+    private static boolean isPlain(Kind kind) {
+        return kind == Kind.BOOLEAN || kind == Kind.NUMBER || kind == Kind.TEXT;
     }
 
     private static boolean hasNoOrder(Class<?> type, Kind kind) {
@@ -198,7 +206,7 @@ public final class OperandRules {
     }
 
     private static Kind kindOf(Class<?> type) {
-        if (type == null) {return Kind.UNKNOWN;}
+        if (type == null || type == Declared.class) {return Kind.UNKNOWN;}
         if (type == Null.class) {return Kind.NULL;}
         if (type == Any.class) {return Kind.ANY;}
         if (type == boolean.class || type == Boolean.class) {return Kind.BOOLEAN;}
@@ -211,7 +219,7 @@ public final class OperandRules {
 
     /** Whether it is a class for which MVEL may have more operators than for those of Java. */
     private static boolean isCustom(Class<?> type) {
-        return type != null && type != Null.class && type != Any.class && !type.isPrimitive() && !type.isArray() && !type.getName().startsWith("java.");
+        return type != null && type != Null.class && type != Any.class && type != Declared.class && !type.isPrimitive() && !type.isArray() && !type.getName().startsWith("java.");
     }
 
     /** Whether the class stands for a number, with which its values can be compared. */
@@ -254,6 +262,6 @@ public final class OperandRules {
     }
 
     private static String name(Class<?> type) {
-        return type == null ? "a value" : type == Null.class ? "null" : type == Any.class ? "Object" : type.getSimpleName();
+        return type == null ? "a value" : type == Null.class ? "null" : type == Any.class ? "Object" : type == Declared.class ? "a type of the script" : type.getSimpleName();
     }
 }

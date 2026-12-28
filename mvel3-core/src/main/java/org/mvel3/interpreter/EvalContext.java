@@ -137,16 +137,30 @@ public class EvalContext {
         return parent == null ? here : java.util.stream.Stream.concat(here, parent.localClasses());
     }
 
-    InterpretedClass findLocalClass(Class<?> type) {
-        return localClasses().filter(local -> local.getType() == type).findFirst().orElse(null);
+    /** The class of the script with that name, which can be a type inside a class, as in <code>Order.Line</code>, or null. */
+    InterpretedClass findLocal(String name) {
+        String[]         parts = name.split("\\.");
+        InterpretedClass found = null;
+        for (EvalContext context = this; context != null && found == null; context = context.parent) {
+            found = context.localType(parts[0]);
+        }
+        for (int i = 1; i < parts.length && found != null; i++) {
+            found = found.member(parts[i], null);
+        }
+        return found;
     }
 
-    private Class<?> findLocalClass(String name) {
-        InterpretedClass local = localClasses == null ? null : localClasses.get(name);
-        return local != null ? local.getType() : parent != null ? parent.findLocalClass(name) : null;
+    /** The class with that simple name that is declared here. */
+    InterpretedClass localType(String name) {
+        return localClasses == null ? null : localClasses.get(name);
     }
 
     private Map<String, Class<?>> typeVariables;
+
+    /** What the type parameter of that name, which is declared here, is when the code runs, or null. */
+    Class<?> typeVariable(String name) {
+        return typeVariables == null ? null : typeVariables.get(name);
+    }
 
     /** Says what the type parameters of a class or method are when the code runs: their bounds. */
     void declareTypeVariables(Map<String, Class<?>> typeVariables) {
@@ -162,8 +176,9 @@ public class EvalContext {
             return resolveClassOrVariable(name.substring(0, name.length() - 2)).arrayType();
         }
         for (EvalContext context = this; context != null; context = context.parent) {
-            if (context.localClasses != null && context.localClasses.containsKey(name)) {break;}
-            if (context.typeVariables != null && context.typeVariables.containsKey(name)) {return context.typeVariables.get(name);}
+            if (context.localType(name) != null) {break;}
+            Class<?> bound = context.typeVariable(name);
+            if (bound != null) {return bound;}
         }
         return resolveClass(name);
     }
@@ -410,8 +425,15 @@ public class EvalContext {
     }
 
     public Class<?> resolveClass(String simpleName) {
-        Class<?> local = findLocalClass(InterpreterValidator.withoutGenerics(simpleName));
-        if (local != null) {return local;}
+        String plain      = InterpreterValidator.withoutGenerics(simpleName);
+        int    dimensions = 0;
+        for (; plain.endsWith("[]"); plain = plain.substring(0, plain.length() - 2)) {dimensions++;}
+        InterpretedClass local = findLocal(plain);
+        if (local != null) {
+            Class<?> type = local.getType();
+            for (int i = 0; i < dimensions; i++) {type = type.arrayType();}
+            return type;
+        }
         Class<?> cached = classCache.get(simpleName);
         if (cached != null) return cached;
         Class<?> resolved = simpleName.endsWith("[]")

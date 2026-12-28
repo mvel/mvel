@@ -10,6 +10,8 @@ import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.CompactConstructorDeclaration;
+import com.github.javaparser.ast.body.EnumConstantDeclaration;
+import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
@@ -195,7 +197,8 @@ public class MVELToJavaRewriter {
     /** Whether there is a superclass whose methods the solver does not know. */
     private boolean hasUnknownMethods;
 
-    private void rewriteClassBody(NodeList<BodyDeclaration<?>> members, NodeList<Parameter> components, List<ClassOrInterfaceType> parents) {
+    private void rewriteClassBody(NodeList<BodyDeclaration<?>> members, NodeList<Parameter> components, List<ClassOrInterfaceType> parents,
+                                  NodeList<EnumConstantDeclaration> constants) {
         Set<String> outerMethods      = ownMethods;
         boolean     outerHasUnknown   = hasUnknownMethods;
         boolean     isOutermost       = declaredOutside == null;
@@ -203,6 +206,10 @@ public class MVELToJavaRewriter {
         ownMethods = new java.util.HashSet<>(outerMethods);
         ownMethods.addAll(List.of("equals", "hashCode", "toString", "getClass", "notify", "notifyAll", "wait"));
         Map<String, Type> fields = new java.util.LinkedHashMap<>();
+        if (!constants.isEmpty()) {
+            ownMethods.addAll(List.of("name", "ordinal", "compareTo", "getDeclaringClass", "values", "valueOf"));
+            constants.forEach(constant -> fields.put(constant.getNameAsString(), new VarType()));
+        }
         for (ClassOrInterfaceType parent : parents) {
             try {
                 var type = parent.resolve().asReferenceType();
@@ -225,6 +232,12 @@ public class MVELToJavaRewriter {
         }
         inNewScope(() -> {
             declaredVars.putAll(fields); // not variables that the evaluator reports
+            for (EnumConstantDeclaration constant : constants) {
+                rewriteAll(constant.getArguments());
+                if (!constant.getClassBody().isEmpty()) {
+                    rewriteClassBody(constant.getClassBody(), new NodeList<>(), List.of(), new NodeList<>());
+                }
+            }
             for (BodyDeclaration<?> member : members) {
                 inNewScope(() -> {
                     if (member instanceof CallableDeclaration<?> callable) {
@@ -1142,19 +1155,24 @@ public class MVELToJavaRewriter {
                 ObjectCreationExpr creation = (ObjectCreationExpr) node;
                 creation.getScope().ifPresent(this::rewriteNode);
                 rewriteAll(creation.getArguments());
-                creation.getAnonymousClassBody().ifPresent(body -> rewriteClassBody(body, new NodeList<>(), List.of(creation.getType())));
+                creation.getAnonymousClassBody().ifPresent(body -> rewriteClassBody(body, new NodeList<>(), List.of(creation.getType()), new NodeList<>()));
                 break;
             }
             case "ClassOrInterfaceDeclaration": {
                 ClassOrInterfaceDeclaration type = (ClassOrInterfaceDeclaration) node;
                 List<ClassOrInterfaceType> parents = new ArrayList<>(type.getExtendedTypes());
                 parents.addAll(type.getImplementedTypes());
-                rewriteClassBody(type.getMembers(), new NodeList<>(), parents);
+                rewriteClassBody(type.getMembers(), new NodeList<>(), parents, new NodeList<>());
                 break;
             }
             case "RecordDeclaration": {
                 RecordDeclaration type = (RecordDeclaration) node;
-                rewriteClassBody(type.getMembers(), type.getParameters(), type.getImplementedTypes());
+                rewriteClassBody(type.getMembers(), type.getParameters(), type.getImplementedTypes(), new NodeList<>());
+                break;
+            }
+            case "EnumDeclaration": {
+                EnumDeclaration type = (EnumDeclaration) node;
+                rewriteClassBody(type.getMembers(), new NodeList<>(), type.getImplementedTypes(), type.getEntries());
                 break;
             }
             case "BlockStmt":
@@ -3779,7 +3797,8 @@ public class MVELToJavaRewriter {
         if (!type.isReferenceType()) {return null;}
         var declaration = type.asReferenceType().getTypeDeclaration().orElse(null);
         if (type.describe().startsWith(org.mvel3.units.ReifiableArrayList.class.getName())) {return List.class;}
-        return declaration == null || declaration.toAst().isPresent() ? null : resolveClassByName(type.asReferenceType().getQualifiedName());
+        if (declaration != null && declaration.toAst().isPresent()) {return OperandRules.Declared.class;}
+        return declaration == null ? null : resolveClassByName(type.asReferenceType().getQualifiedName());
     }
 
     private ResolvedType bigDecimalType() {
@@ -3808,7 +3827,7 @@ public class MVELToJavaRewriter {
         }
         try {
             return operand.calculateResolvedType();
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | UnsupportedOperationException e) { // the latter for a lambda whose method the solver does not find
             return null;
         }
     }

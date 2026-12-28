@@ -144,12 +144,16 @@ A script gives the same result compiled and interpreted, or fails in both. Where
   (`LastValue`); a variable that nothing declares is declared by its first value, also inside an expression.
 - **Overloaded methods** are selected by the declared type of an argument, as in Java. The interpreter passes that
   type along with the value (`TypedArgument`).
-- **Classes in scripts**: classes, records and anonymous classes. The interpreter generates the class with ASM and
-  interprets the bodies (`InterpretedClass`).
+- **Types in scripts**: classes, records, enums, interfaces, types inside them, and anonymous classes. The interpreter
+  generates the class with ASM and interprets the bodies (`InterpretedClass`). Static code runs when the class is first
+  used, as in Java. JavaParser has no statement for an enum among statements, so there is `LocalEnumDeclarationStmt`,
+  and `LocalEnumSolver` lets the solver find it. The direct bytecode backend leaves enums, interfaces and types inside a
+  class to javac.
 - **In a `with` block** an assignment sets the property of the object if there is one, and else the variable.
 
 Known differences: the interpreter reports a method that does not exist when the line runs, and compiled mode when it
-compiles. A type inside a class of the script works in compiled mode only.
+compiles. An inner class that a class of the script inherits is created with `this.new Line()`: javac refuses plain
+`new Line()` there, for classes in a method only, and the interpreter accepts it.
 
 ### Read-property tracking (property reactivity)
 

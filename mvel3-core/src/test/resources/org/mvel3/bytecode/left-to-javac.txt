@@ -73,3 +73,12 @@ record P(int x) { class Q { } } return 1; ==> 1 Integer
 # ---- Constants in fields
 
 class A { static final int X = Integer.MAX_VALUE; int f(int n) { switch (n) { case X: return 1; default: return 2; } } } return new A().f(2147483647); ==> 1 Integer
+
+# ---- Enums, interfaces and types inside a class
+
+enum P { A } return 1; ==> 1 Integer
+enum P { A, B } return P.B.ordinal(); ==> 1 Integer
+interface I { int f(); } return 1; ==> 1 Integer
+interface I { int f(int n); } I i = n -> n + 1; return i.f(onHand); ==> 6 Integer
+class A { static class B { int n = 3; } } return new A.B().n; ==> 3 Integer
+class A { int n = 3; class B { int f() { return n; } } } return new A().new B().f(); ==> 3 Integer

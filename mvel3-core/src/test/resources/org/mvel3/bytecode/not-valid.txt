@@ -485,7 +485,6 @@ class A { } A a = new B(); class B extends A { } return 1;
 class A { int v; A(int v) { this.v = v; } static A of(int v) { return new A(v); } } return Stream.of(3, 1).map(A::of).sorted(Comparator.comparingInt(a -> a.v)).map(a -> a.v).toList();
 class A { synchronized void f() { synchronized (this) { depot.log("in"); } } } new A().f(); return 1;
 class A extends Thread { public void run() { depot.log("t"); } } A a = new A(); a.run(); return 1;
-interface I { int f(); } return 1;
 record P(int x, int... rest) { } return new P(1, 2, 3).rest().length + new P(1).rest().length;
 class L extends HashMap<String, Integer> { String f() { put("a", 4); return super.get("a"); } } return new L().f();
 return new HashMap<String, Integer>(Map.of("a", 1)) { int f() { Runnable r = () -> depot.log("" + (get("a") + 1)); r.run(); return get("a"); } }.f();
@@ -676,6 +675,7 @@ class A { static void f() { } } class E extends Exception { } class B extends A 
 return sku == depot;
 return onHand == null;
 return onHand + depot;
+Short x = 1; x += "2"; return x;
 
 # ---- Constant conditions
 
