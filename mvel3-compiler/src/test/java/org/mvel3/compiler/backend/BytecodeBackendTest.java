@@ -84,8 +84,20 @@ class BytecodeBackendTest {
     }
 
     @Test
-    void statsReportCorrectCounts() throws Exception {
+    void statsReportCorrectCountsForSingleFile() throws Exception {
         ProjectCompilationResult frontEnd = compile("bytecode-simple");
+        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.stats().direct()).isEqualTo(1);
+        assertThat(result.stats().fallback()).isEqualTo(0);
+    }
+
+    @Test
+    void crossFileUnitsCompileDirectlyWithCorrectStats() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-crossfile");
         BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
 
         assertThat(result.hasErrors())
@@ -94,7 +106,7 @@ class BytecodeBackendTest {
         assertThat(result.stats().direct())
                 .as("direct count — fallback: " + result.stats().fallback()
                         + " diagnostics: " + result.diagnostics())
-                .isEqualTo(1);
+                .isEqualTo(2);
         assertThat(result.stats().fallback()).isEqualTo(0);
     }
 

@@ -4,6 +4,8 @@ import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import com.github.javaparser.resolution.model.SymbolReference;
+import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParserClassDeclaration;
+import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParserInterfaceDeclaration;
 
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -32,6 +34,13 @@ public class MvelSourceTypeSolver implements TypeSolver {
         ClassOrInterfaceDeclaration decl = signatures.get(name);
         if (decl == null) {
             return SymbolReference.unsolved();
+        }
+        if (decl.findCompilationUnit().isPresent()) {
+            TypeSolver solver = parent != null ? parent : this;
+            ResolvedReferenceTypeDeclaration resolved = decl.isInterface()
+                    ? new JavaParserInterfaceDeclaration(decl, solver)
+                    : new JavaParserClassDeclaration(decl, solver);
+            return SymbolReference.solved(resolved);
         }
         return SymbolReference.solved(new MvelSourceTypeDeclaration(name, decl));
     }
