@@ -171,12 +171,12 @@ covers: mvel/mvel#736
   - [x] Batch 4: Parity
     - [x] Task 7: Compiled/interpreted parity harness
 - [ ] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← active
-  - [ ] Batch 1: Skeleton
-    - [ ] Task 1: Create module POM and Mojos
-  - [ ] Batch 2: Schema+cross-file
-    - [ ] Task 2: Schema and cross-file integration tests
-  - [ ] Batch 3: Errors+bytecode
-    - [ ] Task 3: Error reporting and bytecode mode tests
+  - [x] Batch 1: Skeleton
+    - [x] Task 1: Create module POM and Mojos
+  - [x] Batch 2: Schema+cross-file
+    - [x] Task 2: Schema and cross-file integration tests
+  - [x] Batch 3: Errors+bytecode
+    - [x] Task 3: Error reporting and bytecode mode tests
   - [ ] Batch 4: DX+config
     - [ ] Task 4: SMAP and configuration tests
   - [ ] Batch 5: Parity
