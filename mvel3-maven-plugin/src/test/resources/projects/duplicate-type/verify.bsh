@@ -1,0 +1,19 @@
+import java.io.*;
+import java.nio.file.*;
+
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()));
+
+// Error must mention the collision between the two source files
+if (log.indexOf("TYPE_COLLISION") < 0 && log.indexOf("defined in both") < 0) {
+    throw new RuntimeException("Expected TYPE_COLLISION error naming both source files");
+}
+
+// Error must reference the .mvel file
+if (log.indexOf("Employee.mvel") < 0) {
+    throw new RuntimeException("Error should reference Employee.mvel");
+}
+
+// Error must reference the .schema.json file
+if (log.indexOf("Employee.schema.json") < 0) {
+    throw new RuntimeException("Error should reference Employee.schema.json");
+}

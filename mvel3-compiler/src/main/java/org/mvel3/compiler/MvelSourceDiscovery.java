@@ -33,11 +33,14 @@ public class MvelSourceDiscovery {
     public Result discover(List<Path> sourceRoots) {
         List<Path> mvelFiles = new ArrayList<>();
         Map<String, SchemaFile> schemaFiles = new LinkedHashMap<>();
+        Map<String, Path> mvelFqns = new LinkedHashMap<>();
         List<MvelDiagnostic> diagnostics = new ArrayList<>();
 
         for (Path root : sourceRoots) {
-            scanRoot(root, mvelFiles, schemaFiles, diagnostics);
+            scanRoot(root, mvelFiles, mvelFqns, schemaFiles, diagnostics);
         }
+
+        checkMvelSchemaCollisions(mvelFqns, schemaFiles, diagnostics);
 
         List<TypeDescriptor> parsed = parseSchemas(schemaFiles, diagnostics);
         List<TypeDescriptor> sorted = topologicalSort(parsed, diagnostics);
@@ -49,6 +52,7 @@ public class MvelSourceDiscovery {
     }
 
     private void scanRoot(Path root, List<Path> mvelFiles,
+                          Map<String, Path> mvelFqns,
                           Map<String, SchemaFile> schemaFiles,
                           List<MvelDiagnostic> diagnostics) {
         if (!Files.isDirectory(root)) return;
@@ -59,6 +63,17 @@ public class MvelSourceDiscovery {
                     String fileName = file.getFileName().toString();
                     if (fileName.endsWith(".mvel")) {
                         mvelFiles.add(file);
+                        String fqn = deriveMvelFqn(root, file);
+                        if (mvelFqns.containsKey(fqn)) {
+                            diagnostics.add(new MvelDiagnostic(
+                                    MvelDiagnostic.Severity.ERROR,
+                                    MvelDiagnostic.Phase.SCHEMA_DISCOVERY,
+                                    file.toString(), 0, 0, "TYPE_COLLISION",
+                                    "Type '" + fqn + "' defined in multiple .mvel files: " +
+                                            mvelFqns.get(fqn) + " and " + file));
+                        } else {
+                            mvelFqns.put(fqn, file);
+                        }
                     } else if (fileName.endsWith(".schema.json") || fileName.endsWith(".schema.yaml")) {
                         String fqn = deriveFqn(root, file);
                         if (schemaFiles.containsKey(fqn)) {
@@ -78,6 +93,32 @@ public class MvelSourceDiscovery {
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to scan source root: " + root, e);
         }
+    }
+
+    private void checkMvelSchemaCollisions(Map<String, Path> mvelFqns,
+                                             Map<String, SchemaFile> schemaFiles,
+                                             List<MvelDiagnostic> diagnostics) {
+        for (Map.Entry<String, SchemaFile> entry : schemaFiles.entrySet()) {
+            String fqn = entry.getKey();
+            Path mvelFile = mvelFqns.get(fqn);
+            if (mvelFile != null) {
+                diagnostics.add(new MvelDiagnostic(
+                        MvelDiagnostic.Severity.ERROR,
+                        MvelDiagnostic.Phase.SCHEMA_DISCOVERY,
+                        mvelFile.toString(), 0, 0, "TYPE_COLLISION",
+                        "Type '" + fqn + "' defined in both " +
+                                mvelFile + " and " + entry.getValue().path()));
+            }
+        }
+    }
+
+    static String deriveMvelFqn(Path root, Path file) {
+        Path relative = root.relativize(file);
+        String path = relative.toString();
+        if (path.endsWith(".mvel")) {
+            path = path.substring(0, path.length() - 5);
+        }
+        return path.replace('/', '.').replace('\\', '.');
     }
 
     private List<TypeDescriptor> parseSchemas(Map<String, SchemaFile> schemaFiles,

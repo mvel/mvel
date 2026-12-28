@@ -1,0 +1,16 @@
+package com.example.model;
+
+public class Employee {
+
+    public String name;
+    public int age;
+
+    public Employee(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    public String summary() {
+        return name + " (age " + age + ")";
+    }
+}
