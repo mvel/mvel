@@ -1126,7 +1126,7 @@ public final class IrBuilder {
                 throw unsupported(m, "a body that should not be there, or one that should");
             }
         }
-        if ((cls.access & Opcodes.ACC_INTERFACE) != 0) {
+        if ((cls.access & Opcodes.ACC_INTERFACE) != 0 && (def.access & Opcodes.ACC_PRIVATE) == 0) {
             def.access |= Opcodes.ACC_PUBLIC;
         }
         def.signature = signatureOf(m, decl);
@@ -1524,6 +1524,14 @@ public final class IrBuilder {
     }
 
     private Ir.Stmt localEnum(com.github.javaparser.ast.body.EnumDeclaration decl) {
+        // ClassManager cannot load a local enum class by the name the evaluator references it
+        // (the evaluator uses $EnumName but javac/nameClasses uses $1EnumName). Decline for now;
+        // file-mode enums go through build() as top-level types and use Enums.java directly.
+        throw unsupported(decl, "local enum in a method");
+    }
+
+    @SuppressWarnings("unused") // infrastructure for file-mode build() — will be called from buildEnum()
+    private Ir.Stmt localEnumImpl(com.github.javaparser.ast.body.EnumDeclaration decl) {
         ClassRules.annotations(decl.getAnnotations(), false);
         int modifiers = Opcodes.ACC_FINAL | Opcodes.ACC_ENUM;
         boolean hasClassBodies = decl.getEntries().stream().anyMatch(e -> !e.getClassBody().isEmpty());
@@ -1546,7 +1554,7 @@ public final class IrBuilder {
             field.descriptor = "L" + context.def.name + ";";
             context.def.fields.add(field);
         }
-        hierarchy.register(context.def.name, context.def.superName, false);
+        hierarchy.registerUnit(context.def.name, new ClassHierarchy.ClassInfo(context.def.access, context.def.superName, context.def.interfaces, null));
         Ir.MethodDef init = new Ir.MethodDef();
         init.name = "<init>";
         init.access = Opcodes.ACC_PRIVATE;

@@ -94,7 +94,7 @@ final class Enums {
                     List.of(new Ir.Const(name, Type.getObjectType("java/lang/String")),
                             new Ir.Const(i, Type.INT_TYPE)));
             Ir.FieldStore store = new Ir.FieldStore(cls.name, name, enumType, null, newConst);
-            block.statements.add(0, new Ir.ExprStmt(store));
+            block.statements.add(i, new Ir.ExprStmt(store));
             arrayElements.add(new Ir.FieldLoad(cls.name, name, enumType, null));
         }
 

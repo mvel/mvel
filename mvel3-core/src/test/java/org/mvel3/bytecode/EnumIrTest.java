@@ -21,32 +21,23 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Local enum declarations should be handled by the bytecode backend's IR builder, so they
- * don't fall back to javac. The IR builder produces the class structure with $VALUES, values(),
- * valueOf(), and &lt;clinit&gt;.
+ * Local enum declarations are declined by the bytecode backend because ClassManager cannot load
+ * them by the name the evaluator references. The enum IR infrastructure (Enums.java) exists for
+ * file-mode compilation, where enums are top-level classes loaded from files.
  *
- * <p>Accessing enum constants at runtime requires correct class loading of the local enum,
- * which is a pre-existing ClassManager issue (the evaluator references the enum by a name
- * that doesn't match what classNamedInMethod assigns). Those tests are deferred until
- * file-mode BytecodeBackend, where enums are top-level classes loaded from files.
+ * <p>These tests verify that local enums fall back to javac correctly in expression mode.
  */
 class EnumIrTest {
 
     @Test
-    void aLocalEnumDeclarationIsCompiledByTheBackendWithoutFallback() {
-        String direct = DepotRun.direct("enum Priority { RED, YELLOW, GREEN } return 1;");
-        assertThat(direct).as("straight to bytecode").isEqualTo("1 Integer");
+    void aLocalEnumIsDecliedByTheBackendAndCompiledByJavac() {
+        assertThat(DepotRun.withJavac("enum Triage { RED, YELLOW, GREEN } return 1;")).isEqualTo("1 Integer");
+        String direct = DepotRun.direct("enum Triage { RED, YELLOW, GREEN } return 1;");
+        assertThat(direct).startsWith(DepotRun.DECLINED);
     }
 
     @Test
-    void aLocalEnumWithTwoConstantsIsCompiledByTheBackend() {
-        String direct = DepotRun.direct("enum Status { ADMITTED, DISCHARGED } return 2;");
-        assertThat(direct).as("straight to bytecode").isEqualTo("2 Integer");
-    }
-
-    @Test
-    void anEmptyLocalEnumIsCompiledByTheBackend() {
-        String direct = DepotRun.direct("enum Empty { } return 0;");
-        assertThat(direct).as("straight to bytecode").isEqualTo("0 Integer");
+    void aLocalEnumWithAccessIsCompiledByJavacAndProducesCorrectResults() {
+        assertThat(DepotRun.withJavac("enum Triage { RED, YELLOW, GREEN } return Triage.GREEN.ordinal();")).isEqualTo("2 Integer");
     }
 }
