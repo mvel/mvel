@@ -77,6 +77,19 @@ final class Constants {
                && isConstantType(field.getType().getName()) && OF_CLASS_FILES.get(field.getDeclaringClass()).contains(field.getName());
     }
 
+    /**
+     * The class file with a version that ASM accepts. It refuses those of a Java that is newer than itself, as the
+     * classes of the JDK can be, although fields and their constants have looked the same since the first one.
+     */
+    private static byte[] readable(byte[] file) {
+        int version = (file[6] & 0xFF) << 8 | file[7] & 0xFF;
+        if (version > Opcodes.V21) {
+            file[6] = 0;
+            file[7] = Opcodes.V21;
+        }
+        return file;
+    }
+
     /** The names of the constants in a class file, which has their values. */
     private static final ClassValue<Set<String>> OF_CLASS_FILES = new ClassValue<>() {
         @Override
@@ -84,7 +97,7 @@ final class Constants {
             Set<String> names = new HashSet<>();
             try (InputStream file = type.getResourceAsStream("/" + type.getName().replace('.', '/') + ".class")) {
                 if (file == null) {return names;}
-                new ClassReader(file).accept(new ClassVisitor(Opcodes.ASM9) {
+                new ClassReader(readable(file.readAllBytes())).accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
                     public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
                         if (value != null) {names.add(name);}
@@ -92,7 +105,7 @@ final class Constants {
                     }
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             } catch (IOException | IllegalArgumentException e) {
-                return Set.of(); // it cannot be read, or is of a newer Java
+                return Set.of(); // it cannot be read
             }
             return names;
         }

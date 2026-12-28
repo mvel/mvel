@@ -1,6 +1,8 @@
 package org.mvel3.tck;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledForJreRange;
+import org.junit.jupiter.api.condition.JRE;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mvel3.MVEL;
@@ -101,7 +103,6 @@ public class DeclaredTypeTest {
             "A a = new B(); return a.f(a.f(\"x\") > 0 ? \"y\" : \"z\");      | 1",
             "A a = new B(); Supplier<Integer> s = () -> a.v; return s.get(); | 1",
             "Object o = new B(); if (o instanceof A a) { return a.v; } return 0;               | 1",
-            "Object o = new B(); return switch (o) { case A a -> a.v; default -> 0; };         | 1",
             "A a = new B(); Function<String, Integer> f = a::f; return f.apply(\"x\");         | 1",
             "B b = new B(); Function<String, Integer> f = b::f; return f.apply(\"x\");         | 2",
     })
@@ -255,6 +256,12 @@ public class DeclaredTypeTest {
         check("Object o = 5 > 3 ? Integer.MAX_VALUE : 'a'; return o;", Integer.MAX_VALUE);
         check("Object o = 5 > 3 ? 1 : Math.PI; return o;", 1.0);
         check("class A { int x = 98; Object f() { return 5 > 3 ? this.x : 2L; } } return new A().f();", 98L);
+    }
+
+    @Test
+    @EnabledForJreRange(min = JRE.JAVA_21) // javac has no patterns in a switch before
+    void ofAPatternInASwitch() {
+        check(CLASSES + "Object o = new B(); return switch (o) { case A a -> a.v; default -> 0; };", 1);
     }
 
     /** Java infers their type from the arguments. */
