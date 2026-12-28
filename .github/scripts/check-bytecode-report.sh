@@ -14,9 +14,11 @@ set -euo pipefail
 # What javac compiles instead in the whole test suite. The backend does not compile a record pattern (5), a switch with
 # patterns or case null (4), one whose values have different types (2), an annotation in a class (4, there on purpose for
 # tests of the hand-over), a type parameter with a bound (2), an enum, an interface or a type inside a class (11, all in
-# ScriptTypesTest), and what depends on a type that the solver does not know (4). Java 17 has fewer: it has no such
-# patterns.
-expected_gaps=32
+# ScriptTypesTest), and what depends on a type that the solver does not know (4). DeclaredTypeTest has 11 more: a type
+# parameter with a bound (2), an interface or a type inside a class (2), a conditional with a constant of a class that is
+# not in the script (3), a switch with patterns (1), and what depends on a type that the solver does not know (3).
+# Java 17 has fewer: it has no such patterns.
+expected_gaps=43
 
 report="${1:?usage: check-bytecode-report.sh <report file>}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"

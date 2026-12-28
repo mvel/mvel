@@ -121,6 +121,41 @@ public class EvalContext {
         return type != null || staticTypes == null ? type : staticTypes.get(name);
     }
 
+    /** The declared type of a variable with its type arguments, or null if it is not known. */
+    java.lang.reflect.Type getDeclaredType(String name) {
+        if (!variables.containsKey(name)) {return parent == null ? null : parent.getDeclaredType(name);}
+        Class<?> type = FunctionalTypes.rawClass(variableTypes.get(name));
+        String   text = typeTexts == null ? null : typeTexts.get(name);
+        return type == null || text == null ? type : withTypeArguments(type, text, this::resolveGenericType);
+    }
+
+    /** The names of the variables whose value the compiler knows. */
+    private Set<String> constants;
+
+    void setConstant(String name) {
+        if (constants == null) {constants = new java.util.HashSet<>();}
+        constants.add(name);
+    }
+
+    /** Whether the name stands for a constant, which is final and has a constant expression as its value. */
+    boolean isConstant(String name) {
+        if (variables.containsKey(name)) {return constants != null && constants.contains(name);}
+        if (parent != null) {return parent.isConstant(name);}
+        java.lang.reflect.Field imported = findImportedConstant(name);
+        return imported != null && Constants.isConstant(imported);
+    }
+
+    private Map<org.antlr.v4.runtime.ParserRuleContext, java.util.Optional<java.lang.reflect.Type>> expressionTypes;
+
+    /** The types of the expressions of the script that are known so far. Lambdas may look them up in other threads. */
+    Map<org.antlr.v4.runtime.ParserRuleContext, java.util.Optional<java.lang.reflect.Type>> getExpressionTypes() {
+        if (parent != null) {return parent.getExpressionTypes();}
+        synchronized (variableTypes) {
+            if (expressionTypes == null) {expressionTypes = new java.util.concurrent.ConcurrentHashMap<>();}
+            return expressionTypes;
+        }
+    }
+
     /** Declares a variable that is assigned without a declaration. */
     Object addVariable(String name, Class<?> type, Object value) {
         return isTransparent ? parent.addVariable(name, type, value) : declareVariable(name, type, value);
@@ -223,6 +258,7 @@ public class EvalContext {
     public void declareVariable(String name, Object value) {
         variables.put(name, value);
         variableTypes.remove(name);
+        if (constants != null) {constants.remove(name);}
         if (typeTexts != null) {typeTexts.remove(name);}
     }
 
@@ -231,6 +267,7 @@ public class EvalContext {
         Object converted = Conversions.assign(value, type);
         variables.put(name, converted);
         variableTypes.put(name, type);
+        if (constants != null) {constants.remove(name);}
         return converted;
     }
 
@@ -462,16 +499,26 @@ public class EvalContext {
      * takes or returns may stand for another functional interface.
      */
     public java.lang.reflect.Type resolveType(String name) {
-        Class<?> raw   = resolveClass(name);
-        int      start = name.indexOf('<');
-        if (start < 0 || !name.endsWith(">") || !MethodInvoker.isFunctionalInterface(raw)) {return raw;}
+        Class<?> raw = resolveClass(name);
+        return MethodInvoker.isFunctionalInterface(raw) ? withTypeArguments(raw, name, this::resolveType) : raw;
+    }
+
+    /** Resolves the name of any type with its type arguments. A type variable stands for its bound. */
+    java.lang.reflect.Type resolveGenericType(String name) {
+        return withTypeArguments(resolveClassOrVariable(InterpreterValidator.withoutGenerics(name)), name, this::resolveGenericType);
+    }
+
+    /** @param name the type as it is written, or only its type arguments */
+    static java.lang.reflect.Type withTypeArguments(Class<?> raw, String name, java.util.function.Function<String, java.lang.reflect.Type> resolver) {
+        int start = name.indexOf('<');
+        if (start < 0 || !name.endsWith(">") || name.endsWith("<>")) {return raw;}
         List<java.lang.reflect.Type> arguments = new java.util.ArrayList<>();
         int depth = 0;
         int from  = start + 1;
         for (int i = from; i < name.length(); i++) {
             char c = name.charAt(i);
             if (depth == 0 && (c == ',' || i == name.length() - 1)) {
-                arguments.add(resolveTypeArgument(name.substring(from, i).trim()));
+                arguments.add(resolveTypeArgument(name.substring(from, i).trim(), resolver));
                 from = i + 1;
             }
             depth += c == '<' ? 1 : c == '>' ? -1 : 0;
@@ -480,9 +527,9 @@ public class EvalContext {
     }
 
     /** A type argument, or Object if it is not known. A wildcard stands for its bound. */
-    private java.lang.reflect.Type resolveTypeArgument(String name) {
+    private static java.lang.reflect.Type resolveTypeArgument(String name, java.util.function.Function<String, java.lang.reflect.Type> resolver) {
         try {
-            return resolveType(name.replaceFirst("^\\?\\s*(extends|super)", "").trim());
+            return resolver.apply(name.replaceFirst("^\\?\\s*(extends|super)", "").trim());
         } catch (RuntimeException e) {
             return Object.class;
         }

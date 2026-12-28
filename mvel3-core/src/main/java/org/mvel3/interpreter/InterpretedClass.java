@@ -152,7 +152,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
         this.outerClass     = outerClass;
         this.isInner        = isInner;
         this.access         = access;
-        this.typeParameters = new HashMap<>();
+        this.typeParameters = new java.util.LinkedHashMap<>();
         this.memberTypes    = new java.util.LinkedHashMap<>();
         this.constructors   = new ArrayList<>();
         this.methods        = new ArrayList<>();
@@ -518,6 +518,100 @@ public final class InterpretedClass implements InterpretedObject.Code {
         return value != null && value.expression() != null && isLiteral(value.expression());
     }
 
+    /** Stands for a type of which nothing is known. */
+    private static final java.lang.reflect.Type UNKNOWN = List.class.getTypeParameters()[0];
+
+    /**
+     * The type of a field, or what a method returns, as the script writes it. The JVM class only has it without
+     * most type arguments.
+     *
+     * @param owner the type that has the member, whose type arguments stand for the type parameters
+     * @return the type, or null if the member is not one that a script declares with a type
+     */
+    static java.lang.reflect.Type writtenType(java.lang.reflect.Member member, java.lang.reflect.Type owner) {
+        InterpretedClass code = firstCodeOf(member.getDeclaringClass());
+        if (code == null) {return null;}
+        Set<String> generics = Set.of();
+        String      text     = null;
+        if (member instanceof Field) {
+            text = code.fields.stream().filter(field -> field.name().equals(member.getName())).findFirst().map(FieldDeclaration::text).orElse(null);
+        } else if (member instanceof Method method) {
+            Member declared = code.methods.stream().filter(m -> m.name.equals(method.getName()) && m.descriptor().equals(Type.getMethodDescriptor(method)))
+                                          .findFirst().orElse(null);
+            if (declared != null) {
+                generics = declared.generics.keySet();
+                text     = declared.returnText;
+            }
+            if (text == null && method.getParameterCount() == 0) { // the accessor of a record
+                text = code.components.stream().filter(component -> component.name().equals(method.getName())).findFirst().map(Parameter::text).orElse(null);
+            }
+        }
+        return text == null ? null : code.resolveWritten(text, code.argumentsIn(owner), generics);
+    }
+
+    private java.lang.reflect.Type resolveWritten(String text, Map<String, java.lang.reflect.Type> arguments, Set<String> generics) {
+        if (generics.contains(text)) {return UNKNOWN;} // Java infers it from the call
+        if (arguments.containsKey(text)) {return arguments.get(text);}
+        if (typeParameters.containsKey(text)) {
+            Class<?> bound = classOf(typeParameters.get(text));
+            return bound == Object.class ? UNKNOWN : bound;
+        }
+        try {
+            return EvalContext.withTypeArguments(inside().resolveClassOrVariable(InterpreterValidator.withoutGenerics(text)), text,
+                                                 argument -> resolveWritten(argument, arguments, generics));
+        } catch (RuntimeException e) {
+            return UNKNOWN;
+        }
+    }
+
+    /** What the type parameters of this class stand for in a type that is this class, or extends it. */
+    private Map<String, java.lang.reflect.Type> argumentsIn(java.lang.reflect.Type type) {
+        Map<String, java.lang.reflect.Type> arguments = new HashMap<>();
+        if (parentOf(type, getType()) instanceof FunctionalTypes.Parameterized parameterized && parameterized.arguments().size() == typeParameters.size()) {
+            int i = 0;
+            for (String name : typeParameters.keySet()) {arguments.put(name, parameterized.arguments().get(i++));}
+        }
+        return arguments;
+    }
+
+    /**
+     * The type that a type extends or implements, with its type arguments. The JVM class of a script does not have them.
+     *
+     * @return the parent, or the first one on the way to it that no script declares
+     */
+    static java.lang.reflect.Type parentOf(java.lang.reflect.Type type, Class<?> parent) {
+        InterpretedClass code = firstCodeOf(FunctionalTypes.rawClass(type));
+        if (code == null || code.getType() == parent) {return type;}
+        Map<String, java.lang.reflect.Type> arguments = code.argumentsIn(type);
+        for (ParserRuleContext written : code.isAnonymous ? code.createdName() : code.writtenParents()) {
+            java.lang.reflect.Type extended = code.resolveWritten(written.getText(), arguments, Set.of());
+            if (parent.isAssignableFrom(FunctionalTypes.rawClass(extended))) {return parentOf(extended, parent);}
+        }
+        return type;
+    }
+
+    /** What an anonymous class extends, as it is written, or nothing if it is the body of a constant or of an inner class. */
+    private List<ParserRuleContext> createdName() {
+        return declaration.getParent() != null && declaration.getParent().getParent() instanceof Mvel3Parser.CreatorContext creator
+               && creator.createdName() != null ? List.of(creator.createdName()) : List.of();
+    }
+
+    /** The fields whose value is a constant expression, as far as anything has asked. */
+    private final Map<String, Boolean> constantFields = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether the field is a constant, which has a constant expression as its value. */
+    boolean isConstant(String name) {
+        Boolean known = constantFields.get(name);
+        if (known != null) {return known;}
+        constantFields.put(name, false); // in case it depends on itself
+        boolean isConstant = fields.stream().anyMatch(
+                field -> field.name().equals(name) && field.isFinal() && Constants.isConstantType(field.type().getClassName())
+                         && field.value() != null && field.value().expression() != null
+                         && Constants.isConstant(field.value().expression(), new ClassScope(scope, this, null)));
+        constantFields.put(name, isConstant);
+        return isConstant;
+    }
+
     private static boolean isLiteral(ParserRuleContext expression) {
         return expression instanceof Mvel3Parser.LiteralContext
                || (expression instanceof Mvel3Parser.PrimaryExpressionContext || expression instanceof Mvel3Parser.PrimaryContext
@@ -700,7 +794,7 @@ public final class InterpretedClass implements InterpretedObject.Code {
     }
 
     /** What the class was made from, or null if it is not a class of a script. */
-    private static InterpretedClass firstCodeOf(Class<?> type) {
+    static InterpretedClass firstCodeOf(Class<?> type) {
         return type.getClassLoader() instanceof Loader loader ? loader.codes.get(type.getName()) : null;
     }
 
@@ -1440,6 +1534,18 @@ public final class InterpretedClass implements InterpretedObject.Code {
         Class<?> getStaticType(String name) {
             Field field = field(name);
             return field == null ? super.getStaticType(name) : field.getType();
+        }
+
+        @Override
+        java.lang.reflect.Type getDeclaredType(String name) {
+            Field field = field(name);
+            return field == null ? super.getDeclaredType(name) : DeclaredTypes.typeOf(field, owner.getType());
+        }
+
+        @Override
+        boolean isConstant(String name) {
+            Field field = owner.findField(name);
+            return field == null ? super.isConstant(name) : Constants.isConstant(field);
         }
 
         @Override

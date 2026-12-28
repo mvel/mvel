@@ -78,20 +78,30 @@ final class FunctionalTypes {
         for (Type parent : raw.getGenericInterfaces()) {
             addTypeArguments(parent, known);
         }
+        if (raw.getGenericSuperclass() != null) {addTypeArguments(raw.getGenericSuperclass(), known);}
     }
 
-    private static Type resolve(Type type, Map<TypeVariable<?>, Type> known) {
-        if (type instanceof TypeVariable<?>) {return known.getOrDefault(type, rawClass(type));}
+    /** The type of a member with the type arguments of the type that has it. A type variable that has none stays one. */
+    static Type resolve(Type type, Type owner) {
+        return type == null || type instanceof Class<?> ? type : resolve(type, typeArguments(owner));
+    }
+
+    static Type resolve(Type type, Map<TypeVariable<?>, Type> known) {
+        if (type instanceof TypeVariable<?>) {return known.getOrDefault(type, type);}
         if (type instanceof WildcardType wildcard) {return resolve(bound(wildcard), known);}
         if (type instanceof ParameterizedType parameterized) {
             return new Parameterized(rawClass(type), java.util.Arrays.stream(parameterized.getActualTypeArguments())
                                                                      .map(argument -> resolve(argument, known)).toList());
         }
+        if (type instanceof GenericArrayType array) {
+            Type component = resolve(array.getGenericComponentType(), known);
+            return component instanceof TypeVariable<?> ? type : rawClass(component).arrayType();
+        }
         return type;
     }
 
     /** What a wildcard stands for in the type of a lambda (JLS 9.9). */
-    private static Type bound(WildcardType wildcard) {
+    static Type bound(WildcardType wildcard) {
         return wildcard.getLowerBounds().length > 0 ? wildcard.getLowerBounds()[0] : wildcard.getUpperBounds()[0];
     }
 }

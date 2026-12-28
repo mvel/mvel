@@ -13,9 +13,14 @@ public class InterpretedMethodReference {
     private final String methodName;
 
     public InterpretedMethodReference(Object target, String methodName) {
+        this(target, target.getClass(), methodName);
+    }
+
+    /** @param type the type of the object that has the methods, which is its class or the declared type */
+    InterpretedMethodReference(Object target, Class<?> type, String methodName) {
         this.kind = Kind.BOUND;
         this.target = target;
-        this.targetType = target.getClass();
+        this.targetType = type;
         this.methodName = methodName;
     }
 

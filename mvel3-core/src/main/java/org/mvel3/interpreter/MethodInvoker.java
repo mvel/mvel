@@ -80,12 +80,16 @@ public class MethodInvoker {
             java.util.function.Consumer.class, java.util.function.BiConsumer.class);
 
     public static Object invoke(Object target, String name, Object[] args) {
-        return invoke(target, name, args, method -> {});
+        return invoke(target, target.getClass(), name, args, method -> {});
     }
 
-    /** @param selected gets the method that is called */
-    static Object invoke(Object target, String name, Object[] args, java.util.function.Consumer<Method> selected) {
-        Target<Method> method = find(target, name, args);
+    /**
+     * @param type     the type that has the methods to choose from: the class of the object, or the declared type
+     * @param selected gets the method that is called
+     */
+    static Object invoke(Object target, Class<?> type, String name, Object[] args, java.util.function.Consumer<Method> selected) {
+        Target<Method> method = find(type, name, args);
+        if (method == null && type != target.getClass()) {method = find(target.getClass(), name, args);}
         if (method != null) {selected.accept(method.executable());}
         if (method == null && target instanceof Iterable<?> iterable && !(target instanceof MvelIterable)
             && !methods(MvelIterable.class, name, false).isEmpty()) {
@@ -107,15 +111,15 @@ public class MethodInvoker {
         return invoke(target, method, method.arguments(args));
     }
 
-    /** @return the method of the object that accepts the arguments, or null if there is none */
-    static Target<Method> find(Object target, String name, Object[] args) {
-        var key = new MethodCacheKey(target.getClass(), name, argTypeList(args));
+    /** @return the method of the type that accepts the arguments, or null if there is none */
+    static Target<Method> find(Class<?> type, String name, Object[] args) {
+        var key = new MethodCacheKey(type, name, argTypeList(args));
         Target<Method> method = METHOD_CACHE.get(key);
         if (method == null) {
-            method = Target.select(methods(target.getClass(), name, false), args);
+            method = Target.select(methods(type, name, false), args);
             if (method != null) {
-                method = new Target<>(findAccessibleMethod(method.executable(), target.getClass()), method.varArgs());
-                if (!(target instanceof InterpretedObject)) {METHOD_CACHE.put(key, method);} // else it would keep the class for ever
+                method = new Target<>(findAccessibleMethod(method.executable(), type), method.varArgs());
+                if (!InterpretedObject.class.isAssignableFrom(type)) {METHOD_CACHE.put(key, method);} // else it would keep the class for ever
             }
         }
         return method;
@@ -639,7 +643,7 @@ public class MethodInvoker {
             return create(ref.getTargetType(), ref.withCode(args));
         }
         if (ref.getKind() == InterpretedMethodReference.Kind.BOUND) {
-            return invoke(ref.getTarget(), ref.getMethodName(), args);
+            return invoke(ref.getTarget(), ref.getTargetType(), ref.getMethodName(), args, method -> {});
         }
         if (Target.select(methods(ref.getTargetType(), ref.getMethodName(), true), args) != null) {
             return invokeStatic(ref.getTargetType(), ref.getMethodName(), args);

@@ -3,8 +3,6 @@ package org.mvel3.interpreter;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -37,12 +35,16 @@ final class NumericTypes {
             return unary.prefix.getText().length() == 2 ? operand : promote(operand, operand);
         }
         if (expression instanceof Mvel3Parser.BinaryOperatorExpressionContext binary) {
+            if (isShift(binary)) {
+                Class<?> shifted = of(binary.expression(0));
+                return promote(shifted, shifted);
+            }
             return binary.bop != null && ARITHMETIC.contains(binary.bop.getText())
                    ? promote(of(binary.expression(0)), of(binary.expression(1)))
                    : null;
         }
         if (expression instanceof Mvel3Parser.MemberReferenceExpressionContext || expression instanceof Mvel3Parser.SquareBracketExpressionContext) {
-            Class<?> type = classOf(expression);
+            Class<?> type = new DeclaredTypes(context).classOf(expression);
             return type == null ? null : primitive(type);
         }
         if (expression instanceof Mvel3Parser.ExpressionSwitchContext value) {return of(value.switchExpression());}
@@ -50,6 +52,10 @@ final class NumericTypes {
         return expression instanceof Mvel3Parser.TernaryExpressionContext conditional
                ? common(List.of(conditional.expression(1), conditional.expression(2)))
                : null;
+    }
+
+    private static boolean isShift(Mvel3Parser.BinaryOperatorExpressionContext binary) {
+        return binary.bop == null; // the grammar has no single sign for it
     }
 
     /** The type that the values of a switch have in common. */
@@ -99,56 +105,6 @@ final class NumericTypes {
         return primary.expression() != null ? of(primary.expression()) : null;
     }
 
-    /** The declared class of a variable, or of a method, property or element of something that has one, or null. */
-    private Class<?> classOf(ParseTree expression) {
-        if (expression instanceof Mvel3Parser.PrimaryExpressionContext nested) {
-            Mvel3Parser.PrimaryContext primary = nested.primary();
-            if (primary.expression() != null) {return classOf(primary.expression());}
-            return primary.identifier() == null ? null : context.getStaticType(primary.identifier().getText());
-        }
-        if (expression instanceof Mvel3Parser.SquareBracketExpressionContext element) {
-            Class<?> array = classOf(element.expression(0));
-            return array == null ? null : array.getComponentType();
-        }
-        if (!(expression instanceof Mvel3Parser.MemberReferenceExpressionContext member) || !".".equals(member.bop.getText())) {return null;}
-        Class<?> owner    = classOf(member.expression());
-        boolean  isStatic = owner == null && !context.hasVariable(member.expression().getText());
-        if (isStatic) {owner = named(member.expression());}
-        if (owner == null) {return null;}
-        if (member.methodCall() != null && member.methodCall().identifier() != null) {
-            return returned(MethodInvoker.boxType(owner), member.methodCall(), isStatic);
-        }
-        return member.identifier() == null || isStatic ? null : ReflectivePropertyResolver.typeOf(owner, member.identifier().getText());
-    }
-
-    /** The class that the expression names, or null. */
-    private Class<?> named(Mvel3Parser.ExpressionContext name) {
-        if (!name.getText().matches("([a-z_][\\w]*\\.)*[A-Z]\\w*")) {return null;}
-        try {
-            return context.resolveClass(name.getText());
-        } catch (RuntimeException e) {
-            return null; // no class, or one that the script may not use
-        }
-    }
-
-    /** What the method returns, if that does not depend on which of several it is, or their parameters tell which. */
-    private Class<?> returned(Class<?> owner, Mvel3Parser.MethodCallContext call, boolean isStatic) {
-        String          name       = call.identifier().getText();
-        List<ParseTree> arguments  = call.arguments().expressionList() == null ? List.of() : List.copyOf(call.arguments().expressionList().expression());
-        List<Method>    candidates = new ArrayList<>();
-        for (Method method : owner.getMethods()) {
-            if (method.getName().equals(name) && method.getParameterCount() == arguments.size() && !method.isBridge()
-                && (!isStatic || Modifier.isStatic(method.getModifiers()))) {
-                candidates.add(method);
-            }
-        }
-        if (candidates.stream().map(Method::getReturnType).distinct().count() > 1) {
-            List<Class<?>> types = arguments.stream().<Class<?>>map(this::of).collect(java.util.stream.Collectors.toList());
-            candidates.removeIf(method -> !List.of(method.getParameterTypes()).equals(types));
-        }
-        return candidates.isEmpty() ? null : candidates.get(0).getReturnType();
-    }
-
     /** The type of a variable whose scope is over, or never began: one that a branch of a switch declares for itself. */
     private Class<?> declaredBefore(ParseTree user, String name) {
         for (ParseTree inner = user, block = user.getParent(); block != null; inner = block, block = block.getParent()) {
@@ -186,20 +142,18 @@ final class NumericTypes {
         return types.stream().reduce(int.class, NumericTypes::promote);
     }
 
-    /** Whether the expression is an int literal that fits into the smaller type. */
-    private static boolean holds(Class<?> smaller, ParseTree expression) {
-        while (expression instanceof Mvel3Parser.PrimaryExpressionContext nested && nested.primary().expression() != null) {
-            expression = nested.primary().expression();
+    /** Whether the expression is a constant of the type int whose value fits into the smaller type. */
+    private boolean holds(Class<?> smaller, ParseTree expression) {
+        if (!Constants.isConstant(expression, context)) {return false;}
+        Object constant;
+        try {
+            constant = new Mvel3InterpreterVisitor("").evaluate(expression, context);
+        } catch (RuntimeException e) {
+            return false; // such as a division by zero
         }
-        boolean isNegative = expression instanceof Mvel3Parser.UnaryOperatorExpressionContext unary && "-".equals(unary.prefix.getText());
-        if (isNegative) {expression = ((Mvel3Parser.UnaryOperatorExpressionContext) expression).expression();}
-        if (!(expression instanceof Mvel3Parser.PrimaryExpressionContext primary) || primary.primary().literal() == null
-            || !(literal(primary.primary()) instanceof Integer literal)) {
-            return false;
-        }
-        int value = isNegative ? -literal : literal;
-        if (smaller == char.class) {return value == (char) value;}
-        return smaller == byte.class ? value == (byte) value : smaller == short.class && value == (short) value;
+        if (!(constant instanceof Integer value)) {return false;}
+        if (smaller == char.class) {return value == (char) value.intValue();}
+        return smaller == byte.class ? value == value.byteValue() : smaller == short.class && value == value.shortValue();
     }
 
     private static Object literal(Mvel3Parser.PrimaryContext primary) {

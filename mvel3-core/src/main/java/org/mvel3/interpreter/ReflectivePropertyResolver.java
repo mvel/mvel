@@ -3,6 +3,7 @@ package org.mvel3.interpreter;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,10 +30,29 @@ public class ReflectivePropertyResolver implements PropertyResolver {
         return accessor.get(target);
     }
 
+    /** Whether the type has the property. */
+    static boolean has(Class<?> owner, String name) {
+        Accessor accessor = findAccessor(owner, name);
+        return accessor != null && accessor != NO_ACCESSOR;
+    }
+
+    /** Reads the property as the type has it, which is the one of the object or a supertype. */
+    static Object get(Class<?> owner, Object target, String name) {
+        return findAccessor(owner, name).get(target);
+    }
+
     /** The declared type of the property, or null if it is not known, as it may depend on type arguments. */
     static Class<?> typeOf(Class<?> owner, String name) {
+        if ("length".equals(name) && owner.isArray()) {return int.class;}
+        Member member = memberOf(owner, name);
+        java.lang.reflect.Type type = member instanceof Field field ? field.getGenericType() : member instanceof Method method ? method.getGenericReturnType() : null;
+        return type instanceof Class<?> known ? known : null;
+    }
+
+    /** The field or the method from which the property is read, or null if there is none. */
+    static Member memberOf(Class<?> owner, String name) {
         Accessor accessor = findAccessor(owner, name);
-        return accessor == null || accessor == NO_ACCESSOR ? null : accessor.type();
+        return accessor == null || accessor == NO_ACCESSOR ? null : accessor.member();
     }
 
     private static Accessor findAccessor(Class<?> clazz, String name) {
@@ -43,17 +63,7 @@ public class ReflectivePropertyResolver implements PropertyResolver {
 
     private static Accessor buildAccessor(Class<?> clazz, String name) {
         if ("length".equals(name) && clazz.isArray()) {
-            return new Accessor() {
-                @Override
-                public Object get(Object target) {
-                    return java.lang.reflect.Array.getLength(target);
-                }
-
-                @Override
-                public Class<?> type() {
-                    return int.class;
-                }
-            };
+            return java.lang.reflect.Array::getLength;
         }
         Field own = InterpretedClass.findOwnField(clazz, name);
         if (own != null) {return toFieldAccessor(own);}
@@ -78,7 +88,7 @@ public class ReflectivePropertyResolver implements PropertyResolver {
             if (java.lang.reflect.Modifier.isStatic(method.getModifiers())) {
                 handle = MethodHandles.dropArguments(handle, 0, Object.class);
             }
-            return new MethodHandleAccessor(handle, method.getName(), plain(method.getGenericReturnType()));
+            return new MethodHandleAccessor(handle, method.getName(), method);
         } catch (IllegalAccessException e) {
             return new MethodAccessor(method);
         }
@@ -90,14 +100,10 @@ public class ReflectivePropertyResolver implements PropertyResolver {
             if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                 handle = MethodHandles.dropArguments(handle, 0, Object.class);
             }
-            return new MethodHandleAccessor(handle, field.getName(), plain(field.getGenericType()));
+            return new MethodHandleAccessor(handle, field.getName(), field);
         } catch (IllegalAccessException e) {
             return new FieldAccessor(field);
         }
-    }
-
-    private static Class<?> plain(java.lang.reflect.Type type) {
-        return type instanceof Class<?> c ? c : null;
     }
 
     private static Method findMethod(Class<?> clazz, String name) {
@@ -112,12 +118,12 @@ public class ReflectivePropertyResolver implements PropertyResolver {
     private interface Accessor {
         Object get(Object target);
 
-        default Class<?> type() {
+        default Member member() {
             return null;
         }
     }
 
-    private record MethodHandleAccessor(MethodHandle handle, String name, Class<?> type) implements Accessor {
+    private record MethodHandleAccessor(MethodHandle handle, String name, Member member) implements Accessor {
         public Object get(Object target) {
             try {
                 return handle.invoke(target);
@@ -127,24 +133,24 @@ public class ReflectivePropertyResolver implements PropertyResolver {
         }
     }
 
-    private record MethodAccessor(Method method) implements Accessor {
+    private record MethodAccessor(Method member) implements Accessor {
         public Object get(Object target) {
             try {
-                return method.invoke(target);
+                return member.invoke(target);
             } catch (java.lang.reflect.InvocationTargetException e) {
                 throw MethodInvoker.sneaky(e.getCause());
             } catch (Exception e) {
-                throw new RuntimeException("Failed to invoke " + method.getName(), e);
+                throw new RuntimeException("Failed to invoke " + member.getName(), e);
             }
         }
     }
 
-    private record FieldAccessor(Field field) implements Accessor {
+    private record FieldAccessor(Field member) implements Accessor {
         public Object get(Object target) {
             try {
-                return field.get(target);
+                return member.get(target);
             } catch (Exception e) {
-                throw new RuntimeException("Failed to access field " + field.getName(), e);
+                throw new RuntimeException("Failed to access field " + member.getName(), e);
             }
         }
     }
