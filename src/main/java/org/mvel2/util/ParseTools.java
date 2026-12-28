@@ -854,7 +854,8 @@ public class ParseTools {
         else {
           while (++pos - s != 5) {
             if ((escapeStr[pos] > ('0' - 1) && escapeStr[pos] < ('9' + 1)) ||
-                (escapeStr[pos] > ('A' - 1) && escapeStr[pos] < ('F' + 1))) {
+                (escapeStr[pos] > ('A' - 1) && escapeStr[pos] < ('F' + 1)) ||
+                (escapeStr[pos] > ('a' - 1) && escapeStr[pos] < ('f' + 1))) {
             }
             else {
               throw new CompileException("illegal unicode escape sequence", escapeStr, pos);
