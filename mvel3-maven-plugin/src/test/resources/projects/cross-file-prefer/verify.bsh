@@ -1,0 +1,48 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+import java.nio.file.*;
+
+// Verify the build log confirms direct bytecode compilation with 0 fallback
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()));
+if (!log.contains("compiled directly")) {
+    throw new RuntimeException("Expected 'compiled directly' in build log for prefer backend");
+}
+
+// Same behavioral checks as the javac-backend cross-file IT
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+
+Class productClass = loader.loadClass("com.example.warehouse.Product");
+Class inventoryClass = loader.loadClass("com.example.warehouse.Inventory");
+
+Constructor[] ctors = productClass.getDeclaredConstructors();
+Constructor ctor = null;
+for (int i = 0; i < ctors.length; i++) {
+    if (ctors[i].getParameterCount() == 2) { ctor = ctors[i]; break; }
+}
+Object p1 = ctor.newInstance(new Object[] { "Widget", Double.valueOf(9.99) });
+Object p2 = ctor.newInstance(new Object[] { "Gadget", Double.valueOf(29.99) });
+
+Method label = productClass.getMethod("label", new Class[0]);
+Object lbl = label.invoke(p1, new Object[0]);
+if (!"Widget ($9.99)".equals(lbl)) {
+    throw new RuntimeException("label() returned '" + lbl + "'");
+}
+
+Object inventory = inventoryClass.getConstructor(new Class[0]).newInstance(new Object[0]);
+Object products = Array.newInstance(productClass, 2);
+Array.set(products, 0, p1);
+Array.set(products, 1, p2);
+
+Method countMethod = null;
+Method[] methods = inventoryClass.getDeclaredMethods();
+for (int i = 0; i < methods.length; i++) {
+    if (methods[i].getName().equals("countExpensive")) { countMethod = methods[i]; break; }
+}
+if (countMethod == null) throw new RuntimeException("countExpensive not found");
+
+Object count = countMethod.invoke(inventory, new Object[] { products, Double.valueOf(15.0) });
+if (!count.equals(Integer.valueOf(1))) {
+    throw new RuntimeException("countExpensive returned " + count + ", expected 1");
+}

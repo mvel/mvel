@@ -170,6 +170,51 @@ class BytecodeBackendParityTest {
                 .as(backend + ": countExpensive").isEqualTo(1);
     }
 
+    @Test
+    void mvelSugarProjectCompilesDirectlyWithSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("../mvel3-maven-plugin/src/test/resources/projects/mvel-sugar");
+
+        TranspileBackend.Result javacResult = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors").isFalse();
+        assertThat(bytecodeResult.hasErrors())
+                .as("bytecode errors: " + bytecodeResult.diagnostics())
+                .isFalse();
+        assertThat(bytecodeResult.stats().fallback())
+                .as("mvel-sugar should compile directly — diagnostics: " + bytecodeResult.diagnostics())
+                .isEqualTo(0);
+
+        verifyMvelSugar(javacResult.bytecode(), "javac");
+        verifyMvelSugar(bytecodeResult.bytecode(), "bytecode");
+    }
+
+    private void verifyMvelSugar(Map<String, byte[]> bytecode, String backend) throws Exception {
+        Class<?> helper = loadClass(bytecode, "com.example.recipe.RecipeHelper");
+        Object instance = helper.getDeclaredConstructor().newInstance();
+
+        Method totalCalories = helper.getDeclaredMethod("totalCalories", int.class, int.class, int.class);
+        assertThat(totalCalories.invoke(instance, 30, 50, 20))
+                .as(backend + ": totalCalories").isEqualTo(500);
+
+        Method classify = helper.getDeclaredMethod("classify", int.class);
+        assertThat(classify.invoke(instance, 150)).as(backend + ": classify light").isEqualTo("light");
+        assertThat(classify.invoke(instance, 350)).as(backend + ": classify moderate").isEqualTo("moderate");
+        assertThat(classify.invoke(instance, 600)).as(backend + ": classify heavy").isEqualTo("heavy");
+
+        Method describeServing = helper.getDeclaredMethod("describeServing", String.class, Integer.class);
+        assertThat(describeServing.invoke(instance, "Pasta", 4))
+                .as(backend + ": describeServing").isEqualTo("Pasta serves 4");
+        assertThat(describeServing.invoke(instance, null, null))
+                .as(backend + ": describeServing nulls").isEqualTo("unknown dish serves 1");
+
+        Method firstIngredient = helper.getDeclaredMethod("firstIngredient", java.util.List.class);
+        assertThat(firstIngredient.invoke(instance, java.util.List.of("flour", "sugar")))
+                .as(backend + ": firstIngredient").isEqualTo("flour");
+        assertThat(firstIngredient.invoke(instance, (Object) null))
+                .as(backend + ": firstIngredient null").isEqualTo("none");
+    }
+
     private Class<?> loadClass(Map<String, byte[]> bytecode, String name) throws Exception {
         return new MapClassLoader(bytecode, getClass().getClassLoader()).loadClass(name);
     }
