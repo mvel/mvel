@@ -161,18 +161,19 @@ covers: mvel/mvel#731
 - [x] mvel/mvel#735 — mvel-file-interpreter (L/High) ← done on issue-735-mvel-file-interpreter
 - [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← done on issue-736-mvel3-maven-plugin
 - [ ] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← active
-  - [ ] Batch 1: Signatures+ClassHierarchy
-    - [ ] Task 1: Extend Signatures for generic class/method/field
-    - [ ] Task 2: ClassHierarchy registerUnit for file-mode
-  - [ ] Batch 2: IrBuilder Extensions
-    - [ ] Task 3: Enum declaration support
-    - [ ] Task 4: Interface and static nested class
+  - [x] Batch 1: Signatures+ClassHierarchy
+    - [x] Task 1: Extend Signatures for generic class/method/field
+    - [x] Task 2: ClassHierarchy registerUnit for file-mode
+  - [x] Batch 2: IrBuilder Extensions
+    - [x] Task 3: Enum declaration support
+    - [x] Task 4: Interface and static nested class
   - [ ] Batch 3: BytecodeBackend
     - [ ] Task 5: Three-phase compilation with per-unit fallback
   - [ ] Batch 4: Maven Plugin
     - [ ] Task 6: backend parameter and fallback reporting
 - [ ] mvel/mvel#500 — mvel-repl (L/High)
 - [ ] mvel/mvel#737 — mvel-lsp-server (XL/High)
+- [ ] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
