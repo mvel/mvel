@@ -1,0 +1,18 @@
+package com.example.hr;
+
+public class PayrollRule {
+
+    public double calculateBonus(Employee employee, double rate) {
+        return employee.annualSalary() * rate;
+    }
+
+    public String bonusTier(double annualSalary) {
+        if (annualSalary >= 120000.0) {
+            return "executive";
+        } else if (annualSalary >= 60000.0) {
+            return "senior";
+        } else {
+            return "standard";
+        }
+    }
+}

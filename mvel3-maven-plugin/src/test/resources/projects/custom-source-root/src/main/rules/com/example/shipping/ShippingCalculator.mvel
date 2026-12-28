@@ -1,0 +1,23 @@
+package com.example.shipping;
+
+public class ShippingCalculator {
+
+    public double calculateCost(double weightKg, int distanceKm) {
+        double baseCost = 5.0;
+        double weightSurcharge = weightKg > 10.0 ? weightKg * 0.50 : 0.0;
+        double distanceCost = distanceKm * 0.02;
+        return baseCost + weightSurcharge + distanceCost;
+    }
+
+    public String shippingTier(double weightKg) {
+        if (weightKg <= 1.0) {
+            return "letter";
+        } else if (weightKg <= 5.0) {
+            return "parcel";
+        } else if (weightKg <= 30.0) {
+            return "package";
+        } else {
+            return "freight";
+        }
+    }
+}

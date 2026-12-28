@@ -1,0 +1,25 @@
+package com.example.medical;
+
+public class BloodPressureMonitor {
+
+    public String classify(int systolic, int diastolic) {
+        validate(systolic, "systolic");
+        validate(diastolic, "diastolic");
+
+        if (systolic < 90 || diastolic < 60) {
+            return "low";
+        } else if (systolic <= 120 && diastolic <= 80) {
+            return "normal";
+        } else if (systolic <= 140 || diastolic <= 90) {
+            return "elevated";
+        } else {
+            return "high";
+        }
+    }
+
+    private void validate(int value, String name) {
+        if (value < 0) {
+            throw new IllegalArgumentException(name + " cannot be negative: " + value);
+        }
+    }
+}

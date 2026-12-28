@@ -1,0 +1,69 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+import java.nio.file.*;
+
+File classFile = new File(basedir, "target/classes/com/example/medical/BloodPressureMonitor.class");
+if (!classFile.exists()) {
+    throw new RuntimeException("BloodPressureMonitor.class not found");
+}
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+Class clazz = loader.loadClass("com.example.medical.BloodPressureMonitor");
+Object monitor = clazz.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+// Verify normal operation works
+Method classify = clazz.getMethod("classify", new Class[] { int.class, int.class });
+Object result = classify.invoke(monitor, new Object[] { Integer.valueOf(110), Integer.valueOf(70) });
+if (!"normal".equals(result)) {
+    throw new RuntimeException("classify(110, 70) returned '" + result + "', expected 'normal'");
+}
+
+// Trigger exception and verify stack trace contains the class name
+// BeanShell unwraps InvocationTargetException, so catch the cause directly
+boolean caught = false;
+try {
+    classify.invoke(monitor, new Object[] { Integer.valueOf(-10), Integer.valueOf(70) });
+} catch (Exception e) {
+    Throwable ex = e;
+    if (e instanceof InvocationTargetException) {
+        ex = e.getCause();
+    }
+    if (!(ex instanceof IllegalArgumentException)) {
+        throw new RuntimeException("Expected IllegalArgumentException, got " + ex.getClass().getName());
+    }
+    caught = true;
+    if (!ex.getMessage().contains("systolic cannot be negative")) {
+        throw new RuntimeException("Exception message wrong: " + ex.getMessage());
+    }
+
+    StackTraceElement[] frames = ex.getStackTrace();
+    boolean foundFrame = false;
+    for (int i = 0; i < frames.length; i++) {
+        if (frames[i].getClassName().equals("com.example.medical.BloodPressureMonitor")) {
+            foundFrame = true;
+            break;
+        }
+    }
+    if (!foundFrame) {
+        throw new RuntimeException("Stack trace does not contain BloodPressureMonitor frame");
+    }
+}
+if (!caught) {
+    throw new RuntimeException("Expected IllegalArgumentException for negative systolic");
+}
+
+// Verify SMAP is present in bytecode — enables debugger line mapping to .mvel source
+byte[] classBytes = Files.readAllBytes(classFile.toPath());
+String classContent = new String(classBytes, "ISO-8859-1");
+
+if (classContent.indexOf("SMAP") < 0) {
+    throw new RuntimeException("No SMAP in class file — stack trace mapping unavailable");
+}
+if (classContent.indexOf("BloodPressureMonitor.mvel") < 0) {
+    throw new RuntimeException("SMAP does not reference BloodPressureMonitor.mvel");
+}
+if (classContent.indexOf("*L") < 0) {
+    throw new RuntimeException("SMAP has no line mappings — debugger cannot map to .mvel lines");
+}

@@ -1,0 +1,35 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+
+// Verify that .mvel files from custom source root (src/main/rules/) compiled to target/classes
+File classFile = new File(basedir, "target/classes/com/example/shipping/ShippingCalculator.class");
+if (!classFile.exists()) {
+    throw new RuntimeException("ShippingCalculator.class not found — custom source root not used");
+}
+
+// Verify there is NO src/main/mvel directory — only the custom root was used
+File defaultRoot = new File(basedir, "src/main/mvel");
+if (defaultRoot.exists()) {
+    throw new RuntimeException("Test setup error: src/main/mvel should not exist in this fixture");
+}
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+Class clazz = loader.loadClass("com.example.shipping.ShippingCalculator");
+Object calc = clazz.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+// calculateCost(15.0, 200) = 5.0 + (15.0 * 0.50) + (200 * 0.02) = 5.0 + 7.5 + 4.0 = 16.5
+Method costMethod = clazz.getMethod("calculateCost", new Class[] { double.class, int.class });
+Object cost = costMethod.invoke(calc, new Object[] { Double.valueOf(15.0), Integer.valueOf(200) });
+double expected = 16.5;
+if (Math.abs(((Double) cost).doubleValue() - expected) > 0.01) {
+    throw new RuntimeException("calculateCost(15, 200) returned " + cost + ", expected " + expected);
+}
+
+// shippingTier(3.0) = "parcel"
+Method tierMethod = clazz.getMethod("shippingTier", new Class[] { double.class });
+Object tier = tierMethod.invoke(calc, new Object[] { Double.valueOf(3.0) });
+if (!"parcel".equals(tier)) {
+    throw new RuntimeException("shippingTier(3.0) returned '" + tier + "', expected 'parcel'");
+}

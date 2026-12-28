@@ -1,0 +1,39 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+
+// Class must appear in target/test-classes, NOT target/classes
+File testClassFile = new File(basedir, "target/test-classes/com/example/testutil/ScoreCalculator.class");
+if (!testClassFile.exists()) {
+    throw new RuntimeException("ScoreCalculator.class not found in target/test-classes");
+}
+
+File mainClassFile = new File(basedir, "target/classes/com/example/testutil/ScoreCalculator.class");
+if (mainClassFile.exists()) {
+    throw new RuntimeException("ScoreCalculator.class should NOT be in target/classes — test-compile should use target/test-classes");
+}
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/test-classes").toURI().toURL() });
+Class clazz = loader.loadClass("com.example.testutil.ScoreCalculator");
+Object calc = clazz.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+// percentageScore(17, 20) = 85
+Method scoreMethod = clazz.getMethod("percentageScore", new Class[] { int.class, int.class });
+Object score = scoreMethod.invoke(calc, new Object[] { Integer.valueOf(17), Integer.valueOf(20) });
+if (!score.equals(Integer.valueOf(85))) {
+    throw new RuntimeException("percentageScore(17, 20) returned " + score + ", expected 85");
+}
+
+// grade(85) = "B"
+Method gradeMethod = clazz.getMethod("grade", new Class[] { int.class });
+Object grade = gradeMethod.invoke(calc, new Object[] { Integer.valueOf(85) });
+if (!"B".equals(grade)) {
+    throw new RuntimeException("grade(85) returned '" + grade + "', expected 'B'");
+}
+
+// edge case: percentageScore(0, 0) = 0
+Object zeroScore = scoreMethod.invoke(calc, new Object[] { Integer.valueOf(0), Integer.valueOf(0) });
+if (!zeroScore.equals(Integer.valueOf(0))) {
+    throw new RuntimeException("percentageScore(0, 0) returned " + zeroScore + ", expected 0");
+}

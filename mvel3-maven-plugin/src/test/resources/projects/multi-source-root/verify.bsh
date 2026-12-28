@@ -1,0 +1,48 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+
+// Both source roots must produce classes in target/classes
+File employeeClass = new File(basedir, "target/classes/com/example/hr/Employee.class");
+File payrollClass = new File(basedir, "target/classes/com/example/hr/PayrollRule.class");
+
+if (!employeeClass.exists()) {
+    throw new RuntimeException("Employee.class not found — src/main/mvel root not compiled");
+}
+if (!payrollClass.exists()) {
+    throw new RuntimeException("PayrollRule.class not found — src/main/rules root not compiled");
+}
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+
+// Verify Employee from src/main/mvel
+Class empClass = loader.loadClass("com.example.hr.Employee");
+Constructor[] ctors = empClass.getDeclaredConstructors();
+Constructor empCtor = null;
+for (int i = 0; i < ctors.length; i++) {
+    if (ctors[i].getParameterCount() == 2) { empCtor = ctors[i]; break; }
+}
+Object emp = empCtor.newInstance(new Object[] { "Dana", Double.valueOf(5000.0) });
+
+Method annualMethod = empClass.getMethod("annualSalary", new Class[0]);
+Object annual = annualMethod.invoke(emp, new Object[0]);
+if (Math.abs(((Double) annual).doubleValue() - 60000.0) > 0.01) {
+    throw new RuntimeException("annualSalary() returned " + annual + ", expected 60000.0");
+}
+
+// Verify PayrollRule from src/main/rules — cross-root reference to Employee
+Class ruleClass = loader.loadClass("com.example.hr.PayrollRule");
+Object rule = ruleClass.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+Method bonusMethod = ruleClass.getMethod("calculateBonus", new Class[] { empClass, double.class });
+Object bonus = bonusMethod.invoke(rule, new Object[] { emp, Double.valueOf(0.10) });
+if (Math.abs(((Double) bonus).doubleValue() - 6000.0) > 0.01) {
+    throw new RuntimeException("calculateBonus returned " + bonus + ", expected 6000.0");
+}
+
+Method tierMethod = ruleClass.getMethod("bonusTier", new Class[] { double.class });
+Object tier = tierMethod.invoke(rule, new Object[] { Double.valueOf(60000.0) });
+if (!"senior".equals(tier)) {
+    throw new RuntimeException("bonusTier(60000) returned '" + tier + "', expected 'senior'");
+}

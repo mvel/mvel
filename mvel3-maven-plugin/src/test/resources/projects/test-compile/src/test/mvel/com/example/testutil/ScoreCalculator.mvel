@@ -1,0 +1,25 @@
+package com.example.testutil;
+
+public class ScoreCalculator {
+
+    public int percentageScore(int correct, int total) {
+        if (total == 0) {
+            return 0;
+        }
+        return (correct * 100) / total;
+    }
+
+    public String grade(int percentage) {
+        if (percentage >= 90) {
+            return "A";
+        } else if (percentage >= 80) {
+            return "B";
+        } else if (percentage >= 70) {
+            return "C";
+        } else if (percentage >= 60) {
+            return "D";
+        } else {
+            return "F";
+        }
+    }
+}

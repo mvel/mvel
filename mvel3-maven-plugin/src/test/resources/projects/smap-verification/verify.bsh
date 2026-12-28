@@ -1,0 +1,59 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+import java.nio.file.*;
+
+// --- 1. Verify the class compiled and executes correctly ---
+
+File classFile = new File(basedir, "target/classes/com/example/clinic/TemperatureConverter.class");
+if (!classFile.exists()) {
+    throw new RuntimeException("TemperatureConverter.class not found in target/classes");
+}
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+Class clazz = loader.loadClass("com.example.clinic.TemperatureConverter");
+Object converter = clazz.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+Method c2f = clazz.getMethod("celsiusToFahrenheit", new Class[] { double.class });
+Object result = c2f.invoke(converter, new Object[] { Double.valueOf(100.0) });
+double f = ((Double) result).doubleValue();
+if (Math.abs(f - 212.0) > 0.01) {
+    throw new RuntimeException("celsiusToFahrenheit(100) returned " + f + ", expected 212.0");
+}
+
+Method diagnose = clazz.getMethod("diagnose", new Class[] { double.class });
+Object diag = diagnose.invoke(converter, new Object[] { Double.valueOf(39.0) });
+if (!"high fever".equals(diag)) {
+    throw new RuntimeException("diagnose(39.0) returned '" + diag + "', expected 'high fever'");
+}
+
+// --- 2. Verify SMAP is embedded in the class file bytecode ---
+
+byte[] classBytes = Files.readAllBytes(classFile.toPath());
+String classContent = new String(classBytes, "ISO-8859-1");
+
+if (classContent.indexOf("SMAP") < 0) {
+    throw new RuntimeException("No SMAP header found in class file — SourceDebugExtension missing");
+}
+
+// SMAP must reference the .mvel source file, not a .java file
+if (classContent.indexOf("TemperatureConverter.mvel") < 0) {
+    throw new RuntimeException("SMAP does not reference TemperatureConverter.mvel");
+}
+
+// SMAP stratum must be MVEL
+if (classContent.indexOf("*S MVEL") < 0) {
+    throw new RuntimeException("SMAP does not declare MVEL stratum (*S MVEL)");
+}
+
+// SMAP must have a file section and line section
+if (classContent.indexOf("*F") < 0) {
+    throw new RuntimeException("SMAP missing file section (*F)");
+}
+if (classContent.indexOf("*L") < 0) {
+    throw new RuntimeException("SMAP missing line section (*L)");
+}
+if (classContent.indexOf("*E") < 0) {
+    throw new RuntimeException("SMAP missing end marker (*E)");
+}
