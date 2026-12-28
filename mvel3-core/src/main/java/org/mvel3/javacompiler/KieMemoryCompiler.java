@@ -162,9 +162,9 @@ public class KieMemoryCompiler {
                 compiler.compile( classNames, reader, store, classLoader) :
                 compiler.compile( classNames, reader, store, classLoader, compilerSettings);
 
-        CompilationProblem[] allProblems = concatenate(res.getErrors(), res.getWarnings());
         if (res.getErrors().length > 0) {
-            throw new KieMemoryCompilerException(Arrays.toString(res.getErrors()), allProblems);
+            throw new KieMemoryCompilerException(Arrays.toString(res.getErrors()),
+                    concatenate(res.getErrors(), res.getWarnings()));
         }
 
         Map<String, byte[]> toReturn = new HashMap<>();
