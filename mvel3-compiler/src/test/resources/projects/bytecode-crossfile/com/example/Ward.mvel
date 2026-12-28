@@ -1,0 +1,15 @@
+package com.example;
+
+public class Ward {
+    String name;
+    Hospital hospital;
+
+    public Ward(String name, Hospital hospital) {
+        this.name = name;
+        this.hospital = hospital;
+    }
+
+    public String label() {
+        return hospital.getName() + " — " + name;
+    }
+}

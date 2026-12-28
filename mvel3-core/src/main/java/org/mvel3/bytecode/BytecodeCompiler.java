@@ -92,7 +92,7 @@ public final class BytecodeCompiler {
      *     for a trim that takes the string as its argument. In the copy such a name is a type.</li>
      * </ul>
      */
-    private static CompilationUnit solvable(CompilationUnit unit) {
+    public static CompilationUnit solvable(CompilationUnit unit) {
         CompilationUnit copy = copy(unit);
         for (MethodReferenceExpr reference : copy.findAll(MethodReferenceExpr.class)) {
             Expression scope = reference.getScope();

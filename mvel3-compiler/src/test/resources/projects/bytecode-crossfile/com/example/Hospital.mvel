@@ -1,0 +1,17 @@
+package com.example;
+
+public class Hospital {
+    String name;
+
+    public Hospital(String name) {
+        this.name = name;
+    }
+
+    public Ward createWard(String wardName) {
+        return new Ward(wardName, this);
+    }
+
+    public String getName() {
+        return name;
+    }
+}

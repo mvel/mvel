@@ -1,0 +1,19 @@
+package com.example;
+
+public class Alert {
+    String message;
+    Severity severity;
+
+    public Alert(String message, Severity severity) {
+        this.message = message;
+        this.severity = severity;
+    }
+
+    String format() {
+        return "[" + severity.name() + "] " + message;
+    }
+
+    boolean isCritical() {
+        return severity == Severity.CRITICAL;
+    }
+}

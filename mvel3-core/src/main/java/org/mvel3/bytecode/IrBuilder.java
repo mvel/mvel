@@ -59,8 +59,8 @@ import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.PatternExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
-import com.github.javaparser.ast.expr.SwitchExpr;
 import com.github.javaparser.ast.expr.SuperExpr;
+import com.github.javaparser.ast.expr.SwitchExpr;
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 import com.github.javaparser.ast.expr.ThisExpr;
 import com.github.javaparser.ast.expr.TypeExpr;
@@ -95,14 +95,14 @@ import com.github.javaparser.ast.stmt.YieldStmt;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.UnionType;
 import com.github.javaparser.resolution.MethodUsage;
-import com.github.javaparser.resolution.declarations.ResolvedConstructorDeclaration;
 import com.github.javaparser.resolution.Resolvable;
+import com.github.javaparser.resolution.declarations.ResolvedConstructorDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodLikeDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
-import com.github.javaparser.resolution.declarations.ResolvedTypeParameterDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedTypeDeclaration;
+import com.github.javaparser.resolution.declarations.ResolvedTypeParameterDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedValueDeclaration;
 import com.github.javaparser.resolution.logic.FunctionalInterfaceLogic;
 import com.github.javaparser.resolution.model.typesystem.ReferenceTypeImpl;
@@ -124,22 +124,22 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 
 import static org.mvel3.bytecode.JvmTypes.OBJECT;
 import static org.mvel3.bytecode.JvmTypes.STRING;
@@ -592,15 +592,23 @@ public final class IrBuilder {
         thisPackage = pkg;
         hasOwnVariables = unit.findFirst(com.github.javaparser.ast.type.TypeParameter.class).isPresent();
         for (TypeDeclaration<?> type : unit.getTypes()) {
-            if (!(type instanceof ClassOrInterfaceDeclaration) || ((ClassOrInterfaceDeclaration) type).isInterface()) {
-                throw unsupported(type, "only classes");
-            }
             String name = (pkg.isEmpty() ? "" : pkg.replace('.', '/') + "/") + type.getNameAsString();
-            nameClasses(type, name, new HashSet<>());
-            if (isNest && unit.getTypes().size() > 1) {
-                throw unsupported(type, "classes in methods, and more than one class");
+            if (type instanceof com.github.javaparser.ast.body.EnumDeclaration) {
+                buildEnum((com.github.javaparser.ast.body.EnumDeclaration) type, name);
+            } else if (type instanceof ClassOrInterfaceDeclaration) {
+                ClassOrInterfaceDeclaration cid = (ClassOrInterfaceDeclaration) type;
+                nameClasses(type, name, new HashSet<>());
+                if (isNest && unit.getTypes().size() > 1) {
+                    throw unsupported(type, "classes in methods, and more than one class");
+                }
+                if (cid.isInterface()) {
+                    buildInterface(cid, name);
+                } else {
+                    buildClass(cid, name);
+                }
+            } else {
+                throw unsupported(type, "only classes, interfaces, and enums");
             }
-            buildClass((ClassOrInterfaceDeclaration) type, name);
         }
         if (!isNest) {
             return new ArrayList<>(built.values());
@@ -662,6 +670,80 @@ public final class IrBuilder {
         }
         buildMembers(decl, decl.getMembers(), ancestors);
     }
+
+    private void buildInterface(ClassOrInterfaceDeclaration decl, String name) {
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name   = name;
+        def.access = Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT | accessFlags(decl.getModifiers());
+        ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
+        enter(host);
+        for (ClassOrInterfaceType i : decl.getExtendedTypes()) {
+            cls.interfaces.add(resolve(i).getInternalName());
+        }
+        hierarchy.register(cls.name, cls.superName, true);
+        List<ResolvedReferenceType> ancestors;
+        try {
+            ancestors = decl.resolve().getAllAncestors();
+        } catch (RuntimeException e) {
+            throw unresolved(decl, e);
+        }
+        buildMembers(decl, decl.getMembers(), ancestors);
+    }
+
+    private void buildEnum(com.github.javaparser.ast.body.EnumDeclaration decl, String name) {
+        boolean hasClassBodies = decl.getEntries().stream().anyMatch(e -> !e.getClassBody().isEmpty());
+        if (hasClassBodies) {
+            throw unsupported(decl, "enum constants with class bodies");
+        }
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name      = name;
+        def.access    = Opcodes.ACC_ENUM | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
+        def.superName = Enums.ENUM;
+        ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
+        enter(host);
+        for (ClassOrInterfaceType i : decl.getImplementedTypes()) {
+            cls.interfaces.add(resolve(i).getInternalName());
+        }
+        List<String> constantNames = new ArrayList<>();
+        for (com.github.javaparser.ast.body.EnumConstantDeclaration entry : decl.getEntries()) {
+            if (!entry.getArguments().isEmpty()) {
+                throw unsupported(entry, "enum constant with arguments");
+            }
+            String cName = entry.getNameAsString();
+            constantNames.add(cName);
+            Ir.FieldDef field = new Ir.FieldDef();
+            field.access     = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM;
+            field.name       = cName;
+            field.descriptor = "L" + name + ";";
+            cls.fields.add(field);
+        }
+        hierarchy.registerUnit(cls.name, new ClassHierarchy.ClassInfo(cls.access, cls.superName, cls.interfaces, null));
+        Ir.MethodDef init = new Ir.MethodDef();
+        init.name       = "<init>";
+        init.access     = Opcodes.ACC_PRIVATE;
+        init.descriptor = "(Ljava/lang/String;I)V";
+        init.body       = new Ir.Block();
+        Ir.Local self      = new Ir.Local("this", Type.getObjectType(name), 0, true);
+        Ir.Local nameParam = new Ir.Local("$name", Type.getObjectType("java/lang/String"), 1, true);
+        Ir.Local ordParam  = new Ir.Local("$ordinal", Type.INT_TYPE, 2, true);
+        init.params.add(nameParam);
+        init.params.add(ordParam);
+        init.firstFreeSlot = 3;
+        init.body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, Enums.ENUM, "<init>",
+                                                  "(Ljava/lang/String;I)V", false, new Ir.LocalLoad(self),
+                                                  List.of(new Ir.LocalLoad(nameParam), new Ir.LocalLoad(ordParam)))));
+        init.body.add(new Ir.Return(null));
+        cls.methods.add(init);
+        List<ResolvedReferenceType> ancestors;
+        try {
+            ancestors = decl.resolve().getAllAncestors();
+        } catch (RuntimeException e) {
+            throw unresolved(decl, e);
+        }
+        buildMembers(decl, decl.getMembers(), ancestors);
+        Enums.addSynthetics(cls, constantNames);
+    }
+
 
     private void enter(ClassContext context) {
         current = context;

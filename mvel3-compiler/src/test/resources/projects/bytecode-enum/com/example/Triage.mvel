@@ -1,0 +1,5 @@
+package com.example;
+
+public enum Triage {
+    RED, YELLOW, GREEN;
+}
