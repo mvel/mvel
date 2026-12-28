@@ -615,6 +615,7 @@ public final class IrBuilder {
         String inside = around;
         String simple = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration().getNameAsString()
                         : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration().getNameAsString()
+                        : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration().getNameAsString()
                         : node instanceof ObjectCreationExpr && ((ObjectCreationExpr) node).getAnonymousClassBody().isPresent() ? "" : null;
         if (simple != null) {
             int number = 1;
@@ -623,7 +624,8 @@ public final class IrBuilder {
             }
             inside = around + "$" + number + simple;
             Node declaration = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration()
-                               : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration() : node;
+                               : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration()
+                               : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration() : node;
             declaration.setData(JvmTypes.NAME_OF_CLASS, inside);
             isNest = true;
             if (!simple.isEmpty() && !namesOfLocalClasses.add(simple)) {
@@ -728,7 +730,8 @@ public final class IrBuilder {
         Map<ConstructorDeclaration, Ir.MethodDef> constructorDefs = new LinkedHashMap<>();
         Map<Ir.MethodDef, MethodDeclaration> methodDefs = new LinkedHashMap<>();
         boolean isAnonymous = decl instanceof ObjectCreationExpr;
-        if (constructors.isEmpty() && !isAnonymous && !isRecord) {
+        boolean isEnum = Enums.ENUM.equals(cls.superName);
+        if (constructors.isEmpty() && !isAnonymous && !isRecord && !isEnum) {
             cls.methods.add(declareConstructor(null, decl));
         }
         for (ConstructorDeclaration c : constructors) {
@@ -782,7 +785,7 @@ public final class IrBuilder {
             cls.methods.add(anonymousConstructor((ObjectCreationExpr) decl, members, instanceInits));
         } else if (canonical != null) {
             buildCanonicalConstructor(canonical, compact);
-        } else if (constructors.isEmpty()) {
+        } else if (constructors.isEmpty() && !isEnum) {
             buildConstructor(cls.methods.get(0), null, members, instanceInits);
         }
         constructorDefs.forEach((c, def) -> buildConstructor(def, c, members, instanceInits));
@@ -1513,6 +1516,55 @@ public final class IrBuilder {
         return new Ir.LocalClass(List.of());
     }
 
+    private Ir.Stmt localEnum(com.github.javaparser.ast.body.EnumDeclaration decl) {
+        ClassRules.annotations(decl.getAnnotations(), false);
+        int modifiers = Opcodes.ACC_FINAL | Opcodes.ACC_ENUM;
+        boolean hasClassBodies = decl.getEntries().stream().anyMatch(e -> !e.getClassBody().isEmpty());
+        if (hasClassBodies) {
+            throw unsupported(decl, "enum constants with class bodies");
+        }
+        ClassContext context = declareClass(decl, decl.getNameAsString(), modifiers, modifiers | Opcodes.ACC_STATIC);
+        context.def.superName = Enums.ENUM;
+        inherit(context, null, decl.getImplementedTypes(), List.of(), variablesInSight(decl));
+        List<String> constantNames = new ArrayList<>();
+        for (com.github.javaparser.ast.body.EnumConstantDeclaration entry : decl.getEntries()) {
+            if (!entry.getArguments().isEmpty()) {
+                throw unsupported(entry, "enum constant with arguments");
+            }
+            String name = entry.getNameAsString();
+            constantNames.add(name);
+            Ir.FieldDef field = new Ir.FieldDef();
+            field.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM;
+            field.name = name;
+            field.descriptor = "L" + context.def.name + ";";
+            context.def.fields.add(field);
+        }
+        hierarchy.register(context.def.name, context.def.superName, false);
+        Ir.MethodDef init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.access = Opcodes.ACC_PRIVATE;
+        init.descriptor = "(Ljava/lang/String;I)V";
+        init.body = new Ir.Block();
+        Ir.Local self = new Ir.Local("this", Type.getObjectType(context.def.name), 0, true);
+        Ir.Local nameParam = new Ir.Local("$name", Type.getObjectType("java/lang/String"), 1, true);
+        Ir.Local ordParam = new Ir.Local("$ordinal", Type.INT_TYPE, 2, true);
+        init.params.add(nameParam);
+        init.params.add(ordParam);
+        init.firstFreeSlot = 3;
+        init.body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, Enums.ENUM, "<init>",
+                "(Ljava/lang/String;I)V", false, new Ir.LocalLoad(self),
+                List.of(new Ir.LocalLoad(nameParam), new Ir.LocalLoad(ordParam)))));
+        init.body.add(new Ir.Return(null));
+        context.def.methods.add(init);
+        capture(context, decl, decl.getMembers());
+        if (!context.captured.isEmpty()) {
+            throw unsupported(decl, "a variable of the method around an enum");
+        }
+        build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
+        Enums.addSynthetics(context.def, constantNames);
+        return new Ir.LocalClass(List.of());
+    }
+
     /** The class with its name, which can be used from here on, in the class itself as well. */
     private ClassContext declareClass(Node decl, String name, int access, int innerAccess) {
         if (name != null && classNamedInMethod(name) != null) {
@@ -2122,6 +2174,8 @@ public final class IrBuilder {
             return localRecord(((LocalRecordDeclarationStmt) s).getRecordDeclaration()).at(line);
         } else if (s instanceof LocalClassDeclarationStmt) {
             return localClass(((LocalClassDeclarationStmt) s).getClassDeclaration()).at(line);
+        } else if (s instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) {
+            return localEnum(((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) s).getEnumDeclaration()).at(line);
         } else if (s instanceof EmptyStmt) {
             return new Ir.Block().at(line);
         }
