@@ -1,0 +1,12 @@
+package com.example;
+
+class Restricted {
+    String execCommand() {
+        Runtime rt = Runtime.getRuntime();
+        return rt.toString();
+    }
+
+    String safeOperation() {
+        return "safe: " + String.valueOf(42);
+    }
+}

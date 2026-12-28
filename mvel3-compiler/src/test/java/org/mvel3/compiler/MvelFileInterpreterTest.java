@@ -75,6 +75,54 @@ class MvelFileInterpreterTest {
         assertThat(interp.getLoadedClasses()).containsKey("com.example.ServiceB");
     }
 
+
+    @Test
+    void classFilterBlocksRestrictedMethodCall() {
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(SANDBOX)
+                                                             .mode(Mode.INTERPRETED)
+                                                             .build().compile();
+        assertThat(result.hasErrors()).isFalse();
+
+        org.mvel3.ClassFilter blockRuntime = clazz ->
+                                                     !clazz.getName().equals("java.lang.Runtime");
+        MvelFileInterpreter interp = new MvelFileInterpreter(result, blockRuntime);
+
+        assertThatThrownBy(() ->
+                                   interp.invoke("com.example.Restricted", "execCommand"))
+                .hasMessageContaining("Runtime");
+    }
+
+    @Test
+    void classFilterAllowsPermittedCalls() {
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(SANDBOX)
+                                                             .mode(Mode.INTERPRETED)
+                                                             .build().compile();
+
+        org.mvel3.ClassFilter blockRuntime = clazz ->
+                                                     !clazz.getName().equals("java.lang.Runtime");
+        MvelFileInterpreter interp = new MvelFileInterpreter(result, blockRuntime);
+
+        Object safe = interp.invoke("com.example.Restricted", "safeOperation");
+        assertThat(safe).isEqualTo("safe: 42");
+    }
+
+    @Test
+    void safePresetBlocksRuntime() {
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(SANDBOX)
+                                                             .mode(Mode.INTERPRETED)
+                                                             .build().compile();
+
+        MvelFileInterpreter interp = new MvelFileInterpreter(
+                result, org.mvel3.ClassFilter.SAFE_PRESET);
+
+        assertThatThrownBy(() ->
+                                   interp.invoke("com.example.Restricted", "execCommand"))
+                .hasMessageContaining("not permitted");
+    }
+
     static Object invokeOn(Object instance, String methodName, Object... args) {
         try {
             for (Method method : instance.getClass().getMethods()) {
