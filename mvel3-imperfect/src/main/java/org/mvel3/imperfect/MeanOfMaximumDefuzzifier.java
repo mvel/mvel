@@ -1,5 +1,6 @@
 package org.mvel3.imperfect;
 
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
 import java.util.List;
 
 final class MeanOfMaximumDefuzzifier implements Defuzzifier {

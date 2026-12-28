@@ -1,5 +1,7 @@
 package org.mvel3.imperfect;
 
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
+
 public record PossibilityMeasure(double possibility, double necessity)
         implements Comparable<PossibilityMeasure> {
 

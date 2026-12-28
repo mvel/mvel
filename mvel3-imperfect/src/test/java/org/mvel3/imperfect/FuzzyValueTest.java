@@ -1,6 +1,10 @@
 package org.mvel3.imperfect;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.imperfect.fuzzy.FuzzyOps;
+import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
+import org.mvel3.imperfect.fuzzy.MembershipFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

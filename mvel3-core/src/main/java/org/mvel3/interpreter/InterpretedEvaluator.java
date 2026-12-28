@@ -11,7 +11,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.ContextType;
 import org.mvel3.Evaluator;
-import org.mvel3.imperfect.FuzzySetProvider;
+import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;

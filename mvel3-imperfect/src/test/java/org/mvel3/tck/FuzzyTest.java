@@ -3,10 +3,10 @@ package org.mvel3.tck;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Type;
-import org.mvel3.imperfect.FuzzySetProvider;
+import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 import org.mvel3.imperfect.Defuzzifier;
-import org.mvel3.imperfect.FuzzyValue;
-import org.mvel3.imperfect.MembershipFunction;
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
+import org.mvel3.imperfect.fuzzy.MembershipFunction;
 import org.mvel3.imperfect.TrapezoidalMembership;
 import org.mvel3.imperfect.TriangularMembership;
 import org.mvel3.test.DualModeTest;
@@ -63,9 +63,9 @@ public class FuzzyTest implements DualModeTest {
     @Override
     public Set<String> getImports() {
         Set<String> imports = DualModeTest.super.getImports();
-        imports.add("org.mvel3.imperfect.FuzzyValue");
-        imports.add("org.mvel3.imperfect.FuzzyOps");
-        imports.add("org.mvel3.imperfect.FuzzySetProvider");
+        imports.add("org.mvel3.imperfect.fuzzy.FuzzyValue");
+        imports.add("org.mvel3.imperfect.fuzzy.FuzzyOps");
+        imports.add("org.mvel3.imperfect.fuzzy.FuzzySetProvider");
         imports.add("org.mvel3.units.Quantity");
         imports.add("org.mvel3.units.temperature.Temperature");
         return imports;

@@ -1,6 +1,8 @@
 package org.mvel3.imperfect;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
+import org.mvel3.imperfect.fuzzy.IntuitionisticFuzzy;
 import static org.assertj.core.api.Assertions.*;
 
 class ConversionGraphTest {

@@ -1,4 +1,4 @@
-package org.mvel3.imperfect;
+package org.mvel3.imperfect.fuzzy;
 
 import org.mvel3.units.UnitType;
 

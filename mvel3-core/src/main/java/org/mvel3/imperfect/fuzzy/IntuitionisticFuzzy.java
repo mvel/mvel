@@ -1,4 +1,4 @@
-package org.mvel3.imperfect;
+package org.mvel3.imperfect.fuzzy;
 
 public record IntuitionisticFuzzy(double membership, double nonMembership)
         implements Comparable<IntuitionisticFuzzy> {

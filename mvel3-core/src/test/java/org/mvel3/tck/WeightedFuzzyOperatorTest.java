@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.Evaluator;
 import org.mvel3.MVEL;
 import org.mvel3.Type;
-import org.mvel3.imperfect.BlendOperator;
-import org.mvel3.imperfect.CompensatoryAndOperator;
-import org.mvel3.imperfect.FuzzyValue;
+import org.mvel3.imperfect.fuzzy.BlendOperator;
+import org.mvel3.imperfect.fuzzy.CompensatoryAndOperator;
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
 import org.mvel3.transpiler.context.Declaration;
 
 import java.util.HashSet;
@@ -32,9 +32,9 @@ public class WeightedFuzzyOperatorTest {
 
     private Set<String> imports() {
         Set<String> imports = new HashSet<>();
-        imports.add("org.mvel3.imperfect.FuzzyValue");
-        imports.add("org.mvel3.imperfect.BlendOperator");
-        imports.add("org.mvel3.imperfect.CompensatoryAndOperator");
+        imports.add("org.mvel3.imperfect.fuzzy.FuzzyValue");
+        imports.add("org.mvel3.imperfect.fuzzy.BlendOperator");
+        imports.add("org.mvel3.imperfect.fuzzy.CompensatoryAndOperator");
         return imports;
     }
 

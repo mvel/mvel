@@ -1582,7 +1582,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
             String providerName = identifiers.get(0).getText();
             String setName      = identifiers.get(identifiers.size() - 1).getText();
             Object providerObj  = evalContext.getVariable(providerName);
-            if (providerObj instanceof org.mvel3.imperfect.FuzzySetProvider fsp) {
+            if (providerObj instanceof org.mvel3.imperfect.fuzzy.FuzzySetProvider fsp) {
                 if (!(result instanceof org.mvel3.units.Quantity<?> q)) {
                     throw createException("Qualified #" + providerName + "." + setName
                                           + " requires a Quantity, got " + (result == null ? "null" : result.getClass().getSimpleName()), ctx);
@@ -1590,9 +1590,9 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                 if (qualifiedHashTag.expressionList() != null) {
                     Object[] args = qualifiedHashTag.expressionList().expression().stream()
                                                     .map(this::visit).toArray();
-                    return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName, args);
+                    return org.mvel3.imperfect.fuzzy.FuzzyOps.evaluate(q, fsp, setName, args);
                 }
-                return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, setName);
+                return org.mvel3.imperfect.fuzzy.FuzzyOps.evaluate(q, fsp, setName);
             }
             throw createException("Cannot resolve provider '" + providerName + "' for qualified hash tag", ctx);
         }
@@ -1651,7 +1651,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         if (result instanceof org.mvel3.units.Quantity<?> q) {
             var fsp = evalContext.getFuzzySetProvider();
             if (fsp != null) {
-                return org.mvel3.imperfect.FuzzyOps.evaluate(q, fsp, tag);
+                return org.mvel3.imperfect.fuzzy.FuzzyOps.evaluate(q, fsp, tag);
             }
         }
 

@@ -1,5 +1,7 @@
 package org.mvel3.imperfect;
 
+import org.mvel3.imperfect.fuzzy.AbstractMembershipFunction;
+
 public class TriangularMembership extends AbstractMembershipFunction {
     private final double left, center, right;
 

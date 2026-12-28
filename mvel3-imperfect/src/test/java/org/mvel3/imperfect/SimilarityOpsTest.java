@@ -1,6 +1,7 @@
 package org.mvel3.imperfect;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.imperfect.fuzzy.FuzzyValue;
 
 import java.util.Map;
 import java.util.Set;

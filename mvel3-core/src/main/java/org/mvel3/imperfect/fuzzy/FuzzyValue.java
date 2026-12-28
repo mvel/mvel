@@ -1,4 +1,4 @@
-package org.mvel3.imperfect;
+package org.mvel3.imperfect.fuzzy;
 
 public record FuzzyValue(double degree, String setName, MembershipFunction source)
         implements Comparable<FuzzyValue> {

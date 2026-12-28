@@ -1,6 +1,6 @@
 package org.mvel3.interpreter;
 
-import org.mvel3.imperfect.FuzzySetProvider;
+import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 
 import java.util.List;
 import java.util.Map;

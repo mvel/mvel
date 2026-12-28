@@ -272,7 +272,7 @@ public class TranspilerContext<T, K, R> {
         String found = null;
         for (Declaration<?> decl : evaluatorInfo.variableDeclarations()) {
             if (decl.type() != null && decl.type().getClazz() != null
-                && org.mvel3.imperfect.FuzzySetProvider.class.isAssignableFrom(decl.type().getClazz())) {
+                && org.mvel3.imperfect.fuzzy.FuzzySetProvider.class.isAssignableFrom(decl.type().getClazz())) {
                 if (found != null) {
                     throw new RuntimeException("Ambiguous fuzzy set provider — found '" + found + "' and '" + decl.name() + "', only one allowed");
                 }
@@ -283,7 +283,7 @@ public class TranspilerContext<T, K, R> {
             Class<?> ctxClass = evaluatorInfo.contextDeclaration().type().getClazz();
             if (ctxClass != null) {
                 for (java.lang.reflect.Method m : ctxClass.getMethods()) {
-                    if (org.mvel3.imperfect.FuzzySetProvider.class.isAssignableFrom(m.getReturnType())) {
+                    if (org.mvel3.imperfect.fuzzy.FuzzySetProvider.class.isAssignableFrom(m.getReturnType())) {
                         String getterName = m.getName();
                         if (found != null) {
                             throw new RuntimeException("Ambiguous fuzzy set provider — found '" + found + "' and '" + getterName + "', only one allowed");
