@@ -10,8 +10,8 @@ import com.github.javaparser.ast.observer.ObservableProperty;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
-import com.github.javaparser.metamodel.BareSuffixExprMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.BareSuffixExprMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import static com.github.javaparser.utils.Utils.assertNotNull;
 
 public class BareSuffixExpr extends Expression {

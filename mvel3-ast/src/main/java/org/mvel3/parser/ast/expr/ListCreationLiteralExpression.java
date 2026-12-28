@@ -28,8 +28,8 @@ import static com.github.javaparser.utils.Utils.assertNotNull;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
-import com.github.javaparser.metamodel.ListCreationLiteralExpressionMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.ListCreationLiteralExpressionMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 
 public class ListCreationLiteralExpression extends Expression {
 

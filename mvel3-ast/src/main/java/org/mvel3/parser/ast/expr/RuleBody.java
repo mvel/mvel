@@ -26,8 +26,8 @@ import com.github.javaparser.ast.visitor.VoidVisitor;
 import static com.github.javaparser.utils.Utils.assertNotNull;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
-import com.github.javaparser.metamodel.RuleBodyMetaModel;
-import com.github.javaparser.metamodel.DrlMetaModel;
+import org.mvel3.parser.ast.metamodel.RuleBodyMetaModel;
+import org.mvel3.parser.ast.metamodel.DrlMetaModel;
 
 public class RuleBody extends Node {
 

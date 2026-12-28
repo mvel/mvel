@@ -13,8 +13,8 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import java.util.Optional;
 import static com.github.javaparser.utils.Utils.assertNotNull;
-import com.github.javaparser.metamodel.CompactWithExpressionMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.CompactWithExpressionMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class CompactWithExpression extends Expression {

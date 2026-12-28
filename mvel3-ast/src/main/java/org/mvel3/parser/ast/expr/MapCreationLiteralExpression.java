@@ -11,8 +11,8 @@ import static com.github.javaparser.utils.Utils.assertNotNull;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
-import com.github.javaparser.metamodel.MapCreationLiteralExpressionMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.MapCreationLiteralExpressionMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 
 public class MapCreationLiteralExpression extends Expression {
 

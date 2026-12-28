@@ -9,8 +9,8 @@ import com.github.javaparser.ast.observer.ObservableProperty;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
-import com.github.javaparser.metamodel.MvelMetaModel;
-import com.github.javaparser.metamodel.TupleTypeMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.TupleTypeMetaModel;
 
 public class TupleType extends Type {
 

@@ -37,8 +37,8 @@ import com.github.javaparser.ast.visitor.VoidVisitor;
 import java.util.Optional;
 import com.github.javaparser.ast.Generated;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.metamodel.BigIntegerLiteralExprMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.BigIntegerLiteralExprMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 
 public class BigIntegerLiteralExpr extends LiteralStringValueExpr {
 

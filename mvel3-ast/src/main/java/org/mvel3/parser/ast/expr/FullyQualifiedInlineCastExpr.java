@@ -25,8 +25,8 @@ import static com.github.javaparser.utils.Utils.assertNotNull;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
-import com.github.javaparser.metamodel.FullyQualifiedInlineCastExprMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.FullyQualifiedInlineCastExprMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class FullyQualifiedInlineCastExpr extends Expression {

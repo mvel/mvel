@@ -11,8 +11,8 @@ import java.util.Optional;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.metamodel.ModifyStatementMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.ModifyStatementMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 
 public class ModifyStatement extends AbstractContextStatement<ModifyStatement, Expression> {
 

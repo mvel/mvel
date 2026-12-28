@@ -30,8 +30,8 @@ import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
 import com.github.javaparser.metamodel.OptionalProperty;
-import com.github.javaparser.metamodel.OOPathChunkMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.OOPathChunkMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class OOPathChunk extends Expression {

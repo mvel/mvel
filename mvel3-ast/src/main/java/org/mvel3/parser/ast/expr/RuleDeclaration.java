@@ -30,8 +30,8 @@ import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
-import com.github.javaparser.metamodel.DrlMetaModel;
-import com.github.javaparser.metamodel.RuleDeclarationMetaModel;
+import org.mvel3.parser.ast.metamodel.DrlMetaModel;
+import org.mvel3.parser.ast.metamodel.RuleDeclarationMetaModel;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import static com.github.javaparser.utils.Utils.assertNotNull;
 

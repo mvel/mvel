@@ -47,7 +47,7 @@ public class ExtensionNodeMethodsGenerator extends ExtensionGenerator {
         addOrReplaceWhenSameSignature(clazz, method);
         cu.addImport(Generated.class);
         cu.addImport(node.getClass().getName());
-        cu.addImport("com.github.javaparser.metamodel." + metaModelClassName);
+        cu.addImport(node.getClass().getPackageName() + "." + metaModelClassName);
     }
 
     private void generateClone(BaseNodeMetaModel node, CompilationUnit cu, ClassOrInterfaceDeclaration clazz) {

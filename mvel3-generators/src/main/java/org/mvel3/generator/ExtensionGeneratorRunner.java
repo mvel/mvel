@@ -1,8 +1,8 @@
 package org.mvel3.generator;
 
 import com.github.javaparser.metamodel.BaseNodeMetaModel;
-import com.github.javaparser.metamodel.DrlMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.DrlMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import com.github.javaparser.utils.SourceRoot;
 
 import java.nio.file.Files;

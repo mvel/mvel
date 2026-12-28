@@ -11,8 +11,8 @@ import java.util.Optional;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.metamodel.WithStatementMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.WithStatementMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 
 public class WithStatement extends AbstractContextStatement<WithStatement, Expression> {
 

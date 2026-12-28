@@ -36,8 +36,8 @@ import com.github.javaparser.printer.Stringable;
 import static com.github.javaparser.utils.Utils.assertNotNull;
 import java.util.Optional;
 import com.github.javaparser.ast.Generated;
-import com.github.javaparser.metamodel.HalfBinaryExprMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.HalfBinaryExprMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class HalfBinaryExpr extends Expression {

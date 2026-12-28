@@ -9,8 +9,8 @@ import com.github.javaparser.ast.observer.ObservableProperty;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
-import com.github.javaparser.metamodel.FromEndExprMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.FromEndExprMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import static com.github.javaparser.utils.Utils.assertNotNull;
 
 public class FromEndExpr extends Expression {

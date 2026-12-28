@@ -36,8 +36,8 @@ import com.github.javaparser.resolution.declarations.ResolvedValueDeclaration;
 import java.util.Optional;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.metamodel.DrlNameExprMetaModel;
-import com.github.javaparser.metamodel.MvelMetaModel;
+import org.mvel3.parser.ast.metamodel.DrlNameExprMetaModel;
+import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 
 /**
  * Whenever a SimpleName is used in an expression, it is wrapped in DrlNameExpr.

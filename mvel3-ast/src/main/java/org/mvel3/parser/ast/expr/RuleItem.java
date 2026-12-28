@@ -22,7 +22,7 @@ import com.github.javaparser.ast.AllFieldsConstructor;
 import com.github.javaparser.ast.Generated;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.visitor.CloneVisitor;
-import com.github.javaparser.metamodel.RuleItemMetaModel;
+import org.mvel3.parser.ast.metamodel.RuleItemMetaModel;
 
 public abstract class RuleItem extends Node {
 
