@@ -56,8 +56,16 @@ The implementation surfaced two gaps that brainstorming didn't predict:
 
 **BytecodeCompiler doesn't support file-mode.** The `IrBuilder` creates a `ClassHierarchy` from the provided `ClassLoader`, which only knows about Java classpath types. File-mode has cross-file types registered in `MvelSourceTypeSolver` that the `ClassLoader` can't see. The bytecode backend needs `ClassHierarchy` integration with `MvelTypeSolver` before it can compile file-mode `.mvel` classes (#764). For now, bytecode mode in the plugin fails fast with a clear message — which is exactly what D3 specified.
 
+## The collision that wasn't detected
+
+The DX test batch exposed a gap: if a `.mvel` file and a `.schema.json` file define the same fully-qualified name, the pipeline silently overwrites the schema companion with the `.mvel` class. `MvelSourceDiscovery` tracked schema-schema collisions but never cross-checked against `.mvel` FQNs. The fix is three lines of detection and a cross-check method. Same-FQN `.mvel` files across source roots get the same treatment.
+
+The more interesting fix was upstream: `MvelProjectCompiler.compile()` proceeded to two-pass compilation even when discovery had reported errors. With a collision diagnostic, the compiler would attempt to compile the colliding `.mvel` file anyway, potentially producing secondary errors that obscured the root cause. An early-exit on discovery errors is the right pattern.
+
 ## Where this leaves things
 
-The plugin works. Six integration tests verify the pipeline end to end: source discovery, compilation, bytecode output, error position mapping, bytecode fail-fast, and the skip-when-no-sources case. The `mixed-java-mvel` test proves `.mvel` classes can reference Java types compiled earlier in the same phase — the classpath wiring that makes the plugin useful in real projects.
+Thirteen integration tests now verify the plugin pipeline: source discovery, compilation, SMAP injection, stack trace mapping, error positions, cross-file references, mixed Java/MVEL, custom source roots, test-compile goal, multi-source-root resolution, duplicate type detection, and the bytecode fail-fast and no-sources-skip cases.
 
-Three things are next: the remaining DX tests (SMAP verification, test-compile goal, configuration overrides), the IR-based interpreter (#763) that unblocks interpreted mode, and the `BytecodeCompiler` file-mode integration (#764) that unblocks bytecode mode. The plugin's architecture handles all three when they arrive — `AbstractMvelMojo.runBackend()` dispatches by mode string, and each backend produces the same `Map<String, byte[]>`.
+Backend parity parameterisation (running each fixture in both transpile and bytecode modes) is blocked — the bytecode backend can't compile file-mode `.mvel` classes, failing with "unresolved ClassOrInterfaceDeclaration". That's #731's work, not the plugin's. When it lands, parity becomes a configuration change in the invoker, not new test code.
+
+Two things remain on the deferred list: the IR-based interpreter (#763) that unblocks interpreted mode, and the `BytecodeCompiler` file-mode integration (#764) that unblocks bytecode mode. The plugin's architecture handles both when they arrive — `AbstractMvelMojo.runBackend()` dispatches by mode string, and each backend produces the same `Map<String, byte[]>`.
