@@ -150,14 +150,26 @@ class BytecodeBackendTest {
     }
 
     @Test
-    void enumCompilesDirectlyInCrossFileProject() throws Exception {
-        // The enum itself compiles directly; a class referencing it may fall back
-        // because TwoPassCompiler.pass1() doesn't register EnumDeclaration in MvelSourceTypeSolver.
+    void enumAndClassReferencingItCompileDirectly() throws Exception {
         ProjectCompilationResult frontEnd = compile("bytecode-enum-crossfile");
         BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
 
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
         assertThat(result.bytecode()).containsKey("com.example.Severity");
-        assertThat(result.stats().direct()).isGreaterThanOrEqualTo(1);
+        assertThat(result.bytecode()).containsKey("com.example.Alert");
+        assertThat(result.stats().direct()).isEqualTo(2);
+        assertThat(result.stats().fallback()).isEqualTo(0);
+
+        MapClassLoader loader = new MapClassLoader(result.bytecode(), getClass().getClassLoader());
+        Class<?> severityClass = loader.loadClass("com.example.Severity");
+        Class<?> alertClass = loader.loadClass("com.example.Alert");
+        Object critical = severityClass.getDeclaredMethod("valueOf", String.class).invoke(null, "CRITICAL");
+        Object alert = alertClass.getDeclaredConstructor(String.class, severityClass)
+                .newInstance("server down", critical);
+        Method format = alertClass.getDeclaredMethod("format");
+        assertThat(format.invoke(alert)).isEqualTo("[CRITICAL] server down");
     }
 
     private ProjectCompilationResult compile(String projectName) {

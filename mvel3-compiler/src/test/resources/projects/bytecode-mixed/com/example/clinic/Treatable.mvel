@@ -1,0 +1,6 @@
+package com.example.clinic;
+
+public interface Treatable {
+    String condition();
+    int severity();
+}

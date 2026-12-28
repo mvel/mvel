@@ -1,0 +1,23 @@
+package com.example.clinic;
+
+public class Ward {
+    public String name;
+
+    public Ward(String name) {
+        this.name = name;
+    }
+
+    public int countCritical(Patient[] patients) {
+        int count = 0;
+        for (Patient p : patients) {
+            if (p.priority == Priority.CRITICAL) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public String summary(Patient[] patients) {
+        return name + ": " + patients.length + " patients, " + countCritical(patients) + " critical";
+    }
+}

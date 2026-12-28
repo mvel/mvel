@@ -1,0 +1,5 @@
+package com.example.clinic;
+
+public enum Priority {
+    CRITICAL, URGENT, ROUTINE;
+}

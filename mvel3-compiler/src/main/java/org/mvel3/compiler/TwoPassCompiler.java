@@ -60,11 +60,13 @@ public class TwoPassCompiler {
                             .orElse("");
 
                     for (TypeDeclaration<?> td : cu.getTypes()) {
+                        String fqn = packageName.isEmpty()
+                                ? td.getNameAsString()
+                                : packageName + "." + td.getNameAsString();
                         if (td instanceof ClassOrInterfaceDeclaration classDecl) {
-                            String fqn = packageName.isEmpty()
-                                    ? classDecl.getNameAsString()
-                                    : packageName + "." + classDecl.getNameAsString();
                             mvelSources.registerSignature(fqn, classDecl);
+                        } else if (td instanceof com.github.javaparser.ast.body.EnumDeclaration enumDecl) {
+                            mvelSources.registerSignature(fqn, enumDecl);
                         }
                     }
                     results.add(new ParsedFile(file, source, cu, packageName));

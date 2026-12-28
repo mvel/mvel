@@ -9,7 +9,7 @@ public class Alert {
         this.severity = severity;
     }
 
-    String format() {
+    public String format() {
         return "[" + severity.name() + "] " + message;
     }
 

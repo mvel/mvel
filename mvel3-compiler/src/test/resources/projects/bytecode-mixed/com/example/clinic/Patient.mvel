@@ -1,0 +1,25 @@
+package com.example.clinic;
+
+public class Patient implements Treatable {
+    public String name;
+    public String diagnosis;
+    public Priority priority;
+
+    public Patient(String name, String diagnosis, Priority priority) {
+        this.name = name;
+        this.diagnosis = diagnosis;
+        this.priority = priority;
+    }
+
+    public String condition() {
+        return diagnosis;
+    }
+
+    public int severity() {
+        return priority.ordinal();
+    }
+
+    public String triageLabel() {
+        return "[" + priority.name() + "] " + name + " — " + diagnosis;
+    }
+}
