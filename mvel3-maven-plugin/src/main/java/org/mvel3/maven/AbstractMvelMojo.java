@@ -6,12 +6,11 @@ import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
-import org.mvel3.bytecode.BytecodeCompiler;
-import org.mvel3.bytecode.UnsupportedConstructException;
-import org.mvel3.compiler.MvelCompilationUnit;
+import org.mvel3.bytecode.DirectBytecode;
 import org.mvel3.compiler.MvelDiagnostic;
 import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
+import org.mvel3.compiler.backend.BytecodeBackend;
 import org.mvel3.compiler.backend.TranspileBackend;
 import org.mvel3.javacompiler.KieMemoryCompiler;
 import org.mvel3.trait.TypeDescriptor;
@@ -23,7 +22,6 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
@@ -33,8 +31,8 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     protected MavenProject project;
 
-    @Parameter(property = "mvel.mode", defaultValue = "transpile")
-    protected String mode;
+    @Parameter(property = "mvel.backend", defaultValue = "javac")
+    protected String backend;
 
     @Parameter
     protected List<String> sourceRoots;
@@ -48,7 +46,7 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
 
     @Override
     public void execute() throws MojoFailureException {
-        validateMode();
+        validateBackend();
 
         List<Path> roots = resolveSourceRoots();
         if (roots.isEmpty()) {
@@ -73,7 +71,7 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
             KieMemoryCompiler.persist(bytecode, outputDir);
 
             getLog().info("Compiled " + result.units().size() + " .mvel file(s)"
-                    + " [" + mode + "] → " + outputDir);
+                    + " [" + backend + "] → " + outputDir);
 
         } catch (MojoFailureException e) {
             throw e;
@@ -82,10 +80,11 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
         }
     }
 
-    private void validateMode() throws MojoFailureException {
-        if (!"transpile".equalsIgnoreCase(mode) && !"bytecode".equalsIgnoreCase(mode)) {
-            throw new MojoFailureException("Invalid <mode>: '" + mode
-                    + "'. Must be 'transpile' or 'bytecode'.");
+    private void validateBackend() throws MojoFailureException {
+        String b = backend.toLowerCase();
+        if (!"javac".equals(b) && !"prefer".equals(b) && !"require".equals(b)) {
+            throw new MojoFailureException("Invalid <backend>: '" + backend
+                    + "'. Must be 'javac', 'prefer', or 'require'.");
         }
     }
 
@@ -144,16 +143,20 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
 
     private Map<String, byte[]> runBackend(ProjectCompilationResult result,
                                            ClassLoader classLoader) throws MojoFailureException {
-        if ("bytecode".equalsIgnoreCase(mode)) {
-            return runBytecodeBackend(result, classLoader);
+        switch (backend.toLowerCase()) {
+            case "prefer":
+                return runPreferBackend(result, classLoader);
+            case "require":
+                return runRequireBackend(result, classLoader);
+            default:
+                return runJavacBackend(result, classLoader);
         }
-        return runTranspileBackend(result, classLoader);
     }
 
-    private Map<String, byte[]> runTranspileBackend(ProjectCompilationResult result,
-                                                    ClassLoader classLoader) throws MojoFailureException {
-        TranspileBackend backend = new TranspileBackend();
-        TranspileBackend.Result backendResult = backend.compile(result, classLoader);
+    private Map<String, byte[]> runJavacBackend(ProjectCompilationResult result,
+                                                ClassLoader classLoader) throws MojoFailureException {
+        TranspileBackend transpile = new TranspileBackend();
+        TranspileBackend.Result backendResult = transpile.compile(result, classLoader);
         if (backendResult.hasErrors()) {
             StringBuilder sb = new StringBuilder("MVEL transpilation errors:\n");
             for (MvelDiagnostic d : backendResult.diagnostics()) {
@@ -167,22 +170,51 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
         return backendResult.bytecode();
     }
 
-    private Map<String, byte[]> runBytecodeBackend(ProjectCompilationResult result,
-                                                   ClassLoader classLoader) throws MojoFailureException {
-        Map<String, byte[]> allBytecode = new LinkedHashMap<>();
-        for (MvelCompilationUnit unit : result.units()) {
-            String sourceFile = unit.mvelFile().getFileName().toString();
-            try {
-                Map<String, byte[]> unitBytecode =
-                        BytecodeCompiler.compile(unit.ast(), classLoader, sourceFile);
-                allBytecode.putAll(unitBytecode);
-            } catch (UnsupportedConstructException e) {
-                throw new MojoFailureException(
-                        "Bytecode compilation failed for " + sourceFile
-                        + ": unsupported construct '" + e.construct() + "'\n"
-                        + "Use <mode>transpile</mode> to compile with javac instead.");
+    private Map<String, byte[]> runPreferBackend(ProjectCompilationResult result,
+                                                  ClassLoader classLoader) throws MojoFailureException {
+        BytecodeBackend bytecodeBackend = new BytecodeBackend();
+        BytecodeBackend.Result backendResult = bytecodeBackend.compile(result, classLoader);
+        if (backendResult.hasErrors()) {
+            StringBuilder sb = new StringBuilder("MVEL compilation errors:\n");
+            for (MvelDiagnostic d : backendResult.diagnostics()) {
+                if (d.severity() == MvelDiagnostic.Severity.ERROR) {
+                    sb.append(String.format("  %s:[%d,%d] %s%n",
+                            d.file(), d.line(), d.column(), d.message()));
+                }
             }
+            throw new MojoFailureException(sb.toString());
         }
-        return allBytecode;
+        DirectBytecode.Statistics stats = backendResult.stats();
+        int total = stats.direct() + stats.fallback();
+        getLog().info("Bytecode: " + stats.direct() + " of " + total
+                + " units compiled directly; " + stats.fallback() + " fell back to javac");
+        return backendResult.bytecode();
+    }
+
+    private Map<String, byte[]> runRequireBackend(ProjectCompilationResult result,
+                                                   ClassLoader classLoader) throws MojoFailureException {
+        BytecodeBackend bytecodeBackend = new BytecodeBackend();
+        BytecodeBackend.Result backendResult = bytecodeBackend.compile(result, classLoader);
+        if (backendResult.stats().fallback() > 0) {
+            StringBuilder sb = new StringBuilder("Bytecode backend could not compile all units (backend=require):\n");
+            for (MvelDiagnostic d : backendResult.diagnostics()) {
+                if (d.phase() == MvelDiagnostic.Phase.BYTECODE) {
+                    sb.append(String.format("  %s: %s%n", d.file(), d.message()));
+                }
+            }
+            throw new MojoFailureException(sb.toString());
+        }
+        if (backendResult.hasErrors()) {
+            StringBuilder sb = new StringBuilder("MVEL compilation errors:\n");
+            for (MvelDiagnostic d : backendResult.diagnostics()) {
+                if (d.severity() == MvelDiagnostic.Severity.ERROR) {
+                    sb.append(String.format("  %s:[%d,%d] %s%n",
+                            d.file(), d.line(), d.column(), d.message()));
+                }
+            }
+            throw new MojoFailureException(sb.toString());
+        }
+        getLog().info("Bytecode: all " + backendResult.stats().direct() + " units compiled directly");
+        return backendResult.bytecode();
     }
 }
