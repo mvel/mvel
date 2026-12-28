@@ -698,7 +698,7 @@ public final class IrBuilder {
                     def.access = isInMethod ? ClassRules.modifiers(f.getModifiers(), FIELD_MODIFIERS) : accessFlags(f.getModifiers());
                     def.name = v.getNameAsString();
                     def.descriptor = resolve(v.getType()).getDescriptor();
-                    def.signature = isInMethod ? signature(v.getType(), decl, f.isStatic(), List.of()) : null;
+                    def.signature = signature(v.getType(), decl, f.isStatic(), List.of());
                     if (isInMethod && f.isStatic() && f.isFinal() && v.getInitializer().isEmpty()) {
                         throw unsupported(v, "static final field without a value");
                     }
@@ -1121,8 +1121,8 @@ public final class IrBuilder {
             if (m.isAbstract() == m.getBody().isPresent()) {
                 throw unsupported(m, "a body that should not be there, or one that should");
             }
-            def.signature = signatureOf(m, decl);
         }
+        def.signature = signatureOf(m, decl);
         if (!m.getParameters().isEmpty() && m.getParameter(m.getParameters().size() - 1).isVarArgs()) {
             def.access |= Opcodes.ACC_VARARGS;
         }
@@ -1434,13 +1434,12 @@ public final class IrBuilder {
         return names;
     }
 
-    /** The names of the type parameters, which may not have bounds. */
     private static List<String> typeParameters(Node decl) {
         List<String> names = new ArrayList<>();
         if (decl instanceof com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters) {
             for (com.github.javaparser.ast.type.TypeParameter p : ((com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters<?>) decl).getTypeParameters()) {
-                if (!p.getTypeBound().isEmpty() || names.contains(p.getNameAsString())) {
-                    throw unsupported(p, "type parameter with a bound");
+                if (names.contains(p.getNameAsString())) {
+                    throw unsupported(p, "duplicate type parameter " + p.getNameAsString());
                 }
                 names.add(p.getNameAsString());
             }
@@ -1448,11 +1447,20 @@ public final class IrBuilder {
         return names;
     }
 
+    private static List<com.github.javaparser.ast.type.TypeParameter> rawTypeParameters(Node decl) {
+        if (decl instanceof com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters) {
+            return ((com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters<?>) decl).getTypeParameters();
+        }
+        return List.of();
+    }
+
     private static String signatureOf(MethodDeclaration m, Node decl) {
         List<String> own = typeParameters(m);
+        List<com.github.javaparser.ast.type.TypeParameter> rawOwn = rawTypeParameters(m);
         Signatures signatures = signatures(decl, m.isStatic(), own);
         boolean isGeneric = !own.isEmpty();
-        StringBuilder sb = new StringBuilder(Signatures.parameters(own)).append('(');
+        boolean hasBounds = rawOwn.stream().anyMatch(p -> !p.getTypeBound().isEmpty());
+        StringBuilder sb = new StringBuilder(hasBounds ? Signatures.parametersWithBounds(rawOwn, signatures) : Signatures.parameters(own)).append('(');
         for (Parameter p : m.getParameters()) {
             ResolvedType type = p.getType().resolve();
             isGeneric |= Signatures.isGeneric(type);
@@ -1478,8 +1486,9 @@ public final class IrBuilder {
         ClassContext context = declareClass(decl, decl.getNameAsString(), modifiers, modifiers);
         context.hasOuterInstance = belongsToObject();
         List<String> parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams = rawTypeParameters(decl);
         ClassOrInterfaceType parent = decl.getExtendedTypes().isEmpty() ? null : decl.getExtendedTypes(0);
-        inherit(context, parent, decl.getImplementedTypes(), parameters, variablesInSight(decl));
+        inherit(context, parent, decl.getImplementedTypes(), parameters, rawParams, variablesInSight(decl));
         if (!parameters.isEmpty() && hierarchy.isSubtype(context.def.superName, "java/lang/Throwable")) {
             throw unsupported(decl, "generic exception");
         }
@@ -1535,6 +1544,10 @@ public final class IrBuilder {
     }
 
     private void inherit(ClassContext context, ClassOrInterfaceType parent, List<ClassOrInterfaceType> interfaces, List<String> parameters, Set<String> inSight) {
+        inherit(context, parent, interfaces, parameters, List.of(), inSight);
+    }
+
+    private void inherit(ClassContext context, ClassOrInterfaceType parent, List<ClassOrInterfaceType> interfaces, List<String> parameters, List<com.github.javaparser.ast.type.TypeParameter> rawParams, Set<String> inSight) {
         List<ClassOrInterfaceType> all = new ArrayList<>(interfaces);
         if (parent != null) {
             all.add(0, parent);
@@ -1544,7 +1557,9 @@ public final class IrBuilder {
                 throw unsupported(t, "wildcard in what a class extends");
             }
         }
-        StringBuilder signature = new StringBuilder(Signatures.parameters(parameters));
+        Signatures sigHelper = new Signatures(inSight);
+        boolean hasBounds = rawParams.stream().anyMatch(p -> !p.getTypeBound().isEmpty());
+        StringBuilder signature = new StringBuilder(hasBounds ? Signatures.parametersWithBounds(rawParams, sigHelper) : Signatures.parameters(parameters));
         Signatures signatures = new Signatures(inSight);
         boolean isGeneric = !parameters.isEmpty();
         if (parent != null) {

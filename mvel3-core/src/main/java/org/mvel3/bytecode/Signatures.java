@@ -46,6 +46,36 @@ final class Signatures {
         return sb.append('>').toString();
     }
 
+    /**
+     * Type parameters with their bounds, as the JVM spec requires. {@code <T:Ljava/lang/Comparable<TT;>;>}
+     * for {@code <T extends Comparable<T>>}. Interface bounds use {@code :} as separator between the class
+     * bound (which may be empty) and each interface bound.
+     */
+    static String parametersWithBounds(List<com.github.javaparser.ast.type.TypeParameter> params, Signatures sig) {
+        if (params.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder("<");
+        for (com.github.javaparser.ast.type.TypeParameter p : params) {
+            sb.append(p.getNameAsString()).append(':');
+            if (p.getTypeBound().isEmpty()) {
+                sb.append("Ljava/lang/Object;");
+            } else {
+                for (int i = 0; i < p.getTypeBound().size(); i++) {
+                    if (i > 0) {
+                        sb.append(':');
+                    }
+                    try {
+                        sb.append(sig.of(p.getTypeBound().get(i).resolve()));
+                    } catch (RuntimeException e) {
+                        sb.append("Ljava/lang/Object;");
+                    }
+                }
+            }
+        }
+        return sb.append('>').toString();
+    }
+
     /** Whether the type says more than its erasure. */
     static boolean isGeneric(ResolvedType t) {
         if (t.isArray()) {
