@@ -1,0 +1,14 @@
+package com.example.warehouse;
+
+public class Inventory {
+
+    public int countExpensive(Product[] products, double threshold) {
+        int count = 0;
+        for (Product p : products) {
+            if (p.price > threshold) {
+                count++;
+            }
+        }
+        return count;
+    }
+}

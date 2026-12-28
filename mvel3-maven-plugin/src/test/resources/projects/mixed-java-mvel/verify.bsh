@@ -1,0 +1,21 @@
+import java.io.*;
+import java.net.*;
+import java.lang.reflect.*;
+
+URLClassLoader loader = new URLClassLoader(
+    new URL[] { new File(basedir, "target/classes").toURI().toURL() });
+
+// Java class compiled by maven-compiler-plugin
+Class addressClass = loader.loadClass("com.example.model.Address");
+Constructor addrCtor = addressClass.getConstructor(new Class[] { String.class, String.class });
+Object addr = addrCtor.newInstance(new Object[] { "123 Main St", "Springfield" });
+
+// MVEL class compiled by mvel3-maven-plugin, using the Java class
+Class formatterClass = loader.loadClass("com.example.service.AddressFormatter");
+Object formatter = formatterClass.getConstructor(new Class[0]).newInstance(new Object[0]);
+
+Method formatMethod = formatterClass.getMethod("format", new Class[] { addressClass });
+Object result = formatMethod.invoke(formatter, new Object[] { addr });
+if (!"123 Main St, Springfield".equals(result)) {
+    throw new RuntimeException("format() returned '" + result + "', expected '123 Main St, Springfield'");
+}

@@ -23,6 +23,10 @@ import java.util.Set;
 public class TranspileBackend {
 
     public Result compile(ProjectCompilationResult frontEnd) {
+        return compile(frontEnd, getClass().getClassLoader());
+    }
+
+    public Result compile(ProjectCompilationResult frontEnd, ClassLoader classLoader) {
         List<MvelDiagnostic> diagnostics = new ArrayList<>(frontEnd.diagnostics());
 
         Set<String> schemaTypes = collectAllSchemaTypes(frontEnd);
@@ -45,7 +49,7 @@ public class TranspileBackend {
         try {
             Map<String, byte[]> bytecode = KieMemoryCompiler.compileNoLoad(
                     allSources,
-                    getClass().getClassLoader(),
+                    classLoader,
                     new JavaCompilerSettings());
 
             injectSmaps(bytecode, sourceMaps);

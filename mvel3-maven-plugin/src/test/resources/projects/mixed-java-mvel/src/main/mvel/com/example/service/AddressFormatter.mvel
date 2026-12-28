@@ -1,0 +1,10 @@
+package com.example.service;
+
+import com.example.model.Address;
+
+public class AddressFormatter {
+
+    public String format(Address addr) {
+        return addr.getStreet() + ", " + addr.getCity();
+    }
+}

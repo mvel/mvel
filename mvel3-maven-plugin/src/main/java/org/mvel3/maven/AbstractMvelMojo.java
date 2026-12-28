@@ -141,12 +141,23 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
         if ("bytecode".equalsIgnoreCase(mode)) {
             return runBytecodeBackend(result, classLoader);
         }
-        return runTranspileBackend(result);
+        return runTranspileBackend(result, classLoader);
     }
 
-    private Map<String, byte[]> runTranspileBackend(ProjectCompilationResult result) {
+    private Map<String, byte[]> runTranspileBackend(ProjectCompilationResult result,
+                                                    ClassLoader classLoader) throws MojoFailureException {
         TranspileBackend backend = new TranspileBackend();
-        TranspileBackend.Result backendResult = backend.compile(result);
+        TranspileBackend.Result backendResult = backend.compile(result, classLoader);
+        if (backendResult.hasErrors()) {
+            StringBuilder sb = new StringBuilder("MVEL transpilation errors:\n");
+            for (MvelDiagnostic d : backendResult.diagnostics()) {
+                if (d.severity() == MvelDiagnostic.Severity.ERROR) {
+                    sb.append(String.format("  %s:[%d,%d] %s%n",
+                            d.file(), d.line(), d.column(), d.message()));
+                }
+            }
+            throw new MojoFailureException(sb.toString());
+        }
         return backendResult.bytecode();
     }
 
