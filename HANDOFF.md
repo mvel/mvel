@@ -1,58 +1,20 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-28 — #735, #736 landed on main)
+## Last Session (2026-12-28 — #731 foundation, Batches 1-2 of 4)
 
-Completed Batch 4 (DX+config) of #736 mvel3-maven-plugin. Landed #735 and #736 on main via `work end`. #730, #733, #734 were already landed in previous sessions.
+Built the foundation for file-mode bytecode compilation: bounded generic Signatures, ClassHierarchy.registerUnit for cross-unit resolution, IrBuilder extensions for enums and interfaces. Discovered the backend is already 98.4% complete for expression mode — the gap is file-mode only. Local enums in expression mode hit a pre-existing ClassManager naming mismatch ($Triage vs $1Triage); file-mode enums as top-level classes won't have this issue.
 
-### What was built
+## Immediate Next Step
 
-| Fixture | What it proves |
-|---------|----------------|
-| `smap-verification/` | SourceDebugExtension with MVEL stratum in .class bytecode |
-| `stack-trace/` | Exception propagation, BeanShell catch handling, SMAP presence |
-| `custom-source-root/` | Non-default source root via `<sourceRoots>` config |
-| `test-compile/` | test-compile goal writes to target/test-classes |
-| `multi-source-root/` | Two source roots with cross-root type resolution |
-| `duplicate-type/` | Same FQN in .mvel and .schema.json causes collision error |
-| `mvel-sugar/` | Null handling, arithmetic, branching in .mvel method bodies |
-
-Also added:
-- **Collision detection** in `MvelSourceDiscovery` — .mvel-vs-.mvel and .mvel-vs-.schema.json FQN collisions
-- **Early-exit** in `MvelProjectCompiler.compile()` — stops on discovery errors instead of producing secondary errors
-
-Total: 13 integration tests in mvel3-maven-plugin, all passing.
-
-### Key decisions
-
-- **Bytecode parity blocked:** bytecode backend fails with "unresolved ClassOrInterfaceDeclaration" on file-mode .mvel classes. Parity parameterisation deferred to after #731.
-- **Feature flags not wired:** `features` Mojo parameter declared but no compiler API exists. Deferred — no current consumer.
-- **BeanShell exception handling:** BeanShell unwraps `InvocationTargetException` automatically; catch `Exception` with instanceof check instead.
-
-### Review fixes applied
-
-- `MvelProjectCompiler`: early-exit on discovery errors
-- `mvel-sugar/verify.bsh`: added classify(200) boundary assertion
-- `multi-source-root/verify.bsh`: typed constructor lookup instead of parameter-count loop
-- `MvelSourceDiscovery`: whitespace alignment
-
-### For next session
-
-| # | Title | Scale | Complexity | Status |
-|---|-------|-------|------------|--------|
-| 731 | Direct-to-bytecode backend | L | High | next in queue |
-| 500 | MVEL REPL | L | High | queued |
-| 737 | LSP server | XL | High | queued |
-
-`work continue` picks up #731. 5 done items waiting to land — run `work end` when ready.
-
-### Branch state
-
-- `issue-736-mvel3-maven-plugin` — active branch, 13 commits ahead of where #736 started
-- Pre-existing test failure: `MvelFileInterpreterTest.loadClassByFqn` (FQN mismatch, not related to this work)
-- Pre-existing test failures: `SameAsJavacTest` 4 failures in mvel3-core (bytecode parity, not related)
+`work continue` → pick up plan at Batch 3: build `BytecodeBackend` class in mvel3-compiler with three-phase compilation and per-unit fallback.
 
 ## References
 
-- Spec: `docs/specs/issue-736-mvel3-maven-plugin/2026-12-28-mvel3-maven-plugin-design.md`
-- Diary: `docs/blog/2026-12-28-mdp03-maven-plugin-and-the-ir-question.md`
-- Module: `mvel3-maven-plugin/` (13 tests)
+- Plan: `.notes/plans/2026-12-28-file-mode-bytecode-backend.md`
+- Spec: `docs/specs/issue-731-direct-bytecode-backend/2026-12-28-file-mode-bytecode-backend-design.md`
+- Existing spec: `docs/specs/issue-731-direct-bytecode-backend/2026-12-26-direct-bytecode-backend-design.md`
+- Diary: `docs/blog/2026-12-28-mdp04-bytecode-backend-foundation.md`
+- Test strategy: `.notes/specs/issue-731-direct-to-bytecode/test-strategy.md`
+- Decisions: `.notes/specs/issue-731-direct-to-bytecode/decisions.md`
+- Filed: #767 (static nested class support — deferred from Task 4)
+- 5 done items (#730, #733, #734, #735, #736) waiting to land via `work end`
