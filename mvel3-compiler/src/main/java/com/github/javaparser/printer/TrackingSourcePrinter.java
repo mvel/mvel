@@ -1,17 +1,16 @@
-package org.mvel3.compiler;
+package com.github.javaparser.printer;
 
-import com.github.javaparser.printer.SourcePrinter;
 import com.github.javaparser.printer.configuration.PrinterConfiguration;
 
 import java.util.ArrayList;
 import java.util.List;
 
-class TrackingSourcePrinter extends SourcePrinter {
+public class TrackingSourcePrinter extends SourcePrinter {
 
     private int currentMvelLine = -1;
     private final List<Integer> lineMapping = new ArrayList<>();
 
-    TrackingSourcePrinter(PrinterConfiguration configuration) {
+    public TrackingSourcePrinter(PrinterConfiguration configuration) {
         super(configuration);
         lineMapping.add(0);
     }

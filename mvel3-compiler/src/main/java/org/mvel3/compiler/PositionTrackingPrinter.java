@@ -2,12 +2,11 @@ package org.mvel3.compiler;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
-import com.github.javaparser.ast.stmt.Statement;
+import com.github.javaparser.printer.TrackingSourcePrinter;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration;
 import com.github.javaparser.printer.configuration.PrinterConfiguration;
 import org.mvel3.parser.printer.MVELPrintVisitor;
@@ -16,8 +15,8 @@ public class PositionTrackingPrinter {
 
     public Result print(CompilationUnit cu, String mvelFile) {
         PrinterConfiguration config = new DefaultPrinterConfiguration();
-        TrackingSourcePrinter trackingPrinter = new TrackingSourcePrinter(config);
-        PositionTrackingVisitor visitor = new PositionTrackingVisitor(config, trackingPrinter);
+        TrackingSourcePrinter                                                  trackingPrinter = new TrackingSourcePrinter(config);
+        PositionTrackingVisitor                                                visitor         = new PositionTrackingVisitor(config, trackingPrinter);
 
         cu.accept(visitor, null);
 
