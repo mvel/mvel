@@ -131,6 +131,22 @@ public class EvalContext {
         localClasses.put(type.getSimpleName(), type);
     }
 
+    private Map<String, String> forwardDeclarations;
+
+    public void declareForwardType(String simpleName, String internalName) {
+        if (forwardDeclarations == null) {forwardDeclarations = new java.util.HashMap<>();}
+        forwardDeclarations.put(simpleName, internalName);
+    }
+
+    public String getForwardDeclaration(String name) {
+        if (forwardDeclarations != null) {
+            String found = forwardDeclarations.get(name);
+            if (found != null) {return found;}
+        }
+        return parent != null ? parent.getForwardDeclaration(name) : null;
+    }
+
+
     /** All local classes that can be seen here. */
     java.util.stream.Stream<InterpretedClass> localClasses() {
         java.util.stream.Stream<InterpretedClass> here = localClasses == null ? java.util.stream.Stream.empty() : localClasses.values().stream();

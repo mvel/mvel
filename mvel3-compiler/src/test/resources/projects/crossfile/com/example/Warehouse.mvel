@@ -1,0 +1,17 @@
+package com.example;
+
+class Warehouse {
+    String location;
+
+    Warehouse(String location) {
+        this.location = location;
+    }
+
+    StockReport generateReport() {
+        return new StockReport(location, 42);
+    }
+
+    String getLocation() {
+        return location;
+    }
+}

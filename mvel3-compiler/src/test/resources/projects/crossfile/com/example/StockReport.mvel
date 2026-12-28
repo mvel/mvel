@@ -1,0 +1,19 @@
+package com.example;
+
+class StockReport {
+    String warehouse;
+    int totalItems;
+
+    StockReport(String warehouse, int totalItems) {
+        this.warehouse = warehouse;
+        this.totalItems = totalItems;
+    }
+
+    String summary() {
+        return warehouse + ": " + totalItems + " items";
+    }
+
+    int getTotalItems() {
+        return totalItems;
+    }
+}

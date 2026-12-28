@@ -53,6 +53,28 @@ class MvelFileInterpreterTest {
                 .isInstanceOf(ClassNotFoundException.class);
     }
 
+
+    private static final Path CROSSFILE = Path.of("src/test/resources/projects/crossfile");
+
+    @Test
+    void crossFileMethodDispatch() {
+        MvelFileInterpreter interp    = interpret(CROSSFILE);
+        Object              warehouse = interp.instantiate("com.example.Warehouse", "Denver");
+        Object              report    = interp.invokeOn(warehouse, "generateReport");
+        assertThat(report).isNotNull();
+        Object summary = invokeOn(report, "summary");
+        assertThat(summary).isEqualTo("Denver: 42 items");
+    }
+
+    @org.junit.jupiter.api.Disabled("Circular references need batch class loading — follow-up issue")
+    @Test
+    void crossFileCircularReferences() {
+        MvelFileInterpreter interp = interpret(
+                Path.of("src/test/resources/projects/circular"));
+        assertThat(interp.getLoadedClasses()).containsKey("com.example.ServiceA");
+        assertThat(interp.getLoadedClasses()).containsKey("com.example.ServiceB");
+    }
+
     static Object invokeOn(Object instance, String methodName, Object... args) {
         try {
             for (Method method : instance.getClass().getMethods()) {
