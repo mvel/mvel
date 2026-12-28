@@ -145,15 +145,20 @@ public class MvelFileInterpreter {
         try {
             Class<?> clazz = loadClass(className);
             InterpretedClass ic = classRegistry.get(className);
-            if (args.length == 0) {
-                return clazz.getConstructors()[0].newInstance(ic);
-            }
             Object[] ctorArgs = new Object[args.length + 1];
             ctorArgs[0] = ic;
             System.arraycopy(args, 0, ctorArgs, 1, args.length);
-            return clazz.getConstructors()[0].newInstance(ctorArgs);
+            for (java.lang.reflect.Constructor<?> ctor : clazz.getConstructors()) {
+                if (ctor.getParameterCount() == ctorArgs.length) {
+                    return ctor.newInstance(ctorArgs);
+                }
+            }
+            throw new IllegalArgumentException("No constructor with " + args.length
+                    + " arg(s) on " + className);
         } catch (ClassNotFoundException e) {
             throw new RuntimeException("Class not found: " + className, e);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw new RuntimeException(e.getCause());
         } catch (Exception e) {
             throw new RuntimeException("Failed to instantiate " + className, e);
         }
