@@ -157,7 +157,7 @@ covers: mvel/mvel#735
 - [x] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
 - [x] mvel/mvel#730 — wire-companion-class-linking (XS/Low) ← done on issue-730-wire-companion-class-link
 - [x] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low) ← done on issue-733-antlr-tokenrange-outer
-- [ ] mvel/mvel#734 — javac-diagnostic-mapping (S/Med) ← done on issue-734-javac-diagnostic-mapping
+- [x] mvel/mvel#734 — javac-diagnostic-mapping (S/Med) ← done on issue-734-javac-diagnostic-mapping
 - [ ] mvel/mvel#735 — mvel-file-interpreter (L/High) ← active
 - [ ] mvel/mvel#736 — mvel3-maven-plugin (L/Med)
 - [ ] mvel/mvel#731 — direct-to-bytecode-backend (L/High)
