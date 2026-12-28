@@ -1,0 +1,9 @@
+package com.example;
+
+public class BrokenService {
+
+    public int process(String input) {
+        int x = "not a number";
+        return x;
+    }
+}

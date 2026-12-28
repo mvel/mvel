@@ -1,0 +1,18 @@
+import java.io.*;
+import java.nio.file.*;
+
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()));
+
+// Build should fail with an actionable error
+if (!log.contains("Bytecode compilation failed")) {
+    throw new RuntimeException("Expected 'Bytecode compilation failed' in build log");
+}
+if (!log.contains("Use <mode>transpile</mode>")) {
+    throw new RuntimeException("Expected suggestion to use transpile mode");
+}
+
+// No silent fallback — the class file should NOT exist
+File classFile = new File(basedir, "target/classes/com/example/hospital/Patient.class");
+if (classFile.exists()) {
+    throw new RuntimeException("Patient.class should NOT exist — bytecode mode should fail fast, not fall back");
+}

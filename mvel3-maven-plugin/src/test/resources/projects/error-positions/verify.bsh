@@ -1,0 +1,14 @@
+import java.io.*;
+import java.nio.file.*;
+
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()));
+
+// Error must reference .mvel file, not .java
+if (!log.contains("BrokenService.mvel")) {
+    throw new RuntimeException("Error should reference BrokenService.mvel, not a generated Java file");
+}
+
+// Must NOT contain any .java file reference
+if (log.contains("BrokenService.java") || log.contains("GeneratorEvaluator")) {
+    throw new RuntimeException("Error should not reference .java files or generated class names");
+}
