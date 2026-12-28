@@ -44,26 +44,25 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
 
     protected abstract Path getDefaultSourceRoot();
     protected abstract Path getOutputDirectory();
-    protected abstract List<String> getClasspathElements() throws Exception;
+    protected abstract List<String> getClasspathElements() throws org.apache.maven.artifact.DependencyResolutionRequiredException;
 
     @Override
     public void execute() throws MojoFailureException {
+        validateMode();
+
         List<Path> roots = resolveSourceRoots();
         if (roots.isEmpty()) {
             getLog().info("No MVEL source roots found — skipping");
             return;
         }
 
-        try {
-            URLClassLoader projectClassLoader = buildClassLoader();
+        try (URLClassLoader projectClassLoader = buildClassLoader()) {
             BiFunction<Path, String, TypeDescriptor> schemaParser = createSchemaParser();
 
             MvelProjectCompiler.Builder builder = MvelProjectCompiler.builder()
                     .classLoader(projectClassLoader);
             roots.forEach(builder::sourceRoot);
-            if (schemaParser != null) {
-                builder.schemaParser(schemaParser);
-            }
+            builder.schemaParser(schemaParser);
 
             ProjectCompilationResult result = builder.build().compile();
             checkErrors(result);
@@ -80,6 +79,13 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
             throw e;
         } catch (Exception e) {
             throw new MojoFailureException("MVEL compilation failed: " + e.getMessage(), e);
+        }
+    }
+
+    private void validateMode() throws MojoFailureException {
+        if (!"transpile".equalsIgnoreCase(mode) && !"bytecode".equalsIgnoreCase(mode)) {
+            throw new MojoFailureException("Invalid <mode>: '" + mode
+                    + "'. Must be 'transpile' or 'bytecode'.");
         }
     }
 

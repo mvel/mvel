@@ -22,7 +22,7 @@ public class MvelTestCompileMojo extends AbstractMvelMojo {
     }
 
     @Override
-    protected List<String> getClasspathElements() throws Exception {
+    protected List<String> getClasspathElements() throws org.apache.maven.artifact.DependencyResolutionRequiredException {
         return project.getTestClasspathElements();
     }
 }
