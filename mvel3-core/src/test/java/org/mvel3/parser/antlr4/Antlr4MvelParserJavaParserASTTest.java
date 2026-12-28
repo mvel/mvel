@@ -65,13 +65,13 @@ import com.github.javaparser.ast.modules.ModuleExportsDirective;
 import com.github.javaparser.ast.modules.ModuleProvidesDirective;
 import com.github.javaparser.ast.modules.ModuleRequiresDirective;
 import com.github.javaparser.ast.modules.ModuleUsesDirective;
-import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
 import com.github.javaparser.ast.stmt.AssertStmt;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.BreakStmt;
 import com.github.javaparser.ast.stmt.ContinueStmt;
 import com.github.javaparser.ast.stmt.DoStmt;
 import com.github.javaparser.ast.stmt.EmptyStmt;
+import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.LabeledStmt;
 import com.github.javaparser.ast.stmt.LocalClassDeclarationStmt;
@@ -84,7 +84,6 @@ import com.github.javaparser.ast.stmt.TryStmt;
 import com.github.javaparser.ast.stmt.YieldStmt;
 import com.github.javaparser.ast.type.ArrayType;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
-import com.github.javaparser.ast.type.IntersectionType;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.ast.type.TypeParameter;
 import com.github.javaparser.ast.type.VarType;
@@ -3096,4 +3095,31 @@ class Antlr4MvelParserJavaParserASTTest {
         assertThat(unit.getType(0).getMethods().get(0).getParameters())
                 .extracting(parameter -> parameter.getNameAsString()).containsExactly("sku", "count", "price", "gift");
     }
+
+    @Test
+    void testTokenRangeOnAllOuterNodes() {
+        String code = "package org.example;\n"
+                      + "public class Employee {\n"
+                      + "    private String name;\n"
+                      + "    public Employee(String name) { this.name = name; }\n"
+                      + "    public String getName() { return name; }\n"
+                      + "}";
+        Antlr4MvelParser parser = new Antlr4MvelParser();
+        CompilationUnit  cu     = parser.parse(code).getResult().get();
+
+        assertThat(cu.getTokenRange()).as("CompilationUnit").isPresent();
+
+        ClassOrInterfaceDeclaration classDecl = cu.getType(0).asClassOrInterfaceDeclaration();
+        assertThat(classDecl.getTokenRange()).as("ClassOrInterfaceDeclaration").isPresent();
+
+        FieldDeclaration field = classDecl.getFieldByName("name").get();
+        assertThat(field.getTokenRange()).as("FieldDeclaration").isPresent();
+
+        ConstructorDeclaration ctor = classDecl.getConstructors().get(0);
+        assertThat(ctor.getTokenRange()).as("ConstructorDeclaration").isPresent();
+
+        MethodDeclaration method = classDecl.getMethodsByName("getName").get(0);
+        assertThat(method.getTokenRange()).as("MethodDeclaration").isPresent();
+    }
+
 }
