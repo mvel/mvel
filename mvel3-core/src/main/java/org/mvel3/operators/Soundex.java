@@ -12,15 +12,24 @@ class Soundex {
     static String soundex(String s) {
         char[] ca = s.toUpperCase().toCharArray();
         StringBuilder res = new StringBuilder();
-        char c, prev = '?';
+        char c, prevCode = 0;
 
         for (int i = 0; i < ca.length && res.length() < 4 && (c = ca[i]) != ','; i++) {
-            if (c >= 'A' && c <= 'Z' && c != prev) {
-                prev = c;
-                char m = MAP[c - 'A'];
-                if (m != '0') {
+            if (c < 'A' || c > 'Z') {
+                continue;
+            }
+            char m = MAP[c - 'A'];
+            if (m != '0') {
+                // Adjacent letters with the same code are coded only once,
+                // e.g. the C, K and S in "Jackson" all map to '2'.
+                if (m != prevCode) {
                     res.append(m);
                 }
+                prevCode = m;
+            } else if (c != 'H' && c != 'W') {
+                // A vowel separates two same-code consonants, so both are
+                // coded; H and W do not.
+                prevCode = 0;
             }
         }
 
