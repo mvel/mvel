@@ -55,6 +55,10 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check that no package is in two jars
+        if: runner.os == 'Linux'
+        run: .github/scripts/check-split-packages.sh
+
       - name: Check the bytecode report
         if: matrix.bytecode == 'prefer' && !cancelled()
         run: .github/scripts/check-bytecode-report.sh "$RUNNER_TEMP/bytecode-report.txt"

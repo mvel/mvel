@@ -40,6 +40,9 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check that no package is in two jars
+        run: .github/scripts/check-split-packages.sh
+
   # The same tests with rules compiled straight to bytecode where possible. The backend is off by default, so
   # a failure here turns the run red but does not hold back the snapshot.
   test-bytecode:
