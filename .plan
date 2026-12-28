@@ -10,7 +10,7 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: 
+branch: issue-735-mvel-file-interpreter
 covers: mvel/mvel#735
 
 ## Queue
@@ -159,6 +159,17 @@ covers: mvel/mvel#735
 - [x] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low) ← done on issue-733-antlr-tokenrange-outer
 - [x] mvel/mvel#734 — javac-diagnostic-mapping (S/Med) ← done on issue-734-javac-diagnostic-mapping
 - [ ] mvel/mvel#735 — mvel-file-interpreter (L/High) ← active
+  - [x] Batch 1: Foundation
+    - [x] Task 1: parseCompilationUnitAsAntlrAST
+    - [x] Task 2: InterpretedClass FQN support
+  - [x] Batch 2: MvelFileInterpreter
+    - [x] Task 3: MvelProjectCompiler builder extensions
+    - [x] Task 4: MvelFileInterpreter core implementation
+  - [x] Batch 3: CrossFile+ClassFilter
+    - [x] Task 5: Cross-file method dispatch
+    - [x] Task 6: ClassFilter enforcement verification
+  - [x] Batch 4: Parity
+    - [x] Task 7: Compiled/interpreted parity harness
 - [ ] mvel/mvel#736 — mvel3-maven-plugin (L/Med)
 - [ ] mvel/mvel#731 — direct-to-bytecode-backend (L/High)
 - [ ] mvel/mvel#500 — mvel-repl (L/High)
@@ -175,3 +186,4 @@ covers: mvel/mvel#735
 - [ ] FunctionTemplate-combinators (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods
 - [ ] PredicateConsumer-combinators-and-Tuple-bridge (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods; Tuple bridge methods also need verification
 - [ ] PathBuilder-inline-false-migration (S / Low) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#149 — @PermuteReturn/@PermuteBody not processed with inline=false
+- [ ] Batch class loading for circular references in interpreted file-mode (M / Med) [] — InterpretedClass eagerly resolves field types during define() — needs lifecycle split for batch loading. Filed as #759.
