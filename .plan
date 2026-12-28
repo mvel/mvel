@@ -177,9 +177,9 @@ covers: mvel/mvel#736
     - [x] Task 2: Schema and cross-file integration tests
   - [x] Batch 3: Errors+bytecode
     - [x] Task 3: Error reporting and bytecode mode tests
-  - [ ] Batch 4: DX+config
-    - [ ] Task 4: SMAP and configuration tests
-  - [ ] Batch 5: Parity
+  - [x] Batch 4: DX+config
+    - [x] Task 4: SMAP and configuration tests
+  - [ ] Batch 5: Parity — blocked by #731 (bytecode backend can't compile file-mode classes)
     - [ ] Task 5: Backend parity parameterisation
 - [ ] mvel/mvel#731 — direct-to-bytecode-backend (L/High)
 - [ ] mvel/mvel#500 — mvel-repl (L/High)
