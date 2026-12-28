@@ -731,7 +731,8 @@ public final class IrBuilder {
         Map<Ir.MethodDef, MethodDeclaration> methodDefs = new LinkedHashMap<>();
         boolean isAnonymous = decl instanceof ObjectCreationExpr;
         boolean isEnum = Enums.ENUM.equals(cls.superName);
-        if (constructors.isEmpty() && !isAnonymous && !isRecord && !isEnum) {
+        boolean isInterface = (cls.access & Opcodes.ACC_INTERFACE) != 0;
+        if (constructors.isEmpty() && !isAnonymous && !isRecord && !isEnum && !isInterface) {
             cls.methods.add(declareConstructor(null, decl));
         }
         for (ConstructorDeclaration c : constructors) {
@@ -785,7 +786,7 @@ public final class IrBuilder {
             cls.methods.add(anonymousConstructor((ObjectCreationExpr) decl, members, instanceInits));
         } else if (canonical != null) {
             buildCanonicalConstructor(canonical, compact);
-        } else if (constructors.isEmpty() && !isEnum) {
+        } else if (constructors.isEmpty() && !isEnum && !isInterface) {
             buildConstructor(cls.methods.get(0), null, members, instanceInits);
         }
         constructorDefs.forEach((c, def) -> buildConstructor(def, c, members, instanceInits));
@@ -1124,6 +1125,9 @@ public final class IrBuilder {
             if (m.isAbstract() == m.getBody().isPresent()) {
                 throw unsupported(m, "a body that should not be there, or one that should");
             }
+        }
+        if ((cls.access & Opcodes.ACC_INTERFACE) != 0) {
+            def.access |= Opcodes.ACC_PUBLIC;
         }
         def.signature = signatureOf(m, decl);
         if (!m.getParameters().isEmpty() && m.getParameter(m.getParameters().size() - 1).isVarArgs()) {
@@ -1481,8 +1485,11 @@ public final class IrBuilder {
     }
 
     private Ir.Stmt localClass(ClassOrInterfaceDeclaration decl) {
-        if (decl.isInterface() || !decl.getPermittedTypes().isEmpty()) {
-            throw unsupported(decl, "an interface in a method");
+        if (!decl.getPermittedTypes().isEmpty()) {
+            throw unsupported(decl, "a sealed type");
+        }
+        if (decl.isInterface()) {
+            return localInterface(decl);
         }
         ClassRules.annotations(decl.getAnnotations(), false);
         int modifiers = ClassRules.modifiers(decl.getModifiers(), Modifier.Keyword.FINAL, Modifier.Keyword.ABSTRACT);
@@ -1565,6 +1572,21 @@ public final class IrBuilder {
         return new Ir.LocalClass(List.of());
     }
 
+    private Ir.Stmt localInterface(ClassOrInterfaceDeclaration decl) {
+        ClassRules.annotations(decl.getAnnotations(), false);
+        int modifiers = Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        ClassContext context = declareClass(decl, decl.getNameAsString(), modifiers, modifiers | Opcodes.ACC_STATIC);
+        List<String> parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams = rawTypeParameters(decl);
+        inherit(context, null, decl.getExtendedTypes(), parameters, rawParams, variablesInSight(decl));
+        capture(context, decl, decl.getMembers());
+        if (!context.captured.isEmpty()) {
+            throw unsupported(decl, "a variable of the method around an interface");
+        }
+        build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
+        return new Ir.LocalClass(List.of());
+    }
+
     /** The class with its name, which can be used from here on, in the class itself as well. */
     private ClassContext declareClass(Node decl, String name, int access, int innerAccess) {
         if (name != null && classNamedInMethod(name) != null) {
@@ -1572,7 +1594,7 @@ public final class IrBuilder {
         }
         Ir.ClassDef def = new Ir.ClassDef();
         def.name = decl.getData(JvmTypes.NAME_OF_CLASS);
-        def.access = Opcodes.ACC_SUPER | access;
+        def.access = ((access & Opcodes.ACC_INTERFACE) != 0 ? 0 : Opcodes.ACC_SUPER) | access;
         def.innerAccess = innerAccess;
         def.simpleName = name;
         def.outerName = cls.name;
