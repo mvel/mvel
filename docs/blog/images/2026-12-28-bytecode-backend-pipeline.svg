@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">File-Mode Bytecode Backend — Three-Phase Compilation</text>
+
+  <!-- Phase 1 -->
+  <rect x="20" y="50" width="210" height="140" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="125" y="72" text-anchor="middle" font-weight="bold" fill="#1e40af" font-size="14">Phase 1: Register</text>
+
+  <rect x="40" y="88" width="170" height="28" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="125" y="106" text-anchor="middle" fill="#1e3a5f" font-size="11">Walk unit type declarations</text>
+
+  <rect x="40" y="124" width="170" height="28" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="125" y="142" text-anchor="middle" fill="#1e3a5f" font-size="11">ClassHierarchy.registerUnit()</text>
+
+  <rect x="40" y="160" width="170" height="22" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="125" y="176" text-anchor="middle" fill="#1e3a5f" font-size="10">name, super, interfaces, signature</text>
+
+  <!-- Phase 2 -->
+  <rect x="255" y="50" width="210" height="140" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="360" y="72" text-anchor="middle" font-weight="bold" fill="#166534" font-size="14">Phase 2: Build IR</text>
+
+  <rect x="275" y="88" width="170" height="28" rx="4" fill="#fff" stroke="#86efac"/>
+  <text x="360" y="106" text-anchor="middle" fill="#14532d" font-size="11">IrBuilder.build(solvable(AST))</text>
+
+  <rect x="275" y="124" width="170" height="28" rx="4" fill="#fff" stroke="#86efac"/>
+  <text x="360" y="142" text-anchor="middle" fill="#14532d" font-size="11">Cross-unit refs via hierarchy</text>
+
+  <rect x="275" y="160" width="170" height="22" rx="4" fill="#dcfce7" stroke="#86efac"/>
+  <text x="360" y="176" text-anchor="middle" fill="#14532d" font-size="10">typed IR with Signatures</text>
+
+  <!-- Phase 3 -->
+  <rect x="490" y="50" width="210" height="140" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5"/>
+  <text x="595" y="72" text-anchor="middle" font-weight="bold" fill="#854d0e" font-size="14">Phase 3: Emit</text>
+
+  <rect x="510" y="88" width="170" height="28" rx="4" fill="#fff" stroke="#fde047"/>
+  <text x="595" y="106" text-anchor="middle" fill="#713f12" font-size="11">IrEmitter.emit(classDef)</text>
+
+  <rect x="510" y="124" width="170" height="28" rx="4" fill="#fff" stroke="#fde047"/>
+  <text x="595" y="142" text-anchor="middle" fill="#713f12" font-size="11">ASM ClassWriter → byte[]</text>
+
+  <rect x="510" y="160" width="170" height="22" rx="4" fill="#fef9c3" stroke="#fde047"/>
+  <text x="595" y="176" text-anchor="middle" fill="#713f12" font-size="10">.class files with debug info</text>
+
+  <!-- Arrows between phases -->
+  <line x1="230" y1="120" x2="253" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="465" y1="120" x2="488" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Fallback path -->
+  <rect x="255" y="220" width="210" height="50" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="360" y="240" text-anchor="middle" font-weight="bold" fill="#c2410c" font-size="12">Fallback: TranspileBackend</text>
+  <text x="360" y="256" text-anchor="middle" fill="#9a3412" font-size="10">print Java → javac → SMAP inject</text>
+
+  <line x1="360" y1="190" x2="360" y2="218" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-amber)"/>
+  <text x="380" y="208" fill="#c2410c" font-size="10">UnsupportedConstruct</text>
+
+  <!-- Foundation layer -->
+  <rect x="20" y="300" width="680" height="100" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="360" y="322" text-anchor="middle" font-weight="bold" fill="#475569" font-size="14">Foundation (this session)</text>
+
+  <rect x="40" y="336" width="150" height="26" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="115" y="353" text-anchor="middle" fill="#1e40af" font-size="11">Signatures + bounds</text>
+
+  <rect x="205" y="336" width="150" height="26" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="280" y="353" text-anchor="middle" fill="#1e40af" font-size="11">ClassHierarchy.registerUnit</text>
+
+  <rect x="370" y="336" width="150" height="26" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="445" y="353" text-anchor="middle" fill="#1e40af" font-size="11">IrBuilder: enums</text>
+
+  <rect x="535" y="336" width="150" height="26" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="610" y="353" text-anchor="middle" fill="#1e40af" font-size="11">IrBuilder: interfaces</text>
+
+  <text x="360" y="385" text-anchor="middle" fill="#94a3b8" font-size="11">↑ extends existing 11K-line bytecode backend (98.4% expression-mode coverage)</text>
+</svg>
