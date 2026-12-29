@@ -23,7 +23,7 @@ class TwoPassCompilerTest {
 
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
-                Path.of("src/test/resources/projects/simple/com/example/service/PayrollService.mvel")));
+                Path.of("src/test/resources/projects/simple/com/example/service/PayrollService.mvel"))).units();
 
         assertThat(units).hasSize(1);
         assertThat(units.get(0).packageName()).isEqualTo("com.example.service");
@@ -41,7 +41,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/circular/com/example/ServiceA.mvel"),
-                Path.of("src/test/resources/projects/circular/com/example/ServiceB.mvel")));
+                Path.of("src/test/resources/projects/circular/com/example/ServiceB.mvel"))).units();
 
         assertThat(units).hasSize(2);
         var packageNames = units.stream().map(MvelCompilationUnit::packageName).toList();
@@ -56,12 +56,12 @@ class TwoPassCompilerTest {
                 getClass().getClassLoader());
 
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
-        List<MvelCompilationUnit> units = compiler.compile(List.of(
+        TwoPassCompiler.Result result = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/error/com/example/Good.mvel"),
                 Path.of("src/test/resources/projects/error/com/example/Bad.mvel")));
 
-        assertThat(units).hasSizeGreaterThanOrEqualTo(1);
-        assertThat(units.stream().anyMatch(
+        assertThat(result.units()).hasSizeGreaterThanOrEqualTo(1);
+        assertThat(result.units().stream().anyMatch(
                 u -> u.mvelFile().toString().endsWith("Good.mvel"))).isTrue();
     }
 
@@ -89,9 +89,9 @@ class TwoPassCompilerTest {
                 getClass().getClassLoader());
 
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
-        List<MvelCompilationUnit> units = compiler.compile(List.of());
+        TwoPassCompiler.Result result = compiler.compile(List.of());
 
-        assertThat(units).isEmpty();
+        assertThat(result.units()).isEmpty();
     }
 // Test cases for #787 file-level dependency graph:
 // 1. crossFileReferenceTrackedAsMvelSourceDep — correctness  [x]
@@ -293,7 +293,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compileIncremental(
                 List.of(warehouseFile, stockReportFile),
-                Set.of(warehouseFile));
+                Set.of(warehouseFile)).units();
 
         assertThat(units).hasSize(1);
         assertThat(units.get(0).mvelFile()).isEqualTo(warehouseFile);
@@ -313,7 +313,7 @@ class TwoPassCompilerTest {
         // Only Warehouse is dirty, but it references StockReport (clean)
         List<MvelCompilationUnit> units = compiler.compileIncremental(
                 List.of(warehouseFile, stockReportFile),
-                Set.of(warehouseFile));
+                Set.of(warehouseFile)).units();
 
         assertThat(units).hasSize(1);
         // Warehouse should still resolve its dep on StockReport
@@ -333,7 +333,7 @@ class TwoPassCompilerTest {
         MvelTypeSolver typeSolver1 = new MvelTypeSolver(metaModel1, mvelSources1,
                                                         getClass().getClassLoader());
         List<MvelCompilationUnit> fullUnits = new TwoPassCompiler(typeSolver1, mvelSources1)
-                                                      .compile(allFiles);
+                                                      .compile(allFiles).units();
 
         // Incremental with all dirty
         MetaModel            metaModel2   = new MetaModel();
@@ -341,7 +341,7 @@ class TwoPassCompilerTest {
         MvelTypeSolver typeSolver2 = new MvelTypeSolver(metaModel2, mvelSources2,
                                                         getClass().getClassLoader());
         List<MvelCompilationUnit> incrUnits = new TwoPassCompiler(typeSolver2, mvelSources2)
-                                                      .compileIncremental(allFiles, Set.copyOf(allFiles));
+                                                      .compileIncremental(allFiles, Set.copyOf(allFiles)).units();
 
         assertThat(incrUnits).hasSameSizeAs(fullUnits);
         for (int i = 0; i < fullUnits.size(); i++) {

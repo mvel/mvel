@@ -75,7 +75,9 @@ public class MvelProjectCompiler {
             units              = incr.units();
             staleOutputClasses = incr.staleOutputClasses();
         } else {
-            units              = compiler.compile(allFiles);
+            TwoPassCompiler.Result twoPassResult = compiler.compile(allFiles);
+            diagnostics.addAll(twoPassResult.diagnostics());
+            units              = twoPassResult.units();
             staleOutputClasses = Set.of();
         }
 
@@ -91,9 +93,9 @@ public class MvelProjectCompiler {
         java.util.Optional<IncrementalState> previousOpt = IncrementalStateStore.load(incrementalCacheDir);
 
         if (previousOpt.isEmpty()) {
-            List<MvelCompilationUnit> units = compiler.compile(allFiles);
-            saveIncrementalState(units, allFiles, sourceRoot, mvelSources, null);
-            return new IncrementalResult(units, Set.of());
+            TwoPassCompiler.Result result = compiler.compile(allFiles);
+            saveIncrementalState(result.units(), allFiles, sourceRoot, mvelSources, null);
+            return new IncrementalResult(result.units(), Set.of());
         }
 
         IncrementalState previous = previousOpt.get();
@@ -121,12 +123,12 @@ public class MvelProjectCompiler {
         }
 
         if (DirtySetComputer.exceedsThreshold(dirtyFiles, allFiles, 0.5)) {
-            List<MvelCompilationUnit> units = compiler.compile(allFiles);
-            saveIncrementalState(units, allFiles, sourceRoot, mvelSources, null);
-            return new IncrementalResult(units, staleOutputClasses);
+            TwoPassCompiler.Result result = compiler.compile(allFiles);
+            saveIncrementalState(result.units(), allFiles, sourceRoot, mvelSources, null);
+            return new IncrementalResult(result.units(), staleOutputClasses);
         }
 
-        List<MvelCompilationUnit> units = compiler.compileIncremental(allFiles, dirtyFiles);
+        List<MvelCompilationUnit> units = compiler.compileIncremental(allFiles, dirtyFiles).units();
 
         // Detect stale outputs from recompiled files whose type names changed
         for (MvelCompilationUnit unit : units) {
@@ -163,7 +165,7 @@ public class MvelProjectCompiler {
 
         if (!newlyDirty.isEmpty()) {
             dirtyFiles.addAll(newlyDirty);
-            units = compiler.compileIncremental(allFiles, dirtyFiles);
+            units = compiler.compileIncremental(allFiles, dirtyFiles).units();
         }
 
         saveIncrementalState(units, allFiles, sourceRoot, mvelSources, previous);

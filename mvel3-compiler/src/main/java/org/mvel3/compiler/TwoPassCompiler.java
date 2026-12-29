@@ -36,25 +36,28 @@ public class TwoPassCompiler {
         this.mvelSources = mvelSources;
     }
 
-    public List<MvelCompilationUnit> compile(List<Path> mvelFiles) {
+    public Result compile(List<Path> mvelFiles) {
         List<MvelDiagnostic> diagnostics = new ArrayList<>();
 
         List<ParsedFile> parsed = pass1(mvelFiles, diagnostics);
-        return pass2(parsed, diagnostics);
+        List<MvelCompilationUnit> units = pass2(parsed, diagnostics);
+        return new Result(units, diagnostics);
     }
 
-    public List<MvelCompilationUnit> compileIncremental(List<Path> allFiles, Set<Path> dirtyFiles) {
+    public record Result(List<MvelCompilationUnit> units, List<MvelDiagnostic> diagnostics) {}
+
+    public Result compileIncremental(List<Path> allFiles, Set<Path> dirtyFiles) {
         List<MvelDiagnostic> diagnostics = new ArrayList<>();
 
         List<ParsedFile> allParsed = pass1(allFiles, diagnostics);
 
         List<ParsedFile> dirtyParsed = allParsed.stream()
-                                                .filter(pf -> dirtyFiles.contains(pf.file()))
-                                                .toList();
+                .filter(pf -> dirtyFiles.contains(pf.file()))
+                .toList();
 
-        return pass2(dirtyParsed, diagnostics);
+        List<MvelCompilationUnit> units = pass2(dirtyParsed, diagnostics);
+        return new Result(units, diagnostics);
     }
-
 
     private List<ParsedFile> pass1(List<Path> mvelFiles, List<MvelDiagnostic> diagnostics) {
         ParserConfiguration conf = new ParserConfiguration();
