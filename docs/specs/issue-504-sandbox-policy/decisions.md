@@ -20,12 +20,11 @@ The interpreter runs in the JVM or on GraalVM, each with what it does best (owne
 **Alternatives:** compile in the host and send IR. The host would then parse hostile source.
 **Trade-off:** types have to come from a description.
 
-## D6: Truffle isolate or own process is decided by a trial
-Nothing was found on isolates for languages other than JavaScript, Python and Wasm.
-**If the trial fails:** an ordinary JVM as a separate process. It needs no native image, so it does not fail for the same reason.
-**Result, 2026-12-29:** the internal isolate cannot be stopped during a long JDK call. The JVM process passed all attacks, and an
-external isolate read host objects no faster. **Recommended for day 0: the JVM process.** To be confirmed by the owner. An isolate
-can be added later as another `SandboxEnvironment` (D14).
+## D6: Both a JVM process and a GraalVM isolate
+From the owner, 2026-12-29: both are needed, and an application picks. They share policy, messages and API.
+**From the trial** (`graalvm-trial-results.md`): an isolate inside the host cannot be stopped during a long JDK call, so it does not give
+`HARD_STOP`. Everything in a process of its own does.
+**Trade-off:** two carriers to build and test. The messages and the host's checks exist once.
 
 ## D7: What leaves an evaluation is data
 **Trade-off:** lazy results have to be consumed by the script.
@@ -52,12 +51,17 @@ Accepted by the owner, 2026-12-29. `readMutable` gives a view that can be writte
 **Alternative:** the collection itself. Reading a list would then allow changing it.
 
 ## D13: Audit listener and policy fingerprint (proposed)
-From reading OWASP ASI05, which asks to log generation and runs. Not yet reviewed, nor confirmed by the owner.
+From reading OWASP ASI05, which asks to log generation and runs. Not yet confirmed by the owner.
 **Alternative:** leave logging to the application. It does not see steps, limits or which policy applied.
 
 ## D14: Limits, rules and environments are pluggable
-From the owner, 2026-12-29: they will evolve, users will tune them, and day 0 needs rules of thumb. The interfaces in 9.3 are a
-proposal and not yet reviewed. **Fixed:** an extension can only refuse more.
+From the owner, 2026-12-29: they will evolve, users will tune them, and day 0 needs rules of thumb. **Fixed:** an extension can refuse more, never grant, and limits are raised only in the policy.
+
+## Review of draft 5
+
+No blockers. Nine major findings, all taken over: environments are sealed and transports plug in below them; `SandboxRule` runs in
+the host before each call; `HARD_STOP` does not cover host members; a message that breaks the rules ends the process; one process
+for each script; concurrency and nesting; projects behind the boundary; `OS_CONFINED`; a clean start of the process.
 
 ## Review of draft 3
 

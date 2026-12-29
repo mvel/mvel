@@ -2,7 +2,7 @@
 
 **Issue:** mvel/mvel#504 (replaces its design; see section 14)
 **Date:** 2026-12-29
-**Status:** Draft 4, after three rounds of review. The owner's decisions are in it. `decisions.md` says what became of each finding.
+**Status:** Draft 5. Drafts 1 to 3 were reviewed. The owner's decisions are in it. `decisions.md` says what became of each finding.
 Nothing here is built.
 **Assumes:** javac, bytecode and interpreter are all fed from one common IR. That work is separate; section 5 lists what
 the sandbox needs from it.
@@ -14,8 +14,8 @@ A script is compiled under a `SandboxPolicy`, which lists what the script may us
 - **Common:** names are looked up in a description of what the policy grants, never in the Java classes. One check, on the
   common IR, decides whether a script is accepted. Limits on steps and depth are added to the same IR. So every
   environment gives the same verdict and the same messages.
-- **Specific:** each environment adds the protection that only it can give, such as a check of the class file, or a
-  separate heap on GraalVM.
+- **Specific:** each environment adds the protection that only it can give, such as a check of the class file, a
+  separate heap, or a process that can be killed.
 - **No silent difference:** an environment declares what it guarantees and which features it lacks. If that does not fit
   the policy or the script, compiling fails and says why.
 
@@ -25,7 +25,7 @@ A script is compiled under a `SandboxPolicy`, which lists what the script may us
 |---|---|---|
 | Trusted | Rules in the application's own repository | No policy. As today |
 | Careless | A model writes a rule from the application's own prompt; a business user edits one | A policy, in any environment |
-| Hostile | A model that has read web pages, mail or documents from others; a public form | A policy **and** a separate heap: the GraalVM environment, or a process of the application's own |
+| Hostile | A model that has read web pages, mail or documents from others; a public form | A policy **and** a separate process: `JvmProcess`, or `GraalIsolate` in a process of its own |
 
 A model that has read text from strangers may be writing what a stranger told it to, so its output is in the last row.
 
@@ -67,11 +67,11 @@ JIT, deserialised objects, template engines and in-memory evaluation as ways to 
 
 | ASI05 | Here |
 |---|---|
-| No `eval` in production agents without a safe interpreter | The policy; for hostile scripts the GraalVM environment |
+| No `eval` in production agents without a safe interpreter | The policy; for hostile scripts a process of its own (10) |
 | Taint tracking on generated code | Not in the first version (15, later) |
-| Isolation for each session, least privilege, fail secure | Sessions (8.3), grants of members, refusal by default |
+| Isolation for each session, least privilege, fail secure | A process for each script (10.2), grants of members, refusal by default |
 | Static scan before execution; generation separated from execution by a gate | Source check and IR check in `compile`, before anything runs (7) |
-| Strict limits, restricted network and files, never as root | Limits (8). Scripts have no network or files except through granted members. For a separate process: 10.3 |
+| Strict limits, restricted network and files, never as root | Limits (8). Scripts have no network or files except through granted members. For a separate process: 10.4 |
 | Log and audit all generation and runs | `SandboxListener` (12) |
 | Human approval for elevated runs | By the application, between `compile` and running. For single calls: 15, later |
 | Allowlist under version control | A policy is written in code, and has a fingerprint (12) |
@@ -161,7 +161,7 @@ and used in a cache key.
 - Declaring a variable grants reading it from a map, list or POJO context. Variables cannot be assigned to unless the policy
   names them in `writeVariables("discount")`, and only those are written back. An undeclared property of the context does not
   exist.
-- `include` adds the grants and features of another policy, not its limits.
+- `include` adds the grants, features and requirements of another policy, not its limits.
 
 `build()` refuses grants for members of `Class`, `ClassLoader`, `Module`, `System`, `Runtime`, `Process*`, `Thread`,
 `java.lang.reflect`, `java.lang.invoke`, `java.beans`, object deserialisation, script engines and MVEL's own compiler.
@@ -336,20 +336,26 @@ and granted host classes are initialised when the policy is first used to compil
 
 ## 9. Environments
 
-| | Compiled (javac, bytecode) | Interpreter in the JVM | Interpreter on GraalVM |
-|---|---|---|---|
-| Verdict on a script | The same | The same | The same, except for features it lacks |
-| Lacks | Nothing | Nothing | `HOST_CALLBACKS`; others until solved (10.3) |
-| Second, independent check | Class file, restricted loader | Calls only members bound from the checked IR | The host checks each call that comes out of the isolate |
-| Stopping a script | At its next check | At its next check | At its next check. Only an environment in a process of its own can stop one long call into the JDK, by killing the process |
-| Memory | Estimate | Estimate | Limit on the heap. GraalVM calls it soft |
-| Host classes | In the same JVM | In the same JVM | Not there |
-| Cost | Fastest to run | No compile step | Slower access to host objects; JDK 22+ |
-| Meant for | Trusted, careless | Trusted, careless | Not for hostile scripts inside the host's process (trial) |
+**All of these are provided, and an application can use several at once:** compiled rules of its own beside a process for what an
+agent writes. The policy and the script stay the same.
 
-**For hostile scripts** the trial recommends a fourth environment, an ordinary JVM as a separate process: see
-`graalvm-trial-results.md`. The owner has not decided yet. If accepted, it takes the place of GraalVM in section 10, and
-`HARD_STOP` means a process that can be killed.
+| | Compiled, in the host | Interpreter, in the host | `GraalIsolate` | `JvmProcess` |
+|---|---|---|---|---|
+| Verdict on a script | The same | The same | The same, except for features it lacks | The same, except for features it lacks |
+| Lacks | Nothing | Nothing | `HOST_CALLBACKS`, `DECLARE_CLASSES` | `HOST_CALLBACKS` |
+| Second, independent check | Class file, restricted loader | Calls only members bound from the checked IR | The host checks each message | The host checks each message |
+| Heap, host classes | Shared with the host | Shared with the host | Of its own | Of its own |
+| Stops a script | At its next check | At its next check | At its next check. In its own process: at once | At once |
+| Start, and 20 reads, in the trial | | 0.02 ms | 12 ms, 0.07 ms. In its own process 20 ms, 0.72 ms | 439 ms, 0.74 ms |
+| Needs | Java 17 | Java 17 | JDK 22+, a native library for each platform | Java 17 |
+| Best for | Speed, own rules | Scripts that run once | Many careless scripts, with a heap of its own | Hostile scripts |
+
+`GraalIsolate` has two modes: `inProcess()` is fast, and `ownProcess()` can be killed. Its heap limit stopped one script in the
+trial, but only after 8 s.
+
+**A hostile script needs an environment that can be killed.** The trial showed why: inside the host, one long call into the JDK held
+the thread of the host for 37.7 s with a limit of 2 s. Guarded members (6.3) prevent such calls in a script that keeps to the
+policy, but the parser runs before any check, and a mistake in the list must not be enough to stop the host.
 
 ### 9.1 Compiled
 
@@ -387,96 +393,124 @@ Good limits and good practice will change, and applications differ. So MVEL ship
 |---|---|---|
 | Limits | The defaults in 8.1 | The policy; an application can set its own defaults |
 | Policies | `VALUES` | Policies of the application or of a library, put together with `include` |
-| Environment | Those in this section | `SandboxEnvironment`, an interface: what it guarantees, which features it lacks, how it runs a checked script |
-| Further rules, such as "at most three calls of `transfer`" | None | `SandboxRule`, an interface that sees the checked elements of a script and can add violations |
+| Environment | The four in this section | `SandboxTransport`, an interface: how to start the other side, exchange bytes with it and kill it, and what that guarantees |
+| Further rules, such as "at most three calls of `transfer`" | None | `SandboxRule`, an interface that is asked before each call of a host member |
 | Audit | None | `SandboxListener` (12) |
 
-**An extension can refuse more, never less.** A rule cannot accept what the policy does not grant, and there is no switch for
-the check itself. An environment of someone else is trusted code of the application: MVEL believes what it says it
-guarantees, and the documentation says so. The defaults have a version, which is part of `policy.fingerprint()`, so an update
-that changes them shows in the log.
+**An extension can refuse more, never grant.**
 
-## 10. Interpreter on GraalVM
+- `SandboxEnvironment` itself is sealed, since an environment that parses and checks could leave the check out. Others plug in
+  below it, with a `SandboxTransport`. MVEL keeps the messages, the host's checks and the watchdog. MVEL believes what a transport
+  says it guarantees, so a transport is trusted code of the application.
+- `SandboxRule` runs in the host, in every environment. It sees member, arguments and the number of calls so far, and can only refuse.
+  It is set on the builder, and its name and version are part of the audit event.
+- Limits can be raised, but only in the policy, where a review sees it. There is no global setting.
+- There is no switch for the check. The defaults have a version, which is part of `policy.fingerprint()`.
 
-### 10.1 How it is used
+## 10. Environments with a boundary
+
+`GraalIsolate` and `JvmProcess` are used in the same way and share everything except how messages travel.
+
+### 10.1 How they are used
 
 ```java
-try (GraalIsolate isolate = GraalIsolate.create(limits -> limits.heap("128MB").cpuTime(Duration.ofSeconds(2)))) {
+try (SandboxEnvironment env = JvmProcess.create(c -> c.heap("128MB").time(Duration.ofSeconds(2)).spares(1))) {
     var rule = MVEL.<Object>map().var("order", Order.class).<BigDecimal>out(BigDecimal.class)
                    .expression(fromAgent)
                    .sandbox(agentRules)
-                   .environment(isolate)
+                   .environment(env)          // or GraalIsolate.inProcess(..), GraalIsolate.ownProcess(..)
                    .compile(Mode.INTERPRETED);
+    BigDecimal bonus = rule.eval(Map.of("order", order));
 }
 
 SandboxPolicy agentRules = SandboxPolicy.named("agent-rules")
         .include(SandboxPolicy.VALUES)
         .allow(Order.class, m -> m.read("total"))
-        .require(Guarantee.SEPARATE_HEAP, Guarantee.HARD_STOP)
+        .require(Guarantee.SEPARATE_HEAP, Guarantee.HARD_STOP, Guarantee.OS_CONFINED)
         .build();
 ```
 
-`require` names what an environment has to guarantee: `SEPARATE_HEAP` or `HARD_STOP`. In another environment `compile` fails
-and says what is missing. `Mode.COMPILED` with an isolate fails too. Where policy and isolate both limit something, the
-lower limit counts.
+| Guarantee | Means | Given by |
+|---|---|---|
+| `SEPARATE_HEAP` | The script cannot fill the heap of the host or touch its classes | All three |
+| `HARD_STOP` | The host has its thread back when the time is over, except while one of its own members runs | `JvmProcess`, `GraalIsolate.ownProcess` |
+| `OS_CONFINED` | No network, no files, no other programs | The same two, only if every one of these limits is set |
+
+**A policy for hostile scripts should require all three.**
+
+If the policy requires what the environment does not give, `compile` fails and says what is missing. `Mode.COMPILED` fails too.
+Where policy and environment both limit something, the lower limit counts. `time` is time on the clock. It covers compiling and
+each run on its own, not starting the process.
 
 ### 10.2 What runs where
 
-**The whole pipeline is in the isolate:** parser, compiler, IR check and interpreter. The host never parses hostile source. This
-works because the isolate compiles against the description of types (6.6) and needs no host classes.
+**The whole pipeline is behind the boundary:** parser, compiler, IR check and interpreter. The host never parses hostile source.
+This works because it compiles against the description of types (6.6) and needs no classes of the host.
 
-- **Values** are copied into the isolate, and `VALUES` runs there.
-- **Host objects** stay outside, also collections. The script holds a number for each, valid for one session.
+- **Values** are copied, and `VALUES` runs behind the boundary.
+- **Host objects** stay in the host, also collections. The script holds a number for each, valid for one session.
 - **Each use of a host object is a message.** The host looks up the object, **checks the grant again**, converts the arguments
   and calls. Reads of host collections come in blocks, which are forgotten at the next call to the host, so the script sees
   the same as through a view.
 - **Host operators** and data accessors are host members, and are called by message too.
-- One isolate serves one trust domain. Scripts of two customers do not share one.
+- **By default a process or isolate serves one script,** for all its runs. `reuse(true)` shares it between scripts of one trust domain,
+  which can then forge each other's results. Scripts of two customers never share one.
+- **It runs one session at a time.** `processes(n)` sets how many there are. Others wait, up to the time limit. A nested `eval` needs
+  a free one, or fails at once. An evaluator keeps its source, and is compiled and checked again if its process was lost.
 
 **The host trusts nothing that comes out:** calls, results, variables, violations, messages. It limits their number, size and
-nesting itself. The verdict and the number of steps that an isolate reports are information; what protects the host is the
-check of each message.
+nesting itself. The verdict and the number of steps that come back are information; what protects the host is the check of
+each message. **A result can be forged,** and an application has to treat it like input from the script's author.
 
-Every use of a host object crosses the boundary, so rules that read many properties are slower here. How much has to be
-measured.
+**A message that the checked script could not have sent** means that the other side was taken over. It ends the session, kills the
+process or closes the isolate, and is reported as `BOUNDARY_VIOLATION`.
 
-### 10.3 What is not known yet
+**Reads cost most** for a rule that runs again and again. Properties that a checked script reads for certain can be sent along when
+it starts. The host still checks each grant. They are forgotten at the first call or write.
 
-GraalVM's documentation describes this for JavaScript, Python and Wasm:
+### 10.3 The messages
 
-- Isolates exist ready-made for those three only. A language of one's own can declare GraalVM's own
-  `org.graalvm.polyglot.SandboxPolicy.UNTRUSTED`. No documentation was found on building its isolate, but GraalVM's own
-  build has a general function for it, and the parts it uses are in the Community download.
-- Oracle GraalVM has it, and from 25.1 Community Edition too. Isolates need JDK 22.
-- GraalVM's `ISOLATED` is meant for trusted code with bugs, and only `UNTRUSTED` for untrusted code. A separate process for
-  the isolate exists as an experimental feature.
+One small format for both, with one reader in the host: `compile(description, limits, source)`, `verdict`, `eval`,
+`call(handle, member, args)`, `answer`, `result`, `failed`.
+Values are tagged: null, boolean, numbers, text, handle, list. There is no Java serialization. The reader limits the length of a
+message, the nesting, the number of items, and the digits and scale of numbers before it allocates anything. This format is
+the attack surface of the host, so it is fuzzed (13).
 
-**The trial has been run: `graalvm-trial-results.md`.** What follows is what was asked before it (`docs/plans/2026-12-29-graalvm-isolate-trial.md`), with MVEL's parser and type solver, and a Truffle interpreter for a handful of IR nodes:
+### 10.4 `JvmProcess`
 
-| Question | If not |
-|---|---|
-| Can an isolate be built for a language of our own, on Community Edition? | Take the second route |
-| Does it run under `UNTRUSTED`, with heap and CPU limits that stop a script? | Take the second route |
-| Do ANTLR, the JavaParser solver and MVEL's runtime work in a native image? | Take the second route |
-| How are classes, records and lambdas of a script represented? Today the interpreter defines real classes and proxies while running, which a native image normally cannot | The environment lacks `DECLARE_CLASSES` |
-| Does a CPU limit also stop one long call into the JDK, or the parser? Section 9 assumes it | The external isolate, or the second route |
-| What does one message to the host cost? | Larger blocks, or reading granted properties in advance |
+An ordinary JVM with MVEL's own interpreter, started from the host's `java.home` and a class path with MVEL only. The module is
+`mvel3-process`, on Java 17. Messages go over a Unix socket.
 
-**Second route:** an ordinary JVM as a separate process, with limits by the operating system, and the same messages over a socket.
-It needs neither Truffle nor a native image, can define classes, and separates more strongly. It starts more slowly, and each
-message costs more. 10.1 and 10.2 are the same for both, apart from the name `GraalIsolate`. The process runs as a user
-of its own, never as root, without network and with no files to write. A native image would then be an
-optimisation of the start-up time.
+- **A watchdog in the host** kills the process, and all that it started, when the time is over. The host's thread gets a
+  `SandboxLimitException` that names the limit. The next script gets a new process.
+- **It starts clean:** no environment variables, no inherited files, its output discarded or capped. The socket is in a private
+  directory and accepts one connection. The trial used the host's class path and an open socket, so this is still to be shown.
+- **Spares:** a process takes about 0.4 s to start, so one can be started before it is needed.
+- **The operating system** limits it as well: a user of its own, never root, no network, no files to write, only MVEL and the JDK
+  to read, and no starting of programs. The trial did the first four on Linux as root. Files that everyone may read, and
+  programs, are not solved, nor other systems and running without root. A `SandboxTransport` can use a container or another tool
+  instead. If a limit cannot be set, `create` fails unless the application allows it by name, and then `OS_CONFINED` is not given.
+- Killing all that the process started is complete only with a PID namespace or a container.
 
-### 10.4 Building it
+### 10.5 `GraalIsolate`
 
-`mvel3-graalvm` is a module of its own. JDK 22+ is accepted for it (owner, 2026-12-29); MVEL stays on Java 17.
+GraalVM Community from 25.1 has isolates and `org.graalvm.polyglot.SandboxPolicy.UNTRUSTED`. Its `MaxCPUTime` acts only when the
+interpreter looks, so `inProcess` does not give `HARD_STOP`, and `ownProcess` gets the watchdog of 10.4.
 
-- **Its Java code is compiled with `release 17`** like all other modules, so Maven has one Java version. The
-  `polyglot` and `truffle-api` jars of 25.6.5.1 are Java 17 class files. The isolate artifact needs 22 at run time.
-- Tests that start an isolate are skipped below JDK 22. The Java 25 jobs in CI run them. `GraalIsolate.create` fails on an
-  older JDK with a message that says so.
-- The native image is built by a job of its own with GraalVM, and published for each platform.
+**No second interpreter is needed.** The trial put MVEL's own interpreter into a thin Truffle language and built its isolate with the
+published jars and plain `native-image`, on Community Edition. The interpreter needs one addition: where it checks the limits, it
+also calls `TruffleSafepoint.poll`.
+
+- **What it lacks:** `DECLARE_CLASSES`. A script with a record failed, since a native image cannot define classes while it runs.
+- **All reflection has to be listed when the image is built.** An array type that was not listed failed. The list is generated
+  from `VALUES`; a script never needs reflection on anything else behind the boundary.
+- The options for building it are GraalVM's internals, so the version is pinned.
+
+- The module is `mvel3-graalvm`. JDK 22+ is accepted for it (owner, 2026-12-29). Its Java code is compiled with `release 17` like
+  all others, since the `polyglot` and `truffle-api` jars are Java 17 class files.
+- Tests that start an isolate are skipped below JDK 22; the Java 25 jobs in CI run them. On an older JDK the factory methods fail
+  with a message that says so.
+- The native library is built by a job of its own with GraalVM, and published for each platform.
 
 ## 11. `.mvel` files and projects
 
@@ -489,6 +523,8 @@ BigDecimal bonus = (BigDecimal) project.invoke("acme.PayrollService", "bonus", e
 
 - `invoke` makes the object, calls the method and lets the object go, in one session. Script objects do not live longer in the
   first version.
+- `.environment(env)` on the project builder sends the contents of the files across. Parsing, checking and `invoke` then happen there.
+  `MVELBatchCompiler` refuses an environment with a boundary.
 - `load()` is the only way from a result with a policy to classes. Backends refuse such a result if called directly, and
   `MvelFileInterpreter` takes the policy from the result, not as an argument that can be null.
 - Every unit is checked under the policy of the project. A file cannot name or change it. Calls between units are free.
@@ -523,7 +559,10 @@ a limit. It gets the hash of the source, the fingerprint of the policy, the envi
 used. It gets the source only if the application asks, since a script may contain personal data. It runs in the host after
 the event, cannot change a verdict, and if it throws, that is reported and nothing else changes.
 
-`policy.fingerprint()` is a hash of all grants, features and limits, and of the version of `VALUES`. So a log shows which
+Steps and violations from behind a boundary are marked as reported, cut to a length and escaped.
+
+`policy.fingerprint()` is a hash of everything in the policy, including `require` and `writeVariables`, and of the versions of `VALUES`
+and the defaults. So a log shows which
 rules applied, and a review shows that they changed.
 
 ## 13. How it is tested
@@ -538,7 +577,8 @@ rules applied, and a review shows that they changed.
    type outside its set. What each cannot see is written down.
 6. **Random programs** under a policy that grants a part of what they use. An agent records the host members really called.
 7. **Limits:** scripts that go over from `finally`, a lambda, a constructor, a `sort`, a nested evaluation and a shared list.
-8. **Isolate:** messages with wrong numbers, members, types, order, size and nesting are sent to the host by hand.
+8. **Boundary, both environments:** messages with wrong numbers, members, types, order, size and nesting are sent to the host by
+   hand, and the reader is fuzzed.
 9. **Cost,** with JMH: a policy may slow a loop over a list by 10 % at most (to be confirmed). Without a policy, class files
    stay the same, byte for byte.
 
@@ -555,7 +595,7 @@ rules applied, and a review shows that they changed.
 
 1. **Now, without the IR:** deprecate `ClassFilter` and `SAFE_PRESET`, and say in the Javadoc and `SECURITY.md` that they are not a
    security boundary. They are not hardened, since they will be removed.
-2. **GraalVM trial** (10.3): done.
+2. **GraalVM trial** (`graalvm-trial-results.md`): done.
 3. **Policy and description of types** (6.6), and the full list of `VALUES`, reviewed on its own.
 4. **Expressions with the bytecode target:** source check, IR check, guarded members, wrapping, sessions and limits, the policy
    in all cache keys, violations and `describe()`. These belong together: `VALUES` is not safe without guards and limits.
@@ -563,7 +603,7 @@ rules applied, and a review shows that they changed.
 6. Interpreter in the JVM and javac, once they read the IR. Then `ClassFilter` and `SAFE_PRESET` are removed.
 7. `.mvel` projects, with script classes; without schemas until 8.
 8. Linker: dynamic access, OOPath, traits, schemas. Until then a script with a policy cannot use them.
-9. GraalVM environment.
+9. The boundary: messages, then `JvmProcess`, then `GraalIsolate`.
 
 Until 5 is done, the policy is marked as experimental.
 
