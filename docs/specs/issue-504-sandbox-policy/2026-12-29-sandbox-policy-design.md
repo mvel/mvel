@@ -424,12 +424,13 @@ measured.
 GraalVM's documentation describes this for JavaScript, Python and Wasm:
 
 - Isolates exist ready-made for those three only. A language of one's own can declare GraalVM's own
-  `org.graalvm.polyglot.SandboxPolicy.UNTRUSTED`, but nothing was found on building its isolate.
+  `org.graalvm.polyglot.SandboxPolicy.UNTRUSTED`. No documentation was found on building its isolate, but GraalVM's own
+  build has a general function for it, and the parts it uses are in the Community download.
 - Oracle GraalVM has it, and from 25.1 Community Edition too. Isolates need JDK 22.
 - GraalVM's `ISOLATED` is meant for trusted code with bugs, and only `UNTRUSTED` for untrusted code. A separate process for
   the isolate exists as an experimental feature.
 
-So a **trial** comes first, with MVEL's parser and type solver, and a Truffle interpreter for a handful of IR nodes:
+So a **trial** comes first (`docs/plans/2026-12-29-graalvm-isolate-trial.md`), with MVEL's parser and type solver, and a Truffle interpreter for a handful of IR nodes:
 
 | Question | If not |
 |---|---|
@@ -437,7 +438,7 @@ So a **trial** comes first, with MVEL's parser and type solver, and a Truffle in
 | Does it run under `UNTRUSTED`, with heap and CPU limits that stop a script? | Take the second route |
 | Do ANTLR, the JavaParser solver and MVEL's runtime work in a native image? | Take the second route |
 | How are classes, records and lambdas of a script represented? Today the interpreter defines real classes and proxies while running, which a native image normally cannot | The environment lacks `DECLARE_CLASSES` |
-| Can Java 17 compile against the polyglot and isolate artifacts? | A Maven profile for JDK 22+ (10.4) |
+| Does a CPU limit also stop one long call into the JDK, or the parser? Section 9 assumes it | The external isolate, or the second route |
 | What does one message to the host cost? | Larger blocks, or reading granted properties in advance |
 
 **Second route:** an ordinary JVM as a separate process, with limits by the operating system, and the same messages over a socket.
@@ -450,12 +451,11 @@ optimisation of the start-up time.
 
 `mvel3-graalvm` is a module of its own. JDK 22+ is accepted for it (owner, 2026-12-29); MVEL stays on Java 17.
 
-- **Its Java code is compiled with `release 17`** like all other modules, so Maven has one Java version. GraalVM's changelog says
-  that the Truffle API supports Java 17 and that the isolate artifact needs 22.
+- **Its Java code is compiled with `release 17`** like all other modules, so Maven has one Java version. The
+  `polyglot` and `truffle-api` jars of 25.6.5.1 are Java 17 class files. The isolate artifact needs 22 at run time.
 - Tests that start an isolate are skipped below JDK 22. The Java 25 jobs in CI run them. `GraalIsolate.create` fails on an
   older JDK with a message that says so.
 - The native image is built by a job of its own with GraalVM, and published for each platform.
-- If `release 17` does not work, the module moves into a profile that JDK 22+ switches on, and a job on JDK 25 publishes it.
 
 ## 11. `.mvel` files and projects
 
