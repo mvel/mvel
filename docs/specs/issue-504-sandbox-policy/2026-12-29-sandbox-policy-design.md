@@ -16,6 +16,7 @@ A script is compiled under a `SandboxPolicy`, which lists what the script may us
   environment gives the same verdict and the same messages.
 - **Specific:** each environment adds the protection that only it can give, such as a check of the class file, a
   separate heap, or a process that can be killed.
+- **No cost without a policy:** a script without one runs exactly as if the sandbox did not exist (9.4).
 - **No silent difference:** an environment declares what it guarantees and which features it lacks. If that does not fit
   the policy or the script, compiling fails and says why.
 
@@ -108,6 +109,11 @@ To be agreed with the session that does the IR work.
 11. **The same results.** For a `Comparable` host type, `r == q` calls `compareTo` when compiled and `equals` when
     interpreted today. One corpus for all environments needs one answer.
 
+12. **None of this costs anything without a policy.** The marks of 3, the information of 5, the columns of 6 and the casts of 10 are made only if
+    the unit has a policy, and are kept in a table beside the IR, not in fields of its nodes. Until the IR exists, marks are node data
+    of JavaParser, written by a subclass of the rewriter that is used only with a policy. Items 1, 2 and 4 must give the same class
+    files as before. Item 11 is a bug fix of its own, made before the comparison of 13 starts.
+
 A target that does not meet these refuses to compile a unit with a policy.
 
 ## 6. The policy
@@ -193,7 +199,8 @@ includes `contains`, `indexOf`, sets and maps, sorting, `repeat`, arithmetic wit
 script's record gets from Java. Streams charge for each element at the source: `LongStream.range(0, 5000000000L).sum()` ran for
 12.7 s without any code of the script in it. A method reference charges a step for each call, like a lambda.
 
-MVEL's own runtime (`**`, ranges, OOPath, lazy iterables, inference) charges in the same way.
+For MVEL's own runtime (`**`, ranges, OOPath, lazy iterables, inference), units with a policy call separate versions that charge in
+the same way. The ordinary ones are unchanged.
 
 ### 6.4 What comes in from the host
 
@@ -271,7 +278,7 @@ One linker, `SandboxLinker`, serves dynamic access, OOPath, traits, schema types
   implements `Map` is a host class. `map.key = value` needs a map that may be changed.
 - It uses the `MetaModel` of the compilation, never a global one.
 
-A build test fails if code of the runtime that takes a member name, a `Class` or an accessor reaches `java.lang.reflect` or
+A build test fails if code of the runtime that can be reached from a unit with a policy, and that takes a member name, a `Class` or an accessor reaches `java.lang.reflect` or
 a `DataAccessor` in any other way.
 
 ### 7.4 Limits in the IR
@@ -414,6 +421,31 @@ Good limits and good practice will change, and applications differ. So MVEL ship
   time over many runs of trusted scripts, and prints limits to start from. GraalVM has the same as `sandbox.TraceLimits`.
 - There is no switch for the check. The defaults have a version, which is part of `policy.fingerprint()`.
 
+### 9.4 Without a policy
+
+**A script without a policy costs nothing extra when it runs. This is a requirement (owner, 2026-12-29), not a goal.** Compiling adds one
+test for each unit, and one reference in the builder and its parameters.
+
+**The sandbox is in the script, not in the engine.** With a policy, the IR is changed before it runs: checks of limits, calls of
+guarded members and wrapping of values are nodes of their own. Without a policy these nodes are not there. So neither the
+compiled class nor the interpreter ever asks "is there a policy?".
+
+| Where a cost could hide | How it is avoided |
+|---|---|
+| Compiled class | Byte for byte the same as before |
+| Interpreter | No test in loops, calls or lookups, once `ClassFilter` is removed (15, step 6); today it is asked at each member. The nodes that check bring their own code, also `TruffleSafepoint.poll` in 10.5 |
+| Dynamic access | Units with a policy get other nodes, which call `SandboxLinker`. The ordinary nodes are unchanged |
+| Runtime: ranges, OOPath, lazy iterables, inference | Units with a policy call separate versions that charge. The ordinary classes are unchanged |
+| Collections, numbers, text | Without a policy, the JDK's own |
+| Errors | The internal `Error` extends a neutral class of the interpreter, which is thrown on by a `catch` clause of its own. Other errors behave as today |
+| Caches | Units with a policy have a `LambdaCatalog`, a directory for persisted classes and a `ClassManager` of their own, keyed with the fingerprint. The ordinary ones are unchanged and never see them |
+| Start and memory | Sandbox classes are loaded when the first policy is made. No threads, no `ThreadLocal`, no static tables before that |
+| Dependencies | None new in `mvel3-core`. The boundary environments are modules of their own |
+
+**If one application uses both,** they run on the same interpreter and runtime classes. The JVM optimises these by what it sees of all
+scripts, so sandboxed scripts can influence the speed of ordinary ones, as any other script can. Compiled scripts have classes of
+their own, but share the runtime. Where this matters, sandboxed scripts belong in an environment with a boundary.
+
 ## 10. Environments with a boundary
 
 `GraalIsolate` and `JvmProcess` are used in the same way and share everything except how messages travel.
@@ -506,8 +538,8 @@ GraalVM Community from 25.1 has isolates and `org.graalvm.polyglot.SandboxPolicy
 interpreter looks, so `inProcess` does not give `HARD_STOP`, and `ownProcess` gets the watchdog of 10.4.
 
 **No second interpreter is needed.** The trial put MVEL's own interpreter into a thin Truffle language and built its isolate with the
-published jars and plain `native-image`, on Community Edition. The interpreter needs one addition: where it checks the limits, it
-also calls `TruffleSafepoint.poll`.
+published jars and plain `native-image`, on Community Edition. The interpreter needs one addition: the nodes that check
+limits (9.4) also call `TruffleSafepoint.poll`.
 
 - **What it lacks:** `DECLARE_CLASSES`. A script with a record failed, since a native image cannot define classes while it runs.
 - **All reflection has to be listed when the image is built.** An array type that was not listed failed. The list is generated
@@ -554,11 +586,11 @@ BigDecimal bonus = (BigDecimal) project.invoke("acme.PayrollService", "bonus", e
 - Mixed trust means separate projects. What one may use of the other is granted like host members.
 - The packages of a sandboxed project start with a prefix that the builder sets, so they cannot pass for classes of the
   host.
-- Files are read only from inside the source root, after links are resolved. Schemas count as source and have its limits.
+- With a policy, files are read only from inside the source root, after links are resolved. Schemas count as source and have its limits.
 - Schemas in the source root are script types; those of the host need `allowSchema`.
-- **Caches:** the fingerprint of the policy is part of `LambdaKey`, of the reuse of overloads in `LambdaCatalog`, of
-  `ClassManager`, which is keyed by name alone, and of persisted classes, which are checked again when loaded.
-  No registry or cache is shared between projects.
+- **Caches:** a project with a policy has caches of its own (9.4). The fingerprint of the policy is part of every key in them, of the
+  reuse of overloads, and of persisted classes, which are checked again when loaded. Projects with a policy share no registry or
+  cache with any other.
 - **Batch:** `MVELBatchCompiler.add()` refuses a rule with violations; the batch goes on.
 
 ## 12. Errors, and scripts written by models
@@ -602,8 +634,16 @@ rules applied, and a review shows that they changed.
 7. **Limits:** scripts that go over from `finally`, a lambda, a constructor, a `sort`, a nested evaluation and a shared list.
 8. **Boundary, both environments:** messages with wrong numbers, members, types, order, size and nesting are sent to the host by
    hand, and the reader is fuzzed.
-9. **Cost,** with JMH: a policy may slow a loop over a list by 10 % at most (to be confirmed). Without a policy, class files
-   stay the same, byte for byte.
+9. **Cost with a policy,** with JMH: it may slow a loop over a list by 10 % at most (to be confirmed).
+10. **No cost without a policy (9.4).** These fail the build:
+    - class files differ from a stored set for that JDK, for the whole corpus. The set changes only in a reviewed commit;
+    - in a new JVM, the corpus fails when the package of the sandbox is removed from the class path;
+    - in a new JVM with `-Xint`, after warm-up, compiling or evaluating allocates more than the stored value for that JDK;
+    - a class of the interpreter, the runtime, the IR or the caches refers to the sandbox, or gains a field or a branch for a policy.
+      The few exceptions are in a reviewed list.
+
+    These catch the known ways to break the rule; reviews cover the rest. Time is compared with JMH before each release, against the last
+    version without a sandbox. It always varies a little, so this can only show that no difference is found.
 
 ## 14. What changes for #504 and `ClassFilter`
 

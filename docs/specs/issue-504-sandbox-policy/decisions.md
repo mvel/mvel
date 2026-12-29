@@ -57,6 +57,18 @@ From reading OWASP ASI05, which asks to log generation and runs. Not yet confirm
 ## D14: Limits, rules and environments are pluggable
 From the owner, 2026-12-29: they will evolve, users will tune them, and day 0 needs rules of thumb. **Fixed:** an extension can refuse more, never grant, and limits are raised only in the policy.
 
+## D15: No cost without a policy
+
+**Decided by the owner, 2026-12-29.** The sandbox is a change to the script's IR, not a mode of the engine (9.4). It is tested by what is
+exact: class files, a run without the sandbox's classes, allocated bytes, references between classes.
+
+**Reviewed once.** The review corrected three things: the caches need to be separate, not only their keys, since `LambdaCatalog` compares the
+body of a lambda and not its key; MVEL's runtime needs separate versions that charge; and scripts with and without a policy in one JVM do
+influence each other through the JIT compiler. The corrections themselves have not been reviewed.
+
+**Rejected:** a field `policy` that is null, looked at while running. It is cheap, but not free, and spreads through the engine, as
+`ClassFilter` did.
+
 ## Not pursued: WebAssembly as a target of the IR
 
 **Decided by the owner, 2026-12-29.** Nothing in the design or the IR depends on it. What was found is kept here.
