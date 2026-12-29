@@ -155,6 +155,32 @@ class BytecodeBackendTest {
         assertThat(toDollars.invoke(dime, 3)).isEqualTo(30);
     }
 
+    @Test
+    void enumWithClassBodiesCompilesToBytecodeWithPolymorphicDispatch() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-enum-bodies");
+        BytecodeBackend.Result   result   = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.bytecode()).containsKey("com.example.Operation");
+        assertThat(result.stats().direct())
+                .as("direct — fallback: " + result.stats().fallback() + " diagnostics: " + result.diagnostics())
+                .isEqualTo(1);
+
+        Class<?> opClass = loadClass(result.bytecode(), "com.example.Operation");
+        assertThat(opClass.isEnum()).isTrue();
+        Object[] values = (Object[]) opClass.getDeclaredMethod("values").invoke(null);
+        assertThat(values).hasSize(3);
+        Method apply = opClass.getDeclaredMethod("apply", int.class, int.class);
+        Object add   = opClass.getDeclaredMethod("valueOf", String.class).invoke(null, "ADD");
+        Object sub   = opClass.getDeclaredMethod("valueOf", String.class).invoke(null, "SUB");
+        Object mul   = opClass.getDeclaredMethod("valueOf", String.class).invoke(null, "MUL");
+        assertThat(apply.invoke(add, 3, 4)).isEqualTo(7);
+        assertThat(apply.invoke(sub, 10, 3)).isEqualTo(7);
+        assertThat(apply.invoke(mul, 3, 4)).isEqualTo(12);
+    }
+
 
     @Test
     void interfaceCompilesToBytecodeWithCorrectFlags() throws Exception {

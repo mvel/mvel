@@ -646,7 +646,8 @@ public final class IrBuilder {
             String simple = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration().getNameAsString()
                             : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration().getNameAsString()
                             : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration().getNameAsString()
-                            : node instanceof ObjectCreationExpr && ((ObjectCreationExpr) node).getAnonymousClassBody().isPresent() ? "" : null;
+                            : node instanceof ObjectCreationExpr && ((ObjectCreationExpr) node).getAnonymousClassBody().isPresent() ? ""
+                            : node instanceof com.github.javaparser.ast.body.EnumConstantDeclaration && !((com.github.javaparser.ast.body.EnumConstantDeclaration) node).getClassBody().isEmpty() ? "" : null;
             if (simple != null) {
                 int number = 1;
                 while (!taken.add(around + "$" + number + simple)) {
@@ -664,8 +665,8 @@ public final class IrBuilder {
             }
         }
         for (Node child : node.getChildNodes()) {
-            // the arguments of an anonymous class do not belong to it
-            boolean isInside = !(node instanceof ObjectCreationExpr) || child instanceof BodyDeclaration;
+            // the arguments of an anonymous class (or enum constant) do not belong to it
+            boolean isInside = (!(node instanceof ObjectCreationExpr) && !(node instanceof com.github.javaparser.ast.body.EnumConstantDeclaration)) || child instanceof BodyDeclaration;
             nameClasses(child, isInside ? inside : around, taken);
         }
     }
@@ -715,12 +716,10 @@ public final class IrBuilder {
 
     private void buildEnum(com.github.javaparser.ast.body.EnumDeclaration decl, String name) {
         boolean hasClassBodies = decl.getEntries().stream().anyMatch(e -> !e.getClassBody().isEmpty());
-        if (hasClassBodies) {
-            throw unsupported(decl, "enum constants with class bodies");
-        }
         Ir.ClassDef def = new Ir.ClassDef();
         def.name      = name;
-        def.access    = Opcodes.ACC_ENUM | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
+        int enumFlags = Opcodes.ACC_ENUM | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
+        def.access    = hasClassBodies ? enumFlags : enumFlags | Opcodes.ACC_FINAL;
         def.superName = Enums.ENUM;
         ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
         host.isEnum = true;
@@ -777,7 +776,8 @@ public final class IrBuilder {
         Enums.addValueOfMethod(cls, enumType);
 
         boolean hasArgs = decl.getEntries().stream().anyMatch(e -> !e.getArguments().isEmpty());
-        if (!hasArgs) {
+        boolean hasClassBodies = decl.getEntries().stream().anyMatch(e -> !e.getClassBody().isEmpty());
+        if (!hasArgs && !hasClassBodies) {
             Enums.addClinit(cls, enumType, arrayType, constantNames);
             return;
         }
@@ -788,6 +788,14 @@ public final class IrBuilder {
                 .map(m -> m.descriptor)
                 .orElse("(Ljava/lang/String;I)V");
 
+        if (hasClassBodies) {
+            for (com.github.javaparser.ast.body.EnumConstantDeclaration entry : decl.getEntries()) {
+                if (!entry.getClassBody().isEmpty()) {
+                    buildEnumConstantBody(entry, constructorDescriptor);
+                }
+            }
+        }
+
         Ir.MethodDef clinit = Enums.findOrCreateClinit(cls);
         Ir.Block block = clinit.body;
         MethodContext saved = enter(clinit, true, false);
@@ -797,13 +805,14 @@ public final class IrBuilder {
             for (int i = 0; i < entries.size(); i++) {
                 com.github.javaparser.ast.body.EnumConstantDeclaration entry = entries.get(i);
                 String cName = entry.getNameAsString();
+                String owner = !entry.getClassBody().isEmpty() ? entry.getData(JvmTypes.NAME_OF_CLASS) : cls.name;
                 List<Ir.Expr> args = new ArrayList<>();
                 args.add(new Ir.Const(cName, Type.getObjectType("java/lang/String")));
                 args.add(new Ir.Const(i, Type.INT_TYPE));
                 for (Expression arg : entry.getArguments()) {
                     args.add(expression(arg));
                 }
-                Ir.New newConst = new Ir.New(cls.name, constructorDescriptor, args);
+                Ir.New newConst = new Ir.New(owner, constructorDescriptor, args);
                 Ir.FieldStore store = new Ir.FieldStore(cls.name, cName, enumType, null, newConst);
                 block.statements.add(i, new Ir.ExprStmt(store));
                 arrayElements.add(new Ir.FieldLoad(cls.name, cName, enumType, null));
@@ -814,6 +823,51 @@ public final class IrBuilder {
         } finally {
             ctx = saved;
         }
+    }
+
+    /** Builds the anonymous subclass for an enum constant with a class body. */
+    private void buildEnumConstantBody(com.github.javaparser.ast.body.EnumConstantDeclaration entry, String superDescriptor) {
+        String anonName = entry.getData(JvmTypes.NAME_OF_CLASS);
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name = anonName;
+        def.access = Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | Opcodes.ACC_ENUM;
+        def.innerAccess = 0;
+        def.simpleName = null;
+        def.outerName = cls.name;
+        def.superName = cls.name;
+
+        ClassContext context = new ClassContext(def, null, current, null);
+        context.isEnum = true;
+        classesInMethods.put(def.name, context);
+
+        def.interfaces.addAll(cls.interfaces);
+
+        Ir.MethodDef init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.access = Opcodes.ACC_PRIVATE;
+        init.descriptor = superDescriptor;
+        init.body = new Ir.Block();
+        int slot = 0;
+        Ir.Local self = new Ir.Local("this", Type.getObjectType(anonName), slot++, true);
+        Type[] argTypes = Type.getArgumentTypes(superDescriptor);
+        List<Ir.Local> params = new ArrayList<>();
+        List<Ir.Expr> superArgs = new ArrayList<>();
+        for (Type argType : argTypes) {
+            Ir.Local p = new Ir.Local("$p" + slot, argType, slot, true);
+            params.add(p);
+            superArgs.add(new Ir.LocalLoad(p));
+            slot += argType.getSize();
+        }
+        params.forEach(init.params::add);
+        init.firstFreeSlot = slot;
+        init.body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, cls.name, "<init>",
+                superDescriptor, false, new Ir.LocalLoad(self), superArgs)));
+        init.body.add(new Ir.Return(null));
+        def.methods.add(init);
+
+        List<ResolvedReferenceType> ancestors = new ArrayList<>(current.ancestors);
+        NodeList<BodyDeclaration<?>> members = entry.getClassBody();
+        build(context, entry, members, ancestors);
     }
 
 
@@ -889,7 +943,7 @@ public final class IrBuilder {
         // What can be known of the class before any of its code is looked at.
         Map<ConstructorDeclaration, Ir.MethodDef> constructorDefs = new LinkedHashMap<>();
         Map<Ir.MethodDef, MethodDeclaration> methodDefs = new LinkedHashMap<>();
-        boolean isAnonymous = decl instanceof ObjectCreationExpr;
+        boolean isAnonymous = decl instanceof ObjectCreationExpr || (decl instanceof com.github.javaparser.ast.body.EnumConstantDeclaration && !((com.github.javaparser.ast.body.EnumConstantDeclaration) decl).getClassBody().isEmpty());
         boolean isEnum = Enums.ENUM.equals(cls.superName);
         boolean isInterface = (cls.access & Opcodes.ACC_INTERFACE) != 0;
         if (constructors.isEmpty() && !isAnonymous && !isRecord && !isEnum && !isInterface) {
@@ -953,8 +1007,10 @@ public final class IrBuilder {
         }
 
         findConstants(members);
-        if (isAnonymous) {
+        if (decl instanceof ObjectCreationExpr) {
             cls.methods.add(anonymousConstructor((ObjectCreationExpr) decl, members, instanceInits));
+        } else if (isAnonymous) {
+            // enum constant body — constructor pre-built in buildEnumConstantBody()
         } else if (canonical != null) {
             buildCanonicalConstructor(canonical, compact);
         } else if (constructors.isEmpty() && !isEnum && !isInterface) {

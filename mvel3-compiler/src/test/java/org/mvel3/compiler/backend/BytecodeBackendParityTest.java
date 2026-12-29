@@ -61,42 +61,23 @@ class BytecodeBackendParityTest {
     }
 
     @Test
-    void preferModeFallsBackGracefullyForUnsupportedConstructs() throws Exception {
+    void previouslyUnsupportedEnumBodiesNowCompileDirectly() throws Exception {
         ProjectCompilationResult frontEnd = compile("bytecode-unsupported");
         BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
 
-        assertThat(result.stats().fallback())
-                .as("unsupported enum should fall back")
-                .isGreaterThanOrEqualTo(1);
-        assertThat(result.bytecode()).containsKey("com.example.Status");
-
-        var fallbackDiags = result.diagnostics().stream()
-                .filter(d -> d.phase() == org.mvel3.compiler.MvelDiagnostic.Phase.BYTECODE)
-                .toList();
-        assertThat(fallbackDiags).isNotEmpty();
-        assertThat(fallbackDiags.get(0).message())
-                .as("fallback diagnostic should explain what's unsupported")
-                .contains("enum constants with class bodies");
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.stats().direct())
+                .as("enum with class bodies should now compile directly — diagnostics: " + result.diagnostics())
+                .isEqualTo(1);
+        assertThat(result.stats().fallback()).isEqualTo(0);
 
         Class<?> statusClass = loadClass(result.bytecode(), "com.example.Status");
         assertThat(statusClass.isEnum()).isTrue();
-    }
-
-    @Test
-    void requireModeFailsWithActionableErrorForUnsupportedConstructs() throws Exception {
-        ProjectCompilationResult frontEnd = compile("bytecode-unsupported");
-        BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
-
-        assertThat(result.stats().fallback())
-                .as("require mode should detect fallback units")
-                .isGreaterThanOrEqualTo(1);
-
-        var fallbackDiags = result.diagnostics().stream()
-                .filter(d -> d.phase() == org.mvel3.compiler.MvelDiagnostic.Phase.BYTECODE)
-                .toList();
-        assertThat(fallbackDiags).isNotEmpty();
-        assertThat(fallbackDiags.get(0).file()).contains("Status.mvel");
-        assertThat(fallbackDiags.get(0).message()).contains("enum constants with class bodies");
+        Object active = statusClass.getDeclaredMethod("valueOf", String.class).invoke(null, "ACTIVE");
+        Method label = statusClass.getDeclaredMethod("label");
+        assertThat(label.invoke(active)).isEqualTo("Active");
     }
 
     private void verifyBehavior(Map<String, byte[]> bytecode, String backend) throws Exception {
