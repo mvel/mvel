@@ -25,6 +25,10 @@ abstract class MapPart<E> extends ScriptCollection<E> {
     /** The first entry with this part, or null. The map is locked meanwhile. Sets {@link ScriptMap#lastPlace}. */
     abstract Node<Object, Object> findPart(Object part);
 
+    boolean hasPart(Object part) {
+        return findPart(part) != null;
+    }
+
     @Override
     final int count() {
         return map.count();
@@ -62,7 +66,9 @@ abstract class MapPart<E> extends ScriptCollection<E> {
 
     @Override
     public final boolean contains(Object object) {
-        return find(object) != null;
+        if (map.refusesNull()) {Objects.requireNonNull(object);}
+        meter.step();
+        return map.locked(() -> hasPart(object));
     }
 
     private Node<Object, Object> find(Object object) {
@@ -254,6 +260,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         @Override
         Node<Object, Object> findPart(Object entry) {
             if (!(entry instanceof ScriptEntry<?, ?> searched)) {return null;}
+            if (map instanceof HostTable && !map.has(searched.key)) {return null;}
             Node<Object, Object> node  = map.find(searched.key);
             long                 place = map.lastPlace;
             if (node == null || !values.equal(node.value, searched.value)) {return null;}

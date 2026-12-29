@@ -157,7 +157,7 @@ final class Boundary {
     private enum To {
         /** The host gets back its own collection. */
         RESULT,
-        /** It gets a view of the JDK that cannot be changed, as the script could not change it either. */
+        /** It gets a view of the JDK that cannot be changed. Collections in it are the host's own. */
         ARGUMENT,
         /** It gets a copy. Otherwise a script could read the same collection from the new place, where it can perhaps be changed. */
         STORE,
@@ -219,6 +219,7 @@ final class Boundary {
             } else {
                 copy = copyCollection((ScriptCollection<?>) object, inner);
             }
+            if (to == To.KEY && object instanceof HostView view) {return view.host();} // what is in it is checked now
             if (!type.isInstance(copy)) {throw new SecurityException("A copy of this collection is a " + copy.getClass().getName() + ", but the application wants a " + type.getName());}
             return copy;
         } finally {
@@ -228,7 +229,7 @@ final class Boundary {
 
     private Object leaveObject(Object object, To to) {
         if (to != To.KEY) {return values.others.leave(object);}
-        if (!Values.isComparedByIdentity(object)) {values.others.checkKey(object);}
+        values.others.checkKey(object);
         return object;
     }
 
@@ -245,12 +246,13 @@ final class Boundary {
 
     private Object copyCollection(ScriptCollection<?> collection, java.util.function.UnaryOperator<Object> inner) {
         boolean isSet = collection instanceof Set;
-        if (isSet && !(collection instanceof HostView)) {checkKeys(collection.elements(), false);}
+        boolean isOfHost = collection instanceof MapPart<?> part && part.map instanceof HostTable;
+        if (isSet && !isOfHost) {checkKeys(collection.elements(), false);}
         Object[] elements = collection.elements();
         meter.object(elements.length * (isSet ? 9L : 1L));
         meter.steps(elements.length);
         for (int i = 0; i < elements.length; i++) {elements[i] = inner.apply(elements[i]);}
-        if (collection instanceof Deque && !(collection instanceof List)) {return new ArrayDeque<>(Arrays.asList(elements));}
+        if (collection instanceof Deque) {return collection instanceof List ? new LinkedList<>(Arrays.asList(elements)) : new ArrayDeque<>(Arrays.asList(elements));}
         if (!isSet) {
             List<Object> list = new ArrayList<>(Arrays.asList(elements));
             return collection instanceof FixedList ? Collections.unmodifiableList(list) : list;

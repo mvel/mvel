@@ -1,6 +1,10 @@
 package org.mvel3.sandbox.runtime;
 
-/** Compares and prints what is no value: objects of the host whose class has methods of its own for it, and objects of the script. Whether that is allowed is a question to the policy. */
+/**
+ * Compares and prints what is no value: objects of the host whose class has methods of its own for it, and objects of the script. Whether that is allowed is a question to the policy.
+ *
+ * <p>In {@link #equal} and {@link #compare} the right side can be anything, also a collection, lambda or object of the script. It must not reach a method of the host as it is.
+ */
 public interface Others {
 
     boolean equal(Object left, Object right);
@@ -16,7 +20,10 @@ public interface Others {
         throw refused("passing it to the application", object);
     }
 
-    /** Refuses a key if a collection of the host may not call its equals, hashCode or compareTo. Not asked for objects that have only those of {@link Object}. */
+    /**
+     * Asked for each object, other than a value or collection, that a collection of the host is searched for. Has to refuse objects and lambdas of the script, whatever the policy allows, since code of the
+     * host would run their methods or keep them. Also an object of the host with an equals, hashCode or compareTo of its own that is not granted.
+     */
     default void checkKey(Object key) {
         throw refused("equals and hashCode", key);
     }

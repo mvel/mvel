@@ -25,12 +25,14 @@ class HostCollection<E> extends ScriptCollection<E> implements HostView {
 
     @Override
     final int count() {
+        if (!Boundary.isFast(host)) {meter.checkTime();}
         return host.size();
     }
 
+    /** The iterator of the host notices changes itself, and some classes count all elements to know their size. */
     @Override
     final int changes() {
-        return host.size();
+        return 0;
     }
 
     @Override
@@ -56,6 +58,7 @@ class HostCollection<E> extends ScriptCollection<E> implements HostView {
     @Override
     public final Iterator<E> iterator() {
         meter.step();
+        meter.checkTime();
         return new Items<>(boundary, host.iterator(), Boundary.isFast(host));
     }
 

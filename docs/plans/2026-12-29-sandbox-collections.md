@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 7 are done; the code of 1 to 5 is reviewed.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 7 are done, and their code is reviewed.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -274,6 +274,18 @@ The IR's own check in each loop turn is not in these numbers. **When the IR buil
 
 No blocker, two major findings, both fixed: `ScriptTreeMap` could remove or replace the wrong entry if a key had changed since it was put in, and an outer and an inner evaluation that call each other had nearly the full depth each time. Of the minor ones all are fixed, except that `hasNext()` stays free (above).
 It ran 174,357 random seeds with 17 million callbacks that called back, threw and hit limits, and found no broken collection. **For step 9:** `Comparator.naturalOrder()` and `reverseOrder()` must be ours, as those of the JDK would call `compareTo` of host classes directly.
+
+## Review of the code of steps 6 and 7
+
+No blocker; no way was found to change a host collection directly or to get one raw. Five major findings, all fixed: lambdas and objects of the script reached the host as keys of a lookup; some collections of the JDK (`Set.of(a, b)`, `Hashtable`, entry sets, keys that are sets)
+call `equals` of what is in them, so there we go through the elements ourselves; `containsKey` called the host's `get`, which can load a value; the clock was not read for `size()` and new iterators of slow classes; a `LinkedList` could not be passed on as a `Deque`.
+
+What stays, and has to be known:
+
+- **A wrapper of the JDK hides what is inside it.** `Collections.unmodifiableSet(Set.of(a, b))` still calls `b.equals(x)` with a key of the script, always a value or a copy.
+- Copies of maps and sets are made by the JDK, which may call `compareTo` of keys with equal hashes, though only `equals` and `hashCode` were asked for.
+- `list.contains(list.get(0))` is false if the element is an array, as each read copies it.
+- **To settle in step 8:** an unmodifiable view that a host member gets as argument has the host's own collections inside. If the member puts those somewhere that the script may change, the script can then change what came in for reading.
 
 ## Agreed before building
 

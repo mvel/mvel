@@ -79,6 +79,11 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     /** Charges each comparison. Can run code of the script, so the map has to be locked. Null if there is none. */
     abstract Node<K, V> find(Object key);
 
+    /** Whether {@link #find} would find it. */
+    boolean has(Object key) {
+        return find(key) != null;
+    }
+
     /**
      * Adds a key that {@link #find} did not find. Charges first.
      *
@@ -134,7 +139,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     }
 
     /** Runs code of the script while the map cannot be changed. */
-    private <T> T locked(java.util.function.Supplier<T> code) {
+    <T> T locked(java.util.function.Supplier<T> code) {
         locks++;
         try {
             return code.get();
@@ -173,7 +178,9 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
 
     @Override
     public boolean containsKey(Object key) {
-        return lookUp(key) != null;
+        if (refusesNull()) {Objects.requireNonNull(key);}
+        meter.step();
+        return locked(() -> has(key));
     }
 
     @Override

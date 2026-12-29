@@ -17,6 +17,11 @@ class KeySet<E> extends MapPart<E> implements Set<E> {
     }
 
     @Override
+    final boolean hasPart(Object key) {
+        return map.has(key);
+    }
+
+    @Override
     final Node<Object, Object> findPart(Object key) {
         return map.find(key);
     }

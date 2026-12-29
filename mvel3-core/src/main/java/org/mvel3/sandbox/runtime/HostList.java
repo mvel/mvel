@@ -32,12 +32,13 @@ class HostList<E> extends ScriptList<E> implements HostView {
 
     @Override
     final int count() {
+        if (!isFast) {meter.checkTime();}
         return host.size();
     }
 
     @Override
     final int changes() {
-        return host.size();
+        return count();
     }
 
     @Override

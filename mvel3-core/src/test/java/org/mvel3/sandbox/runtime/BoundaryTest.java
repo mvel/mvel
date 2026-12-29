@@ -77,6 +77,11 @@ class BoundaryTest extends LikeJava {
             if (object.getClass().isHidden()) {return Others.REFUSE.leave(object);}
             return object;
         }
+
+        @Override
+        public void checkKey(Object key) {
+            if (key.getClass().isHidden() || !Values.isComparedByIdentity(key)) {Others.REFUSE.checkKey(key);}
+        }
     };
 
     private final Boundary boundary = boundary(Limits.DEFAULT);
@@ -122,7 +127,10 @@ class BoundaryTest extends LikeJava {
                 assertThat(view.size()).isEqualTo(host.size());
                 assertThat(view.contains(element)).isEqualTo(host.contains(element));
                 assertThat(view.containsAll(new ScriptArrayList<>(many.values, asked, asked.length))).isEqualTo(host.containsAll(Arrays.asList(asked)));
-                assertThat(view.equals(many.enter(host))).isTrue();
+                if (!(host instanceof Deque && !(host instanceof List)) && (host instanceof List || host instanceof Set)) {
+                    Object same = many.enter(host instanceof List ? new ArrayList<>(host) : new LinkedHashSet<>(host));
+                    assertThat(view.equals(same) && same.equals(view)).isTrue();
+                }
                 if (host instanceof List || host instanceof Set) {assertThat(view.hashCode()).isEqualTo(host.hashCode());}
                 if (host instanceof List<Object> list) {
                     List<?> listView = (List<?>) view;
@@ -258,7 +266,7 @@ class BoundaryTest extends LikeJava {
         Map<Object, Object> host = in(new HashMap<>(Map.of(new Key(1), 1)));
         Set<Object>         set  = in(new TreeSet<>(Set.of(new Key(1))));
         Key                 key  = new Key(1);
-        for (Object asked : List.of(key, list(key), Optional.of(key), new FixedMap<>(boundary.values, new Object[] {1, key}, true, true), in(List.of(key)))) {
+        for (Object asked : List.of(key, list(key), Optional.of(key), in(List.of(key)))) {
             assertThatThrownBy(() -> host.get(asked)).isInstanceOf(SecurityException.class).hasMessageContaining("is not granted");
             assertThatThrownBy(() -> set.contains(asked)).isInstanceOf(SecurityException.class).hasMessageContaining("is not granted");
         }
@@ -269,6 +277,138 @@ class BoundaryTest extends LikeJava {
         assertThat(lines.get(list(1, 2))).isEqualTo(2);
         assertThat(lines.get(in(List.of(1, 2)))).isEqualTo(2);
         assertThat(BoundaryTest.this.<List<Object>>in(List.of(line)).contains(line)).isTrue();
+    }
+
+    /** A class of the host that notes each call. */
+    static final class Noted {
+        static int calls;
+
+        @Override
+        public boolean equals(Object other) {
+            calls++;
+            return this == other;
+        }
+
+        @Override
+        public int hashCode() {
+            calls++;
+            return 1;
+        }
+    }
+
+    /** Some collections of the JDK call equals of what is in them, not of what is searched. */
+    @Test
+    void anOrdinaryKeyRunsNoCodeOfTheHost() {
+        Noted               one     = new Noted();
+        Noted               two     = new Noted();
+        Map<Object, Object> table   = new java.util.Hashtable<>(Map.of(one, 1));
+        Map<Object, Object> byValue = new HashMap<>(Map.of("a", one));
+        Map<Object, Object> bySet   = new HashMap<>();
+        Set<Object>         inner   = new LinkedHashSet<>(List.of(one));
+        bySet.put(inner, 1);
+        List<Object>  hosts = List.of(Set.of(one, two), table, table.keySet(), byValue.entrySet(), byValue, bySet, new HashMap<>(Map.of(one, 1)), Map.of(one, 1));
+        ScriptHashSet<Object> set = new ScriptHashSet<>(boundary.values);
+        set.add(1);
+        List<Object> keys = List.of(1, "a", set, list(set), Optional.of(set), new ScriptEntry.Fixed<>(boundary.values, "a", 5), new ScriptEntry.Fixed<>(boundary.values, 1, 1));
+        Noted.calls = 0;
+        for (Object host : hosts) {
+            Object view = in(host);
+            for (Object key : keys) {
+                // that a class refuses to be compared is right as well, as long as its code does not run
+                ValuesTest.outcome(() -> view instanceof Map<?, ?> map ? map.get(key) : ((Set<?>) view).contains(key));
+                ValuesTest.outcome(() -> view instanceof Map<?, ?> map ? map.containsKey(key) : null);
+                ValuesTest.outcome(() -> view instanceof Map<?, ?> map ? map.entrySet().contains(key) : null);
+            }
+        }
+        assertThat(Noted.calls).isZero();
+        assertThat(BoundaryTest.this.<Map<Object, Object>>in(new HashMap<>(Map.of(Set.of(1), 7))).get(set)).isEqualTo(7);
+        assertThat(BoundaryTest.this.<Set<Object>>in(Set.of("a", "b")).contains("b")).isTrue();
+        assertThat(BoundaryTest.this.<Map<Object, Object>>in(new java.util.Hashtable<>(Map.of("a", 1))).get("a")).isEqualTo(1);
+        assertThat(BoundaryTest.this.<Set<Object>>in(Map.of("a", 5).entrySet()).contains(new ScriptEntry.Fixed<>(boundary.values, "a", 5))).isTrue();
+    }
+
+    @Test
+    void askingWhetherAKeyIsThereDoesOnlyThat() {
+        Map<Object, Object> lazy = new HashMap<>() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Object get(Object key) {
+                return computeIfAbsent(key, k -> "loaded");
+            }
+        };
+        Map<Object, Object> view = in(lazy);
+        assertThat(view.containsKey("q")).isFalse();
+        assertThat(view.keySet().contains("q")).isFalse();
+        assertThat(view.entrySet().contains(new ScriptEntry.Fixed<>(boundary.values, "q", "loaded"))).isFalse();
+        assertThat(lazy).isEmpty();
+        assertThat(view.get("q")).isEqualTo("loaded"); // as for the host itself
+        Map<Object, Object> byAccess = new LinkedHashMap<>(16, 0.75f, true);
+        byAccess.put(1, 1);
+        byAccess.put(2, 2);
+        BoundaryTest.this.<Map<Object, Object>>in(byAccess).containsKey(1);
+        assertThat(byAccess).hasToString("{1=1, 2=2}");
+    }
+
+    @Test
+    void keysOfTheHostAreFoundAgain() {
+        Deque<Object>       deque = new ArrayDeque<>();
+        Map<Object, Object> view  = in(new HashMap<>(Map.of(deque, 1)));
+        assertThat(view.get(view.keySet().iterator().next())).isEqualTo(1);
+        List<Object>        list     = new ArrayList<>();
+        Map<Object, Object> identity = new java.util.IdentityHashMap<>();
+        identity.put(list, 2);
+        assertThat(BoundaryTest.this.<Map<Object, Object>>in(identity).get(in(list))).isEqualTo(2);
+    }
+
+    /** What a host needs to know of a class in a sorted map is compareTo, not hashCode. */
+    @Test
+    void aSortedMapNeedsNoHash() {
+        Boundary own = new Boundary(new Values(Meter.open(Limits.DEFAULT), new Others() {
+            @Override
+            public boolean equal(Object left, Object right) {
+                return Others.REFUSE.equal(left, right);
+            }
+
+            @Override
+            public int hash(Object object) {
+                return Others.REFUSE.hash(object);
+            }
+
+            @Override
+            public int compare(Object left, Object right) {
+                return ((Key) left).compareTo((Key) right);
+            }
+
+            @Override
+            public String text(Object object) {
+                return Others.REFUSE.text(object);
+            }
+
+            @Override
+            public void checkKey(Object key) {}
+        }), 20);
+        assertThat(ScriptMap.<Map<Object, Object>>cast(own.enter(new TreeMap<>(Map.of(new Key(1), 5)))).get(new Key(1))).isEqualTo(5);
+    }
+
+    /** The size of some classes takes long, and so does an iterator of a map that was large once. */
+    @Test
+    void theClockIsReadWhereAStepCanBeSlow() {
+        long[] now = {0};
+        List<Function<Boundary, Object>> calls = List.of(b -> ((List<?>) b.enter(Collections.unmodifiableList(new ArrayList<>()))).size(), b -> ((Set<?>) b.enter(Collections.unmodifiableSet(new LinkedHashSet<>()))).isEmpty(),
+                b -> ((Collection<?>) b.enter(new java.util.concurrent.ConcurrentLinkedQueue<>())).size(), b -> ((Map<?, ?>) b.enter(new HashMap<>())).keySet().iterator(), b -> b.enter(new HashMap<>()).hashCode(),
+                b -> ((Collection<?>) b.enter(new ArrayDeque<>())).iterator());
+        for (Function<Boundary, Object> call : calls) {
+            now[0] = 0;
+            Boundary own = new Boundary(new Values(Meter.open(Limits.DEFAULT.withTime(java.time.Duration.ofNanos(10)), null, () -> now[0]), HOST_OBJECTS), 20);
+            call.apply(own);
+            now[0] = 11;
+            MeterTest.assertOver(Limit.TIME, () -> call.apply(own));
+        }
+        List<Object> many = new ArrayList<>(Collections.nCopies(40_000, 1));
+        int[] seen = {0};
+        BoundaryTest.this.<Collection<Object>>in(new java.util.concurrent.ConcurrentLinkedQueue<>(many)).forEach(e -> seen[0]++);
+        assertThat(seen[0]).isEqualTo(40_000);
     }
 
     @Test
@@ -371,6 +511,9 @@ class BoundaryTest extends LikeJava {
         assertThat(boundary.argument(in(tree), NavigableMap.class)).isEqualTo(tree);
         assertThat(boundary.argument(in(deque), Collection.class).getClass().getName()).startsWith("java.util.Collections$Unmodifiable");
         assertThat(boundary.argument(in(deque), Deque.class)).isInstanceOf(ArrayDeque.class);
+        for (Class<?> type : List.of(Deque.class, java.util.Queue.class, LinkedList.class)) {
+            assertThat(boundary.argument(in(new LinkedList<>(list)), type)).isInstanceOf(LinkedList.class).isEqualTo(list);
+        }
         assertThat(boundary.argument(in(list), ArrayList.class)).isInstanceOf(ArrayList.class).isNotSameAs(list).isEqualTo(list);
         assertThat(boundary.argument(in(tree), TreeMap.class)).isInstanceOf(TreeMap.class).isNotSameAs(tree).isEqualTo(tree);
         class OrderLines extends ArrayList<Object> {
@@ -459,6 +602,15 @@ class BoundaryTest extends LikeJava {
         for (Object object : List.of(lambda, list(lambda), Optional.of(lambda), new Object[] {lambda}, new ScriptEntry.Fixed<>(boundary.values, 1, lambda))) {
             assertThatThrownBy(() -> boundary.result(object)).isInstanceOf(SecurityException.class);
             assertThatThrownBy(() -> boundary.argument(object, Object.class)).isInstanceOf(SecurityException.class);
+            Map<Object, Object> kept = new TreeMap<>(java.util.Comparator.comparing(Object::toString));
+            kept.put("a", 1);
+            Map<Object, Object> view = in(kept);
+            Object              got  = ValuesTest.outcome(() -> view.get(object));
+            if (object instanceof Map.Entry) {
+                assertThat(got).isNull(); // compared by us, not by the host
+            } else {
+                assertThat(got).isEqualTo(SecurityException.class);
+            }
         }
         Line line = new Line();
         assertThat(boundary.result(list(line))).isEqualTo(List.of(line));
@@ -526,6 +678,8 @@ class BoundaryTest extends LikeJava {
     void mapsOfTheHostAreCopiedByTheJdk() {
         Map<Object, Object> keys = new HashMap<>(Map.of(new Key(1), 1, new Key(2), 2));
         assertThat(boundary.store(in(keys), Map.class)).isEqualTo(keys).isNotSameAs(keys);
+        assertThat(boundary.store(BoundaryTest.this.<Map<Object, Object>>in(keys).keySet(), Set.class)).isEqualTo(keys.keySet());
+        assertThat(boundary.result(BoundaryTest.this.<Map<Object, Object>>in(keys).entrySet())).isEqualTo(keys.entrySet());
         TreeMap<String, Object> ignoresCase = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         ignoresCase.put("a", 1);
         assertThat(ScriptMap.<Map<Object, Object>>cast(boundary.store(in(ignoresCase), Map.class)).get("A")).isEqualTo(1);
