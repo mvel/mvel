@@ -62,15 +62,11 @@ symbol resolution throws for an unresolved type:
 The diagnostic message: `"Type 'com.example.Patient' is unavailable — Patient.mvel
 has errors"`. This tells the developer exactly where to look.
 
-Pass1 also needs to track which FQNs were *supposed* to be registered from each
-file. When a file fails to parse, any types it declares are unknown. We track the
-mapping from file path to the FQNs it would have registered (extractable from the
-file name and package, or from partial parse results when available).
-
-For simplicity in the initial implementation: when pass1 fails for a file, record
-the file path in a failed set. In pass2, when `UnsolvedSymbolException` or similar
-is caught, wrap it with a message mentioning that some files had parse errors. The
-exact FQN-to-file mapping is a refinement for later.
+When pass1 fails for a file, record its path in a failed set. In pass2, when
+`UnsolvedSymbolException` or similar is caught, check the failed set. If any files
+failed pass1, the diagnostic message includes them: `"Type resolution failed —
+the following files had parse errors: [Patient.mvel]"`. This tells the developer
+where to look without requiring FQN-to-file mapping infrastructure.
 
 ### Fix 4: TranspileBackend per-file retry
 
