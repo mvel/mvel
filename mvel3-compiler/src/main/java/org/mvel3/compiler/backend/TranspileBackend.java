@@ -56,15 +56,9 @@ public class TranspileBackend {
 
             return new Result(bytecode, companionFqns, sourceMaps, diagnostics);
         } catch (KieMemoryCompilerException e) {
-            mapJavacDiagnostics(e, sourceMaps, diagnostics);
             return retryIndividually(allSources, companionFqns,
                     sourceMaps, diagnostics, classLoader);
         } catch (Exception e) {
-            diagnostics.add(new MvelDiagnostic(
-                    MvelDiagnostic.Severity.ERROR,
-                    MvelDiagnostic.Phase.JAVAC,
-                    "", 0, 0, "JAVAC_ERROR",
-                    "Java compilation failed: " + e.getMessage()));
             return retryIndividually(allSources, companionFqns,
                     sourceMaps, diagnostics, classLoader);
         }
