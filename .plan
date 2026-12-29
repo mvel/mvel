@@ -162,7 +162,12 @@ covers: mvel/mvel#500
 - [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← done on issue-736-mvel3-maven-plugin
 - [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← done on issue-731-direct-to-bytecode
 - [ ] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med)
+- [ ] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med)
+- [ ] mvel/mvel#770 — top-level-record-declarations (M/Med)
 - [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
+- [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low)
+- [ ] mvel/mvel#771 — fallback-report-file (S/Low)
+- [ ] mvel/mvel#772 — incremental-compilation (M/High)
 - [ ] mvel/mvel#500 — mvel-repl (L/High)
 
 ## Deferred
