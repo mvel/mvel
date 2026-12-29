@@ -32,3 +32,9 @@ HANDOFF.md
 *.swp
 *.swo
 .notes/
+.mvn/maven.config
+.mvn/slot-settings.xml
+.worktrees
+.worktrees/
+.claude
+.claude/
