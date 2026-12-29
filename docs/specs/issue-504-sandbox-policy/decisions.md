@@ -39,6 +39,14 @@ Accepted by the owner, 2026-12-29. Compiled with `release 17` if the trial shows
 **Alternative:** compare identity without one. A rule would take the wrong branch without a message, and a later grant would
 change what existing scripts mean.
 
+## D11: `ClassFilter` is removed
+Accepted by the owner, 2026-12-29. It goes with `SAFE_PRESET` once `SandboxPolicy` works in every mode.
+**Alternative:** keep it as a layer over the policy (#504). A function cannot be turned into data.
+
+## D12: Scripts get read-only views of host collections
+Accepted by the owner, 2026-12-29. `readMutable` gives a view that can be written.
+**Alternative:** the collection itself. Reading a list would then allow changing it.
+
 ## Review of draft 3
 
 No blockers. Mutable views for `readMutable`, how views leave, mutable JDK objects, owners in the class file check, charging of

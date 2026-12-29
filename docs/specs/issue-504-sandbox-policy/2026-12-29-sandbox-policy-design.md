@@ -2,7 +2,7 @@
 
 **Issue:** mvel/mvel#504 (replaces its design; see section 14)
 **Date:** 2026-12-29
-**Status:** Draft 4, after three rounds of review. For the owner to decide on. `decisions.md` says what became of each finding.
+**Status:** Draft 4, after three rounds of review. The owner's decisions are in it. `decisions.md` says what became of each finding.
 Nothing here is built.
 **Assumes:** javac, bytecode and interpreter are all fed from one common IR. That work is separate; section 5 lists what
 the sandbox needs from it.
@@ -503,7 +503,7 @@ BigDecimal bonus = (BigDecimal) project.invoke("acme.PayrollService", "bonus", e
 | `allowPackage`, `denyClass`, `denyMethod` | Grants of members only |
 | Limits only in the interpreter | Limits in every environment |
 | Each path decides when to enforce | One check; environments add to it |
-| `ClassFilter` kept as a layer over the policy | Hardened first; removed with `SAFE_PRESET` when `SandboxPolicy` is there |
+| `ClassFilter` kept as a layer over the policy | Hardened first; removed with `SAFE_PRESET` when `SandboxPolicy` works in every mode |
 
 ## 15. Order of work
 
@@ -513,7 +513,7 @@ BigDecimal bonus = (BigDecimal) project.invoke("acme.PayrollService", "bonus", e
 4. **Expressions with the bytecode target:** source check, IR check, guarded members, wrapping, sessions and limits, the policy
    in all cache keys, violations and `describe()`. These belong together: `VALUES` is not safe without guards and limits.
 5. Class file check and loader.
-6. Interpreter in the JVM and javac, once they read the IR.
+6. Interpreter in the JVM and javac, once they read the IR. Then `ClassFilter` and `SAFE_PRESET` are removed.
 7. `.mvel` projects, with script classes; without schemas until 8.
 8. Linker: dynamic access, OOPath, traits, schemas. Until then a script with a policy cannot use them.
 9. GraalVM environment.
@@ -522,8 +522,3 @@ Until 5 is done, the policy is marked as experimental.
 
 **Later:** marking members that change something outside, with a listener that can ask a person; costs for host members;
 following data from untrusted sources, as in the CaMeL paper; the Maven plugin; static state.
-
-## 16. Open questions
-
-1. Can `ClassFilter` be removed, or does Drools use it?
-2. Is it right that a script gets views of host collections, and `readMutable` has to be written out?
