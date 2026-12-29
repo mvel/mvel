@@ -1,0 +1,760 @@
+# VALUES, draft 1. Read with 2026-12-29-values-list.md, which explains the words on the left.
+# Members of Java 17 with erased parameter types, simple names. 'new' is a constructor.
+# A member that is not here is refused. A class also gets what is listed for its supertypes in this file,
+# and equals, hashCode and toString as 'elements' unless it says otherwise.
+
+type java.lang.Object
+  direct   new()
+  elements equals(Object) toString() hashCode()
+  refused  wait getClass notify notifyAll  -- gives a Class or belongs to threads
+
+type java.lang.CharSequence
+  direct   length() charAt(int) isEmpty()
+  length   subSequence(int,int)
+  elements compare(CharSequence,CharSequence)
+  stream   chars() codePoints()
+
+type java.lang.String
+  direct   new() codePointAt(int) codePointBefore(int) toString() valueOf(boolean) valueOf(char) valueOf(int)
+           valueOf(long) valueOf(float) valueOf(double) new(String)
+  length   new(char[]) new(char[],int,int) new(int[],int,int) codePointCount(int,int) offsetByCodePoints(int,int)
+           equals(Object) equalsIgnoreCase(String) compareTo(String) compareToIgnoreCase(String)
+           regionMatches(int,String,int,int) regionMatches(boolean,int,String,int,int) startsWith(String,int)
+           startsWith(String) endsWith(String) hashCode() indexOf(int) indexOf(int,int) lastIndexOf(int)
+           lastIndexOf(int,int) substring(int) substring(int,int) concat(String) replace(char,char) toLowerCase()
+           toUpperCase() trim() toCharArray() valueOf(char[]) valueOf(char[],int,int) copyValueOf(char[],int,int)
+           copyValueOf(char[]) strip() stripLeading() stripTrailing() isBlank() repeat(int) indent(int) stripIndent()
+           translateEscapes()
+  search   indexOf(String) indexOf(String,int) lastIndexOf(String) lastIndexOf(String,int) contains(CharSequence)
+           replace(CharSequence,CharSequence)
+  elements join(CharSequence,CharSequence[]) join(CharSequence,Iterable) valueOf(Object)
+  stream   lines()
+  function CASE_INSENSITIVE_ORDER transform(Function)
+  refused  new(byte[],int,int,String) new(byte[],int,int,Charset) new(byte[],String) new(byte[],Charset)
+           new(byte[],int,int) new(byte[]) new(StringBuffer) new(StringBuilder) getChars getBytes contentEquals
+           toLowerCase(Locale) toUpperCase(Locale) new(byte[],int,int,int) new(byte[],int) describeConstable
+           resolveConstantDesc  -- takes a type that is not in the list, or works on bytes
+  refused  matches replaceFirst replaceAll split  -- regular expression
+  refused  format formatted  -- width in the format makes gigabytes; default locale
+  refused  intern  -- shared by the whole JVM
+
+type java.lang.Number
+  number   intValue() longValue() floatValue() doubleValue() byteValue() shortValue()
+  refused  new  -- abstract class
+
+type java.lang.Boolean
+  direct   TRUE FALSE toString(boolean) toString() hashCode() hashCode(boolean) equals(Object) compareTo(Boolean)
+           compare(boolean,boolean) logicalAnd(boolean,boolean) logicalOr(boolean,boolean) logicalXor(boolean,boolean)
+           booleanValue() valueOf(boolean)
+  length   parseBoolean(String) valueOf(String)
+  refused  TYPE describeConstable new  -- gives a Class, or not needed
+  refused  getBoolean  -- reads a system property
+
+type java.lang.Character
+  direct   MIN_VALUE MAX_VALUE hashCode() hashCode(char) equals(Object) toString() toString(char) isLowerCase(char)
+           isLowerCase(int) isUpperCase(char) isUpperCase(int) isDigit(char) isDigit(int) isLetter(char) isLetter(int)
+           isLetterOrDigit(char) isLetterOrDigit(int) isAlphabetic(int) toLowerCase(char) toLowerCase(int)
+           toUpperCase(char) toUpperCase(int) digit(char,int) digit(int,int) getNumericValue(char)
+           getNumericValue(int) isSpaceChar(char) isSpaceChar(int) isWhitespace(char) isWhitespace(int)
+           forDigit(int,int) compareTo(Character) compare(char,char) valueOf(char) charValue()
+  refused  everything else  -- not needed
+
+type java.lang.Byte
+  direct   MIN_VALUE MAX_VALUE toString(byte) shortValue() intValue() longValue() floatValue() doubleValue()
+           toString() hashCode() hashCode(byte) equals(Object) compareTo(Byte) compare(byte,byte) toUnsignedInt(byte)
+           toUnsignedLong(byte) compareUnsigned(byte,byte) valueOf(byte) byteValue()
+  length   parseByte(String,int) parseByte(String) valueOf(String,int) valueOf(String) decode(String)
+  refused  TYPE SIZE BYTES describeConstable new  -- gives a Class, or not needed
+
+type java.lang.Short
+  direct   MIN_VALUE MAX_VALUE toString(short) byteValue() intValue() longValue() floatValue() doubleValue()
+           toString() hashCode() hashCode(short) equals(Object) compareTo(Short) compare(short,short)
+           toUnsignedInt(short) toUnsignedLong(short) compareUnsigned(short,short) valueOf(short) shortValue()
+           reverseBytes(short)
+  length   parseShort(String,int) parseShort(String) valueOf(String,int) valueOf(String) decode(String)
+  refused  TYPE SIZE BYTES describeConstable new  -- gives a Class, or not needed
+
+type java.lang.Integer
+  direct   MIN_VALUE MAX_VALUE toString(int,int) toUnsignedString(int,int) toHexString(int) toOctalString(int)
+           toBinaryString(int) toUnsignedString(int) byteValue() shortValue() longValue() floatValue() doubleValue()
+           toString() hashCode() hashCode(int) equals(Object) compareTo(Integer) compare(int,int)
+           compareUnsigned(int,int) toUnsignedLong(int) divideUnsigned(int,int) remainderUnsigned(int,int)
+           highestOneBit(int) lowestOneBit(int) rotateLeft(int,int) rotateRight(int,int) reverse(int) signum(int)
+           sum(int,int) max(int,int) min(int,int) toString(int) valueOf(int) intValue() numberOfLeadingZeros(int)
+           numberOfTrailingZeros(int) bitCount(int) reverseBytes(int)
+  length   parseInt(String,int) parseInt(String) parseUnsignedInt(String,int) parseUnsignedInt(String)
+           valueOf(String,int) valueOf(String) decode(String) parseInt(CharSequence,int,int,int)
+           parseUnsignedInt(CharSequence,int,int,int)
+  refused  TYPE SIZE BYTES describeConstable resolveConstantDesc new  -- gives a Class, or not needed
+  refused  getInteger  -- reads a system property
+
+type java.lang.Long
+  direct   MIN_VALUE MAX_VALUE toString(long,int) toUnsignedString(long,int) toHexString(long) toOctalString(long)
+           toBinaryString(long) toString(long) toUnsignedString(long) byteValue() shortValue() intValue() floatValue()
+           doubleValue() toString() hashCode() hashCode(long) equals(Object) compareTo(Long) compare(long,long)
+           compareUnsigned(long,long) divideUnsigned(long,long) remainderUnsigned(long,long) highestOneBit(long)
+           lowestOneBit(long) rotateLeft(long,int) rotateRight(long,int) reverse(long) signum(long) sum(long,long)
+           max(long,long) min(long,long) valueOf(long) longValue() numberOfLeadingZeros(long)
+           numberOfTrailingZeros(long) bitCount(long) reverseBytes(long)
+  length   parseLong(String,int) parseLong(String) parseUnsignedLong(String,int) parseUnsignedLong(String)
+           valueOf(String,int) valueOf(String) decode(String) parseLong(CharSequence,int,int,int)
+           parseUnsignedLong(CharSequence,int,int,int)
+  refused  TYPE SIZE BYTES describeConstable resolveConstantDesc new  -- gives a Class, or not needed
+  refused  getLong  -- reads a system property
+
+type java.lang.Float
+  direct   POSITIVE_INFINITY NEGATIVE_INFINITY NaN MAX_VALUE MIN_NORMAL MIN_VALUE MAX_EXPONENT MIN_EXPONENT
+           toString(float) toHexString(float) isNaN(float) isInfinite(float) isFinite(float) isNaN() isInfinite()
+           toString() byteValue() shortValue() intValue() longValue() doubleValue() hashCode() hashCode(float)
+           equals(Object) compareTo(Float) compare(float,float) sum(float,float) max(float,float) min(float,float)
+           valueOf(float) floatValue() floatToIntBits(float) floatToRawIntBits(float) intBitsToFloat(int)
+  length   valueOf(String) parseFloat(String)
+  refused  SIZE BYTES TYPE describeConstable resolveConstantDesc new  -- gives a Class, or not needed
+
+type java.lang.Double
+  direct   POSITIVE_INFINITY NEGATIVE_INFINITY NaN MAX_VALUE MIN_NORMAL MIN_VALUE MAX_EXPONENT MIN_EXPONENT
+           toString(double) toHexString(double) isNaN(double) isInfinite(double) isFinite(double) isNaN() isInfinite()
+           toString() byteValue() shortValue() intValue() longValue() floatValue() hashCode() hashCode(double)
+           equals(Object) compareTo(Double) compare(double,double) sum(double,double) max(double,double)
+           min(double,double) valueOf(double) doubleValue() doubleToLongBits(double) doubleToRawLongBits(double)
+           longBitsToDouble(long)
+  length   valueOf(String) parseDouble(String)
+  refused  SIZE BYTES TYPE describeConstable resolveConstantDesc new  -- gives a Class, or not needed
+
+type java.lang.Math
+  direct   E PI asin(double) acos(double) atan(double) toRadians(double) toDegrees(double) cbrt(double) round(float)
+           round(double) toIntExact(long) floorDiv(int,int) floorDiv(long,long) floorMod(int,int) floorMod(long,long)
+           max(long,long) min(long,long) ulp(double) ulp(float) sinh(double) cosh(double) tanh(double)
+           hypot(double,double) expm1(double) log1p(double) getExponent(float) getExponent(double)
+           nextAfter(double,double) nextAfter(float,double) nextUp(double) nextUp(float) nextDown(double)
+           nextDown(float) scalb(double,int) scalb(float,int) multiplyExact(long,int) multiplyFull(int,int)
+           floorDiv(long,int) floorMod(long,int) absExact(int) absExact(long) sin(double) cos(double) tan(double)
+           exp(double) log(double) log10(double) sqrt(double) ceil(double) floor(double) rint(double)
+           atan2(double,double) pow(double,double) addExact(int,int) addExact(long,long) subtractExact(int,int)
+           subtractExact(long,long) multiplyExact(int,int) multiplyExact(long,long) incrementExact(int)
+           incrementExact(long) decrementExact(int) decrementExact(long) negateExact(int) negateExact(long)
+           multiplyHigh(long,long) abs(int) abs(long) abs(float) abs(double) max(int,int) max(float,float)
+           max(double,double) min(int,int) min(float,float) min(double,double) fma(double,double,double)
+           fma(float,float,float) signum(double) signum(float) copySign(double,double) copySign(float,float)
+  number   IEEEremainder(double,double)
+  refused  random  -- random numbers
+
+type java.lang.Comparable
+  elements compareTo(Object)
+
+type java.lang.Iterable
+  elements iterator()
+  function forEach(Consumer)
+  refused  spliterator  -- parallel work
+
+type java.math.BigInteger
+  direct   ZERO ONE TEN TWO valueOf(long) signum() bitLength()
+  number   new(String,int) new(String) add(BigInteger) subtract(BigInteger) multiply(BigInteger) divide(BigInteger)
+           divideAndRemainder(BigInteger) remainder(BigInteger) pow(int) gcd(BigInteger) abs() negate()
+           mod(BigInteger) shiftLeft(int) shiftRight(int) and(BigInteger) or(BigInteger) xor(BigInteger) not()
+           andNot(BigInteger) testBit(int) setBit(int) clearBit(int) flipBit(int) getLowestSetBit() bitCount()
+           compareTo(BigInteger) equals(Object) min(BigInteger) max(BigInteger) hashCode() toString(int) toString()
+           intValue() longValue() floatValue() doubleValue() longValueExact() intValueExact() shortValueExact()
+           byteValueExact() sqrt()
+  refused  new(byte[]) new(int,byte[]) new(int,Random) new(int,int,Random) toByteArray new(byte[],int,int)
+           new(int,byte[],int,int)  -- works on bytes
+  refused  probablePrime  -- random numbers
+  refused  nextProbablePrime modPow modInverse isProbablePrime sqrtAndRemainder  -- very slow for its size
+
+type java.math.BigDecimal
+  direct   ZERO ONE TEN new(int) new(long) valueOf(long) signum() scale()
+  number   new(char[]) new(String) new(String,MathContext) new(double) new(double,MathContext) new(BigInteger)
+           new(BigInteger,MathContext) new(BigInteger,int) new(BigInteger,int,MathContext) new(int,MathContext)
+           new(long,MathContext) valueOf(long,int) valueOf(double) add(BigDecimal) add(BigDecimal,MathContext)
+           subtract(BigDecimal) subtract(BigDecimal,MathContext) multiply(BigDecimal) multiply(BigDecimal,MathContext)
+           divide(BigDecimal,int,RoundingMode) divide(BigDecimal,RoundingMode) divide(BigDecimal)
+           divide(BigDecimal,MathContext) divideToIntegralValue(BigDecimal)
+           divideToIntegralValue(BigDecimal,MathContext) remainder(BigDecimal) remainder(BigDecimal,MathContext)
+           divideAndRemainder(BigDecimal) divideAndRemainder(BigDecimal,MathContext) pow(int) pow(int,MathContext)
+           abs() abs(MathContext) negate() negate(MathContext) plus() plus(MathContext) precision() unscaledValue()
+           round(MathContext) setScale(int,RoundingMode) setScale(int) movePointLeft(int) movePointRight(int)
+           scaleByPowerOfTen(int) stripTrailingZeros() compareTo(BigDecimal) equals(Object) min(BigDecimal)
+           max(BigDecimal) hashCode() toString() toEngineeringString() toPlainString() toBigInteger()
+           toBigIntegerExact() longValue() longValueExact() intValue() intValueExact() shortValueExact()
+           byteValueExact() floatValue() doubleValue() ulp() sqrt(MathContext)
+  refused  ROUND_UP ROUND_DOWN ROUND_CEILING ROUND_FLOOR ROUND_HALF_UP ROUND_HALF_DOWN ROUND_HALF_EVEN
+           ROUND_UNNECESSARY divide(BigDecimal,int,int) divide(BigDecimal,int) setScale(int,int)  -- old constants for
+           rounding
+  refused  new(char[],int,int) new(char[],int,int,MathContext) new(char[],MathContext)  -- not needed
+
+type java.math.MathContext
+  direct   UNLIMITED DECIMAL32 DECIMAL64 DECIMAL128 new(int) new(int,RoundingMode) getPrecision() getRoundingMode()
+           equals(Object) hashCode() toString()
+  refused  new(String)  -- not needed
+
+type java.math.RoundingMode
+  direct   name() ordinal() toString() equals(Object) hashCode() compareTo(Enum) UP DOWN CEILING FLOOR HALF_UP
+           HALF_DOWN HALF_EVEN UNNECESSARY values()
+  length   valueOf(String)
+  refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
+  refused  valueOf(int)  -- takes a type that is not in the list
+
+type java.time.DayOfWeek
+  direct   name() ordinal() toString() equals(Object) hashCode() compareTo(Enum) MONDAY TUESDAY WEDNESDAY THURSDAY
+           FRIDAY SATURDAY SUNDAY values() of(int) getValue() plus(long) minus(long)
+  length   valueOf(String)
+  refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
+  refused  from isSupported range get getLong query adjustInto  -- takes a type that is not in the list
+  refused  getDisplayName  -- default locale
+
+type java.time.Month
+  direct   name() ordinal() toString() equals(Object) hashCode() compareTo(Enum) JANUARY FEBRUARY MARCH APRIL MAY JUNE
+           JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER values() of(int) getValue() plus(long) minus(long)
+           length(boolean) minLength() maxLength() firstDayOfYear(boolean) firstMonthOfQuarter()
+  length   valueOf(String)
+  refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
+  refused  from isSupported range get getLong query adjustInto  -- takes a type that is not in the list
+  refused  getDisplayName  -- default locale
+
+type java.time.temporal.ChronoUnit
+  direct   name() ordinal() equals(Object) hashCode() compareTo(Enum) NANOS MICROS MILLIS SECONDS MINUTES HOURS
+           HALF_DAYS DAYS WEEKS MONTHS YEARS DECADES CENTURIES MILLENNIA ERAS FOREVER values() getDuration()
+           isDurationEstimated() isDateBased() isTimeBased() between(Temporal,Temporal) toString()
+  length   valueOf(String)
+  refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
+  refused  isSupportedBy addTo  -- takes a type that is not in the list
+
+type java.time.LocalDate
+  direct   MIN MAX EPOCH of(int,Month,int) of(int,int,int) ofYearDay(int,int) ofEpochDay(long) getYear()
+           getMonthValue() getMonth() getDayOfMonth() getDayOfYear() getDayOfWeek() isLeapYear() lengthOfMonth()
+           lengthOfYear() with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int)
+           plus(TemporalAmount) plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long)
+           plusDays(long) minus(TemporalAmount) minus(long,TemporalUnit) minusYears(long) minusMonths(long)
+           minusWeeks(long) minusDays(long) until(Temporal,TemporalUnit) until(ChronoLocalDate) atTime(LocalTime)
+           atTime(int,int) atTime(int,int,int) atTime(int,int,int,int) atStartOfDay() atStartOfDay(ZoneId)
+           toEpochDay() compareTo(ChronoLocalDate) isAfter(ChronoLocalDate) isBefore(ChronoLocalDate)
+           isEqual(ChronoLocalDate) equals(Object) hashCode() toString() ofInstant(Instant,ZoneId)
+           toEpochSecond(LocalTime,ZoneOffset)
+  length   parse(CharSequence)
+  stream   datesUntil(LocalDate) datesUntil(LocalDate,Period)
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  from isSupported range get getLong getChronology with(TemporalField,long) query adjustInto
+           atTime(OffsetTime) getEra  -- takes or gives a type that is not in the list
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.LocalTime
+  direct   MIN MAX MIDNIGHT NOON of(int,int) of(int,int,int) of(int,int,int,int) ofSecondOfDay(long) ofNanoOfDay(long)
+           getHour() getMinute() getSecond() getNano() with(TemporalAdjuster) withHour(int) withMinute(int)
+           withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount) plus(long,TemporalUnit)
+           plusHours(long) plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount)
+           minus(long,TemporalUnit) minusHours(long) minusMinutes(long) minusSeconds(long) minusNanos(long)
+           until(Temporal,TemporalUnit) atDate(LocalDate) toSecondOfDay() toNanoOfDay() compareTo(LocalTime)
+           isAfter(LocalTime) isBefore(LocalTime) equals(Object) hashCode() toString() ofInstant(Instant,ZoneId)
+           toEpochSecond(LocalDate,ZoneOffset)
+  length   parse(CharSequence)
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto atOffset  -- takes or gives a
+           type that is not in the list
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.LocalDateTime
+  direct   toInstant(ZoneOffset) toEpochSecond(ZoneOffset) MIN MAX of(int,Month,int,int,int)
+           of(int,Month,int,int,int,int) of(int,Month,int,int,int,int,int) of(int,int,int,int,int)
+           of(int,int,int,int,int,int) of(int,int,int,int,int,int,int) of(LocalDate,LocalTime)
+           ofInstant(Instant,ZoneId) ofEpochSecond(long,int,ZoneOffset) toLocalDate() getYear() getMonthValue()
+           getMonth() getDayOfMonth() getDayOfYear() getDayOfWeek() toLocalTime() getHour() getMinute() getSecond()
+           getNano() with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int)
+           withHour(int) withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount)
+           plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
+           plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
+           minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
+           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) atZone(ZoneId)
+           compareTo(ChronoLocalDateTime) isAfter(ChronoLocalDateTime) isBefore(ChronoLocalDateTime)
+           isEqual(ChronoLocalDateTime) equals(Object) hashCode() toString()
+  length   parse(CharSequence)
+  refused  getChronology from isSupported range get getLong with(TemporalField,long) query adjustInto atOffset  --
+           takes or gives a type that is not in the list
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.Instant
+  direct   EPOCH MIN MAX ofEpochSecond(long) ofEpochSecond(long,long) ofEpochMilli(long) getEpochSecond() getNano()
+           with(TemporalAdjuster) truncatedTo(TemporalUnit) plus(TemporalAmount) plus(long,TemporalUnit)
+           plusSeconds(long) plusMillis(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
+           minusSeconds(long) minusMillis(long) minusNanos(long) until(Temporal,TemporalUnit) atZone(ZoneId)
+           toEpochMilli() compareTo(Instant) isAfter(Instant) isBefore(Instant) equals(Object) hashCode() toString()
+  length   parse(CharSequence)
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto atOffset  -- takes or gives a
+           type that is not in the list
+
+type java.time.ZonedDateTime
+  direct   toInstant() toEpochSecond() compareTo(ChronoZonedDateTime) isBefore(ChronoZonedDateTime)
+           isAfter(ChronoZonedDateTime) isEqual(ChronoZonedDateTime) of(LocalDate,LocalTime,ZoneId)
+           of(LocalDateTime,ZoneId) of(int,int,int,int,int,int,int,ZoneId) ofLocal(LocalDateTime,ZoneId,ZoneOffset)
+           ofInstant(Instant,ZoneId) ofInstant(LocalDateTime,ZoneOffset,ZoneId)
+           ofStrict(LocalDateTime,ZoneOffset,ZoneId) getOffset() withEarlierOffsetAtOverlap()
+           withLaterOffsetAtOverlap() getZone() withZoneSameLocal(ZoneId) withZoneSameInstant(ZoneId)
+           withFixedOffsetZone() toLocalDateTime() toLocalDate() getYear() getMonthValue() getMonth() getDayOfMonth()
+           getDayOfYear() getDayOfWeek() toLocalTime() getHour() getMinute() getSecond() getNano()
+           with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int) withHour(int)
+           withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount)
+           plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
+           plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
+           minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
+           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) equals(Object) hashCode() toString()
+  length   parse(CharSequence)
+  refused  getChronology from isSupported range get getLong with(TemporalField,long) query toOffsetDateTime  -- takes
+           or gives a type that is not in the list
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.YearMonth
+  direct   of(int,Month) of(int,int) getYear() getMonthValue() getMonth() isLeapYear() isValidDay(int) lengthOfMonth()
+           lengthOfYear() with(TemporalAdjuster) withYear(int) withMonth(int) plus(TemporalAmount)
+           plus(long,TemporalUnit) plusYears(long) plusMonths(long) minus(TemporalAmount) minus(long,TemporalUnit)
+           minusYears(long) minusMonths(long) until(Temporal,TemporalUnit) atDay(int) atEndOfMonth()
+           compareTo(YearMonth) isAfter(YearMonth) isBefore(YearMonth) equals(Object) hashCode() toString()
+  length   parse(CharSequence)
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or gives a type that
+           is not in the list
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.Year
+  direct   MIN_VALUE MAX_VALUE of(int) isLeap(long) getValue() isLeap() length() with(TemporalAdjuster)
+           plus(TemporalAmount) plus(long,TemporalUnit) plusYears(long) minus(TemporalAmount) minus(long,TemporalUnit)
+           minusYears(long) until(Temporal,TemporalUnit) atDay(int) atMonth(Month) atMonth(int) compareTo(Year)
+           isAfter(Year) isBefore(Year) equals(Object) hashCode() toString()
+  length   parse(CharSequence)
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  from isSupported range get getLong isValidMonthDay with(TemporalField,long) query adjustInto atMonthDay  --
+           takes or gives a type that is not in the list
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.Duration
+  direct   ZERO ofDays(long) ofHours(long) ofMinutes(long) ofSeconds(long) ofSeconds(long,long) ofMillis(long)
+           ofNanos(long) of(long,TemporalUnit) between(Temporal,Temporal) isZero() isNegative() getSeconds() getNano()
+           withSeconds(long) withNanos(int) plus(Duration) plus(long,TemporalUnit) plusDays(long) plusHours(long)
+           plusMinutes(long) plusSeconds(long) plusMillis(long) plusNanos(long) minus(Duration)
+           minus(long,TemporalUnit) minusDays(long) minusHours(long) minusMinutes(long) minusSeconds(long)
+           minusMillis(long) minusNanos(long) multipliedBy(long) dividedBy(long) negated() abs() toDays() toHours()
+           toMinutes() toMillis() toNanos() compareTo(Duration) equals(Object) hashCode() toString() toSeconds()
+           toDaysPart() toHoursPart() toMinutesPart() toSecondsPart() toMillisPart() toNanosPart()
+           truncatedTo(TemporalUnit)
+  length   parse(CharSequence)
+  number   dividedBy(Duration)
+  refused  from get getUnits addTo subtractFrom  -- takes or gives a type that is not in the list
+
+type java.time.Period
+  direct   ZERO ofYears(int) ofMonths(int) ofWeeks(int) ofDays(int) of(int,int,int) between(LocalDate,LocalDate)
+           isZero() isNegative() getYears() getMonths() getDays() withYears(int) withMonths(int) withDays(int)
+           plus(TemporalAmount) plusYears(long) plusMonths(long) plusDays(long) minus(TemporalAmount) minusYears(long)
+           minusMonths(long) minusDays(long) multipliedBy(int) negated() normalized() toTotalMonths() equals(Object)
+           hashCode() toString()
+  length   parse(CharSequence)
+  refused  from get getUnits getChronology addTo subtractFrom  -- takes or gives a type that is not in the list
+
+type java.time.ZoneId
+  direct   getId() normalized() equals(Object) hashCode() toString()
+  length   of(String)
+  refused  SHORT_IDS  -- more than one meaning by class of argument
+  refused  systemDefault getAvailableZoneIds  -- clock, default time zone or files of the JDK
+  refused  of(String,Map) ofOffset from getRules  -- takes or gives a type that is not in the list
+  refused  getDisplayName  -- default locale, or patterns with their own language
+
+type java.time.ZoneOffset
+  direct   normalized() UTC MIN MAX ofHours(int) ofHoursMinutes(int,int) ofHoursMinutesSeconds(int,int,int)
+           ofTotalSeconds(int) getTotalSeconds() getId() compareTo(ZoneOffset) equals(Object) hashCode() toString()
+  length   of(String)
+  refused  SHORT_IDS  -- more than one meaning by class of argument
+  refused  systemDefault getAvailableZoneIds  -- clock, default time zone or files of the JDK
+  refused  of(String,Map) ofOffset from getRules isSupported range get getLong query adjustInto  -- takes or gives a
+           type that is not in the list
+  refused  getDisplayName  -- default locale, or patterns with their own language
+
+type java.util.Iterator
+  direct   hasNext() next() remove()
+  function forEachRemaining(Consumer)
+
+type java.util.Collection
+  direct   size() isEmpty()
+  alloc    toArray() add(Object)
+  elements contains(Object) remove(Object) containsAll(Collection) addAll(Collection) removeAll(Collection)
+           retainAll(Collection) clear()
+  stream   stream()
+  function removeIf(Predicate)
+  refused  toArray(Object[]) toArray(IntFunction)  -- makes an array of a class the script chose
+  refused  spliterator parallelStream  -- parallel work
+
+type java.util.List
+  direct   get(int)
+  length   addAll(int,Collection) add(int,Object) remove(int)
+  alloc    of() of(Object) of(Object,Object) of(Object,Object,Object) of(Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object) of(Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object) of(Object[])
+  elements set(int,Object) indexOf(Object) lastIndexOf(Object) subList(int,int) copyOf(Collection)
+  function replaceAll(UnaryOperator) sort(Comparator)
+  refused  listIterator  -- not needed
+
+type java.util.Set
+  elements of() of(Object) of(Object,Object) of(Object,Object,Object) of(Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object) of(Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object) of(Object[]) copyOf(Collection)
+
+type java.util.Deque
+  direct   removeFirst() removeLast() pollFirst() pollLast() getFirst() getLast() peekFirst() peekLast() remove()
+           poll() element() peek() pop() descendingIterator()
+  alloc    addFirst(Object) addLast(Object) offerFirst(Object) offerLast(Object) offer(Object) push(Object)
+  elements removeFirstOccurrence(Object) removeLastOccurrence(Object)
+
+type java.util.ArrayDeque
+  alloc    new() new(int)
+  elements new(Collection)
+  refused  clone  -- copies without being charged
+
+type java.util.ArrayList
+  length   trimToSize()
+  alloc    new(int) new() ensureCapacity(int)
+  elements new(Collection)
+  refused  clone  -- copies without being charged
+
+type java.util.HashSet
+  alloc    new() new(int,float) new(int)
+  elements new(Collection)
+  refused  clone  -- copies without being charged
+
+type java.util.LinkedHashSet
+  alloc    new(int,float) new(int) new()
+  elements new(Collection)
+  refused  clone  -- copies without being charged
+
+type java.util.Map
+  direct   size() isEmpty() keySet() values() entrySet()
+  alloc    entry(Object,Object)
+  elements containsKey(Object) containsValue(Object) get(Object) put(Object,Object) remove(Object) putAll(Map) clear()
+           getOrDefault(Object,Object) putIfAbsent(Object,Object) remove(Object,Object) replace(Object,Object,Object)
+           replace(Object,Object) of() of(Object,Object) of(Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object) of(Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
+           ofEntries(Map.Entry[]) copyOf(Map)
+  function forEach(BiConsumer) replaceAll(BiFunction) computeIfAbsent(Object,Function)
+           computeIfPresent(Object,BiFunction) compute(Object,BiFunction) merge(Object,Object,BiFunction)
+
+type java.util.Map.Entry
+  direct   getKey() getValue() copyOf(Map.Entry)
+  elements setValue(Object)
+  function comparingByKey() comparingByValue() comparingByKey(Comparator) comparingByValue(Comparator)
+
+type java.util.HashMap
+  alloc    new(int,float) new(int) new()
+  elements new(Map)
+  refused  clone  -- copies without being charged
+
+type java.util.LinkedHashMap
+  alloc    new(int,float) new(int) new()
+  elements new(Map)
+  refused  clone  -- copies without being charged
+  refused  new(int,float,boolean)  -- changes order on reading
+
+type java.util.TreeMap
+  alloc    new()
+  elements new(Map) new(SortedMap) firstKey() lastKey() firstEntry() lastEntry() pollFirstEntry() pollLastEntry()
+           lowerEntry(Object) lowerKey(Object) floorEntry(Object) floorKey(Object) ceilingEntry(Object)
+           ceilingKey(Object) higherEntry(Object) higherKey(Object)
+  function new(Comparator)
+  refused  comparator clone  -- copies without being charged, or gives a function of the host
+  refused  navigableKeySet descendingKeySet descendingMap subMap headMap tailMap  -- views whose size() goes through
+           all entries
+
+type java.util.Optional
+  direct   empty() of(Object) ofNullable(Object) get() isPresent() orElse(Object) orElseThrow() isEmpty()
+  stream   stream()
+  function ifPresent(Consumer) filter(Predicate) map(Function) orElseGet(Supplier) orElseThrow(Supplier)
+           ifPresentOrElse(Consumer,Runnable) flatMap(Function) or(Supplier)
+
+type java.util.OptionalInt
+  direct   empty() of(int) getAsInt() isPresent() orElse(int) orElseThrow() isEmpty()
+  stream   stream()
+  function ifPresent(IntConsumer) orElseGet(IntSupplier) ifPresentOrElse(IntConsumer,Runnable) orElseThrow(Supplier)
+
+type java.util.OptionalLong
+  direct   empty() of(long) getAsLong() isPresent() orElse(long) orElseThrow() isEmpty()
+  stream   stream()
+  function ifPresent(LongConsumer) orElseGet(LongSupplier) ifPresentOrElse(LongConsumer,Runnable)
+           orElseThrow(Supplier)
+
+type java.util.OptionalDouble
+  direct   empty() of(double) getAsDouble() isPresent() orElse(double) orElseThrow() isEmpty()
+  stream   stream()
+  function ifPresent(DoubleConsumer) orElseGet(DoubleSupplier) ifPresentOrElse(DoubleConsumer,Runnable)
+           orElseThrow(Supplier)
+
+type java.util.Comparator
+  function compare(Object,Object) equals(Object) reversed() thenComparing(Comparator)
+           thenComparing(Function,Comparator) thenComparing(Function) thenComparingInt(ToIntFunction)
+           thenComparingLong(ToLongFunction) thenComparingDouble(ToDoubleFunction) reverseOrder() naturalOrder()
+           nullsFirst(Comparator) nullsLast(Comparator) comparing(Function,Comparator) comparing(Function)
+           comparingInt(ToIntFunction) comparingLong(ToLongFunction) comparingDouble(ToDoubleFunction)
+
+type java.util.UUID
+  direct   getLeastSignificantBits() getMostSignificantBits() version() variant() toString() hashCode() equals(Object)
+           compareTo(UUID)
+  length   fromString(String)
+  refused  new nameUUIDFromBytes timestamp clockSequence node  -- not needed
+  refused  randomUUID  -- random numbers
+
+type java.util.Objects
+  direct   requireNonNull(Object) requireNonNull(Object,String) isNull(Object) nonNull(Object)
+           requireNonNullElse(Object,Object) checkIndex(int,int) checkFromToIndex(int,int,int)
+           checkFromIndexSize(int,int,int) checkIndex(long,long) checkFromToIndex(long,long,long)
+           checkFromIndexSize(long,long,long)
+  elements equals(Object,Object) deepEquals(Object,Object) hashCode(Object) hash(Object[]) toString(Object)
+           toString(Object,String)
+  function compare(Object,Object,Comparator) requireNonNull(Object,Supplier) requireNonNullElseGet(Object,Supplier)
+
+type java.util.Collections
+  direct   emptySet() emptyList() emptyMap()
+  alloc    singleton(Object) singletonList(Object) singletonMap(Object,Object)
+  elements sort(List) reverse(List) min(Collection) max(Collection) nCopies(int,Object) frequency(Collection,Object)
+           disjoint(Collection,Collection) addAll(Collection,Object[])
+  function sort(List,Comparator) min(Collection,Comparator) max(Collection,Comparator) reverseOrder()
+           reverseOrder(Comparator)
+  refused  everything else  -- views that can be stacked, random numbers, threads, or not needed
+
+type java.util.Arrays
+  alloc    asList(Object[])
+  elements sort(int[]) sort(int[],int,int) sort(long[]) sort(long[],int,int) sort(short[]) sort(short[],int,int)
+           sort(char[]) sort(char[],int,int) sort(byte[]) sort(byte[],int,int) sort(float[]) sort(float[],int,int)
+           sort(double[]) sort(double[],int,int) sort(Object[]) sort(Object[],int,int) sort(Object[],Comparator)
+           sort(Object[],int,int,Comparator) equals(long[],long[]) equals(int[],int[]) equals(short[],short[])
+           equals(boolean[],boolean[]) equals(double[],double[]) equals(float[],float[]) equals(Object[],Object[])
+           fill(long[],long) fill(long[],int,int,long) fill(int[],int) fill(int[],int,int,int) fill(short[],short)
+           fill(short[],int,int,short) fill(char[],char) fill(char[],int,int,char) fill(byte[],byte)
+           fill(byte[],int,int,byte) fill(boolean[],boolean) fill(boolean[],int,int,boolean) fill(double[],double)
+           fill(double[],int,int,double) fill(float[],float) fill(float[],int,int,float) fill(Object[],Object)
+           fill(Object[],int,int,Object) copyOf(Object[],int) copyOf(byte[],int) copyOf(short[],int) copyOf(int[],int)
+           copyOf(long[],int) copyOf(char[],int) copyOf(float[],int) copyOf(double[],int) copyOf(boolean[],int)
+           copyOfRange(Object[],int,int) copyOfRange(byte[],int,int) copyOfRange(short[],int,int)
+           copyOfRange(int[],int,int) copyOfRange(long[],int,int) copyOfRange(char[],int,int)
+           copyOfRange(float[],int,int) copyOfRange(double[],int,int) copyOfRange(boolean[],int,int) hashCode(long[])
+           hashCode(int[]) hashCode(short[]) hashCode(char[]) hashCode(byte[]) hashCode(boolean[]) hashCode(float[])
+           hashCode(double[]) hashCode(Object[]) toString(long[]) toString(int[]) toString(short[]) toString(char[])
+           toString(byte[]) toString(boolean[]) toString(float[]) toString(double[]) toString(Object[])
+           stream(Object[]) stream(Object[],int,int) stream(int[]) stream(int[],int,int) stream(long[])
+           stream(long[],int,int) stream(double[]) stream(double[],int,int) equals(long[],int,int,long[],int,int)
+           equals(int[],int,int,int[],int,int) equals(short[],int,int,short[],int,int)
+           equals(char[],int,int,char[],int,int) equals(byte[],int,int,byte[],int,int)
+           equals(boolean[],int,int,boolean[],int,int) equals(double[],int,int,double[],int,int)
+           equals(float[],int,int,float[],int,int) equals(Object[],int,int,Object[],int,int)
+           equals(Object[],Object[],Comparator) equals(Object[],int,int,Object[],int,int,Comparator)
+           equals(char[],char[]) equals(byte[],byte[]) copyOf(Object[],int,Class) copyOfRange(Object[],int,int,Class)
+  refused  parallelSort parallelPrefix binarySearch deepHashCode deepEquals deepToString setAll parallelSetAll
+           spliterator compare compareUnsigned mismatch  -- threads, or not needed
+
+type java.util.stream.Collectors
+  elements toCollection(Supplier) toList() toSet() joining() joining(CharSequence)
+           joining(CharSequence,CharSequence,CharSequence) counting() groupingBy(Function)
+           groupingBy(Function,Collector) groupingBy(Function,Supplier,Collector) partitioningBy(Predicate)
+           partitioningBy(Predicate,Collector) toMap(Function,Function) toMap(Function,Function,BinaryOperator)
+           toMap(Function,Function,BinaryOperator,Supplier) toUnmodifiableList() toUnmodifiableSet()
+           toUnmodifiableMap(Function,Function) toUnmodifiableMap(Function,Function,BinaryOperator)
+  function mapping(Function,Collector) collectingAndThen(Collector,Function) minBy(Comparator) maxBy(Comparator)
+           summingInt(ToIntFunction) summingLong(ToLongFunction) summingDouble(ToDoubleFunction)
+           averagingInt(ToIntFunction) averagingLong(ToLongFunction) averagingDouble(ToDoubleFunction)
+           reducing(Object,BinaryOperator) reducing(BinaryOperator) reducing(Object,Function,BinaryOperator)
+           flatMapping(Function,Collector) filtering(Predicate,Collector) teeing(Collector,Collector,BiFunction)
+  refused  groupingByConcurrent toConcurrentMap  -- threads
+  refused  summarizingInt summarizingLong summarizingDouble  -- gives a type that is not in the list
+
+type java.util.stream.Stream
+  stream   unordered() distinct() sorted() limit(long) skip(long) toArray() count() findFirst() findAny() empty()
+           of(Object) of(Object[]) iterate(Object,UnaryOperator) concat(Stream,Stream) ofNullable(Object)
+           iterate(Object,Predicate,UnaryOperator) generate(Supplier) toList()
+  function filter(Predicate) map(Function) mapToInt(ToIntFunction) mapToLong(ToLongFunction)
+           mapToDouble(ToDoubleFunction) flatMap(Function) flatMapToInt(Function) flatMapToLong(Function)
+           flatMapToDouble(Function) sorted(Comparator) peek(Consumer) forEach(Consumer) forEachOrdered(Consumer)
+           reduce(Object,BinaryOperator) reduce(BinaryOperator) reduce(Object,BiFunction,BinaryOperator)
+           collect(Supplier,BiConsumer,BiConsumer) collect(Collector) min(Comparator) max(Comparator)
+           anyMatch(Predicate) allMatch(Predicate) noneMatch(Predicate) takeWhile(Predicate) dropWhile(Predicate)
+           mapMulti(BiConsumer) mapMultiToInt(BiConsumer) mapMultiToLong(BiConsumer) mapMultiToDouble(BiConsumer)
+  refused  iterator  -- can read ahead without end
+  refused  spliterator isParallel sequential parallel  -- parallel work
+  refused  onClose close toArray(IntFunction) builder  -- gives a type that is not in the list, or not needed
+
+type java.util.stream.IntStream
+  stream   unordered() distinct() sorted() limit(long) skip(long) toArray() sum() min() max() count() average()
+           findFirst() findAny() asLongStream() asDoubleStream() boxed() empty() of(int) of(int[])
+           iterate(int,IntUnaryOperator) generate(IntSupplier) range(int,int) rangeClosed(int,int)
+           concat(IntStream,IntStream) iterate(int,IntPredicate,IntUnaryOperator)
+  function filter(IntPredicate) map(IntUnaryOperator) mapToObj(IntFunction) mapToLong(IntToLongFunction)
+           mapToDouble(IntToDoubleFunction) flatMap(IntFunction) peek(IntConsumer) forEach(IntConsumer)
+           forEachOrdered(IntConsumer) reduce(int,IntBinaryOperator) reduce(IntBinaryOperator)
+           collect(Supplier,ObjIntConsumer,BiConsumer) anyMatch(IntPredicate) allMatch(IntPredicate)
+           noneMatch(IntPredicate) takeWhile(IntPredicate) dropWhile(IntPredicate)
+           mapMulti(IntStream.IntMapMultiConsumer)
+  refused  isParallel sequential parallel spliterator  -- parallel work
+  refused  onClose close summaryStatistics builder  -- gives a type that is not in the list, or not needed
+  refused  iterator  -- can read ahead without end
+
+type java.util.stream.LongStream
+  stream   unordered() distinct() sorted() limit(long) skip(long) toArray() sum() min() max() count() average()
+           findFirst() findAny() asDoubleStream() boxed() empty() of(long) of(long[]) iterate(long,LongUnaryOperator)
+           generate(LongSupplier) range(long,long) rangeClosed(long,long) concat(LongStream,LongStream)
+           iterate(long,LongPredicate,LongUnaryOperator)
+  function filter(LongPredicate) map(LongUnaryOperator) mapToObj(LongFunction) mapToInt(LongToIntFunction)
+           mapToDouble(LongToDoubleFunction) flatMap(LongFunction) peek(LongConsumer) forEach(LongConsumer)
+           forEachOrdered(LongConsumer) reduce(long,LongBinaryOperator) reduce(LongBinaryOperator)
+           collect(Supplier,ObjLongConsumer,BiConsumer) anyMatch(LongPredicate) allMatch(LongPredicate)
+           noneMatch(LongPredicate) takeWhile(LongPredicate) dropWhile(LongPredicate)
+           mapMulti(LongStream.LongMapMultiConsumer)
+  refused  isParallel sequential parallel spliterator  -- parallel work
+  refused  onClose close summaryStatistics builder  -- gives a type that is not in the list, or not needed
+  refused  iterator  -- can read ahead without end
+
+type java.util.stream.DoubleStream
+  stream   unordered() distinct() sorted() limit(long) skip(long) toArray() sum() min() max() count() average()
+           findFirst() findAny() boxed() empty() of(double) of(double[]) iterate(double,DoubleUnaryOperator)
+           generate(DoubleSupplier) concat(DoubleStream,DoubleStream)
+           iterate(double,DoublePredicate,DoubleUnaryOperator)
+  function filter(DoublePredicate) map(DoubleUnaryOperator) mapToObj(DoubleFunction) mapToInt(DoubleToIntFunction)
+           mapToLong(DoubleToLongFunction) flatMap(DoubleFunction) peek(DoubleConsumer) forEach(DoubleConsumer)
+           forEachOrdered(DoubleConsumer) reduce(double,DoubleBinaryOperator) reduce(DoubleBinaryOperator)
+           collect(Supplier,ObjDoubleConsumer,BiConsumer) anyMatch(DoublePredicate) allMatch(DoublePredicate)
+           noneMatch(DoublePredicate) takeWhile(DoublePredicate) dropWhile(DoublePredicate)
+           mapMulti(DoubleStream.DoubleMapMultiConsumer)
+  refused  isParallel sequential parallel spliterator  -- parallel work
+  refused  onClose close summaryStatistics builder  -- gives a type that is not in the list, or not needed
+  refused  iterator  -- can read ahead without end
+
+type java.util.function.Function java.util.function.UnaryOperator
+  function apply(Object) compose(Function) andThen(Function) identity()
+
+type java.util.function.BiFunction
+  function apply(Object,Object) andThen(Function)
+
+type java.util.function.Supplier
+  function get()
+
+type java.util.function.Consumer
+  function accept(Object) andThen(Consumer)
+
+type java.util.function.BiConsumer
+  function accept(Object,Object) andThen(BiConsumer)
+
+type java.util.function.Predicate
+  function test(Object) and(Predicate) negate() or(Predicate) isEqual(Object) not(Predicate)
+
+type java.util.function.BiPredicate
+  function test(Object,Object) and(BiPredicate) negate() or(BiPredicate)
+
+type java.util.function.BinaryOperator
+  function apply(Object,Object) andThen(Function) minBy(Comparator) maxBy(Comparator)
+
+type java.util.function.IntFunction
+  function apply(int)
+
+type java.util.function.LongFunction
+  function apply(long)
+
+type java.util.function.DoubleFunction
+  function apply(double)
+
+type java.util.function.ToIntFunction
+  function applyAsInt(Object)
+
+type java.util.function.ToLongFunction
+  function applyAsLong(Object)
+
+type java.util.function.ToDoubleFunction
+  function applyAsDouble(Object)
+
+type java.util.function.ToIntBiFunction
+  function applyAsInt(Object,Object)
+
+type java.util.function.ToLongBiFunction
+  function applyAsLong(Object,Object)
+
+type java.util.function.ToDoubleBiFunction
+  function applyAsDouble(Object,Object)
+
+type java.util.function.IntUnaryOperator
+  function applyAsInt(int) compose(IntUnaryOperator) andThen(IntUnaryOperator) identity()
+
+type java.util.function.LongUnaryOperator
+  function applyAsLong(long) compose(LongUnaryOperator) andThen(LongUnaryOperator) identity()
+
+type java.util.function.DoubleUnaryOperator
+  function applyAsDouble(double) compose(DoubleUnaryOperator) andThen(DoubleUnaryOperator) identity()
+
+type java.util.function.IntBinaryOperator
+  function applyAsInt(int,int)
+
+type java.util.function.LongBinaryOperator
+  function applyAsLong(long,long)
+
+type java.util.function.DoubleBinaryOperator
+  function applyAsDouble(double,double)
+
+type java.util.function.IntPredicate
+  function test(int) and(IntPredicate) negate() or(IntPredicate)
+
+type java.util.function.LongPredicate
+  function test(long) and(LongPredicate) negate() or(LongPredicate)
+
+type java.util.function.DoublePredicate
+  function test(double) and(DoublePredicate) negate() or(DoublePredicate)
+
+type java.util.function.IntConsumer
+  function accept(int) andThen(IntConsumer)
+
+type java.util.function.LongConsumer
+  function accept(long) andThen(LongConsumer)
+
+type java.util.function.DoubleConsumer
+  function accept(double) andThen(DoubleConsumer)
+
+type java.util.function.IntSupplier
+  function getAsInt()
+
+type java.util.function.LongSupplier
+  function getAsLong()
+
+type java.util.function.DoubleSupplier
+  function getAsDouble()
+
+type java.util.function.BooleanSupplier
+  function getAsBoolean()
+
+type java.util.function.IntToLongFunction
+  function applyAsLong(int)
+
+type java.util.function.IntToDoubleFunction
+  function applyAsDouble(int)
+
+type java.util.function.LongToIntFunction
+  function applyAsInt(long)
+
+type java.util.function.LongToDoubleFunction
+  function applyAsDouble(long)
+
+type java.util.function.DoubleToIntFunction
+  function applyAsInt(double)
+
+type java.util.function.DoubleToLongFunction
+  function applyAsLong(double)
+
+type java.util.function.ObjIntConsumer
+  function accept(Object,int)
+
+type java.util.function.ObjLongConsumer
+  function accept(Object,long)
+
+type java.util.function.ObjDoubleConsumer
+  function accept(Object,double)
