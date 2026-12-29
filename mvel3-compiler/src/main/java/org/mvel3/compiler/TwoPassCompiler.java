@@ -38,9 +38,12 @@ public class TwoPassCompiler {
 
     public Result compile(List<Path> mvelFiles) {
         List<MvelDiagnostic> diagnostics = new ArrayList<>();
+        Set<Path> failedFiles = new HashSet<>();
+        Set<String> failedFqns = new HashSet<>();
 
-        List<ParsedFile> parsed = pass1(mvelFiles, diagnostics);
-        List<MvelCompilationUnit> units = pass2(parsed, diagnostics);
+        List<ParsedFile> parsed = pass1(mvelFiles, diagnostics, failedFiles, failedFqns);
+        List<MvelCompilationUnit> units = pass2(parsed, diagnostics, failedFiles);
+        flagDependenciesOnErroredFiles(units, failedFqns, failedFiles, diagnostics);
         return new Result(units, diagnostics);
     }
 
@@ -48,18 +51,22 @@ public class TwoPassCompiler {
 
     public Result compileIncremental(List<Path> allFiles, Set<Path> dirtyFiles) {
         List<MvelDiagnostic> diagnostics = new ArrayList<>();
+        Set<Path> failedFiles = new HashSet<>();
+        Set<String> failedFqns = new HashSet<>();
 
-        List<ParsedFile> allParsed = pass1(allFiles, diagnostics);
+        List<ParsedFile> allParsed = pass1(allFiles, diagnostics, failedFiles, failedFqns);
 
         List<ParsedFile> dirtyParsed = allParsed.stream()
                 .filter(pf -> dirtyFiles.contains(pf.file()))
                 .toList();
 
         List<MvelCompilationUnit> units = pass2(dirtyParsed, diagnostics);
+        flagDependenciesOnErroredFiles(units, failedFqns, failedFiles, diagnostics);
         return new Result(units, diagnostics);
     }
 
-    private List<ParsedFile> pass1(List<Path> mvelFiles, List<MvelDiagnostic> diagnostics) {
+    private List<ParsedFile> pass1(List<Path> mvelFiles, List<MvelDiagnostic> diagnostics,
+                                   Set<Path> failedFiles, Set<String> failedFqns) {
         ParserConfiguration conf = new ParserConfiguration();
         conf.setLanguageLevel(JAVA_17);
 
@@ -93,6 +100,8 @@ public class TwoPassCompiler {
                     String abiHash = AbiSnapshot.computeFileAbi(cu);
                     results.add(new ParsedFile(file, source, cu, packageName, abiHash));
                 } else {
+                    failedFiles.add(file);
+                    failedFqns.add(deriveSimpleName(file));
                     diagnostics.add(new MvelDiagnostic(
                             MvelDiagnostic.Severity.ERROR,
                             MvelDiagnostic.Phase.PARSE,
@@ -100,6 +109,8 @@ public class TwoPassCompiler {
                             "Failed to parse: " + file));
                 }
             } catch (MVELParseException e) {
+                failedFiles.add(file);
+                failedFqns.add(deriveSimpleName(file));
                 diagnostics.add(new MvelDiagnostic(
                         MvelDiagnostic.Severity.ERROR,
                         MvelDiagnostic.Phase.PARSE,
@@ -107,6 +118,8 @@ public class TwoPassCompiler {
                         e.getLine(), e.getColumn(), "PARSE_ERROR",
                         e.getMessage()));
             } catch (IOException e) {
+                failedFiles.add(file);
+                failedFqns.add(deriveSimpleName(file));
                 diagnostics.add(new MvelDiagnostic(
                         MvelDiagnostic.Severity.ERROR,
                         MvelDiagnostic.Phase.PARSE,
@@ -118,10 +131,15 @@ public class TwoPassCompiler {
     }
 
     private List<MvelCompilationUnit> pass2(List<ParsedFile> parsedFiles,
-                                            List<MvelDiagnostic> diagnostics) {
+                                            List<MvelDiagnostic> diagnostics,
+                                            Set<Path> failedFiles) {
         ParserConfiguration conf = new ParserConfiguration();
         conf.setLanguageLevel(JAVA_17);
         conf.setSymbolResolver(new JavaSymbolSolver(typeSolver));
+
+        String failedFileNames = failedFiles.stream()
+                .map(f -> f.getFileName().toString())
+                .collect(java.util.stream.Collectors.joining(", "));
 
         List<MvelCompilationUnit> units = new ArrayList<>();
         for (ParsedFile pf : parsedFiles) {
@@ -137,12 +155,26 @@ public class TwoPassCompiler {
                     units.add(new MvelCompilationUnit(pf.file, pf.packageName, cu, referencedSchemaTypes, referencedMvelSourceTypes, pf.abiHash));
                 }
             } catch (MVELParseException e) {
+                String errorCode = failedFiles.isEmpty() ? "ANALYSIS_ERROR" : "DEPENDS_ON_ERRORED_FILE";
+                String message = failedFiles.isEmpty()
+                        ? e.getMessage()
+                        : e.getMessage() + " — the following files had parse errors: " + failedFileNames;
                 diagnostics.add(new MvelDiagnostic(
                         MvelDiagnostic.Severity.ERROR,
                         MvelDiagnostic.Phase.SEMANTIC_ANALYSIS,
                         pf.file.toString(),
-                        e.getLine(), e.getColumn(), "ANALYSIS_ERROR",
-                        e.getMessage()));
+                        e.getLine(), e.getColumn(), errorCode,
+                        message));
+            } catch (Exception e) {
+                String errorCode = failedFiles.isEmpty() ? "ANALYSIS_ERROR" : "DEPENDS_ON_ERRORED_FILE";
+                String message = failedFiles.isEmpty()
+                        ? e.getMessage()
+                        : e.getMessage() + " — the following files had parse errors: " + failedFileNames;
+                diagnostics.add(new MvelDiagnostic(
+                        MvelDiagnostic.Severity.ERROR,
+                        MvelDiagnostic.Phase.SEMANTIC_ANALYSIS,
+                        pf.file.toString(), 0, 0, errorCode,
+                        message));
             }
         }
         return units;
@@ -210,7 +242,6 @@ public class TwoPassCompiler {
         return null;
     }
 
-
     public static Map<Path, Set<Path>> buildFileDependencyGraph(
             List<MvelCompilationUnit> units, MvelSourceTypeSolver mvelSources) {
         Map<Path, Set<Path>> graph = new HashMap<>();
@@ -228,6 +259,46 @@ public class TwoPassCompiler {
         return graph;
     }
 
+    private static String deriveSimpleName(Path file) {
+        String name = file.getFileName().toString();
+        if (name.endsWith(".mvel")) {
+            return name.substring(0, name.length() - 5);
+        }
+        return name;
+    }
+
+    private void flagDependenciesOnErroredFiles(List<MvelCompilationUnit> units,
+                                                Set<String> failedFqns,
+                                                Set<Path> failedFiles,
+                                                List<MvelDiagnostic> diagnostics) {
+        if (failedFqns.isEmpty()) {return;}
+
+        String failedFileNames = failedFiles.stream()
+                                            .map(f -> f.getFileName().toString())
+                                            .collect(java.util.stream.Collectors.joining(", "));
+
+        java.util.Iterator<MvelCompilationUnit> it = units.iterator();
+        while (it.hasNext()) {
+            MvelCompilationUnit unit                  = it.next();
+            Set<String>         referencedSimpleNames = new HashSet<>();
+            unit.ast().findAll(com.github.javaparser.ast.type.ClassOrInterfaceType.class)
+                .forEach(type -> referencedSimpleNames.add(type.getNameAsString()));
+
+            for (String failedName : failedFqns) {
+                if (referencedSimpleNames.contains(failedName)) {
+                    diagnostics.add(new MvelDiagnostic(
+                            MvelDiagnostic.Severity.ERROR,
+                            MvelDiagnostic.Phase.SEMANTIC_ANALYSIS,
+                            unit.mvelFile().toString(), 0, 0,
+                            "DEPENDS_ON_ERRORED_FILE",
+                            "Type '" + failedName + "' is unavailable — "
+                            + failedFileNames + " had parse errors"));
+                    it.remove();
+                    break;
+                }
+            }
+        }
+    }
 
     private record ParsedFile(Path file, String source, CompilationUnit ast, String packageName, String abiHash) {}
 }
