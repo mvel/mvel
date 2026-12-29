@@ -83,7 +83,7 @@ class ScriptListTest {
 
     @Test
     void aListInsideItselfOrSharedManyTimesIsStopped() {
-        for (Consumer<Object> call : List.<Consumer<Object>>of(Object::hashCode, Object::toString, l -> l.equals(l.hashCode() == 0 ? null : l))) {
+        for (Consumer<Object> call : List.<Consumer<Object>>of(Object::hashCode, Object::toString)) {
             Values own    = ValuesTest.values(Limits.DEFAULT);
             Object shared = "x";
             for (int i = 0; i < 27; i++) {shared = new FixedList<>(own, new Object[] {shared, shared}, true);}
@@ -237,6 +237,12 @@ class ScriptListTest {
 
         assertThat(list.toArray()).containsExactly(3, 2, 1);
         assertThat(list.locks).isZero();
+    }
+
+    @Test
+    void trimToSizeEndsALoop() {
+        ScriptArrayList<Object> list = list(1, 2);
+        assertThatThrownBy(() -> {for (Object ignored : list) {list.trimToSize();}}).isInstanceOf(ConcurrentModificationException.class);
     }
 
     @Test

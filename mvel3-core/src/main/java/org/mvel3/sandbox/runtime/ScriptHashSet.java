@@ -11,7 +11,7 @@ class ScriptHashSet<E> extends KeySet<E> {
     public boolean add(E element) {
         map.checkChange();
         if (map.lookUp(element) != null) {return false;}
-        map.insert(element, map.lastHash, Boolean.TRUE);
+        map.insert(element, map.lastPlace, Boolean.TRUE);
         return true;
     }
 }

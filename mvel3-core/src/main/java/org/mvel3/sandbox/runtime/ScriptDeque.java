@@ -112,7 +112,14 @@ final class ScriptDeque<E> extends ScriptCollection<E> implements Deque<E> {
 
     private void delete(int index) {
         meter.bulk(size);
-        for (int i = index; i < size - 1; i++) {data[slot(i)] = at(i + 1);}
+        int slot = slot(index);
+        int last = slot(size - 1);
+        if (last < slot) { // the rest goes over the end of the array
+            System.arraycopy(data, slot + 1, data, slot, data.length - 1 - slot);
+            data[data.length - 1] = data[0];
+            slot = 0;
+        }
+        System.arraycopy(data, slot + 1, data, slot, last - slot);
         data[slot(size - 1)] = null;
         size--;
         changes++;

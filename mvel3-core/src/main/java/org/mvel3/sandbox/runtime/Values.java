@@ -44,6 +44,14 @@ final class Values {
         }
     };
 
+    /** Whether toString is that of {@link Object} or {@link Enum}. */
+    private static final ClassValue<Boolean> HAS_PLAIN_TEXT = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return isOfObject(type, "toString");
+        }
+    };
+
     final Meter meter;
 
     private final Others               others;
@@ -172,6 +180,7 @@ final class Values {
             out.add(object.toString());
         } else if (isNumber(object.getClass())) {
             meter.steps(square(object));
+            meter.memory(64 * (bytes(object) + 8)); // each group of digits is divided off, which makes a new number
             out.add(object.toString());
         } else {
             meter.enter();
@@ -186,10 +195,10 @@ final class Values {
                         print(optional.get(), out);
                         out.add("]");
                     }
-                } else if (object instanceof Enum<?> constant && isOfObject(constant.getDeclaringClass(), "toString")) {
+                } else if (object instanceof Enum<?> constant && HAS_PLAIN_TEXT.get(object.getClass())) {
                     out.add(constant.name());
-                } else if (IS_IDENTITY.get(object.getClass()) && isOfObject(object.getClass(), "toString")) {
-                    out.add(object.getClass().getName() + "@" + Integer.toHexString(number(object)));
+                } else if (IS_IDENTITY.get(object.getClass()) && HAS_PLAIN_TEXT.get(object.getClass())) {
+                    out.add(name(object.getClass()) + "@" + Integer.toHexString(number(object)));
                 } else {
                     out.add(others.text(object));
                 }
@@ -197,6 +206,14 @@ final class Values {
                 meter.exit();
             }
         }
+    }
+
+    /** The names of lambdas contain numbers that differ from run to run. */
+    private static String name(Class<?> type) {
+        String name = type.getName();
+        if (!type.isHidden()) {return name;}
+        int lambda = name.indexOf("$$Lambda");
+        return lambda >= 0 ? name.substring(0, lambda) + "$$Lambda" : name.substring(0, name.indexOf('/'));
     }
 
     private static boolean isSmall(Object object) {
@@ -207,13 +224,14 @@ final class Values {
         return type == BigDecimal.class || type == BigInteger.class;
     }
 
-    private static long bytes(Object number) {
+    private long bytes(Object number) {
+        if (number instanceof BigDecimal) {meter.object(6);} // for the unscaled value
         BigInteger digits = number instanceof BigDecimal decimal ? decimal.unscaledValue() : (BigInteger) number;
         return digits.bitLength() >> 3;
     }
 
     /** For work that grows with the square of the digits. A scale counts as digits. */
-    private static long square(Object number) {
+    private long square(Object number) {
         long size = (bytes(number) + (number instanceof BigDecimal decimal ? Math.abs((long) decimal.scale()) / 2 : 0)) >> 5;
         return size * size;
     }

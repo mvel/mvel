@@ -22,7 +22,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
 
     abstract Object part(Node<Object, Object> node);
 
-    /** The first entry with this part, or null. The map is locked meanwhile. */
+    /** The first entry with this part, or null. The map is locked meanwhile. Sets {@link ScriptMap#lastPlace}. */
     abstract Node<Object, Object> findPart(Object part);
 
     @Override
@@ -49,7 +49,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
     final Object[] elements() {
         int size = count();
         meter.object(size);
-        meter.steps(size >> 3);
+        meter.steps(size >> 2);
         Object[] result = new Object[size];
         int      i      = 0;
         for (Iterator<Node<Object, Object>> all = map.nodes(); all.hasNext(); ) {result[i++] = part(all.next());}
@@ -91,7 +91,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         map.checkChange();
         Node<Object, Object> node = find(object);
         if (node == null) {return false;}
-        map.delete(node);
+        map.delete(node, map.lastPlace);
         return true;
     }
 
@@ -227,7 +227,10 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         Node<Object, Object> findPart(Object value) {
             for (Iterator<Node<Object, Object>> all = map.nodes(); all.hasNext(); ) {
                 Node<Object, Object> node = all.next();
-                if (values.equal(value, node.value)) {return node;}
+                if (values.equal(value, node.value)) {
+                    map.lastPlace = ScriptMap.UNKNOWN;
+                    return node;
+                }
             }
             return null;
         }
@@ -247,8 +250,11 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         @Override
         Node<Object, Object> findPart(Object entry) {
             if (!(entry instanceof ScriptEntry<?, ?> searched)) {return null;}
-            Node<Object, Object> node = map.find(searched.key);
-            return node != null && values.equal(node.value, searched.value) ? node : null;
+            Node<Object, Object> node  = map.find(searched.key);
+            long                 place = map.lastPlace;
+            if (node == null || !values.equal(node.value, searched.value)) {return null;}
+            map.lastPlace = place;
+            return node;
         }
     }
 }

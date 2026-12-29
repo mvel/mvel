@@ -25,7 +25,7 @@ final class FixedMap<K, V> extends TableMap<K, V> {
             }
             Node<K, V> node = lookUp(key);
             if (node == null) {
-                insert(key, lastHash, value);
+                insert(key, lastPlace, value);
             } else if (isUnique) {
                 throw new IllegalArgumentException("A key is there twice");
             } else {

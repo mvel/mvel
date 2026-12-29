@@ -91,8 +91,8 @@ class ScriptMapTest {
             for (int i = 0; i < 500; i++) {tree.remove(i * 2);}
         }));
 
-        assertThat(steps.toString()).isEqualTo("{containsValue=1002, putAll=3127, forEach=1001, replaceAll=1127, hashCode=2001, toString=2001, loop=1002, removeIf=1002, "
-                                             + "removeIf all=1159, retainAll=4003, equals=5254, keySet equals=5382, tree=28071}");
+        assertThat(steps.toString()).isEqualTo("{containsValue=1002, putAll=3252, forEach=1001, replaceAll=1252, hashCode=2001, toString=2001, loop=1002, removeIf=1002, "
+                                             + "removeIf all=1159, retainAll=4003, equals=5255, keySet equals=5508, tree=14787}");
     }
 
     @Test
@@ -129,7 +129,7 @@ class ScriptMapTest {
             ScriptDeque<Object> deque = new ScriptDeque<>(ValuesTest.values(Limits.DEFAULT.withSteps(Long.MAX_VALUE).withTime(java.time.Duration.ofMinutes(1))));
             while (true) {deque.add(1);}
         });
-        for (Function<ScriptMap<Object, Object>, Object> view : List.<Function<ScriptMap<Object, Object>, Object>>of(Map::keySet, m -> m.keySet().iterator(), m -> m.entrySet().toArray())) {
+        for (Function<ScriptMap<Object, Object>, Object> view : List.<Function<ScriptMap<Object, Object>, Object>>of(m -> m.keySet().iterator(), m -> m.entrySet().toArray())) {
             MeterTest.assertOver(Limit.MEMORY, () -> {
                 ScriptMap<Object, Object> map = fill(new ScriptHashMap<>(ValuesTest.values(Limits.DEFAULT.withSteps(Long.MAX_VALUE).withTime(java.time.Duration.ofMinutes(1)))), 10);
                 while (true) {view.apply(map);}
@@ -339,8 +339,15 @@ class ScriptMapTest {
                 call.accept(java);
                 states.add(java.toString());
             }
+            boolean isMemory = false;
             for (int limit = 1; ; limit++) {
-                ScriptMap<Object, Object> map  = make.apply(ValuesTest.values(Limits.DEFAULT.withSteps(limit)));
+                Limits                    limits = isMemory ? Limits.DEFAULT.withAllocatedBytes(200 + 8 * limit) : Limits.DEFAULT.withSteps(limit);
+                ScriptMap<Object, Object> map;
+                try {
+                    map = make.apply(ValuesTest.values(limits));
+                } catch (LimitReached e) {
+                    continue; // not even an empty one
+                }
                 int                       done = 0;
                 try {
                     for (Consumer<Map<Object, Object>> call : script) {
@@ -348,7 +355,9 @@ class ScriptMapTest {
                         done++;
                     }
                     assertThat(limit).isGreaterThan(100);
-                    return;
+                    if (isMemory) {return;}
+                    isMemory = true;
+                    limit    = 0;
                 } catch (LimitReached e) {
                     assertThat(raw(map)).as(kind + " limit " + limit).isEqualTo(states.get(done));
                     assertThat(map.locks).isZero();

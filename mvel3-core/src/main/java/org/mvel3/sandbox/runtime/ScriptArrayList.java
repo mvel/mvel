@@ -33,6 +33,7 @@ final class ScriptArrayList<E> extends WholeList<E> {
     public void trimToSize() {
         meter.step();
         if (size < data.length) {resize(size);}
+        changes++; // as in Java
     }
 
     private void resize(int capacity) {

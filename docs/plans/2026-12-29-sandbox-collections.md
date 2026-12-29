@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 5 are done.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 5 are done, and their code is reviewed.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -259,6 +259,15 @@ The IR's own check in each loop turn is not in these numbers. **When the IR buil
 - **`forEach` locks nothing.** It is like a loop: elements can be replaced meanwhile, and adding or removing ends it with a `ConcurrentModificationException`. The plan had a lock, but `map.entrySet().forEach(e -> e.setValue(..))` is common in Java.
 - `Table` and `ScriptSet` have other names: `TableMap` is the base of the maps that hash, and a set is the `keySet` of a map of its own (`KeySet`), so there is only one way to search.
 - `addAll` and `putAll` make one change after the other, so a limit or an exception can leave some of them made, as in Java. For host collections rule 5 still holds.
+
+- `hasNext()` charges nothing, as it would double the cost of a loop. Each turn of a loop is charged anyway, by `next()` or by the IR.
+- `ScriptTreeMap` searches only once for each change. The JDK's map needs a second search; the comparator repeats its answers there.
+- Meters that are open inside each other share the depth, since they share a stack.
+
+## Review of the code of steps 1 to 5
+
+No blocker, two major findings, both fixed: `ScriptTreeMap` could remove or replace the wrong entry if a key had changed since it was put in, and an outer and an inner evaluation that call each other had nearly the full depth each time. Of the minor ones all are fixed, except that `hasNext()` stays free (above).
+It ran 174,357 random seeds with 17 million callbacks that called back, threw and hit limits, and found no broken collection. **For step 9:** `Comparator.naturalOrder()` and `reverseOrder()` must be ours, as those of the JDK would call `compareTo` of host classes directly.
 
 ## Agreed before building
 

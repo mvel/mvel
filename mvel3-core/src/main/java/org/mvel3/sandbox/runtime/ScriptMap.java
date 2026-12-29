@@ -45,13 +45,22 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     int          changes;
     int          locks;
 
-    /** The hash of the key that was looked for last. To be read before any code of the script runs, as that can look for something else. */
-    int lastHash;
+    static final long UNKNOWN = 0;
+
+    /**
+     * Where the last search ended: a hash or a way through a tree. An entry has to be added or removed there, without searching again, since the key can have changed meanwhile.
+     * To be read before any code of the script runs, as that can look for something else.
+     */
+    long lastPlace;
+
+    private KeySet<K>               keySet;
+    private MapPart.OfValues<V>     allValues;
+    private MapPart.OfEntries<K, V> entrySet;
 
     ScriptMap(Values values) {
         this.values = values;
         this.meter  = values.meter;
-        meter.object(6);
+        meter.object(10);
     }
 
     /** The number of entries, not charged. */
@@ -63,12 +72,16 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     /**
      * Adds a key that {@link #find} did not find. Charges first.
      *
-     * @param hash what {@link #lastHash} was after that
+     * @param place what {@link #lastPlace} was after that
      */
-    abstract void insert(Object key, int hash, Object value);
+    abstract void insert(Object key, long place, Object value);
 
-    /** Charges first. */
-    abstract void delete(Node<K, V> node);
+    /**
+     * Charges first.
+     *
+     * @param place what {@link #lastPlace} was after the entry was found, or {@link #UNKNOWN}
+     */
+    abstract void delete(Node<K, V> node, long place);
 
     /** Deletes those entries, in the order of {@link #nodes()}, that are marked. Charges first. */
     abstract void deleteMarked(boolean[] marks);
@@ -163,7 +176,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         checkChange();
         Node<K, V> node = lookUp(key);
         if (node != null) {return set(node, value);}
-        insert(key, lastHash, value);
+        insert(key, lastPlace, value);
         return null;
     }
 
@@ -172,7 +185,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         checkChange();
         Node<K, V> node = lookUp(key);
         if (node == null) {
-            insert(key, lastHash, value);
+            insert(key, lastPlace, value);
             return null;
         }
         return node.value == null ? set(node, value) : cast(node.value);
@@ -198,16 +211,17 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         checkChange();
         Node<K, V> node = lookUp(key);
         if (node == null) {return null;}
-        delete(node);
+        delete(node, lastPlace);
         return cast(node.value);
     }
 
     @Override
     public boolean remove(Object key, Object value) {
         checkChange();
-        Node<K, V> node = lookUp(key);
+        Node<K, V> node  = lookUp(key);
+        long       place = lastPlace;
         if (node == null || !locked(() -> values.equal(node.value, value))) {return false;}
-        delete(node);
+        delete(node, place);
         return true;
     }
 
@@ -235,11 +249,11 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     }
 
     /** Stores what a function gave for a key; null removes the entry. */
-    private V store(Node<K, V> node, K key, int hash, V value) {
+    private V store(Node<K, V> node, K key, long place, V value) {
         if (value == null) {
-            if (node != null) {delete(node);}
+            if (node != null) {delete(node, place);}
         } else if (node == null) {
-            insert(key, hash, value);
+            insert(key, place, value);
         } else {
             node.value = value;
         }
@@ -252,9 +266,9 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         Objects.requireNonNull(function);
         Node<K, V> node = lookUp(key);
         if (node != null && node.value != null) {return cast(node.value);}
-        int hash  = lastHash;
-        V   value = locked(() -> function.apply(key));
-        return value == null ? null : store(node, key, hash, value);
+        long place = lastPlace;
+        V    value = locked(() -> function.apply(key));
+        return value == null ? null : store(node, key, place, value);
     }
 
     @Override
@@ -262,7 +276,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         checkChange();
         Objects.requireNonNull(function);
         Node<K, V> node = lookUp(key);
-        return node == null || node.value == null ? null : store(node, key, lastHash, locked(() -> function.apply(key, cast(node.value))));
+        return node == null || node.value == null ? null : store(node, key, lastPlace, locked(() -> function.apply(key, cast(node.value))));
     }
 
     @Override
@@ -270,7 +284,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         checkChange();
         Objects.requireNonNull(function);
         Node<K, V> node = lookUp(key);
-        return store(node, key, lastHash, locked(() -> function.apply(key, node == null ? null : cast(node.value))));
+        return store(node, key, lastPlace, locked(() -> function.apply(key, node == null ? null : cast(node.value))));
     }
 
     @Override
@@ -279,7 +293,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         Objects.requireNonNull(value);
         Objects.requireNonNull(function);
         Node<K, V> node = lookUp(key);
-        return store(node, key, lastHash, node == null || node.value == null ? value : locked(() -> function.apply(cast(node.value), value)));
+        return store(node, key, lastPlace, node == null || node.value == null ? value : locked(() -> function.apply(cast(node.value), value)));
     }
 
     /** Like a loop, so values can be replaced meanwhile. */
@@ -320,19 +334,22 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     @Override
     public Set<K> keySet() {
         meter.step();
-        return new KeySet<>(this);
+        if (keySet == null) {keySet = new KeySet<>(this);}
+        return keySet;
     }
 
     @Override
     public Collection<V> values() {
         meter.step();
-        return new MapPart.OfValues<>(this);
+        if (allValues == null) {allValues = new MapPart.OfValues<>(this);}
+        return allValues;
     }
 
     @Override
     public Set<Entry<K, V>> entrySet() {
         meter.step();
-        return new MapPart.OfEntries<>(this);
+        if (entrySet == null) {entrySet = new MapPart.OfEntries<>(this);}
+        return entrySet;
     }
 
     @Override
@@ -357,17 +374,14 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         other.locks++;
         try {
             for (Iterator<Node<K, V>> all = nodes(); all.hasNext(); ) {
-                Node<K, V> node  = all.next();
-                Node<?, ?> found;
-                try {
-                    if (node.key == null && other.refusesNull()) {return false;}
-                    found = other.find(node.key);
-                } catch (ClassCastException | NullPointerException e) {
-                    return false; // as in Java: the other map cannot have such a key
-                }
+                Node<K, V> node = all.next();
+                if (node.key == null && other.refusesNull()) {return false;}
+                Node<?, ?> found = other.find(node.key);
                 if (found == null || !values.equal(node.value, found.value)) {return false;}
             }
             return true;
+        } catch (ClassCastException | NullPointerException e) {
+            return false; // as in Java: the other map cannot have such a key
         } finally {
             other.locks--;
             locks--;

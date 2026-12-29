@@ -24,9 +24,11 @@ abstract class LikeJava {
         return random.ints(random.nextInt(most + 1), 0, POOL.length).mapToObj(i -> POOL[i]).toArray();
     }
 
+    private static final java.util.regex.Pattern READS = java.util.regex.Pattern.compile("(get|contains|indexOf|lastIndexOf|equals|isEmpty|forEach|tree|null)(?! and remove).*");
+
     /** The content is compared afterwards, so what a fixed list of the JDK accepts must have changed nothing. */
     String check(String call, Object ours, Object java) {
-        boolean isRefused = isFixed && ours == UnsupportedOperationException.class;
+        boolean isRefused = isFixed && ours == UnsupportedOperationException.class && !READS.matcher(call).matches();
         if (!isRefused) {assertThat(kind(ours)).as(call).isEqualTo(kind(java));}
         return call;
     }

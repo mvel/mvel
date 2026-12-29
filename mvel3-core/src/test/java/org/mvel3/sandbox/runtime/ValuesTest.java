@@ -123,6 +123,26 @@ class ValuesTest {
         }
     }
 
+    enum Named {
+        ONE {
+            @Override
+            public String toString() {
+                return "custom";
+            }
+        }
+    }
+
+    @Test
+    void anEnumWithATextOfItsOwnNeedsAGrant() {
+        assertThatThrownBy(() -> values.text(Named.ONE)).isInstanceOf(SecurityException.class).hasMessageContaining("toString is not granted");
+    }
+
+    @Test
+    void theTextOfALambdaIsTheSameOnEachRun() {
+        Runnable lambda = () -> {};
+        assertThat(values.text(lambda)).isEqualTo(ValuesTest.class.getName() + "$$Lambda@1");
+    }
+
     @Test
     void hashesAreTheSameOnEachRun() {
         assertThat(values.hash(Size.SMALL)).isEqualTo("SMALL".hashCode());

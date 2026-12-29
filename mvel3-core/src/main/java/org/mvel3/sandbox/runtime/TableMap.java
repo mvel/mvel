@@ -20,6 +20,7 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
 
     TableMap(Values values) {
         super(values);
+        meter.step();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -50,15 +51,15 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
                 found = node;
             }
         }
-        lastHash = hash; // only now, as an equals of the script can look for something in this map too
+        lastPlace = hash; // only now, as an equals of the script can look for something in this map too
         return found;
     }
 
     @Override
-    final void insert(Object key, int hash, Object value) {
+    final void insert(Object key, long hash, Object value) {
         meter.object(7);
         if (size >= buckets.length - (buckets.length >> 2)) {grow();}
-        Node<K, V> node = new Node<>(this, key, hash, value);
+        Node<K, V> node = new Node<>(this, key, (int) hash, value);
         intoBucket(node);
         node.before = last;
         if (last == null) {
@@ -84,7 +85,7 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
     }
 
     @Override
-    final void delete(Node<K, V> node) {
+    final void delete(Node<K, V> node, long place) {
         int        index    = node.hash & buckets.length - 1;
         Node<K, V> previous = null;
         for (Node<K, V> n = buckets[index]; n != node; n = n.nextInBucket) {
@@ -159,7 +160,7 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
 
             @Override
             public void remove() {
-                delete(current);
+                delete(current, UNKNOWN);
             }
         };
     }

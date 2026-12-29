@@ -38,6 +38,7 @@ public final class Meter implements AutoCloseable {
     private long   told;
     private long   memoryLeft;
     private int    depth;
+    private long   usedWhenOver;
 
     private Meter(Limits limits, Meter outer, LongSupplier clock) {
         this.clock = clock;
@@ -146,15 +147,23 @@ public final class Meter implements AutoCloseable {
         memoryLeft -= bytes;
     }
 
-    /** One level deeper. Each call that returns needs an {@link #exit()} in a {@code finally}. */
+    /** One level deeper, for the outer meter as well, as they share a stack. Each call that returns needs an {@link #exit()} in a {@code finally}. */
     public void enter() {
         check();
         if (depth >= maxDepth) {throw over(Limit.DEPTH);}
+        if (outer != null) {
+            try {
+                outer.enter();
+            } catch (LimitReached e) {
+                throw over(e.limit());
+            }
+        }
         depth++;
     }
 
     public void exit() {
         depth--;
+        if (outer != null) {outer.exit();}
     }
 
     /** Throws if a limit was reached before, or if this is not the evaluation of this meter. */
@@ -164,6 +173,7 @@ public final class Meter implements AutoCloseable {
     }
 
     private LimitReached over(Limit limit) {
+        if (over == null) {usedWhenOver = limit == Limit.STEPS ? maxSteps : given - left;}
         over = limit;
         left = -1;
         return new LimitReached(limit);
@@ -173,9 +183,9 @@ public final class Meter implements AutoCloseable {
         return new IllegalStateException(owner == null ? "This belongs to an evaluation that has ended" : "This belongs to an evaluation on another thread");
     }
 
-    /** The steps used. After a limit was reached it is the number at the last look at the clock, or the limit. */
+    /** The steps used. If their limit was reached, it is that. */
     public long steps() {
-        return over == null ? given - left : over == Limit.STEPS ? maxSteps : given;
+        return over == null ? given - left : usedWhenOver;
     }
 
     /** The limit that was reached, or null. A script cannot hide it. */

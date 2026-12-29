@@ -98,6 +98,48 @@ class MeterTest {
         assertOver(Limit.DEPTH, meter::enter);
     }
 
+    /** They share a stack, also if a lambda of the outer script starts the next evaluation. */
+    @Test
+    void depthIsSharedWithTheOuterMeter() {
+        Meter outer = meter(Limits.DEFAULT.withDepth(10, 1));
+        int[] levels = {0};
+
+        assertOver(Limit.DEPTH, () -> {
+            while (true) {
+                Meter inner = Meter.open(Limits.DEFAULT, outer, () -> now);
+                for (int i = 0; i < 3; i++) {
+                    inner.enter();
+                    levels[0]++;
+                }
+                outer.enter();
+                levels[0]++;
+            }
+        });
+
+        assertThat(levels[0]).isEqualTo(10);
+        Meter other = meter(Limits.DEFAULT.withDepth(2, 1));
+        Meter inner = Meter.open(Limits.DEFAULT, other, () -> now);
+        for (int i = 0; i < 100; i++) {
+            inner.enter();
+            inner.exit();
+        }
+        other.enter();
+        other.enter();
+        assertOver(Limit.DEPTH, inner::enter);
+    }
+
+    @Test
+    void theStepsStayRightAfterAnotherLimit() {
+        Meter outer = meter(Limits.DEFAULT);
+        Meter inner = Meter.open(Limits.DEFAULT.withAllocatedBytes(10), outer, () -> now);
+        inner.steps(5);
+        assertOver(Limit.MEMORY, () -> inner.memory(11));
+
+        assertThat(inner.steps()).isEqualTo(5);
+        inner.close();
+        assertThat(outer.steps()).isEqualTo(5);
+    }
+
     @Test
     void memoryIsNeverGivenBack() {
         Meter meter = meter(Limits.DEFAULT.withAllocatedBytes(100));

@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *     <li>A function of {@code computeIfAbsent} and the like that changes the map is refused at once. Java notices most such changes afterwards.</li>
  *     <li>A {@code TreeMap} without entries finds nothing for a key that has no order. Java throws a {@code ClassCastException}.</li>
  *     <li>A deque that changes while a loop goes through it always ends the loop. Java notices only some changes.</li>
+ *     <li>In Java {@code ensureCapacity} ends a loop if the list has to grow. In ours it is only a hint, and changes nothing.</li>
  *     <li>What {@code Map.of} and {@code Set.of} give keeps the order. In Java it is another one in each run.</li>
  * </ul>
  */
@@ -162,7 +163,7 @@ class MapsLikeJavaTest extends LikeJava {
             case 23: return same("equals", ours, java, m -> {
                 Map<Object, Object> copy = m == ours ? new ScriptHashMap<>(values) : new LinkedHashMap<>();
                 copy.putAll(m);
-                List<Object> results = new ArrayList<>(List.of(m.equals(copy), copy.equals(m), m.keySet().equals(copy.keySet()), m.entrySet().equals(copy.entrySet()), m.values().equals(copy.values())));
+                List<Object> results = new ArrayList<>(List.of(m.equals(copy), copy.equals(m), m.keySet().equals(copy.keySet()), m.entrySet().equals(copy.entrySet()), m.values().equals(copy.values()), m.values().equals(m.values())));
                 copy.put(key, value);
                 Collections.addAll(results, m.equals(copy), copy.equals(m), m.keySet().equals(copy.keySet()), m.entrySet().equals(copy.entrySet()));
                 return results;
@@ -179,7 +180,7 @@ class MapsLikeJavaTest extends LikeJava {
                 m.entrySet().forEach(e -> {if (e.getKey() != null) {e.setValue(next);}});
                 return null;
             });
-            default: return java instanceof TreeMap && !java.isEmpty() ? tree(random, key, (ScriptTreeMap<Object, Object>) ours, (TreeMap<Object, Object>) java) : "";
+            default: return java instanceof TreeMap ? tree(random, key, (ScriptTreeMap<Object, Object>) ours, (TreeMap<Object, Object>) java) : "";
         }
     }
 
@@ -235,22 +236,23 @@ class MapsLikeJavaTest extends LikeJava {
 
     private String tree(Random random, Object key, ScriptTreeMap<Object, Object> ours, TreeMap<Object, Object> java) {
         boolean isPolled = random.nextInt(4) == 0;
-        Object  left     = String.valueOf(outcomes(ours::firstKey, ours::lastKey, ours::firstEntry, ours::lastEntry, () -> ours.lowerKey(key), () -> ours.floorKey(key), () -> ours.ceilingKey(key),
-                                                   () -> ours.higherKey(key), () -> ours.lowerEntry(key), () -> ours.floorEntry(key), () -> ours.ceilingEntry(key), () -> ours.higherEntry(key),
-                                                   () -> ours.firstEntry().setValue(1), () -> isPolled ? ours.pollFirstEntry() : null, () -> isPolled ? ours.pollLastEntry() : null));
-        Object  right    = String.valueOf(outcomes(java::firstKey, java::lastKey, java::firstEntry, java::lastEntry, () -> java.lowerKey(key), () -> java.floorKey(key), () -> java.ceilingKey(key),
-                                                   () -> java.higherKey(key), () -> java.lowerEntry(key), () -> java.floorEntry(key), () -> java.ceilingEntry(key), () -> java.higherEntry(key),
-                                                   () -> java.firstEntry().setValue(1), () -> isPolled ? java.pollFirstEntry() : null, () -> isPolled ? java.pollLastEntry() : null));
+        Object  left     = plain(outcomes(ours::firstKey, ours::lastKey, ours::firstEntry, ours::lastEntry, () -> ours.lowerKey(key), () -> ours.floorKey(key), () -> ours.ceilingKey(key),
+                                             () -> ours.higherKey(key), () -> ours.lowerEntry(key), () -> ours.floorEntry(key), () -> ours.ceilingEntry(key), () -> ours.higherEntry(key),
+                                             () -> ours.firstEntry().setValue(1), () -> isPolled ? ours.pollFirstEntry() : null, () -> isPolled ? ours.pollLastEntry() : null));
+        Object  right    = plain(outcomes(java::firstKey, java::lastKey, java::firstEntry, java::lastEntry, () -> java.lowerKey(key), () -> java.floorKey(key), () -> java.ceilingKey(key),
+                                             () -> java.higherKey(key), () -> java.lowerEntry(key), () -> java.floorEntry(key), () -> java.ceilingEntry(key), () -> java.higherEntry(key),
+                                             () -> java.firstEntry().setValue(1), () -> isPolled ? java.pollFirstEntry() : null, () -> isPolled ? java.pollLastEntry() : null));
         return check("tree " + key, left, right);
     }
 
     private <T> String same(String call, T ours, T java, Function<T, Object> code) {
-        return check(call, text(ValuesTest.outcome(() -> code.apply(ours))), text(ValuesTest.outcome(() -> code.apply(java))));
+        return check(call, plain(ValuesTest.outcome(() -> code.apply(ours))), plain(ValuesTest.outcome(() -> code.apply(java))));
     }
 
-    /** Entries of ours and of the JDK are never equal, so results with entries are compared as text. */
-    private static Object text(Object outcome) {
-        return outcome instanceof Class ? outcome : String.valueOf(outcome);
+    /** Entries and collections of ours are never equal to those of the JDK, so what is in them is compared. */
+    private static Object plain(Object outcome) {
+        if (outcome instanceof Map.Entry<?, ?> entry) {return Arrays.asList("entry", plain(entry.getKey()), plain(entry.getValue()));}
+        return outcome instanceof Collection<?> collection ? Arrays.asList(Arrays.stream(collection.toArray()).map(MapsLikeJavaTest::plain).toArray()) : outcome;
     }
 
     @Test
@@ -339,6 +341,62 @@ class MapsLikeJavaTest extends LikeJava {
             code.accept(d);
             return null;
         };
+    }
+
+    /** The place that a search has found counts, not one that a second search would find. */
+    @Test
+    void aKeyOfATreeCanChange() {
+        List<BiFunction<Map<Object, Object>, List<Collection<Object>>, Object>> calls = List.of(
+                (m, keys) -> m.values().remove("v1"), (m, keys) -> m.values().remove("v2"), (m, keys) -> m.values().removeIf("v1"::equals), (m, keys) -> m.remove(keys.get(0)),
+                (m, keys) -> m.put(keys.get(0), "new"), (m, keys) -> m.keySet().remove(keys.get(2)), (m, keys) -> m.entrySet().remove(m.entrySet().iterator().next()),
+                (m, keys) -> m.compute(keys.get(3), (k, v) -> {
+                    keys.get(3).add("x");
+                    m.containsKey(keys.get(1));
+                    return "new";
+                }),
+                (m, keys) -> m.compute(keys.get(1), (k, v) -> {
+                    keys.get(1).add("x");
+                    keys.get(1).add("x");
+                    m.containsKey(keys.get(0));
+                    return null;
+                }));
+        for (int grows = 0; grows < 6; grows++) {
+            for (BiFunction<Map<Object, Object>, List<Collection<Object>>, Object> call : calls) {
+                List<Object> results = new ArrayList<>();
+                for (boolean isOurs : new boolean[] {true, false}) {
+                    Comparator<Object>  bySize = Comparator.comparing(c -> ((Collection<?>) c).size());
+                    Map<Object, Object> map    = isOurs ? new ScriptTreeMap<>(values, bySize) : new TreeMap<>(bySize);
+                    List<Collection<Object>> keys = new ArrayList<>();
+                    for (int size : new int[] {1, 2, 3, 0}) {
+                        Collection<Object> key = isOurs ? new ScriptArrayList<>(values) : new ArrayList<>();
+                        for (int i = 0; i < size; i++) {key.add(i);}
+                        keys.add(key);
+                        if (size > 0) {map.put(key, "v" + size);}
+                    }
+                    for (int i = 0; i < grows; i++) {keys.get(0).add("y");}
+                    results.add(Arrays.asList(ValuesTest.outcome(() -> plain(call.apply(map, keys))), map.toString(), map.size()));
+                }
+                assertThat(results.get(0)).as("call %s after %s", calls.indexOf(call), grows).isEqualTo(results.get(1));
+            }
+        }
+    }
+
+    /** A comparator that gives any answer does no harm, and the trees stay the same. */
+    @Test
+    void anOrderThatIsNone() {
+        for (int seed = 0; seed < SEEDS; seed++) {
+            List<Random>        random = List.of(new Random(seed), new Random(seed), new Random(seed));
+            Map<Object, Object> ours   = new ScriptTreeMap<>(values, (a, b) -> random.get(0).nextInt(3) - 1);
+            Map<Object, Object> java   = new TreeMap<>((a, b) -> random.get(1).nextInt(3) - 1);
+            for (int i = 0; i < 30; i++) {
+                int key = i;
+                // the JDK compares a first key with itself, ours after a search that compared nothing: the same number of answers
+                same("put", ours, java, m -> m.put(key, key));
+                if (random.get(2).nextInt(3) == 0) {same("remove", ours, java, m -> m.remove(key - 1));}
+                assertThat(ours.toString()).isEqualTo(java.toString());
+                assertThat(ours).hasSameSizeAs(java);
+            }
+        }
     }
 
     /** As in Java, a key that is changed after it was put in is not found any more. */

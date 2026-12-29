@@ -5,7 +5,7 @@ import java.util.List;
 /** What {@code subList} gives. It keeps the whole list and a position in it, so a part of a part needs no more steps to read than the first one. */
 final class PartOfList<E> extends ScriptList<E> {
 
-    private final ScriptList<E> whole;
+    private final WholeList<E>  whole;
     /** The part that this one was taken from; null if that was the whole list. */
     private final PartOfList<E> parent;
     private final int           level;
@@ -13,7 +13,7 @@ final class PartOfList<E> extends ScriptList<E> {
     private       int           size;
     private       int           expected;
 
-    PartOfList(ScriptList<E> whole, PartOfList<E> parent, int offset, int size) {
+    PartOfList(WholeList<E> whole, PartOfList<E> parent, int offset, int size) {
         super(whole.values);
         this.whole    = whole;
         this.parent   = parent;
@@ -61,12 +61,12 @@ final class PartOfList<E> extends ScriptList<E> {
 
     @Override
     void overwrite(Object[] elements) {
-        for (int i = 0; i < elements.length; i++) {put(i, elements[i]);}
+        System.arraycopy(elements, 0, whole.data, offset, elements.length);
     }
 
     @Override
     void copyTo(Object[] target) {
-        for (int i = 0; i < target.length; i++) {target[i] = at(i);}
+        System.arraycopy(whole.data, offset, target, 0, target.length);
     }
 
     @Override
