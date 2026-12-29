@@ -140,6 +140,7 @@ public class InfixOperatorExpr extends Expression {
         if (imperfect == this.imperfect) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.OPERATOR, this.imperfect, imperfect);
         this.imperfect = imperfect;
         return this;
     }

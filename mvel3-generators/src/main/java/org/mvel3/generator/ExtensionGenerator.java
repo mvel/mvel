@@ -50,6 +50,10 @@ public abstract class ExtensionGenerator {
         annotate(method, Override.class, null);
     }
 
+    /**
+     * Adds a method, or replaces the one that was generated before. A method without {@code @Generated} was written by
+     * hand, and stays as it is.
+     */
     protected void addOrReplaceWhenSameSignature(
             ClassOrInterfaceDeclaration containingClass, CallableDeclaration<?> callable) {
         List<CallableDeclaration<?>> existing = containingClass.getCallablesWithSignature(callable.getSignature());
@@ -62,6 +66,9 @@ public abstract class ExtensionGenerator {
             throw new AssertionError("Multiple methods with signature " + callable.getSignature());
         }
         CallableDeclaration<?> old = existing.get(0);
+        if (!old.isAnnotationPresent(Generated.class)) {
+            return;
+        }
         callable.setJavadocComment(callable.getJavadocComment()
                 .orElseGet(() -> old.getJavadocComment().orElse(null)));
         annotateGenerated(callable);
@@ -71,7 +78,9 @@ public abstract class ExtensionGenerator {
     protected void removeMethodWithSameSignature(
             ClassOrInterfaceDeclaration containingClass, CallableDeclaration<?> callable) {
         for (CallableDeclaration<?> existing : containingClass.getCallablesWithSignature(callable.getSignature())) {
-            containingClass.remove(existing);
+            if (existing.isAnnotationPresent(Generated.class)) {
+                containingClass.remove(existing);
+            }
         }
     }
 

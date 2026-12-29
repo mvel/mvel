@@ -88,6 +88,7 @@ public class RulePattern extends RuleItem {
         if (bind == this.bind) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.NAME, this.bind, bind);
         if (this.bind != null)
             this.bind.setParentNode(null);
         this.bind = bind;
@@ -101,6 +102,7 @@ public class RulePattern extends RuleItem {
         if (expr == this.expr) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.EXPRESSION, this.expr, expr);
         if (this.expr != null)
             this.expr.setParentNode(null);
         this.expr = expr;

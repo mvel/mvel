@@ -78,6 +78,7 @@ public class CompactWithExpression extends Expression {
         if (assignments == this.assignments) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ELEMENTS, this.assignments, assignments);
         if (this.assignments != null)
             this.assignments.setParentNode(null);
         this.assignments = assignments;

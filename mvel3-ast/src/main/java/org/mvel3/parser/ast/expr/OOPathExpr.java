@@ -28,13 +28,13 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import org.mvel3.parser.ast.metamodel.OOPathExprMetaModel;
-
 import static com.github.javaparser.utils.Utils.assertNotNull;
+import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class OOPathExpr extends Expression {
 
+    private Expression root;
 
-    private Expression            root;
     private NodeList<OOPathChunk> chunks;
 
     @AllFieldsConstructor
@@ -54,7 +54,6 @@ public class OOPathExpr extends Expression {
         customInitialization();
     }
 
-
     public Expression getRoot() {
         return root;
     }
@@ -63,9 +62,14 @@ public class OOPathExpr extends Expression {
         if (root == this.root) {
             return this;
         }
-        if (this.root != null) {this.root.setParentNode(null);}
+        notifyPropertyChange(ObservableProperty.SCOPE, this.root, root);
+        if (this.root != null) {
+            this.root.setParentNode(null);
+        }
         this.root = root;
-        if (root != null) {setAsParentNodeOf(root);}
+        if (root != null) {
+            setAsParentNodeOf(root);
+        }
         return this;
     }
 
@@ -92,6 +96,7 @@ public class OOPathExpr extends Expression {
         if (chunks == this.chunks) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ELEMENTS, this.chunks, chunks);
         if (this.chunks != null)
             this.chunks.setParentNode(null);
         this.chunks = chunks;
@@ -99,8 +104,8 @@ public class OOPathExpr extends Expression {
         return this;
     }
 
+    // Written by hand, like setRoot: the root can be null
     @Override
-    @Generated("org.mvel3.generator.ExtensionRemoveMethodGenerator")
     public boolean remove(Node node) {
         if (node == null) {
             return false;
@@ -124,7 +129,7 @@ public class OOPathExpr extends Expression {
         if (node == null) {
             return false;
         }
-        if (root != null && node == root) {
+        if (node == root) {
             setRoot((Expression) replacementNode);
             return true;
         }

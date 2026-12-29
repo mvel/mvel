@@ -38,6 +38,7 @@ import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Node;
 import org.mvel3.parser.ast.metamodel.DrlNameExprMetaModel;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
+import com.github.javaparser.ast.observer.ObservableProperty;
 
 /**
  * Whenever a SimpleName is used in an expression, it is wrapped in DrlNameExpr.
@@ -98,6 +99,7 @@ public class DrlNameExpr extends NameExpr implements NodeWithSimpleName<NameExpr
         if (backReferencesCount == this.backReferencesCount) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.OPERATOR, this.backReferencesCount, backReferencesCount);
         this.backReferencesCount = backReferencesCount;
         return this;
     }

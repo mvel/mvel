@@ -13,7 +13,6 @@ import com.github.javaparser.ast.visitor.VoidVisitor;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import org.mvel3.parser.ast.metamodel.RangeExprMetaModel;
 
-
 public class RangeExpr extends Expression {
 
     private Expression left;
@@ -79,8 +78,7 @@ public class RangeExpr extends Expression {
         if (this.left != null)
             this.left.setParentNode(null);
         this.left = left;
-        if (left != null)
-            setAsParentNodeOf(left);
+        setAsParentNodeOf(left);
         return this;
     }
 
@@ -93,8 +91,7 @@ public class RangeExpr extends Expression {
         if (this.right != null)
             this.right.setParentNode(null);
         this.right = right;
-        if (right != null)
-            setAsParentNodeOf(right);
+        setAsParentNodeOf(right);
         return this;
     }
 
@@ -107,8 +104,7 @@ public class RangeExpr extends Expression {
         if (this.step != null)
             this.step.setParentNode(null);
         this.step = step;
-        if (step != null)
-            setAsParentNodeOf(step);
+        setAsParentNodeOf(step);
         return this;
     }
 
@@ -117,6 +113,7 @@ public class RangeExpr extends Expression {
         if (inclusive == this.inclusive) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.OPERATOR, this.inclusive, inclusive);
         this.inclusive = inclusive;
         return this;
     }
@@ -127,17 +124,23 @@ public class RangeExpr extends Expression {
         if (node == null) {
             return false;
         }
-        if (node == left) {
-            setLeft((Expression) replacementNode);
-            return true;
+        if (left != null) {
+            if (node == left) {
+                setLeft((Expression) replacementNode);
+                return true;
+            }
         }
-        if (node == right) {
-            setRight((Expression) replacementNode);
-            return true;
+        if (right != null) {
+            if (node == right) {
+                setRight((Expression) replacementNode);
+                return true;
+            }
         }
-        if (node == step) {
-            setStep((Expression) replacementNode);
-            return true;
+        if (step != null) {
+            if (node == step) {
+                setStep((Expression) replacementNode);
+                return true;
+            }
         }
         return super.replace(node, replacementNode);
     }
@@ -152,5 +155,32 @@ public class RangeExpr extends Expression {
     @Generated("org.mvel3.generator.ExtensionNodeMethodsGenerator")
     public RangeExprMetaModel getMetaModel() {
         return MvelMetaModel.rangeExprMetaModel;
+    }
+
+    @Override
+    @Generated("org.mvel3.generator.ExtensionRemoveMethodGenerator")
+    public boolean remove(Node node) {
+        if (node == null) {
+            return false;
+        }
+        if (left != null) {
+            if (node == left) {
+                setLeft(null);
+                return true;
+            }
+        }
+        if (right != null) {
+            if (node == right) {
+                setRight(null);
+                return true;
+            }
+        }
+        if (step != null) {
+            if (node == step) {
+                setStep(null);
+                return true;
+            }
+        }
+        return super.remove(node);
     }
 }

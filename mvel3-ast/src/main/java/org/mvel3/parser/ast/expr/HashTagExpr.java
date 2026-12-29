@@ -12,7 +12,6 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import org.mvel3.parser.ast.metamodel.HashTagExprMetaModel;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
-
 import static com.github.javaparser.utils.Utils.assertNotNull;
 
 public class HashTagExpr extends Expression {
@@ -20,9 +19,10 @@ public class HashTagExpr extends Expression {
     private Expression expression;
 
     private SimpleName tag;
-    private String     qualifier;
-    private java.util.List<Expression> arguments;
 
+    private String qualifier;
+
+    private java.util.List<Expression> arguments;
 
     @AllFieldsConstructor
     public HashTagExpr(Expression expression, SimpleName tag) {
@@ -63,6 +63,7 @@ public class HashTagExpr extends Expression {
     }
 
     public HashTagExpr setQualifier(final String qualifier) {
+        notifyPropertyChange(ObservableProperty.QUALIFIER, this.qualifier, qualifier);
         this.qualifier = qualifier;
         return this;
     }
@@ -72,10 +73,10 @@ public class HashTagExpr extends Expression {
     }
 
     public HashTagExpr setArguments(final java.util.List<Expression> arguments) {
+        notifyPropertyChange(ObservableProperty.ARGUMENTS, this.arguments, arguments);
         this.arguments = arguments;
         return this;
     }
-
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
     public HashTagExpr setExpression(final Expression expression) {

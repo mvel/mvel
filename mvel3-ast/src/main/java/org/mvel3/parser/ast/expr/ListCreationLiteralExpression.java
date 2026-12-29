@@ -30,6 +30,7 @@ import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
 import org.mvel3.parser.ast.metamodel.ListCreationLiteralExpressionMetaModel;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
+import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class ListCreationLiteralExpression extends Expression {
 
@@ -73,6 +74,7 @@ public class ListCreationLiteralExpression extends Expression {
         if (expressions == this.expressions) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ELEMENTS, this.expressions, expressions);
         if (this.expressions != null)
             this.expressions.setParentNode(null);
         this.expressions = expressions;

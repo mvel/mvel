@@ -30,6 +30,7 @@ import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
 import org.mvel3.parser.ast.metamodel.DrlxExpressionMetaModel;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
+import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class DrlxExpression extends Expression {
 
@@ -72,6 +73,7 @@ public class DrlxExpression extends Expression {
         if (bind == this.bind) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.NAME, this.bind, bind);
         if (this.bind != null)
             this.bind.setParentNode(null);
         this.bind = bind;
@@ -85,6 +87,7 @@ public class DrlxExpression extends Expression {
         if (expr == this.expr) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.EXPRESSION, this.expr, expr);
         if (this.expr != null)
             this.expr.setParentNode(null);
         this.expr = expr;
