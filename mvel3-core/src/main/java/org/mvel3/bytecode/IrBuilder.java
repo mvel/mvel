@@ -619,26 +619,40 @@ public final class IrBuilder {
         return nest;
     }
 
-    /** Gives every class in a method the name that javac gives it: {@code Host$1Order}, or {@code Host$1} without a name. */
+    /** Gives every class in a method the name that javac gives it: {@code Host$1Order}, or {@code Host$1} without a name.
+     *  Member types get {@code Outer$Inner} (no number). */
     private void nameClasses(Node node, String around, Set<String> taken) {
         String inside = around;
-        String simple = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration().getNameAsString()
-                        : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration().getNameAsString()
-                        : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration().getNameAsString()
-                        : node instanceof ObjectCreationExpr && ((ObjectCreationExpr) node).getAnonymousClassBody().isPresent() ? "" : null;
-        if (simple != null) {
-            int number = 1;
-            while (!taken.add(around + "$" + number + simple)) {
-                number++;
-            }
-            inside = around + "$" + number + simple;
-            Node declaration = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration()
-                               : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration()
-                               : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration() : node;
-            declaration.setData(JvmTypes.NAME_OF_CLASS, inside);
+        // Member types: Outer$Inner (no number), declared at class level
+        if (node instanceof ClassOrInterfaceDeclaration && node.getParentNode().orElse(null) instanceof TypeDeclaration) {
+            inside = around + "$" + ((ClassOrInterfaceDeclaration) node).getNameAsString();
+            node.setData(JvmTypes.NAME_OF_CLASS, inside);
             isNest = true;
-            if (!simple.isEmpty() && !namesOfLocalClasses.add(simple)) {
-                throw unsupported(declaration, "two classes of one name, which the solver confuses");
+        } else if (node instanceof com.github.javaparser.ast.body.EnumDeclaration && node.getParentNode().orElse(null) instanceof TypeDeclaration
+                   && !(node.getParentNode().get() instanceof CompilationUnit)) {
+            inside = around + "$" + ((com.github.javaparser.ast.body.EnumDeclaration) node).getNameAsString();
+            node.setData(JvmTypes.NAME_OF_CLASS, inside);
+            isNest = true;
+        } else {
+            // Local/anonymous classes: Host$1Name (numbered)
+            String simple = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration().getNameAsString()
+                            : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration().getNameAsString()
+                            : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration().getNameAsString()
+                            : node instanceof ObjectCreationExpr && ((ObjectCreationExpr) node).getAnonymousClassBody().isPresent() ? "" : null;
+            if (simple != null) {
+                int number = 1;
+                while (!taken.add(around + "$" + number + simple)) {
+                    number++;
+                }
+                inside = around + "$" + number + simple;
+                Node declaration = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration()
+                                   : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration()
+                                   : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration() : node;
+                declaration.setData(JvmTypes.NAME_OF_CLASS, inside);
+                isNest = true;
+                if (!simple.isEmpty() && !namesOfLocalClasses.add(simple)) {
+                    throw unsupported(declaration, "two classes of one name, which the solver confuses");
+                }
             }
         }
         for (Node child : node.getChildNodes()) {
@@ -758,7 +772,7 @@ public final class IrBuilder {
 
     /** Builds what stands in the class being built, and checks it. */
     private void buildMembers(Node decl, NodeList<BodyDeclaration<?>> members, List<ResolvedReferenceType> ancestors) {
-        boolean isInMethod = current.outer != null;
+        boolean isInMethod = current.outer != null && current.around != null;
         current.ancestors = ancestors;
         boolean isRecord = current.components != null;
         CompactConstructorDeclaration compact = null;
@@ -769,6 +783,8 @@ public final class IrBuilder {
         List<BodyDeclaration<?>> staticInits = new ArrayList<>();
         List<ConstructorDeclaration> constructors = new ArrayList<>();
         List<MethodDeclaration> methods = new ArrayList<>();
+        List<ClassOrInterfaceDeclaration> memberTypes = new ArrayList<>();
+        List<com.github.javaparser.ast.body.EnumDeclaration> memberEnums = new ArrayList<>();
         for (BodyDeclaration<?> member : members) {
             if (isInMethod) {
                 ClassRules.annotations(member.getAnnotations(), member instanceof MethodDeclaration);
@@ -804,6 +820,10 @@ public final class IrBuilder {
                 constructors.add((ConstructorDeclaration) member);
             } else if (member instanceof CompactConstructorDeclaration && compact == null && isRecord) {
                 compact = (CompactConstructorDeclaration) member;
+            } else if (member instanceof ClassOrInterfaceDeclaration) {
+                memberTypes.add((ClassOrInterfaceDeclaration) member);
+            } else if (member instanceof com.github.javaparser.ast.body.EnumDeclaration) {
+                memberEnums.add((com.github.javaparser.ast.body.EnumDeclaration) member);
             } else {
                 throw unsupported(member, "member of a class");
             }
@@ -862,6 +882,17 @@ public final class IrBuilder {
             cls.methods.clear();
             cls.methods.addAll(headers);
             addPassedFields();
+        }
+
+        for (ClassOrInterfaceDeclaration nested : memberTypes) {
+            if (nested.isInterface()) {
+                memberInterface(nested);
+            } else {
+                memberClass(nested);
+            }
+        }
+        for (com.github.javaparser.ast.body.EnumDeclaration nested : memberEnums) {
+            memberEnum(nested);
         }
 
         findConstants(members);
@@ -1677,6 +1708,112 @@ public final class IrBuilder {
         build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
         return new Ir.LocalClass(List.of());
     }
+
+    private void memberClass(ClassOrInterfaceDeclaration decl) {
+        String  name      = decl.getData(JvmTypes.NAME_OF_CLASS);
+        int     modifiers = accessFlags(decl.getModifiers());
+        boolean isStatic  = decl.isStatic();
+
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name        = name;
+        def.access      = Opcodes.ACC_SUPER | modifiers;
+        def.innerAccess = modifiers;
+        def.simpleName  = decl.getNameAsString();
+        def.outerName   = cls.name;
+        def.isMember    = true;
+
+        ClassContext context = new ClassContext(def, decl.getNameAsString(), current, null);
+        context.hasOuterInstance = !isStatic;
+        classesInMethods.put(def.name, context);
+
+        List<String>                                       parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
+        ClassOrInterfaceType                               parent     = decl.getExtendedTypes().isEmpty() ? null : decl.getExtendedTypes(0);
+        inherit(context, parent, decl.getImplementedTypes(), parameters, rawParams, variablesInSight(decl));
+
+        build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
+    }
+
+    private void memberInterface(ClassOrInterfaceDeclaration decl) {
+        String name      = decl.getData(JvmTypes.NAME_OF_CLASS);
+        int    modifiers = Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT | accessFlags(decl.getModifiers());
+
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name        = name;
+        def.access      = modifiers;
+        def.innerAccess = modifiers | Opcodes.ACC_STATIC;
+        def.simpleName  = decl.getNameAsString();
+        def.outerName   = cls.name;
+        def.isMember    = true;
+
+        ClassContext context = new ClassContext(def, decl.getNameAsString(), current, null);
+        classesInMethods.put(def.name, context);
+
+        List<String>                                       parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
+        inherit(context, null, decl.getExtendedTypes(), parameters, rawParams, variablesInSight(decl));
+
+        build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
+    }
+
+    private void memberEnum(com.github.javaparser.ast.body.EnumDeclaration decl) {
+        boolean hasClassBodies = decl.getEntries().stream().anyMatch(e -> !e.getClassBody().isEmpty());
+        if (hasClassBodies) {
+            throw unsupported(decl, "enum constants with class bodies");
+        }
+        String name      = decl.getData(JvmTypes.NAME_OF_CLASS);
+        int    modifiers = Opcodes.ACC_FINAL | Opcodes.ACC_ENUM | accessFlags(decl.getModifiers());
+
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name        = name;
+        def.access      = modifiers;
+        def.innerAccess = modifiers | Opcodes.ACC_STATIC;
+        def.simpleName  = decl.getNameAsString();
+        def.outerName   = cls.name;
+        def.isMember    = true;
+        def.superName   = Enums.ENUM;
+
+        ClassContext context = new ClassContext(def, decl.getNameAsString(), current, null);
+        classesInMethods.put(def.name, context);
+
+        inherit(context, null, decl.getImplementedTypes(), List.of(), variablesInSight(decl));
+
+        List<String> constantNames = new ArrayList<>();
+        for (com.github.javaparser.ast.body.EnumConstantDeclaration entry : decl.getEntries()) {
+            if (!entry.getArguments().isEmpty()) {
+                throw unsupported(entry, "enum constant with arguments");
+            }
+            String eName = entry.getNameAsString();
+            constantNames.add(eName);
+            Ir.FieldDef field = new Ir.FieldDef();
+            field.access     = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM;
+            field.name       = eName;
+            field.descriptor = "L" + def.name + ";";
+            def.fields.add(field);
+        }
+        hierarchy.registerUnit(def.name, new ClassHierarchy.ClassInfo(def.access, def.superName, def.interfaces, null));
+
+        Ir.MethodDef init = new Ir.MethodDef();
+        init.name       = "<init>";
+        init.access     = Opcodes.ACC_PRIVATE;
+        init.descriptor = "(Ljava/lang/String;I)V";
+        init.body       = new Ir.Block();
+        Ir.Local self      = new Ir.Local("this", Type.getObjectType(def.name), 0, true);
+        Ir.Local nameParam = new Ir.Local("$name", Type.getObjectType("java/lang/String"), 1, true);
+        Ir.Local ordParam  = new Ir.Local("$ordinal", Type.INT_TYPE, 2, true);
+        init.params.add(nameParam);
+        init.params.add(ordParam);
+        init.firstFreeSlot = 3;
+        init.body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, Enums.ENUM, "<init>",
+                                                  "(Ljava/lang/String;I)V", false, new Ir.LocalLoad(self),
+                                                  List.of(new Ir.LocalLoad(nameParam), new Ir.LocalLoad(ordParam)))));
+        init.body.add(new Ir.Return(null));
+        def.methods.add(init);
+
+        build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
+        Enums.addSynthetics(def, constantNames);
+    }
+
 
     /** The class with its name, which can be used from here on, in the class itself as well. */
     private ClassContext declareClass(Node decl, String name, int access, int innerAccess) {
@@ -5425,11 +5562,11 @@ public final class IrBuilder {
         return create(type.getInternalName(), descriptor, args, exceptions(owner, "<init>", descriptor, o.getArguments(), null), o);
     }
 
-    private static void instantiable(Class<?> c, Node o) {
+    private void instantiable(Class<?> c, Node o) {
         if (c.isInterface() || java.lang.reflect.Modifier.isAbstract(c.getModifiers())) {
             throw unsupported(o, "creation of an abstract class");
         }
-        if (c.isMemberClass() && !java.lang.reflect.Modifier.isStatic(c.getModifiers())) {
+        if (c.isMemberClass() && !java.lang.reflect.Modifier.isStatic(c.getModifiers()) && inNest(Type.getInternalName(c)) == null) {
             throw unsupported(o, "inner class creation");
         }
     }
@@ -5439,7 +5576,7 @@ public final class IrBuilder {
             return anonymousClass(o);
         }
         if (o.getScope().isPresent()) {
-            throw unsupported(o, "inner class creation");
+            return scopedCreation(o);
         }
         if (isNest) {
             notAVariable(o.getType());
@@ -5464,6 +5601,30 @@ public final class IrBuilder {
         }
         return create(owner, descriptor, arguments(target, descriptor, o.getArguments(), null),
                       exceptions(loaded, "<init>", descriptor, o.getArguments(), target), o);
+    }
+
+    /** {@code new Outer().new Inner(args)} — qualified inner class creation. */
+    private Ir.Expr scopedCreation(ObjectCreationExpr o) {
+        Ir.Expr scope = expression(o.getScope().get());
+        ResolvedConstructorDeclaration target;
+        try {
+            target = o.resolve();
+        } catch (RuntimeException | StackOverflowError e) {
+            throw unsupported(o, "inner class creation");
+        }
+        String owner = internalName(target.declaringType());
+        String descriptor = JvmTypes.descriptor(target, Type.VOID_TYPE);
+        ClassContext context = inNest(owner);
+        if (context != null && context.hasOuterInstance) {
+            List<Ir.Expr> all = new ArrayList<>();
+            all.add(scope);
+            all.addAll(arguments(target, descriptor, o.getArguments(), null));
+            Class<?> loaded = hierarchy.load(owner);
+            Ir.New created = new Ir.New(owner, context.withPassed(descriptor), all);
+            created.exceptions = exceptions(loaded, "<init>", descriptor, o.getArguments(), target);
+            return created;
+        }
+        throw unsupported(o, "inner class creation");
     }
 
     // --------------------------------------------------------------------------------------- lambdas

@@ -60,13 +60,16 @@ public final class IrEmitter {
         }
         if (c.outerName != null) {
             cw.visitNestHost(nest.get(0).name);
-            cw.visitOuterClass(c.outerName, c.outerMethod, c.outerDescriptor);
+            if (!c.isMember) {
+                cw.visitOuterClass(c.outerName, c.outerMethod, c.outerDescriptor);
+            }
         }
         for (Ir.ClassDef nested : nest.subList(1, nest.size())) {
             if (c.outerName == null) {
                 cw.visitNestMember(nested.name);
             }
-            cw.visitInnerClass(nested.name, null, nested.simpleName, nested.innerAccess);
+            String innerOuter = nested.isMember ? nested.outerName : null;
+            cw.visitInnerClass(nested.name, innerOuter, nested.simpleName, nested.innerAccess);
         }
         if (c.components != null) {
             for (Ir.FieldDef f : c.components) {

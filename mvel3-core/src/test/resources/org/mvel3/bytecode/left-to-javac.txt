@@ -45,10 +45,8 @@ int n = switch (onHand) { case 5 -> 1L; default -> 2; }; return n; ==> 1 Integer
 # ---- Classes in a method
 
 class P<T extends Comparable<T>> { T a; P(T a) { this.a = a; } } return new P<>("x").a; ==> x String
-class P { int a = 1; class R { int b = 2; } } return new P().a; ==> 1 Integer
 { class P { int f() { return 1; } } onHand += new P().f(); } { class P { int f() { return 2; } } onHand += new P().f(); } return onHand; ==> 8 Integer changes {onHand=8}
 class P { int f = 1; int g() { return new Object() { int f = 2; int h() { return f * 10 + P.this.f; } }.h(); } } return new P().g(); ==> 21 Integer
-class P { class Q extends P { } } return 1; ==> 1 Integer
 Map<String, Integer> m = new LinkedHashMap<>() { protected boolean removeEldestEntry(Map.Entry<String, Integer> e) { return size() > 1; } }; m.put("a", 1); m.put("b", 2); return m; ==> {b=2}
 Map<String, Integer> m = new HashMap<>() {{ put("a", 1); put("b", 2); }}; return m; ==> {a=1, b=2}
 record P<T extends Number>(T v) { } return new P<>(3).v(); ==> 3 Integer
@@ -56,7 +54,6 @@ class A { static final int X; static { X = 4; } } return A.X; ==> 4 Integer
 class A { final int x; A(int y) { x = y; Supplier<Integer> s = () -> x; onHand = s.get(); } } new A(3); return onHand; ==> 3 Integer changes {onHand=3}
 class A { int x; { y = 4; x = 1; } int y; } return new A().y; ==> 4 Integer
 class A { A(int... x) { } } class B extends A { } return new B() == null ? 1 : 2; ==> 2 Integer
-class A { class B { int f() { return 1; } } int g() { return new B().f(); } } return new A().g(); ==> 1 Integer
 class A { int f() { return Depot.gates; } } class Depot { static int gates = 9; } return new A().f() + Depot.gates; ==> 14 Integer
 
 # ---- Classes with type parameters
@@ -65,10 +62,6 @@ class P<T> { List<T> l = new ArrayList<>(List.of()); String f(T a) { l.add(a); S
 class P<T> { T v; } P p = new P(); p.v = 1; return p.v; ==> 1 Integer
 class P<T> { Supplier<List<T>> g() { return () -> List.of(); } } return new P<String>().g().get(); ==> []
 class P<T> { List<T> l = new ArrayList<>(); List<T> f(Predicate<T> t) { return l.stream().filter(t).collect(Collectors.toList()); } } P<Integer> p = new P<>(); p.l.add(4); return p.f(x -> x > 3); ==> [4]
-
-# ---- Records
-
-record P(int x) { class Q { } } return 1; ==> 1 Integer
 
 # ---- Constants in fields
 
@@ -80,6 +73,4 @@ enum P { A } return 1; ==> 1 Integer
 enum P { A, B } return P.B.ordinal(); ==> 1 Integer
 interface I { int f(); } return 1; ==> 1 Integer
 interface I { int f(int n); } I i = n -> n + 1; return i.f(onHand); ==> 6 Integer
-class A { static class B { int n = 3; } } return new A.B().n; ==> 3 Integer
-class A { int n = 3; class B { int f() { return n; } } } return new A().new B().f(); ==> 3 Integer
 class B { int v = 2; } var a = new B() { static int v = 5; }; return a.v; ==> 5 Integer

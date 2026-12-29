@@ -55,6 +55,11 @@ public final class Ir {
         public String sourceFile;
         /** For a class in a method, the class around it; otherwise null. */
         public String outerName;
+        /**
+         * Whether this is a member type (declared at class level, not in a method).
+         */
+        public boolean isMember;
+
         /** For a class in a method, that method; null where it stands in an initializer. */
         public String outerMethod;
         public String outerDescriptor;

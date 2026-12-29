@@ -933,6 +933,15 @@ class P<T> { List<T> l = new ArrayList<>(); List<T> f(Predicate<? super T> t) { 
 class P<T> { T v; } P<?> p = new P<Integer>(); p.v = null; return p.v; ==> null
 class P<T> { T v; void s(T t) { v = t; } } P<? super Integer> p = new P<Number>(); p.s(1); return p.v; ==> 1 Integer
 
+# ---- Member types inside a class
+
+class A { static class B { int n = 3; } } return new A.B().n; ==> 3 Integer
+class A { int n = 3; class B { int f() { return n; } } } return new A().new B().f(); ==> 3 Integer
+class P { int a = 1; class R { int b = 2; } } return new P().a; ==> 1 Integer
+class P { class Q extends P { } } return 1; ==> 1 Integer
+class A { class B { int f() { return 1; } } int g() { return new B().f(); } } return new A().g(); ==> 1 Integer
+record P(int x) { class Q { } } return 1; ==> 1 Integer
+
 # ---- Records
 
 record P(int x, String y) { } return new P(1, "a").x() + new P(1, "a").y(); ==> 1a String
