@@ -1,0 +1,440 @@
+package org.mvel3.sandbox.runtime;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.mvel3.sandbox.Limits;
+import org.mvel3.sandbox.runtime.LimitReached.Limit;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.ConcurrentModificationException;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Hashtable;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Collections of the host that a script may change. {@link ListsLikeJavaTest} and {@link MapsLikeJavaTest} compare them with the JDK. */
+@Timeout(60)
+class ChangingHostTest {
+
+    private final Boundary boundary = boundary(Limits.DEFAULT);
+
+    private static Boundary boundary(Limits limits) {
+        return new Boundary(new Values(Meter.open(limits), BoundaryTest.HOST_OBJECTS), 20);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T change(Object host) {
+        return (T) boundary.enterToChange(host);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T read(Object host) {
+        return (T) boundary.enter(host);
+    }
+
+    private ScriptArrayList<Object> list(Object... elements) {
+        return list(boundary, elements);
+    }
+
+    private static ScriptArrayList<Object> list(Boundary boundary, Object... elements) {
+        return new ScriptArrayList<>(boundary.values, elements.clone(), elements.length);
+    }
+
+    /** What is in a list stays the same object if it is only moved, and what the script puts in is a copy. */
+    @Test
+    void elementsKeepTheirIdentity() {
+        List<Object> one   = new ArrayList<>(List.of(1));
+        List<Object> two   = new ArrayList<>(List.of(2));
+        String[]     array = {"a"};
+        for (List<Object> host : List.<List<Object>>of(new ArrayList<>(), new LinkedList<>(), new CopyOnWriteArrayList<>())) {
+            host.addAll(List.of(two, one, array));
+            List<Object> view = change(host);
+            view.sort((a, b) -> a instanceof List<?> l && b instanceof List<?> r ? (Integer) l.get(0) - (Integer) r.get(0) : 0);
+            view.replaceAll(e -> e);
+            view.removeIf(e -> false);
+            view.add(5);
+            view.removeIf(e -> e.equals(5));
+
+            assertThat(host).hasSize(3);
+            assertThat(host.get(0)).isSameAs(one);
+            assertThat(host.get(1)).isSameAs(two);
+            assertThat(host.get(2)).isSameAs(array);
+        }
+        Map<Object, Object> map = new HashMap<>(Map.of("a", one));
+        this.<Map<Object, Object>>change(map).replaceAll((k, v) -> v);
+        this.<Map<Object, Object>>change(map).compute("a", (k, v) -> v);
+        assertThat(map.get("a")).isSameAs(one);
+
+        ScriptArrayList<Object> own  = list(1);
+        List<Object>            host = new ArrayList<>();
+        this.<List<Object>>change(host).add(own);
+        own.add(2);
+        assertThat(host).isEqualTo(List.of(List.of(1)));
+        assertThat(host.get(0)).isExactlyInstanceOf(ArrayList.class);
+    }
+
+    @Test
+    void whatIsInsideIsStillForReading() {
+        List<Object>        inner = new ArrayList<>(List.of(1));
+        List<Object>        list  = change(new ArrayList<>(List.of(inner)));
+        Map<Object, Object> map   = change(new HashMap<>(Map.of("k", inner)));
+        for (Object reached : List.of(list.get(0), list.iterator().next(), list.subList(0, 1).get(0), list.remove(0), map.get("k"), map.values().iterator().next(), map.put("k", 1))) {
+            assertThatThrownBy(() -> ScriptMap.<List<Object>>cast(reached).add(1)).isInstanceOf(UnsupportedOperationException.class);
+        }
+        assertThat(inner).hasSize(1);
+        assertThat((Object) read(inner)).isSameAs(read(inner));
+        assertThat((Object) change(inner)).isSameAs(change(inner)).isNotSameAs(read(inner));
+    }
+
+    /** In Java this adds to the list in the map. Here the map has a copy, so it must not look as if it worked. */
+    @Test
+    void whatComputeIfAbsentGivesIsWhatIsInTheMap() {
+        Map<Object, Object> host = new HashMap<>();
+        Map<Object, Object> view = change(host);
+        List<Object>        got  = ScriptMap.cast(view.computeIfAbsent("k", k -> list(1)));
+
+        assertThat(host).hasToString("{k=[1]}");
+        assertThatThrownBy(() -> got.add(2)).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(view.get("k")).isSameAs(got);
+    }
+
+    enum Size {
+        SMALL, LARGE {}
+    }
+
+    @Test
+    void mapsAndSetsWithSimpleKeysCanBeChanged() {
+        for (Object[] keys : new Object[][] {{"a", "b"}, {1, 2}, {1L, 2L}, {new UUID(1, 1), new UUID(1, 2)}, {Size.SMALL, Size.LARGE}}) {
+            for (Map<Object, Object> host : List.<Map<Object, Object>>of(new HashMap<>(), new LinkedHashMap<>(), new ConcurrentHashMap<>(), new TreeMap<>())) {
+                Map<Object, Object> view = change(host);
+                view.put(keys[0], 1);
+                view.put(keys[1], 2);
+                view.merge(keys[1], 5, (a, b) -> (Integer) a + (Integer) b);
+                view.entrySet().forEach(e -> {if (e.getKey().equals(keys[0])) {e.setValue(9);}});
+                assertThat(host.get(keys[0])).isEqualTo(9);
+                view.remove(keys[0]);
+                assertThat(host).isEqualTo(Map.of(keys[1], 7));
+                view.keySet().removeIf(k -> true);
+                assertThat(host).isEmpty();
+            }
+            for (Set<Object> host : List.<Set<Object>>of(new HashSet<>(), new LinkedHashSet<>(), new TreeSet<>())) {
+                Set<Object> view = change(host);
+                assertThat(view.add(keys[0])).isTrue();
+                assertThat(view.add(keys[0])).isFalse();
+                assertThat(view.addAll(list(keys))).isTrue();
+                assertThat(view.addAll(list(keys))).isFalse();
+                assertThat(view.retainAll(list(keys[1]))).isTrue();
+                assertThat(host).isEqualTo(Set.of(keys[1]));
+                view.clear();
+                assertThat(host).isEmpty();
+            }
+        }
+    }
+
+    /** Decision 2 of the plan. A map with other keys can get very slow, and stays so. */
+    @Test
+    void otherMapsAndKeysAreRefused() {
+        Map<Object, Object> texts = new HashMap<>(Map.of("a", 1));
+        Map<Object, Object> view  = change(texts);
+        for (Consumer<Map<Object, Object>> change : List.<Consumer<Map<Object, Object>>>of(m -> m.put(1L, 1), m -> m.put(null, 1), m -> m.put(1.0, 1), m -> m.put(list(1), 1), m -> m.put('a', 1), m -> m.computeIfAbsent(1, k -> 1),
+                                                                                           m -> m.merge(1, 1, (a, b) -> 1), m -> m.putAll(new FixedMap<>(boundary.values, new Object[] {"b", 1, 2L, 1}, true, true)))) {
+            assertThatThrownBy(() -> change.accept(view)).isInstanceOf(SecurityException.class).hasMessageContaining("cannot change this map or set").hasMessageContaining("Grant a method");
+        }
+        assertThat(texts).isEqualTo(Map.of("a", 1));
+
+        Map<Object, Object> empty = new HashMap<>();
+        assertThatThrownBy(() -> this.<Map<Object, Object>>change(empty).putAll(new FixedMap<>(boundary.values, new Object[] {"b", 1, 2L, 1}, true, true))).hasMessageContaining("of one class");
+        this.<Map<Object, Object>>change(empty).put(1L, 1);
+        assertThat(empty).hasSize(1);
+
+        Map<Object, Object> mixed = new HashMap<>(Map.of("a", 1, 2L, 2));
+        Map<Object, Object> dates = new HashMap<>(Map.of(java.time.LocalDate.EPOCH, 1));
+        Map<Object, Object> own   = new HashMap<>() {
+            private static final long serialVersionUID = 1L;
+        };
+        own.put("a", 1);
+        Map<Object, Object> sorted = new TreeMap<>(Collections.reverseOrder());
+        sorted.put("a", 1);
+        for (Map<Object, Object> host : List.<Map<Object, Object>>of(mixed, dates, own, sorted, new Hashtable<>(Map.of("a", 1)), Collections.unmodifiableMap(texts), new java.util.WeakHashMap<>(Map.of("a", 1)))) {
+            Map<Object, Object> other = change(host);
+            Map<Object, Object> old   = new HashMap<>(host);
+            Object              key   = host.keySet().iterator().next();
+            for (Consumer<Map<Object, Object>> change : List.<Consumer<Map<Object, Object>>>of(m -> m.put(key, 5), m -> m.put("new", 5), m -> m.remove(key), m -> m.replaceAll((k, v) -> 7), m -> m.keySet().removeIf(k -> true),
+                                                                                               m -> m.entrySet().iterator().next().setValue(6), m -> {
+                Iterator<?> all = m.keySet().iterator();
+                all.next();
+                all.remove();
+            })) {
+                assertThatThrownBy(() -> change.accept(other)).as(host.getClass().getName()).isInstanceOf(SecurityException.class);
+            }
+            assertThat(host).isEqualTo(old);
+            assertThat(other.get(key)).isEqualTo(old.get(key));
+        }
+        assertThatThrownBy(() -> change(new ArrayDeque<>())).isInstanceOf(SecurityException.class).hasMessageContaining("can only change a List, Set or Map");
+    }
+
+    /** The host, or another evaluation, can change the map in between. */
+    @Test
+    void theKeysAreLookedAtAgainIfTheHostChangesThem() {
+        Map<Object, Object> host = new HashMap<>();
+        Map<Object, Object> view = change(host);
+        view.put("a", 1);
+        host.put(5L, 1);
+        assertThatThrownBy(() -> view.put("b", 1)).isInstanceOf(SecurityException.class);
+        host.clear();
+        view.put(7, 1);
+        Boundary            inner = new Boundary(new Values(Meter.open(Limits.DEFAULT, boundary.meter), BoundaryTest.HOST_OBJECTS), 20);
+        Map<Object, Object> other = ScriptMap.cast(inner.enterToChange(host));
+        assertThatThrownBy(() -> other.put("a", 1)).isInstanceOf(SecurityException.class);
+        other.put(8, 1);
+        view.put(9, 1);
+        assertThat(host.keySet()).isEqualTo(Set.of(7, 8, 9));
+    }
+
+    @Test
+    void aListInUseCannotBeChanged() {
+        List<Consumer<List<Object>>> changes = List.of(l -> l.add(1), l -> l.set(0, 1), l -> l.remove(0), List::clear, l -> l.sort(null), l -> l.replaceAll(e -> 1), l -> l.removeIf(e -> true), l -> l.subList(0, 1).clear());
+        for (List<Object> host : List.of(new ArrayList<Object>(List.of(3, 2, 1)), new LinkedList<Object>(List.of(3, 2, 1)))) {
+            List<Object> view    = change(host);
+            List<Object> reading = read(host);
+            for (Consumer<List<Object>> change : changes) {
+                Runnable now = () -> change.accept(view);
+                assertInUse(() -> view.removeIf(e -> run(now)));
+                assertInUse(() -> view.replaceAll(e -> run(now)));
+                assertInUse(() -> view.sort((a, b) -> run(now) ? 1 : 0));
+                assertInUse(() -> view.subList(0, 2).removeIf(e -> run(now)));
+                assertInUse(() -> view.subList(0, 2).sort((a, b) -> run(now) ? 1 : 0));
+                assertInUse(() -> view.removeIf(e -> run(() -> change.accept(view.subList(0, 2)))));
+                ((HostList<Object>) reading).lock(); // as when one of its methods runs an equals of the script
+                assertInUse(now);
+                ((HostList<Object>) reading).unlock();
+            }
+            assertThat(host).containsExactly(3, 2, 1);
+            view.add(0);
+            assertThat(host).containsExactly(3, 2, 1, 0);
+        }
+        Map<Object, Object> host = new LinkedHashMap<>(Map.of("a", 1));
+        Map<Object, Object> view = change(host);
+        for (Consumer<Map<Object, Object>> change : List.<Consumer<Map<Object, Object>>>of(m -> m.put("a", 2), m -> m.put("b", 2), m -> m.remove("a"), Map::clear, m -> m.replaceAll((k, v) -> 3), m -> m.keySet().clear())) {
+            assertInUse(() -> view.computeIfAbsent("c", k -> run(() -> change.accept(view))));
+            assertInUse(() -> view.replaceAll((k, v) -> run(() -> change.accept(view))));
+            assertInUse(() -> view.values().removeIf(v -> run(() -> change.accept(view))));
+        }
+        assertThat(host).hasToString("{a=1}");
+        view.put("b", 2);
+        assertThat(host).hasSize(2);
+    }
+
+    private static boolean run(Runnable code) {
+        code.run();
+        return true;
+    }
+
+    private static void assertInUse(Runnable code) {
+        assertThatThrownBy(code::run).isInstanceOf(IllegalStateException.class).hasMessageContaining("while one of its methods goes through it");
+    }
+
+    /** A function can call a member of the host that changes the same collection. */
+    @Test
+    void changesByTheHostInBetweenAreNoticed() {
+        List<Object> list = new ArrayList<>(List.of(1, 2, 3));
+        List<Object> view = change(list);
+        for (Runnable code : List.<Runnable>of(() -> view.removeIf(e -> list.add(9)), () -> view.replaceAll(e -> list.add(9)), () -> view.sort((a, b) -> {
+            list.add(9);
+            return -1;
+        }))) {
+            assertThatThrownBy(code::run).isInstanceOf(ConcurrentModificationException.class);
+            assertThat(list.subList(0, 3)).containsExactly(1, 2, 3);
+            list.subList(3, list.size()).clear();
+        }
+        Map<Object, Object> map     = new HashMap<>(Map.of("a", 1));
+        Map<Object, Object> mapView = change(map);
+        assertThatThrownBy(() -> mapView.computeIfAbsent("b", k -> map.put("c", 2) == null)).isInstanceOf(ConcurrentModificationException.class);
+        assertThatThrownBy(() -> mapView.compute("a", (k, v) -> map.remove("a"))).isInstanceOf(ConcurrentModificationException.class);
+        assertThatThrownBy(() -> mapView.keySet().removeIf(k -> map.put("d", 1) == null)).isInstanceOf(ConcurrentModificationException.class);
+        assertThat(map.keySet()).isEqualTo(Set.of("c", "d"));
+    }
+
+    /** At whatever step or byte the limit comes, the host's collection is as before a call or as after it. */
+    @Test
+    void theLimitComesBetweenChanges() {
+        List<Consumer<List<Object>>> lists = List.of(l -> l.add(9), l -> l.sort(null), l -> l.removeIf(e -> e.equals(3)), l -> l.replaceAll(e -> (Integer) e + 1), l -> l.subList(1, 3).clear(), l -> l.remove((Object) 5), l -> l.set(0, 7),
+                                                     l -> l.add(1, 8), l -> l.addAll(1, l), List::clear);
+        List<Consumer<Map<Object, Object>>> maps = List.of(m -> m.put("x", 1), m -> m.putAll(m), m -> m.replaceAll((k, v) -> 2), m -> m.keySet().removeIf(k -> k.equals("b") || k.equals("c")), m -> m.computeIfAbsent("n", k -> 5),
+                                                           m -> m.merge("n", 2, (a, b) -> (Integer) a + (Integer) b), m -> m.values().remove(7), m -> m.entrySet().iterator().next().setValue(4), Map::clear);
+        checkLimits(lists, () -> new ArrayList<>(List.of(5, 3, 4, 3, 2, 1)));
+        checkLimits(lists, () -> new LinkedList<>(List.of(5, 3, 4, 3, 2, 1)));
+        checkLimits(maps, () -> new LinkedHashMap<>(new TreeMap<>(Map.of("a", 1, "b", 2, "c", 3, "d", 4))));
+        checkLimits(maps, () -> new TreeMap<>(Map.of("a", 1, "b", 2, "c", 3, "d", 4)));
+    }
+
+    private static <T> void checkLimits(List<Consumer<T>> script, java.util.function.Supplier<T> make) {
+        T            java   = make.get();
+        List<String> states = new ArrayList<>(List.of(java.toString()));
+        for (Consumer<T> call : script) {
+            call.accept(java);
+            states.add(java.toString());
+        }
+        for (boolean isMemory : new boolean[] {false, true}) {
+            for (int limit = 1; ; limit++) {
+                T   host = make.get();
+                int done = 0;
+                try {
+                    Boundary own  = boundary(isMemory ? Limits.DEFAULT.withAllocatedBytes(8L * limit) : Limits.DEFAULT.withSteps(limit));
+                    T        view = ScriptMap.cast(own.enterToChange(host));
+                    for (Consumer<T> call : script) {
+                        call.accept(view);
+                        done++;
+                    }
+                    assertThat(host.toString()).isEqualTo(states.get(done));
+                    assertThat(limit).isGreaterThan(50);
+                    break;
+                } catch (LimitReached e) {
+                    assertThat(host.toString()).as("limit " + limit).isEqualTo(states.get(done));
+                }
+            }
+        }
+    }
+
+    @Test
+    void whatTheHostRefusesIsPassedOnAndChangesNothing() {
+        for (List<Object> host : List.of(List.<Object>of(1, 2), Collections.unmodifiableList(new ArrayList<Object>(List.of(1, 2))), Arrays.<Object>asList(1, 2))) {
+            assertThatThrownBy(() -> this.<List<Object>>change(host).add(3)).isInstanceOf(UnsupportedOperationException.class);
+            assertThat(host).containsExactly(1, 2);
+        }
+        Map<Object, Object> host = new ConcurrentHashMap<>(Map.of("a", 1));
+        assertThatThrownBy(() -> this.<Map<Object, Object>>change(host).putAll(new FixedMap<>(boundary.values, new Object[] {"b", 1, "c", null}, false, true))).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> this.<Map<Object, Object>>change(host).replaceAll((k, v) -> null)).isInstanceOf(NullPointerException.class);
+        assertThat(host).isEqualTo(Map.of("a", 1));
+    }
+
+    @Test
+    void codeOfTheScriptCannotBePutIn() {
+        Runnable     lambda = () -> {};
+        List<Object> host   = new ArrayList<>(List.of(1));
+        Map<Object, Object> map = new HashMap<>(Map.of("a", 1));
+        for (Object object : List.of(lambda, list(lambda), Optional.of(lambda))) {
+            for (Runnable code : List.<Runnable>of(() -> this.<List<Object>>change(host).add(object), () -> this.<List<Object>>change(host).set(0, object), () -> this.<List<Object>>change(host).addAll(list(1, object)),
+                                                   () -> this.<List<Object>>change(host).replaceAll(e -> object), () -> this.<Map<Object, Object>>change(map).put("b", object),
+                                                   () -> this.<Map<Object, Object>>change(map).replaceAll((k, v) -> object))) {
+                assertThatThrownBy(code::run).isInstanceOf(SecurityException.class);
+            }
+        }
+        assertThat(host).containsExactly(1);
+        assertThat(map).isEqualTo(Map.of("a", 1));
+    }
+
+    @Test
+    void aLinkedListCanBeChangedAsADeque() {
+        LinkedList<Object> host = new LinkedList<>();
+        Deque<Object>      java = new LinkedList<>();
+        Deque<Object>      view = change(host);
+        for (Consumer<Deque<Object>> call : List.<Consumer<Deque<Object>>>of(d -> d.addFirst(1), d -> d.addLast(2), d -> d.offer(3), d -> d.offerFirst(3), d -> d.offerLast(1), d -> d.push(4), d -> d.removeLastOccurrence(3), Deque::pop, Deque::poll,
+                                                                             d -> d.removeFirstOccurrence(2), Deque::pollLast, Deque::pollFirst, Deque::pollFirst)) {
+            call.accept(view);
+            call.accept(java);
+            assertThat(host).isEqualTo(java);
+        }
+        view.add(1);
+        assertThat(view.getFirst()).isEqualTo(1);
+        assertThat(view.removeLast()).isEqualTo(1);
+        for (Consumer<Deque<Object>> call : List.<Consumer<Deque<Object>>>of(Deque::remove, Deque::removeFirst, Deque::removeLast, Deque::pop)) {
+            assertThatThrownBy(() -> call.accept(view)).isInstanceOf(java.util.NoSuchElementException.class);
+        }
+        assertThat(view.pollLast()).isNull();
+    }
+
+    @Test
+    void aViewForChangingLeavesAsTheCollectionItself() {
+        List<Object>        list = new ArrayList<>(List.of(1, 2));
+        Map<Object, Object> map  = new HashMap<>(Map.of("a", 1));
+        for (Object host : List.of(list, map)) {
+            assertThat(boundary.result(change(host))).isSameAs(host);
+            assertThat(boundary.argument(change(host), Object.class)).isSameAs(host);
+            assertThat(boundary.store(change(host), Object.class)).isSameAs(host);
+        }
+        Object part = this.<List<Object>>change(list).subList(0, 1);
+        assertThat(boundary.result(part)).isExactlyInstanceOf(ArrayList.class).isEqualTo(List.of(1));
+        assertThat(boundary.argument(part, Object.class)).isExactlyInstanceOf(ArrayList.class);
+    }
+
+    /** The case that the review of step 7 found: a member of the host puts what it gets somewhere that the script may change. */
+    @Test
+    void whatCameInForReadingCannotBeChangedByWayOfTheHost() {
+        List<Object>        inner  = new ArrayList<>(List.of(1));
+        Map<Object, Object> byName = new HashMap<>(Map.of("a", inner));
+        List<List<Object>>  hosts  = List.of(new ArrayList<>(List.of(inner)), new LinkedList<>(List.of(inner)), new ArrayList<>(List.of(byName)), new ArrayList<>(List.of(Optional.of(inner))),
+                                             new ArrayList<>(List.of(Map.entry(1, inner))), new ArrayList<>(List.<Object>of(new Object[] {inner})), new ArrayList<>(List.of(new LinkedHashSet<>(List.of(inner)))), new ArrayList<>(List.of(byName.values())));
+        for (List<Object> matrix : hosts) {
+            List<Object> registry = new ArrayList<>((Collection<?>) boundary.argument(read(matrix), Collection.class));
+            Object       reached  = registry.get(0);
+            if (reached instanceof Map<?, ?> map) {reached = map.values();}
+            if (reached instanceof Optional<?> optional) {reached = optional.get();}
+            if (reached instanceof Map.Entry<?, ?> entry) {reached = entry.getValue();}
+            if (reached instanceof Object[] array) {reached = array[0];}
+            if (((Collection<?>) reached).iterator().next() instanceof Collection<?> deeper) {reached = deeper;}
+            Collection<Object> got = ScriptMap.cast(reached);
+            assertThat(got.toString()).isEqualTo("[1]");
+            assertThatThrownBy(() -> got.add(2)).isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(got::clear).isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> got.remove(1)).isInstanceOf(UnsupportedOperationException.class);
+            if (got instanceof List<Object> list) {assertThatThrownBy(() -> this.<List<Object>>change(list).set(0, 2)).isInstanceOf(UnsupportedOperationException.class);}
+        }
+        assertThat(inner).containsExactly(1);
+    }
+
+    @Test
+    void viewsForTheHostReadLikeTheCollection() {
+        Map<Object, Object> ignoresCase = new TreeMap<>(ScriptMap.<java.util.Comparator<Object>>cast(String.CASE_INSENSITIVE_ORDER));
+        ignoresCase.put("a", new ArrayList<>(List.of(1)));
+        ignoresCase.put("b", null);
+        for (Object host : List.of(new ArrayList<>(Arrays.asList(1, null, List.of(2))), new LinkedList<>(List.of(1, 2, 3)), new LinkedHashSet<>(List.of(1, List.of(2))), ignoresCase, new HashMap<>(Map.of("k", Map.of(1, List.of(2)))))) {
+            Object view = boundary.argument(read(host), Object.class);
+            assertThat(view).isNotSameAs(host).isEqualTo(host).hasToString(host.toString());
+            assertThat(host).isEqualTo(view);
+            assertThat(view.hashCode()).isEqualTo(host.hashCode());
+            assertThat(boundary.argument(read(view), Object.class)).isSameAs(view);
+        }
+        Map<Object, Object> view = ScriptMap.cast(boundary.argument(read(ignoresCase), Map.class));
+        assertThat(view.get("A")).isEqualTo(List.of(1));
+        assertThat(view.containsKey("B")).isTrue();
+        boundary.meter.close();
+        assertThat(view).hasSize(2); // the host can keep it
+    }
+
+    @Test
+    void workOnTheHostIsCharged() {
+        List<Object> list = new ArrayList<>(Collections.nCopies(100_000, 1));
+        MeterTest.assertOver(Limit.STEPS, () -> {while (true) {ScriptMap.<List<Object>>cast(boundary.enterToChange(list)).add(0, 1);}});
+        assertThat(list.size()).isLessThan(101_000);
+        Map<Object, Object> map = new HashMap<>();
+        MeterTest.assertOver(Limit.STEPS, () -> {
+            Map<Object, Object> view = ScriptMap.cast(boundary(Limits.DEFAULT).enterToChange(map));
+            for (int i = 0; ; i++) {view.put(i, i);}
+        });
+        assertThat(map.size()).isBetween(50_000, 200_000);
+        Boundary own = boundary(Limits.DEFAULT.withAllocatedBytes(1 << 20).withSteps(Long.MAX_VALUE));
+        MeterTest.assertOver(Limit.MEMORY, () -> {while (true) {ScriptMap.<List<Object>>cast(own.enterToChange(list)).add(1);}});
+    }
+}

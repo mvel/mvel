@@ -19,8 +19,6 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.NavigableMap;
-import java.util.NavigableSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
@@ -65,7 +63,8 @@ final class Boundary {
     final Meter  meter;
 
     private final int                  maxDepth;
-    private final Map<Object, Object>  views = new IdentityHashMap<>();
+    private final Map<Object, Object>  views           = new IdentityHashMap<>();
+    private final Map<Object, Object>  viewsToChange   = new IdentityHashMap<>();
 
     /** @param maxDepth how deep collections can be nested in what leaves */
     Boundary(Values values, int maxDepth) {
@@ -109,13 +108,33 @@ final class Boundary {
         }
     }
 
+    /** What a script gets for a collection of the host that the policy lets it change. What is in the collection is for reading all the same. */
+    Object enterToChange(Object object) {
+        if (object == null) {return null;}
+        Object reading = enter(object);
+        if (reading == object) {return object;}
+        Object known = viewsToChange.get(object);
+        if (known != null) {return known;}
+        meter.object(6);
+        Object view;
+        switch (KIND.get(object.getClass())) {
+            case LIST: view = new ChangingHostList<>(this, ScriptMap.cast(object), (HostList<?>) reading); break;
+            case LINKED_LIST: view = new ChangingHostList.Linked<>(this, ScriptMap.cast(object), (HostList<?>) reading); break;
+            case SET: view = new HostSet<>(this, ScriptMap.cast(object), (HostSet<?>) reading); break;
+            case MAP: view = new HostTable.OfMap<>(this, ScriptMap.cast(object), (HostTable<?, ?>) reading); break;
+            default: throw new SecurityException("A script can only change a List, Set or Map of the application, not a " + object.getClass().getName());
+        }
+        viewsToChange.put(object, view);
+        return view;
+    }
+
     private Object view(Kind kind, Object host) {
         switch (kind) {
             case LIST: return new HostList<>(this, (List<?>) host);
             case LINKED_LIST: return new HostEnds.OfList<>(this, (List<?>) host);
-            case SET: return new HostSet<>(this, (Set<?>) host);
+            case SET: return new HostSet<>(this, ScriptMap.cast(host), null);
             case DEQUE: return new HostEnds.OfDeque<>(this, (Deque<?>) host);
-            case MAP: return new HostTable.OfMap<>(this, (Map<?, ?>) host);
+            case MAP: return new HostTable.OfMap<>(this, ScriptMap.cast(host), null);
             default: return new HostCollection<>(this, (Collection<?>) host);
         }
     }
@@ -157,7 +176,7 @@ final class Boundary {
     private enum To {
         /** The host gets back its own collection. */
         RESULT,
-        /** It gets a view of the JDK that cannot be changed. Collections in it are the host's own. */
+        /** It gets a view that cannot be changed, nor can what is in it. */
         ARGUMENT,
         /** It gets a copy. Otherwise a script could read the same collection from the new place, where it can perhaps be changed. */
         STORE,
@@ -189,13 +208,13 @@ final class Boundary {
         if (Values.isPlain(object)) {return object;}
         meter.step();
         if (object instanceof ScriptValue value && value.session() != values) {throw new SecurityException("A collection of another evaluation");}
-        if (object instanceof HostView view) {
-            if (to == To.RESULT) {return view.host();}
+        if (object instanceof HostView view && !view.isPart()) {
+            if (to == To.RESULT || to != To.KEY && view.isForChanging() && type.isInstance(view.host())) {return view.host();}
             if (to == To.ARGUMENT) {
-                Object unmodifiable = unmodifiable(view.host());
-                if (type.isInstance(unmodifiable)) {
+                Object readOnly = ReadOnly.of(view.host());
+                if (type.isInstance(readOnly)) {
                     meter.object(2);
-                    return unmodifiable;
+                    return readOnly;
                 }
             }
         }
@@ -219,7 +238,7 @@ final class Boundary {
             } else {
                 copy = copyCollection((ScriptCollection<?>) object, inner);
             }
-            if (to == To.KEY && object instanceof HostView view) {return view.host();} // what is in it is checked now
+            if (to == To.KEY && object instanceof HostView view && !view.isPart()) {return view.host();} // what is in it is checked now
             if (!type.isInstance(copy)) {throw new SecurityException("A copy of this collection is a " + copy.getClass().getName() + ", but the application wants a " + type.getName());}
             return copy;
         } finally {
@@ -231,17 +250,6 @@ final class Boundary {
         if (to != To.KEY) {return values.others.leave(object);}
         values.others.checkKey(object);
         return object;
-    }
-
-    private static Object unmodifiable(Object host) {
-        if (host instanceof List<?> list) {return Collections.unmodifiableList(list);}
-        if (host instanceof NavigableSet<?> set) {return Collections.unmodifiableNavigableSet(set);}
-        if (host instanceof SortedSet<?> set) {return Collections.unmodifiableSortedSet(set);}
-        if (host instanceof Set<?> set) {return Collections.unmodifiableSet(set);}
-        if (host instanceof Collection<?> collection) {return Collections.unmodifiableCollection(collection);}
-        if (host instanceof NavigableMap<?, ?> map) {return Collections.unmodifiableNavigableMap(map);}
-        if (host instanceof SortedMap<?, ?> map) {return Collections.unmodifiableSortedMap(map);}
-        return Collections.unmodifiableMap((Map<?, ?>) host);
     }
 
     private Object copyCollection(ScriptCollection<?> collection, java.util.function.UnaryOperator<Object> inner) {

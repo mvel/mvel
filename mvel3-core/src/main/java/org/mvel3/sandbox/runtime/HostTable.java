@@ -1,26 +1,51 @@
 package org.mvel3.sandbox.runtime;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.SortedSet;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A map or set of the host, for reading. What is asked for is looked up by the host's own collection, so one that ignores case does so here as well.
+ * A map or set of the host, for reading, and if the policy allows it, for changing. What is asked for is looked up by the host's own collection, so one that ignores case does so here as well.
  *
  * <p>There the methods of the key that is asked for run, which {@link Boundary#key} has checked. In a few cases methods of the host's own keys would run too, without a grant. Then this class goes through the
  * keys and compares them itself.
+ *
+ * <p>A script can choose keys with equal hashes, on which a map of the JDK gets very slow and stays so. It copes if all keys are of one class that has an order of its own. So a script can change only an exact
+ * class of the JDK, whose keys are all of one simple class.
+ *
+ * <p>As in {@link ChangingHostList}, all code of the script runs first, then all is charged, and then the host's collection is changed.
  */
 abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
 
     final Boundary boundary;
 
-    HostTable(Boundary boundary) {
+    /** The view of the same collection for reading, if this one is for changing; else null. */
+    private final HostTable<?, ?> reading;
+
+    /** The class of all keys, and the size for which it was found out. If the size is another one, somebody else has changed the collection. */
+    private Class<?> keyClass;
+    private int      keysSeen = -1;
+
+    HostTable(Boundary boundary, HostTable<?, ?> reading) {
         super(boundary.values);
         this.boundary = boundary;
+        this.reading  = reading;
+    }
+
+    @Override
+    public final boolean isForChanging() {
+        return reading != null;
     }
 
     /** The value for a key, not yet entered, or {@link #NOTHING}. */
@@ -29,6 +54,16 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
     abstract boolean isInHost(Object key);
 
     abstract int sizeInHost();
+
+    /** The keys themselves. */
+    abstract Set<?> keysInHost();
+
+    /** Puts what has left already. For a set the value has no meaning. */
+    abstract void putInHost(Object key, Object value);
+
+    abstract void removeInHost(Object key);
+
+    abstract void clearHost();
 
     static final Object NOTHING = new Object();
 
@@ -46,13 +81,15 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
     /** The iterator of the host notices changes itself, and some classes count all entries to know their size. */
     @Override
     final int changes() {
-        return 0;
+        return changes;
     }
 
     @Override
     final Node<K, V> find(Object key) {
         if (isSearchedHere(key)) {return search(key);}
+        int    size  = sizeInHost();
         Object value = ask(key, this::valueInHost, NOTHING);
+        lastPlace = size + 1L; // to notice whether the host adds or removes something before we do
         return value == NOTHING ? null : node(key, boundary.enter(value));
     }
 
@@ -104,6 +141,7 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
     }
 
     private Node<K, V> search(Object key) {
+        lastPlace = UNKNOWN;
         for (Iterator<Node<K, V>> all = nodes(); all.hasNext(); ) {
             Node<K, V> node = all.next();
             if (values.equal(key, node.key)) {return node;}
@@ -123,6 +161,7 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         private final boolean     isFast;
 
         Nodes(HostTable<K, V> table, Iterator<T> host) {
+            this.table  = table;
             this.host   = host;
             this.meter  = table.meter;
             this.isFast = Boundary.isFast(table.host());
@@ -130,6 +169,9 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         }
 
         abstract Node<K, V> node(T next);
+
+        private final HostTable<K, V> table;
+        private       Object          key;
 
         @Override
         public boolean hasNext() {
@@ -140,46 +182,219 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         public Node<K, V> next() {
             meter.step();
             if (!isFast) {meter.checkTime();}
-            return node(host.next());
+            Node<K, V> next = node(host.next());
+            key = next.key;
+            return next;
         }
 
         @Override
         public void remove() {
-            throw HostView.readOnly();
+            table.checkChange();
+            Class<?> type = checkKey(key, table.keyClass());
+            table.chargeChange(key);
+            host.remove();
+            table.changed(type);
         }
     }
 
+    // Changing
+
+    private static final Set<Class<?>> CHANGEABLE = Set.of(HashMap.class, LinkedHashMap.class, ConcurrentHashMap.class, TreeMap.class, HashSet.class, LinkedHashSet.class, TreeSet.class);
+
     @Override
     final void checkChange() {
-        throw HostView.readOnly();
+        if (reading == null) {throw HostView.readOnly();}
+        if (locks > 0 || reading.locks > 0) {throw ScriptCollection.inUse();}
+        Object host = host();
+        if (!CHANGEABLE.contains(host.getClass())) {
+            throw refused("only a HashMap, LinkedHashMap, ConcurrentHashMap, TreeMap, HashSet, LinkedHashSet or TreeSet can be changed, not a " + host.getClass().getName());
+        }
+        if (host instanceof SortedMap<?, ?> map && map.comparator() != null || host instanceof SortedSet<?> set && set.comparator() != null) {throw refused("one with a comparator of its own cannot be changed");}
+    }
+
+    private static SecurityException refused(String why) {
+        return new SecurityException("A script cannot change this map or set of the application: " + why + ". Grant a method of the application that does it");
+    }
+
+    private static Class<?> simpleClass(Object key) {
+        if (key instanceof Enum<?> constant) {return constant.getDeclaringClass();}
+        if (key instanceof String || key instanceof Integer || key instanceof Long || key instanceof java.util.UUID) {return key.getClass();}
+        throw refused("its keys or elements must be String, Integer, Long, UUID or enum constants, not " + (key == null ? "null" : key.getClass().getName()));
+    }
+
+    /**
+     * Checks a key that is to be added, removed or gets another value.
+     *
+     * @param known the class of the keys before it, or null if there is none
+     * @return the class of all keys
+     */
+    private static Class<?> checkKey(Object key, Class<?> known) {
+        Class<?> type = simpleClass(key);
+        if (known != null && type != known) {throw refused("all its keys or elements must be of one class, but there are " + known.getName() + " and " + type.getName());}
+        return type;
+    }
+
+    /** The class of the keys that are there, or null if there is none. */
+    private Class<?> keyClass() {
+        int size = sizeInHost();
+        if (size == keysSeen) {return keyClass;}
+        meter.steps(size);
+        meter.checkTime();
+        Class<?> found = null;
+        for (Object key : keysInHost()) {
+            if (key != null) {found = checkKey(key, found);}
+        }
+        keyClass = found;
+        keysSeen = size;
+        return found;
+    }
+
+    private void changed(Class<?> type) {
+        changes++;
+        keysSeen = sizeInHost();
+        keyClass = keysSeen == 0 ? null : type;
+    }
+
+    /** The value as it goes into the host's collection. Refuses what that would refuse in the middle of a change. */
+    private Object leave(Object value) {
+        Object left = boundary.store(value, Object.class);
+        if (left == null && host() instanceof ConcurrentHashMap) {throw new NullPointerException("This map cannot have null as a value");}
+        return left;
+    }
+
+    private void chargeChange(Object key) {
+        meter.steps(4);
+        values.hash(key);
+    }
+
+    private void checkPlace(long place) {
+        if (place != UNKNOWN && place != sizeInHost() + 1L) {throw ScriptCollection.changedInLoop();}
     }
 
     @Override
-    final void insert(Object key, long place, Object value) {
-        throw HostView.readOnly();
+    final Object insert(Object key, long place, Object value) {
+        Class<?> type = checkKey(key, keyClass());
+        Object   left = leave(value);
+        chargeChange(key);
+        meter.object(9);
+        Object seen = boundary.enter(left);
+        checkPlace(place);
+        putInHost(key, left);
+        changed(type);
+        return seen;
     }
 
     @Override
     final void delete(Node<K, V> node, long place) {
-        throw HostView.readOnly();
+        Class<?> type = checkKey(node.key, keyClass());
+        chargeChange(node.key);
+        checkPlace(place);
+        removeInHost(node.key);
+        changed(type);
+    }
+
+    @Override
+    final Object replace(Node<K, V> node, Object value) {
+        if (value == node.value) {
+            if (!isInHost(node.key)) {throw ScriptCollection.changedInLoop();}
+            return value;
+        }
+        replaceEach(new Object[] {node}, new Object[] {value});
+        return node.value;
+    }
+
+    /** What stays the same is left alone, so that a collection of the host in it is not replaced by a copy. */
+    @Override
+    final void replaceEach(Object[] nodes, Object[] replaced) {
+        Class<?> type = keyClass();
+        meter.object(2L * nodes.length);
+        Object[] left = new Object[nodes.length];
+        Object[] seen = new Object[nodes.length];
+        for (int i = 0; i < nodes.length; i++) {
+            Node<?, ?> node = (Node<?, ?>) nodes[i];
+            if (replaced[i] == node.value) {continue;}
+            checkKey(node.key, type);
+            left[i] = leave(replaced[i]);
+            seen[i] = boundary.enter(left[i]);
+            chargeChange(node.key);
+            if (!isInHost(node.key)) {throw ScriptCollection.changedInLoop();}
+        }
+        for (int i = 0; i < nodes.length; i++) {
+            Node<?, ?> node = (Node<?, ?>) nodes[i];
+            if (replaced[i] == node.value) {continue;}
+            putInHost(node.key, left[i]);
+            node.value = seen[i];
+        }
+    }
+
+    /** For {@code putAll} and {@code addAll}: all or nothing. */
+    final boolean insertAll(Object[] keys, Object[] added) {
+        Class<?> type = keyClass();
+        meter.object(added.length);
+        Object[] left = new Object[added.length];
+        for (int i = 0; i < keys.length; i++) {
+            type    = checkKey(keys[i], type);
+            left[i] = leave(added[i]);
+            chargeChange(keys[i]);
+            meter.object(9);
+        }
+        int size = sizeInHost();
+        for (int i = 0; i < keys.length; i++) {putInHost(keys[i], left[i]);}
+        boolean isLarger = sizeInHost() != size;
+        if (isLarger) {changed(type);}
+        return isLarger;
+    }
+
+    @Override
+    public final void putAll(Map<? extends K, ? extends V> map) {
+        meter.step();
+        checkChange();
+        Object[] entries = known(map).entries();
+        meter.object(2L * entries.length);
+        Object[] keys  = new Object[entries.length];
+        Object[] added = new Object[entries.length];
+        for (int i = 0; i < entries.length; i++) {
+            keys[i]  = ((ScriptEntry<?, ?>) entries[i]).key;
+            added[i] = ((ScriptEntry<?, ?>) entries[i]).value;
+        }
+        insertAll(keys, added);
     }
 
     @Override
     final void deleteMarked(boolean[] marks) {
-        throw HostView.readOnly();
+        Class<?> type = keyClass();
+        meter.steps(marks.length);
+        int      size   = 0;
+        int      i      = 0;
+        for (boolean isMarked : marks) {if (isMarked) {size++;}}
+        meter.object(size);
+        Object[] keys = new Object[size];
+        size = 0;
+        if (sizeInHost() != marks.length) {throw ScriptCollection.changedInLoop();}
+        for (Object key : keysInHost()) {
+            if (marks[i++]) {
+                checkKey(key, type);
+                chargeChange(key);
+                keys[size++] = key;
+            }
+        }
+        for (Object key : keys) {removeInHost(key);}
+        changed(type);
     }
 
     @Override
     final void deleteAll() {
-        throw HostView.readOnly();
+        meter.checkTime();
+        clearHost();
+        changed(null);
     }
 
     static final class OfMap<K, V> extends HostTable<K, V> {
 
-        private final Map<?, ?> host;
+        private final Map<Object, Object> host;
 
-        OfMap(Boundary boundary, Map<?, ?> host) {
-            super(boundary);
+        OfMap(Boundary boundary, Map<Object, Object> host, HostTable<?, ?> reading) {
+            super(boundary, reading);
             this.host = host;
         }
 
@@ -205,6 +420,26 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         }
 
         @Override
+        Set<?> keysInHost() {
+            return host.keySet();
+        }
+
+        @Override
+        void putInHost(Object key, Object value) {
+            host.put(key, value);
+        }
+
+        @Override
+        void removeInHost(Object key) {
+            host.remove(key);
+        }
+
+        @Override
+        void clearHost() {
+            host.clear();
+        }
+
+        @Override
         Iterator<Node<K, V>> nodes() {
             return entries(host);
         }
@@ -221,10 +456,10 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
 
     static final class OfSet<E> extends HostTable<E, Object> {
 
-        private final Set<?> host;
+        private final Set<Object> host;
 
-        OfSet(Boundary boundary, Set<?> host) {
-            super(boundary);
+        OfSet(Boundary boundary, Set<Object> host, HostTable<?, ?> reading) {
+            super(boundary, reading);
             this.host = host;
         }
 
@@ -246,6 +481,26 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         @Override
         boolean isInHost(Object key) {
             return host.contains(key);
+        }
+
+        @Override
+        Set<?> keysInHost() {
+            return host;
+        }
+
+        @Override
+        void putInHost(Object key, Object value) {
+            host.add(key);
+        }
+
+        @Override
+        void removeInHost(Object key) {
+            host.remove(key);
+        }
+
+        @Override
+        void clearHost() {
+            host.clear();
         }
 
         @Override

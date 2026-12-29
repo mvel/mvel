@@ -40,7 +40,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         public V setValue(V value) {
             V old = getValue();
             map.checkChange();
-            this.value = value;
+            map.replace(this, value);
             return old;
         }
     }
@@ -88,8 +88,9 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
      * Adds a key that {@link #find} did not find. Charges first.
      *
      * @param place what {@link #lastPlace} was after that
+     * @return the value as it is found there from now on
      */
-    abstract void insert(Object key, long place, Object value);
+    abstract Object insert(Object key, long place, Object value);
 
     /**
      * Charges first.
@@ -97,6 +98,21 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
      * @param place what {@link #lastPlace} was after the entry was found, or {@link #UNKNOWN}
      */
     abstract void delete(Node<K, V> node, long place);
+
+    /**
+     * Replaces the value of an entry that was found.
+     *
+     * @return the value as it is found there from now on
+     */
+    Object replace(Node<K, V> node, Object value) {
+        node.value = value;
+        return value;
+    }
+
+    /** The same for many. */
+    void replaceEach(Object[] nodes, Object[] values) {
+        for (int i = 0; i < nodes.length; i++) {((Node<?, ?>) nodes[i]).value = values[i];}
+    }
 
     /** Deletes those entries, in the order of {@link #nodes()}, that are marked. Charges first. */
     abstract void deleteMarked(boolean[] marks);
@@ -150,7 +166,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
 
     private V set(Node<K, V> node, Object value) {
         Object old = node.value;
-        node.value = value;
+        replace(node, value);
         return cast(old);
     }
 
@@ -254,7 +270,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         checkChange();
         Node<K, V> node = lookUp(key);
         if (node == null || !locked(() -> values.equal(node.value, old))) {return false;}
-        node.value = value;
+        replace(node, value);
         return true;
     }
 
@@ -269,12 +285,9 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     private V store(Node<K, V> node, K key, long place, V value) {
         if (value == null) {
             if (node != null) {delete(node, place);}
-        } else if (node == null) {
-            insert(key, place, value);
-        } else {
-            node.value = value;
+            return null;
         }
-        return value;
+        return cast(node == null ? insert(key, place, value) : replace(node, value));
     }
 
     @Override
@@ -345,7 +358,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         } finally {
             locks--;
         }
-        for (int i = 0; i < nodes.length; i++) {((Node<?, ?>) nodes[i]).value = replaced[i];}
+        replaceEach(nodes, replaced);
     }
 
     @Override

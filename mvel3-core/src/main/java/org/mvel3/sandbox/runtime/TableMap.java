@@ -56,7 +56,7 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
     }
 
     @Override
-    final void insert(Object key, long hash, Object value) {
+    final Object insert(Object key, long hash, Object value) {
         meter.object(7);
         if (size >= buckets.length - (buckets.length >> 2)) {grow();}
         Node<K, V> node = new Node<>(this, key, (int) hash, value);
@@ -70,6 +70,7 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
         last = node;
         size++;
         changes++;
+        return value;
     }
 
     private void intoBucket(Node<K, V> node) {

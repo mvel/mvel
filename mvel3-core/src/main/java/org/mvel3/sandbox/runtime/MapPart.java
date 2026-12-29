@@ -119,7 +119,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
     @Override
     public final boolean removeAll(Collection<?> c) {
         ScriptCollection<?> other = known(c);
-        if (!(this instanceof Set) || other.count() >= count()) {return removeWhere(other::contains, other);}
+        if (!(this instanceof Set) || map instanceof HostTable || other.count() >= count()) {return removeWhere(other::contains, other);}
         meter.step();
         map.checkChange();
         boolean isChanged = false;

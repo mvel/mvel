@@ -42,6 +42,22 @@ class ListsLikeJavaTest extends LikeJava {
         for (int seed = 0; seed < SEEDS; seed++) {compare(new Random(seed), arrayList(), 150);}
     }
 
+    /** A list of the host that a script may change. The host's own list has to be the same after each call, too. */
+    @Test
+    void listsOfTheHostBehaveAsInJava() {
+        Boundary boundary = new Boundary(values, 20);
+        for (int seed = 0; seed < SEEDS; seed++) {
+            Random       random   = new Random(seed);
+            List<Object> elements = Arrays.asList(some(random, 6));
+            for (boolean isLinked : new boolean[] {false, true}) {
+                List<Object> host = isLinked ? new java.util.LinkedList<>(elements) : new ArrayList<>(elements);
+                List<Object> java = isLinked ? new java.util.LinkedList<>(elements) : new ArrayList<>(elements);
+                compare(random, new Pair(cast(boundary.enterToChange(host)), java), 80);
+                assertThat(host).isEqualTo(java);
+            }
+        }
+    }
+
     @Test
     void asListBehavesAsInJava() {
         isFixed = true;

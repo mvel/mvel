@@ -199,7 +199,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
     }
 
     /** @param asked is locked as well while the elements are looked at; it can be this list */
-    private boolean keep(Predicate<E> isKept, ScriptCollection<?> asked) {
+    boolean keep(Predicate<E> isKept, ScriptCollection<?> asked) {
         meter.step();
         checkSplice();
         Object[] kept = elements();

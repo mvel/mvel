@@ -19,6 +19,8 @@ abstract class LikeJava {
     final Values values = ValuesTest.values(MANY);
 
     boolean isFixed;
+    /** A key that a map of the host cannot have is not found, where Java throws. */
+    boolean isOfHost;
 
     static Object[] some(Random random, int most) {
         return random.ints(random.nextInt(most + 1), 0, POOL.length).mapToObj(i -> POOL[i]).toArray();
@@ -29,7 +31,8 @@ abstract class LikeJava {
     /** The content is compared afterwards, so what a fixed list of the JDK accepts must have changed nothing. */
     String check(String call, Object ours, Object java) {
         boolean isRefused = isFixed && ours == UnsupportedOperationException.class && !READS.matcher(call).matches();
-        if (!isRefused) {assertThat(kind(ours)).as(call).isEqualTo(kind(java));}
+        boolean isNotFound = isOfHost && (java == ClassCastException.class || java == NullPointerException.class) && !(ours instanceof Class);
+        if (!isRefused && !isNotFound) {assertThat(kind(ours)).as(call).isEqualTo(kind(java));}
         return call;
     }
 

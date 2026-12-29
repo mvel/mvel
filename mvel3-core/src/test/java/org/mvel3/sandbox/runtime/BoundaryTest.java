@@ -499,7 +499,7 @@ class BoundaryTest extends LikeJava {
             assertThat(boundary.result(view)).isSameAs(host);
             assertThat(((Object[]) boundary.result(new Object[] {view}))[0]).isSameAs(host);
             for (Object leaves : List.of(boundary.argument(view, Object.class), ((List<?>) boundary.argument(list(view), List.class)).get(0), ((Optional<?>) boundary.argument(Optional.of(view), Optional.class)).get())) {
-                assertThat(leaves.getClass().getName()).startsWith("java.util.Collections$Unmodifiable");
+                assertThat(leaves.getClass().getName()).startsWith(ReadOnly.class.getName() + "$");
             }
             for (Object leaves : List.of(boundary.store(view, Object.class), ((List<?>) boundary.store(list(view), List.class)).get(0), ((Optional<?>) boundary.store(Optional.of(view), Optional.class)).get())) {
                 assertThat(leaves).isNotSameAs(host).isNotInstanceOf(ScriptValue.class);
@@ -509,7 +509,7 @@ class BoundaryTest extends LikeJava {
         assertThat(boundary.argument(in(list), List.class)).isEqualTo(list);
         assertThat(boundary.argument(in(tree), SortedMap.class)).isEqualTo(tree);
         assertThat(boundary.argument(in(tree), NavigableMap.class)).isEqualTo(tree);
-        assertThat(boundary.argument(in(deque), Collection.class).getClass().getName()).startsWith("java.util.Collections$Unmodifiable");
+        assertThat(boundary.argument(in(deque), Collection.class).getClass().getName()).startsWith(ReadOnly.class.getName() + "$");
         assertThat(boundary.argument(in(deque), Deque.class)).isInstanceOf(ArrayDeque.class);
         for (Class<?> type : List.of(Deque.class, java.util.Queue.class, LinkedList.class)) {
             assertThat(boundary.argument(in(new LinkedList<>(list)), type)).isInstanceOf(LinkedList.class).isEqualTo(list);

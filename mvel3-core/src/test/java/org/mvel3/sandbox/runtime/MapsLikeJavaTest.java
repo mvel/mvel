@@ -67,6 +67,25 @@ class MapsLikeJavaTest extends LikeJava {
         }
     }
 
+    /** Maps of the host that a script may change, with the keys that are allowed. The host's own map has to be the same after each call, too. */
+    @Test
+    void mapsOfTheHostBehaveAsInJava() {
+        isOfHost = true;
+        Boundary boundary = new Boundary(values, 20);
+        Object[] texts    = {"a", "b", "c", "Aa", "BB", "AaAa", "BBBB", "AaBB", "z"};
+        Object[] numbers  = {0L, 1L, 2L, 3L, 1L << 32, -1L};
+        for (int seed = 0; seed < SEEDS; seed++) {
+            for (Object[] pool : new Object[][] {texts, numbers}) {
+                for (Supplier<Map<Object, Object>> make : List.<Supplier<Map<Object, Object>>>of(LinkedHashMap::new, TreeMap::new)) {
+                    Map<Object, Object> host = make.get();
+                    Map<Object, Object> java = make.get();
+                    compare(new Random(seed), pool, cast(boundary.enterToChange(host)), java, 60);
+                    assertThat(host).isEqualTo(java);
+                }
+            }
+        }
+    }
+
     @Test
     void fixedMapsBehaveAsInJava() {
         isFixed = true;
@@ -180,7 +199,7 @@ class MapsLikeJavaTest extends LikeJava {
                 m.entrySet().forEach(e -> {if (e.getKey() != null) {e.setValue(next);}});
                 return null;
             });
-            default: return java instanceof TreeMap ? tree(random, key, (ScriptTreeMap<Object, Object>) ours, (TreeMap<Object, Object>) java) : "";
+            default: return ours instanceof ScriptTreeMap ? tree(random, key, (ScriptTreeMap<Object, Object>) ours, (TreeMap<Object, Object>) java) : "";
         }
     }
 

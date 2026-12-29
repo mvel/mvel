@@ -80,7 +80,7 @@ final class ScriptTreeMap<K, V> extends ScriptMap<K, V> {
     }
 
     @Override
-    void insert(Object key, long place, Object value) {
+    Object insert(Object key, long place, Object value) {
         meter.object(14); // our node and that of the tree
         Node<K, V> node = new Node<>(this, key, 0, value);
         if (tree.isEmpty()) {
@@ -94,6 +94,7 @@ final class ScriptTreeMap<K, V> extends ScriptMap<K, V> {
             repeat(place, false, () -> tree.put(key, node));
         }
         changes++;
+        return value;
     }
 
     @Override

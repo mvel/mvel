@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.RandomAccess;
 
-/** A list of the host, for reading. A change by the host is noticed in a loop if the size is another one. */
+/** A list of the host, for reading; {@link ChangingHostList} is for changing. A change by the host is noticed in a loop if the size is another one. */
 class HostList<E> extends ScriptList<E> implements HostView {
 
     final Boundary boundary;
@@ -14,7 +14,8 @@ class HostList<E> extends ScriptList<E> implements HostView {
     private final boolean         isFast;
     private final boolean         hasIndex;
     /** Where the last element was read, if the host's list has no index: going through it would take the square of its size otherwise. */
-    private       ListIterator<?> cursor;
+    ListIterator<?>               cursor;
+    int                           locks;
 
     HostList(Boundary boundary, List<?> host) {
         super(boundary.values);
@@ -37,20 +38,34 @@ class HostList<E> extends ScriptList<E> implements HostView {
     }
 
     @Override
-    final int changes() {
+    int changes() {
         return count();
     }
 
     @Override
-    final void lock() {}
+    void lock() {
+        locks++;
+    }
 
     @Override
-    final void unlock() {}
+    void unlock() {
+        locks--;
+    }
 
     @Override
     final Object at(int index) {
+        return boundary.enter(raw(index));
+    }
+
+    /** The element as the host has it. */
+    final Object raw(int index) {
         if (!isFast) {meter.checkTime();}
-        return boundary.enter(hasIndex ? host.get(index) : atCursor(index));
+        return hasIndex ? host.get(index) : atCursor(index);
+    }
+
+    /** The steps for finding an index in a list that has none. */
+    final int walk(int index) {
+        return hasIndex ? 0 : Math.min(index, host.size() - index) >> 4;
     }
 
     private Object atCursor(int index) {
@@ -79,22 +94,22 @@ class HostList<E> extends ScriptList<E> implements HostView {
     }
 
     @Override
-    final List<E> part(int from, int to) {
+    List<E> part(int from, int to) {
         return new PartOfList<>(this, null, from, to - from);
     }
 
     @Override
-    final void checkPut() {
+    void checkPut() {
         throw HostView.readOnly();
     }
 
     @Override
-    final void checkSplice() {
+    void checkSplice() {
         throw HostView.readOnly();
     }
 
     @Override
-    final void put(int index, Object element) {
+    void put(int index, Object element) {
         throw HostView.readOnly();
     }
 
@@ -104,7 +119,7 @@ class HostList<E> extends ScriptList<E> implements HostView {
     }
 
     @Override
-    final void splice(int from, int to, Object[] elements) {
+    void splice(int from, int to, Object[] elements) {
         throw HostView.readOnly();
     }
 }

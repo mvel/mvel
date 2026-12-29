@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 7 are done, and their code is reviewed.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 8 are done; the code of 1 to 7 is reviewed.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -193,7 +193,7 @@ Each step ends with its tests passing and a commit. The review of the code comes
 5. **`Table`, maps, sets**, with the views `keySet`, `values`, `entrySet`; `ScriptTreeMap`, `ScriptDeque`. Done.
 6. **`Boundary`, `HostObjects`,** leaving. Done.
 7. **Host views for reading.** Done.
-8. **Host views for changing:** lists, then maps and sets with decision 2.
+8. **Host views for changing:** lists, then maps and sets with decision 2. Done.
 9. **`ScriptCollections`,** and the test that nothing in `values.txt` is missing.
 10. **Measure** decision 4 for each operation. Documentation: also the design (6.2, 6.4, 8.1, 8.3) and rule 2 of the values list, which change if this plan is agreed.
 
@@ -268,6 +268,10 @@ The IR's own check in each loop turn is not in these numbers. **When the IR buil
 - **A `LinkedList` comes in as a list that is also a `Deque`,** since much code declares it as a queue. `HostEnds` has the methods of a deque for reading.
 - A change by the host during a loop is noticed by the size, or by the host's own iterator. If the host replaces an element, the loop simply sees the new one.
 - Views for reading have no lock: nothing can be changed through them. Step 8 needs one for each host collection.
+- **What a member of the host gets for a view for reading cannot be changed at any depth** (`ReadOnly`; agreed by the owner). Those of `Collections` hand out what is inside, which the member could put somewhere that the script may change. A parameter
+  of type `SortedMap`, `NavigableMap` and so on gets a copy, with the same comparator. A view for *changing* is passed as the collection itself, with all that is in it.
+- `ChangingHostList` is for changing lists; a map or set has one class for both (`HostTable`). A `Deque` that is no list can only be read.
+- Sorting, `replaceAll` and `removeIf` keep the elements as the same objects. What the script puts in is a copy, and `computeIfAbsent(k, ..)` gives what is in the map then, for reading. So `computeIfAbsent(k, x -> new ArrayList()).add(1)` is refused, and does not get lost.
 - For a lookup in a host map or set, the clock is read each time, whatever the class of its keys.
 
 ## Review of the code of steps 1 to 5
@@ -285,7 +289,6 @@ What stays, and has to be known:
 - **A wrapper of the JDK hides what is inside it.** `Collections.unmodifiableSet(Set.of(a, b))` still calls `b.equals(x)` with a key of the script, always a value or a copy.
 - Copies of maps and sets are made by the JDK, which may call `compareTo` of keys with equal hashes, though only `equals` and `hashCode` were asked for.
 - `list.contains(list.get(0))` is false if the element is an array, as each read copies it.
-- **To settle in step 8:** an unmodifiable view that a host member gets as argument has the host's own collections inside. If the member puts those somewhere that the script may change, the script can then change what came in for reading.
 
 ## Agreed before building
 
