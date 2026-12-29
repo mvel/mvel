@@ -155,16 +155,16 @@ covers: mvel/mvel#776
 - [x] mvel/mvel#715 — multi-step-negation-sub-patterns
 - [x] mvel/mvel#720 — oopath-permuplate-pathbuilders (M/Med)
 - [x] mvel/mvel#703 — antlr-block-comments-mid-chain (S/Med)
-- [x] mvel/mvel#730 — wire-companion-class-linking (XS/Low) ← done on issue-730-wire-companion-class-link
-- [x] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low) ← done on issue-733-antlr-tokenrange-outer
-- [x] mvel/mvel#734 — javac-diagnostic-mapping (S/Med) ← done on issue-734-javac-diagnostic-mapping
-- [x] mvel/mvel#735 — mvel-file-interpreter (L/High) ← done on issue-735-mvel-file-interpreter
-- [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← done on issue-736-mvel3-maven-plugin
-- [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← done on issue-731-direct-to-bytecode
-- [x] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med) ← done on issue-767-static-nested-class-support
-- [x] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med) ← done on issue-767-static-nested-class-support
-- [x] mvel/mvel#770 — top-level-record-declarations (M/Med) ← done on issue-770-top-level-record-decl
-- [ ] mvel/mvel#774 — sealed-class-interface-support (M/Med) ← done on issue-774-sealed-class-interface
+- [x] mvel/mvel#730 — wire-companion-class-linking (XS/Low)
+- [x] mvel/mvel#733 — antlr-tokenrange-outer-nodes (S/Low)
+- [x] mvel/mvel#734 — javac-diagnostic-mapping (S/Med)
+- [x] mvel/mvel#735 — mvel-file-interpreter (L/High)
+- [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med)
+- [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High)
+- [x] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med)
+- [x] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med)
+- [x] mvel/mvel#770 — top-level-record-declarations (M/Med)
+- [x] mvel/mvel#774 — sealed-class-interface-support (M/Med)
 - [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med) ← active
 - [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
 - [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low)
