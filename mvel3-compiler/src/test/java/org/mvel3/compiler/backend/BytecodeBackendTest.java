@@ -222,6 +222,61 @@ class BytecodeBackendTest {
         assertThat(format.invoke(alert)).isEqualTo("[CRITICAL] server down");
     }
 
+
+    @Test
+    void recordCompilesToBytecodeWithComponentAccessorsAndObjectMethods() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-record");
+        BytecodeBackend.Result   result   = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.bytecode()).containsKey("com.example.Patient");
+        assertThat(result.stats().direct()).isEqualTo(1);
+
+        Class<?> patientClass = loadClass(result.bytecode(), "com.example.Patient");
+        assertThat(patientClass.getSuperclass()).isEqualTo(java.lang.Record.class);
+
+        Object patient = patientClass.getDeclaredConstructor(String.class, int.class)
+                                     .newInstance("Ada Lovelace", 36);
+
+        assertThat(patientClass.getDeclaredMethod("name").invoke(patient)).isEqualTo("Ada Lovelace");
+        assertThat(patientClass.getDeclaredMethod("age").invoke(patient)).isEqualTo(36);
+        assertThat(patientClass.getDeclaredMethod("summary").invoke(patient)).isEqualTo("Ada Lovelace (age 36)");
+        assertThat(patientClass.getDeclaredMethod("toString").invoke(patient)).isEqualTo("Patient[name=Ada Lovelace, age=36]");
+
+        Object same = patientClass.getDeclaredConstructor(String.class, int.class)
+                                  .newInstance("Ada Lovelace", 36);
+        assertThat(patientClass.getDeclaredMethod("equals", Object.class).invoke(patient, same)).isEqualTo(true);
+        assertThat(patientClass.getDeclaredMethod("hashCode").invoke(patient))
+                .isEqualTo(patientClass.getDeclaredMethod("hashCode").invoke(same));
+    }
+
+    @Test
+    void recordAndClassReferencingItCompileDirectly() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-record-crossfile");
+        BytecodeBackend.Result   result   = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.bytecode()).containsKey("com.example.Vitals");
+        assertThat(result.bytecode()).containsKey("com.example.Patient");
+        assertThat(result.stats().direct()).isEqualTo(2);
+        assertThat(result.stats().fallback()).isEqualTo(0);
+
+        MapClassLoader loader       = new MapClassLoader(result.bytecode(), getClass().getClassLoader());
+        Class<?>       vitalsClass  = loader.loadClass("com.example.Vitals");
+        Class<?>       patientClass = loader.loadClass("com.example.Patient");
+        Object vitals = vitalsClass.getDeclaredConstructor(int.class, int.class)
+                                   .newInstance(72, 120);
+        Object patient = patientClass.getDeclaredConstructor(String.class, vitalsClass)
+                                     .newInstance("Florence Nightingale", vitals);
+        Method status = patientClass.getDeclaredMethod("status");
+        assertThat(status.invoke(patient)).isEqualTo("Florence Nightingale: healthy");
+    }
+
+
     private ProjectCompilationResult compile(String projectName) {
         return MvelProjectCompiler.builder()
                 .sourceRoot(Path.of("src/test/resources/projects/" + projectName))

@@ -615,8 +615,11 @@ public final class IrBuilder {
                 } else {
                     buildClass(cid, name);
                 }
+            } else if (type instanceof RecordDeclaration) {
+                nameClasses(type, name, new HashSet<>());
+                buildRecord((RecordDeclaration) type, name);
             } else {
-                throw unsupported(type, "only classes, interfaces, and enums");
+                throw unsupported(type, "only classes, interfaces, enums, and records");
             }
         }
         if (!isNest) {
@@ -694,6 +697,30 @@ public final class IrBuilder {
         }
         buildMembers(decl, decl.getMembers(), ancestors);
     }
+
+    private void buildRecord(RecordDeclaration decl, String name) {
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name      = name;
+        def.access    = Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
+        def.superName = Records.RECORD;
+        ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
+        host.components = decl.getParameters();
+        enter(host);
+        for (ClassOrInterfaceType i : decl.getImplementedTypes()) {
+            cls.interfaces.add(resolve(i).getInternalName());
+        }
+        if (!isNest) {
+            hierarchy.register(cls.name, cls.superName, false);
+        }
+        List<ResolvedReferenceType> ancestors;
+        try {
+            ancestors = allAncestors(decl.resolve());
+        } catch (RuntimeException e) {
+            throw unresolved(decl, e);
+        }
+        buildMembers(decl, decl.getMembers(), ancestors);
+    }
+
 
     private void buildInterface(ClassOrInterfaceDeclaration decl, String name) {
         Ir.ClassDef def = new Ir.ClassDef();
@@ -1080,6 +1107,7 @@ public final class IrBuilder {
         def.name = "<init>";
         def.descriptor = descriptor;
         def.line = compact == null ? line(decl) : line(compact);
+        def.access = cls.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE);
         if (compact != null) {
             ClassRules.annotations(compact.getAnnotations(), false);
             def.access = ClassRules.modifiers(compact.getModifiers(), CONSTRUCTOR_MODIFIERS);

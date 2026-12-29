@@ -1,0 +1,15 @@
+package com.example;
+
+public class Patient {
+    String name;
+    Vitals vitals;
+
+    public Patient(String name, Vitals vitals) {
+        this.name = name;
+        this.vitals = vitals;
+    }
+
+    public String status() {
+        return name + ": " + (vitals.isNormal() ? "healthy" : "attention needed");
+    }
+}
