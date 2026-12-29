@@ -135,9 +135,9 @@ public final class ScriptNumbers {
     }
 
     public static BigInteger sqrt(Values values, BigInteger number) {
-        values.meter.steps(3);
         NumberWork.ROOT.charge(values, digits(values, number));
-        return number.sqrt();
+        if (number.signum() < 0) {throw ScriptErrors.arithmetic("The root of a negative number");}
+        return Roots.of(number);
     }
 
     public static BigInteger abs(Values values, BigInteger number) {
@@ -321,23 +321,19 @@ public final class ScriptNumbers {
     }
 
     public static BigDecimal newBigDecimal(Values values, String text) {
-        parse(values, text);
-        NumberWork.PARSE.charge(values, text.length());
-        return checked(values, new BigDecimal(text));
+        return checked(values, exact(values, text));
     }
 
     public static BigDecimal newBigDecimal(Values values, String text, MathContext context) {
-        return round(values, newBigDecimal(values, text), context);
+        return shortened(values, exact(values, text), context);
     }
 
     public static BigDecimal newBigDecimal(Values values, double number) {
-        int exponent = Math.getExponent(number);
-        NumberWork.ADD.charge(values, 17 + (exponent < 0 ? 52L - exponent : exponent / 3));
-        return checked(values, new BigDecimal(number));
+        return checked(values, exact(values, number));
     }
 
     public static BigDecimal newBigDecimal(Values values, double number, MathContext context) {
-        return round(values, newBigDecimal(values, number), context);
+        return shortened(values, exact(values, number), context);
     }
 
     public static BigDecimal newBigDecimal(Values values, BigInteger number) {
@@ -345,17 +341,39 @@ public final class ScriptNumbers {
     }
 
     public static BigDecimal newBigDecimal(Values values, BigInteger number, MathContext context) {
-        return round(values, newBigDecimal(values, number, 0), context);
+        return newBigDecimal(values, number, 0, context);
     }
 
     public static BigDecimal newBigDecimal(Values values, BigInteger number, int scale) {
-        digits(values, number);
-        values.meter.step();
-        return checked(values, new BigDecimal(number, scale));
+        return checked(values, exact(values, number, scale));
     }
 
     public static BigDecimal newBigDecimal(Values values, BigInteger number, int scale, MathContext context) {
-        return round(values, newBigDecimal(values, number, scale), context);
+        return shortened(values, exact(values, number, scale), context);
+    }
+
+    private static BigDecimal exact(Values values, String text) {
+        parse(values, text);
+        NumberWork.PARSE.charge(values, text.length());
+        return new BigDecimal(text);
+    }
+
+    private static BigDecimal exact(Values values, double number) {
+        int exponent = Math.getExponent(number);
+        NumberWork.ADD.charge(values, 17 + (exponent < 0 ? 52L - exponent : exponent / 3));
+        return new BigDecimal(number);
+    }
+
+    private static BigDecimal exact(Values values, BigInteger number, int scale) {
+        digits(values, number);
+        values.meter.step();
+        return new BigDecimal(number, scale);
+    }
+
+    /** The exact number may be larger than allowed, as its size comes from a text or the like that is not. */
+    private static BigDecimal shortened(Values values, BigDecimal number, MathContext context) {
+        rounded(values, NumberWork.digits(number), context);
+        return checked(values, number.round(context));
     }
 
     public static BigDecimal newBigDecimal(Values values, int number, MathContext context) {
@@ -425,9 +443,10 @@ public final class ScriptNumbers {
         int precision = precision(values, context);
         if (precision == 0) {return divide(values, number, other);}
         NumberWork.MULTIPLY.charge(values, digits(values, number) + digits(values, other) + precision);
+        if (precision > 100) {NumberWork.chargeZeros(values, precision);}
         BigDecimal result = number.divide(other, context);
-        // only an exact result has them, so this is asked afterwards; it cannot be more than the limit
-        NumberWork.chargeZeros(values, precision > 18 && result.precision() < precision ? precision : 0);
+        // only an exact result has them, so for a small precision this is asked afterwards
+        NumberWork.chargeZeros(values, precision <= 100 && result.precision() < precision ? precision : 0);
         return checked(values, result);
     }
 
@@ -515,9 +534,10 @@ public final class ScriptNumbers {
         long digits    = digits(values, number);
         int  precision = precision(values, context);
         values.meter.steps(2);
-        NumberWork.DECIMAL_ROOT.charge(values, digits + (precision == 0 ? digits / 2 + 1 : precision));
-        NumberWork.chargeZeros(values, Math.max(digits, precision)); // of the number, and of the result
-        return checked(values, number.sqrt(context));
+        values.meter.memory(4_000);
+        NumberWork.ROOT.charge(values, Roots.digits(digits, precision));
+        if (number.signum() < 0) {throw ScriptErrors.arithmetic("The root of a negative number");}
+        return checked(values, Roots.of(number, context));
     }
 
     // BigDecimal: the same number, or almost
@@ -591,6 +611,7 @@ public final class ScriptNumbers {
     /** Where the scale would be below zero, the JDK adds zeros instead. */
     private static void movePoint(Values values, BigDecimal number, long scale) {
         long digits = digits(values, number);
+        if (number.signum() == 0 && scale < 0) {scale = 0;} // stays 0
         checkScale(values, scale);
         NumberWork.ADD.charge(values, digits + Math.max(0, -scale));
     }
@@ -695,14 +716,16 @@ public final class ScriptNumbers {
 
     private static void parseInteger(Values values, CharSequence text) {
         parse(values, text);
-        if (text != null) {values.meter.bulk(text.length());}
+        if (text == null) {return;}
+        values.meter.bulk(text.length());
+        values.meter.memory(100 + 40L * text.length()); // for the message of the exception
     }
 
     private static void parseDecimal(Values values, String text) {
         parse(values, text);
         if (text == null) {return;}
         values.meter.steps(text.length() / 12);
-        values.meter.memory(100 + 10L * text.length());
+        values.meter.memory(1_000 + 10L * text.length());
     }
 
     public static byte byteParseByte(Values values, String text) {

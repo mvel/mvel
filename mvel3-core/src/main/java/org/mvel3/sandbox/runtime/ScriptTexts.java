@@ -28,7 +28,7 @@ public final class ScriptTexts {
     /** A text or an array of characters that is about to be made: at most two bytes for each, and one for the attempt of the JDK to do with less. */
     private static void write(Values values, long characters) {
         values.meter.bulk(characters);
-        values.meter.memory(OBJECT + 3 * characters);
+        values.meter.memory(characters > Integer.MAX_VALUE - 8 ? Long.MAX_VALUE : OBJECT + 3 * characters);
     }
 
     /** A text that is about to be put together in an array. */
@@ -338,11 +338,13 @@ public final class ScriptTexts {
         long    length    = text.length();
         boolean isSpecial = false;
         boolean hasSigma  = false;
+        boolean isWider   = false;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c < '\u0080') {continue;}
             if (isUpper) {
                 String upper = Longer.upper(c);
+                isWider |= c == '\u00b5' || c == '\u00ff'; // one byte in lower case, two in upper case
                 if (upper != null) {
                     isSpecial = true;
                     length += upper.length() - 1;
@@ -358,6 +360,7 @@ public final class ScriptTexts {
         }
         if (!isSpecial) {
             write(values, length);
+            if (isWider) {values.meter.memory(3 * length);}
             return isUpper ? text.toUpperCase(Locale.ROOT) : text.toLowerCase(Locale.ROOT);
         }
         values.meter.bulk(length);
@@ -451,6 +454,7 @@ public final class ScriptTexts {
         }
         values.meter.steps(lines);
         values.meter.memory(120 * lines + 8L * text.length()); // each line on its own, and a builder
+        values.meter.memory(4 * lines * more);
         write(values, 2 * lines * more + text.length() + 1);
     }
 

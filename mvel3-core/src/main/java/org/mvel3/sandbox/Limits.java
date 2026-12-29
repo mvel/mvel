@@ -16,9 +16,10 @@ import java.util.Objects;
  * @param tokens           the tokens of the source
  * @param treeDepth        the depth of the syntax tree
  * @param constantLength   the characters of a constant that the compiler folds
- * @param numberDigits     the digits of a {@code BigInteger} or {@code BigDecimal}
+ * @param numberDigits     the digits of a {@code BigInteger} or {@code BigDecimal}. Counted in bits, so slightly larger numbers fit, too. Below 34, much of what is calculated with decimals is refused, as
+ *                         {@code MathContext.DECIMAL128} asks for that many
  * @param numberScale      the largest scale of a {@code BigDecimal}, positive or negative
- * @param numberTextLength the characters of a text that becomes a number or a date
+ * @param numberTextLength the characters of a text that becomes a number or a date. The sign, point and exponent count, too
  * @param resultDepth      how deep collections may nest in a result
  */
 public record Limits(long steps, int depth, int hostDepth, Duration time, long allocatedBytes, Duration compileTime,

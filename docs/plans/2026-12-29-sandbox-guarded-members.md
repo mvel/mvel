@@ -254,5 +254,6 @@ calculating was far too low. **Draft 3 has not been reviewed again;** the points
 - **Zeros at the end of a result** are taken off one by one on Java 17 and 21. With scales 20,000 apart, one `remainder` took 0.18 s and up to 50 MB. This was not in the plan; it is charged now, and larger ones go over the limit of memory.
 - **Comparing decimals** depends on the digits only: Java sees from the scales which is larger.
 - **Reading dates** took 1.2 µs at most, so it costs 3 steps instead of 10.
-- **Changing the case** is done by our own loop where the text has a letter that the JDK is slow for. The JDK misses a letter outside the first 65,536 in front of a `Σ`; ours does not. This is a wanted difference.
+- **Changing the case** is done by our own loop where the text has a letter that the JDK is slow for. The JDK misses characters outside the first 65,536 next to a `Σ`; ours does not. This is a wanted difference.
+- **Roots** are our own (`Roots`). On Java 17 and 21, the root of 4 with 1,000 digits takes 14 ms and 11 MB, as zeros are taken off one by one in each round. The results are those of Java 25. The older two give a wrong last digit now and then, and refuse some exact roots with an unlimited precision: a wanted difference.
 - **Exceptions** are charged for the greatest depth since the last one that was caught, not for the depth of the `catch`, and for each cause, as each has a trace of its own. `"failed: " + e` gives the class and, if the script made it, the message.

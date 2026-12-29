@@ -11,6 +11,7 @@ import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
@@ -149,7 +150,7 @@ class ScriptNumbersTest {
         refused(v -> ScriptNumbers.movePointLeft(v, ten, Integer.MIN_VALUE));
         refused(v -> ScriptNumbers.scaleByPowerOfTen(v, ten, 1_000_000_000));
         refused(v -> ScriptNumbers.divide(v, ten, new BigDecimal("3"), new MathContext(1_000_000_000)));
-        refused(v -> ScriptNumbers.divide(v, ten, new BigDecimal("3"), 1_000_000_000, java.math.RoundingMode.UP));
+        refused(v -> ScriptNumbers.divide(v, ten, new BigDecimal("3"), 1_000_000_000, RoundingMode.UP));
         refused(v -> ScriptNumbers.sqrt(v, ten, new MathContext(1_000_000)));
         refused(v -> ScriptNumbers.newBigDecimal(v, "1e1000000000"));
         refused(v -> ScriptNumbers.toBigInteger(v, new BigDecimal(one, Integer.MIN_VALUE)));
@@ -187,5 +188,58 @@ class ScriptNumbersTest {
         assertThatThrownBy(() -> ScriptNumbers.add(values(), BigDecimal.ONE, host)).isNotInstanceOf(AssertionError.class);
         assertThatThrownBy(() -> ScriptNumbers.intValue(values(), host)).isNotInstanceOf(AssertionError.class);
         assertThatThrownBy(() -> ScriptNumbers.integerParseInt(values(), new StringBuilder("12"), 0, 2, 10)).as("could change in between").isInstanceOf(RuntimeException.class);
+    }
+
+    /** Before Java 25, the last digit is sometimes wrong. So there it is asked for many more, which are rounded here. */
+    private static BigDecimal root(BigDecimal number, MathContext context) {
+        if (Runtime.version().feature() >= 25 || context.getPrecision() == 0) {return number.sqrt(context);}
+        return number.sqrt(new MathContext(context.getPrecision() + 80, RoundingMode.DOWN)).round(context);
+    }
+
+    @Test
+    void rootsAreAsInJava() {
+        Random random = new Random(1);
+        for (int i = 0; i < 6_000; i++) {
+            BigInteger root   = new BigInteger(random.nextInt(i % 10 == 0 ? 600 : 90), random);
+            BigInteger number = root.multiply(root).add(BigInteger.valueOf(random.nextInt(3) - 1)).max(BigInteger.ZERO);
+            assertThat(ScriptNumbers.sqrt(values(), number)).isEqualTo(number.sqrt());
+            int         zeros     = random.nextInt(4) == 0 ? random.nextInt(20) : 0;
+            BigDecimal  decimal   = new BigDecimal(number.multiply(BigInteger.TEN.pow(zeros)), random.nextInt(60) - 20);
+            int         precision = random.nextInt(8) == 0 ? 0 : 1 + random.nextInt(random.nextBoolean() ? 5 : 60);
+            MathContext context   = precision == 0 ? MathContext.UNLIMITED : new MathContext(precision, RoundingMode.values()[random.nextInt(8)]);
+            Object      java;
+            Object      ours;
+            try {java = root(decimal, context);} catch (ArithmeticException e) {java = ArithmeticException.class;}
+            try {ours = ScriptNumbers.sqrt(values(), decimal, context);} catch (ArithmeticException e) {ours = ArithmeticException.class;}
+            if (ours instanceof BigDecimal result && java instanceof BigDecimal expected && Runtime.version().feature() < 25) {
+                assertThat(result).as(decimal + " " + context).isEqualByComparingTo(expected);
+            } else {
+                assertThat(ours).as(decimal + " " + context).isEqualTo(java);
+            }
+        }
+    }
+
+    @Test
+    void largeRoots() {
+        BigInteger root = BigInteger.TEN.pow(499).subtract(BigInteger.ONE);
+        assertThat(ScriptNumbers.sqrt(values(), root.multiply(root))).isEqualTo(root);
+        assertThat(ScriptNumbers.sqrt(values(), root.multiply(root).subtract(BigInteger.ONE))).isEqualTo(root.subtract(BigInteger.ONE));
+        assertThat(ScriptNumbers.sqrt(values(), new BigDecimal(4), new MathContext(1000))).isEqualTo(new BigDecimal(2));
+    }
+
+    @Test
+    void whatFitsAfterRoundingIsAllowed() {
+        assertThat(ScriptNumbers.newBigDecimal(values(), "123456789E-10005", new MathContext(2))).isEqualTo(new BigDecimal("1.2E-9997"));
+        assertThat(ScriptNumbers.movePointRight(values(), BigDecimal.ZERO, 20_000)).isEqualTo(BigDecimal.ZERO);
+        Values small = ValuesTest.values(Limits.DEFAULT.withNumbers(40, 100, 100));
+        assertThat(ScriptNumbers.newBigDecimal(small, 0.1, MathContext.DECIMAL128)).isEqualTo(new BigDecimal(0.1, MathContext.DECIMAL128));
+    }
+
+    @Test
+    void largeWorkIsRefusedBeforeItIsDone() {
+        Values values = ValuesTest.values(Limits.DEFAULT.withNumbers(50_000, 50_000, 50_000));
+        long   start  = System.nanoTime();
+        MeterTest.assertOver(LimitReached.Limit.STEPS, () -> ScriptNumbers.divide(values, BigDecimal.ONE, new BigDecimal(2), new MathContext(50_000)));
+        assertThat(System.nanoTime() - start).isLessThan(300_000_000L);
     }
 }
