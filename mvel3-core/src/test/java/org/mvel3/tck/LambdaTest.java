@@ -10,6 +10,7 @@ import org.mvel3.test.res.Foo;
 import org.mvel3.test.DualModeTest;
 import org.mvel3.test.ExecutionMode;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -527,6 +528,31 @@ class LambdaTest implements DualModeTest {
     void aComparatorOfTheJdk_isCalled(ExecutionMode mode) {
         assertThat(eval(mode, "{ java.util.Comparator<String> byName = java.util.Comparator.naturalOrder(); byName.compare(\"Anna\", \"Bo\") < 0; }"))
                 .isEqualTo(true);
+    }
+
+    /**
+     * What the call returns has to be known: for the property, the operator and the index after it.
+     */
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void oneOfTwoLambdas_isPassed(ExecutionMode mode) {
+        Map<String, Type<?>> types = Map.of("member", Type.type(boolean.class), "name", Type.type(String.class));
+        Map<String, Object> member = Map.of("member", true, "name", "Anna");
+        Map<String, Object> guest = Map.of("member", false, "name", "Anna");
+
+        // a guest is not greeted by name
+        String greeted = "java.util.Optional.of(name).map(member ? n -> n : n -> \"you\").get().bytes.length";
+        assertThat(eval(mode, greeted, types, new HashMap<>(member))).isEqualTo(4);
+        assertThat(eval(mode, greeted, types, new HashMap<>(guest))).isEqualTo(3);
+
+        // two tickets, which are cheaper for a member
+        String price = "java.util.Optional.of(name).map(member ? n -> new BigDecimal(3) : n -> new BigDecimal(4)).get() * 2";
+        assertThat(eval(mode, price, types, new HashMap<>(member))).isEqualTo(new BigDecimal(6));
+        assertThat(eval(mode, price, types, new HashMap<>(guest))).isEqualTo(new BigDecimal(8));
+
+        String first = "List.of(name).stream().map(member ? n -> n : n -> \"you\").toList()[0].bytes.length";
+        assertThat(eval(mode, first, types, new HashMap<>(member))).isEqualTo(4);
+        assertThat(eval(mode, first, types, new HashMap<>(guest))).isEqualTo(3);
     }
 
     /** The user is told so, and not that a type of the solver did not match another one. */
