@@ -375,6 +375,23 @@ those in its signatures and stack map frames, and what the JVM needs for linking
 
 Truffle on the same heap may make the interpreter faster, but adds no protection. It counts as this environment.
 
+### 9.3 What can be changed, and what cannot
+
+Good limits and good practice will change, and applications differ. So MVEL ships rules of thumb, and they can be replaced:
+
+| | Day 0 | Changed by |
+|---|---|---|
+| Limits | The defaults in 8.1 | The policy; an application can set its own defaults |
+| Policies | `VALUES` | Policies of the application or of a library, put together with `include` |
+| Environment | Those in this section | `SandboxEnvironment`, an interface: what it guarantees, which features it lacks, how it runs a checked script |
+| Further rules, such as "at most three calls of `transfer`" | None | `SandboxRule`, an interface that sees the checked elements of a script and can add violations |
+| Audit | None | `SandboxListener` (12) |
+
+**An extension can refuse more, never less.** A rule cannot accept what the policy does not grant, and there is no switch for
+the check itself. An environment of someone else is trusted code of the application: MVEL believes what it says it
+guarantees, and the documentation says so. The defaults have a version, which is part of `policy.fingerprint()`, so an update
+that changes them shows in the log.
+
 ## 10. Interpreter on GraalVM
 
 ### 10.1 How it is used

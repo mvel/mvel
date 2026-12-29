@@ -52,6 +52,10 @@ Accepted by the owner, 2026-12-29. `readMutable` gives a view that can be writte
 From reading OWASP ASI05, which asks to log generation and runs. Not yet reviewed, nor confirmed by the owner.
 **Alternative:** leave logging to the application. It does not see steps, limits or which policy applied.
 
+## D14: Limits, rules and environments are pluggable
+From the owner, 2026-12-29: they will evolve, users will tune them, and day 0 needs rules of thumb. The interfaces in 9.3 are a
+proposal and not yet reviewed. **Fixed:** an extension can only refuse more.
+
 ## Review of draft 3
 
 No blockers. Mutable views for `readMutable`, how views leave, mutable JDK objects, owners in the class file check, charging of
