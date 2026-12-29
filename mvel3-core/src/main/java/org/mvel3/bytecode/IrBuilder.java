@@ -837,7 +837,6 @@ public final class IrBuilder {
         def.superName = cls.name;
 
         ClassContext context = new ClassContext(def, null, current, null);
-        context.isEnum = true;
         classesInMethods.put(def.name, context);
 
         def.interfaces.addAll(cls.interfaces);
