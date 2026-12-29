@@ -167,7 +167,7 @@ covers: mvel/mvel#775
 - [x] mvel/mvel#774 — sealed-class-interface-support (M/Med)
 - [x] mvel/mvel#776 — cross-file-verification-tests (S/Med)
 - [x] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
-- [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low) ← done on issue-773-annotation-preservation-tests
+- [x] mvel/mvel#773 — annotation-preservation-tests (S/Low)
 - [ ] mvel/mvel#775 — multi-file-error-recovery (M/High) ← active
 - [ ] mvel/mvel#771 — fallback-report-file (S/Low)
 - [ ] mvel/mvel#772 — incremental-compilation (M/High)
