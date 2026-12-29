@@ -1,0 +1,8 @@
+package com.example;
+
+class TypeMismatchService {
+    int calculate() {
+        String x = 42;
+        return x;
+    }
+}

@@ -57,15 +57,52 @@ public class TranspileBackend {
             return new Result(bytecode, companionFqns, sourceMaps, diagnostics);
         } catch (KieMemoryCompilerException e) {
             mapJavacDiagnostics(e, sourceMaps, diagnostics);
-            return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
+            return retryIndividually(allSources, companionFqns,
+                    sourceMaps, diagnostics, classLoader);
         } catch (Exception e) {
             diagnostics.add(new MvelDiagnostic(
                     MvelDiagnostic.Severity.ERROR,
                     MvelDiagnostic.Phase.JAVAC,
                     "", 0, 0, "JAVAC_ERROR",
                     "Java compilation failed: " + e.getMessage()));
-            return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
+            return retryIndividually(allSources, companionFqns,
+                    sourceMaps, diagnostics, classLoader);
         }
+    }
+
+
+    private Result retryIndividually(Map<String, String> allSources,
+                                     Set<String> companionFqns,
+                                     Map<String, SourcePositionMap> sourceMaps,
+                                     List<MvelDiagnostic> diagnostics,
+                                     ClassLoader classLoader) {
+        Map<String, byte[]> bytecode            = new LinkedHashMap<>();
+        Set<String>         resultCompanionFqns = new LinkedHashSet<>();
+
+        for (Map.Entry<String, String> entry : allSources.entrySet()) {
+            String fqn = entry.getKey();
+            try {
+                Map<String, byte[]> single = KieMemoryCompiler.compileNoLoad(
+                        Map.of(fqn, entry.getValue()),
+                        classLoader,
+                        new JavaCompilerSettings());
+                bytecode.putAll(single);
+                if (companionFqns.contains(fqn)) {
+                    resultCompanionFqns.add(fqn);
+                }
+            } catch (KieMemoryCompilerException ex) {
+                mapJavacDiagnostics(ex, sourceMaps, diagnostics);
+            } catch (Exception ex) {
+                diagnostics.add(new MvelDiagnostic(
+                        MvelDiagnostic.Severity.ERROR,
+                        MvelDiagnostic.Phase.JAVAC,
+                        fqn, 0, 0, "JAVAC_ERROR",
+                        "Java compilation failed for " + fqn + ": " + ex.getMessage()));
+            }
+        }
+
+        injectSmaps(bytecode, sourceMaps);
+        return new Result(bytecode, Set.copyOf(resultCompanionFqns), sourceMaps, diagnostics);
     }
 
     private Set<String> collectAllSchemaTypes(ProjectCompilationResult frontEnd) {

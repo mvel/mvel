@@ -156,6 +156,30 @@ class MvelFileCompilationIntegrationTest {
     }
 
 
+    @Test
+    void typeErrorInOneFileDoesNotBlockIndependentFile() throws Exception {
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                                                               .sourceRoot(Path.of("src/test/resources/projects/error-type"))
+                                                               .build()
+                                                               .compile();
+
+        TranspileBackend        backend = new TranspileBackend();
+        TranspileBackend.Result result  = backend.compile(frontEnd);
+
+        assertThat(result.diagnostics())
+                .anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR);
+
+        assertThat(result.bytecode()).containsKey("com.example.ValidService");
+
+        ClassManager          cm         = new ClassManager();
+        Map<String, Class<?>> classes    = cm.defineNamedClasses(result.bytecode());
+        Class<?>              validClass = classes.get("com.example.ValidService");
+        assertThat(validClass).isNotNull();
+
+        Object valid = newInstance(validClass);
+        assertThat(invoke(validClass, "add", valid, 3, 7)).isEqualTo(10);
+    }
+
     private static Object newInstance(Class<?> clazz) throws Exception {
         Constructor<?> ctor = clazz.getDeclaredConstructor();
         ctor.setAccessible(true);
