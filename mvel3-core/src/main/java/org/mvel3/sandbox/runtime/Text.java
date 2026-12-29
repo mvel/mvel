@@ -13,7 +13,7 @@ final class Text {
 
     Text add(String part) {
         meter.bulk(part.length());
-        meter.memory(4L * part.length()); // two bytes for each character, and as many again for growing
+        meter.memory(8L * part.length()); // two bytes for each character, in the builder, in what it had before it grew, and in the result
         builder.append(part);
         return this;
     }

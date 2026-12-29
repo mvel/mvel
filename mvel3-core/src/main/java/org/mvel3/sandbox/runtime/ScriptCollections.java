@@ -188,7 +188,7 @@ public final class ScriptCollections {
         for (int i = 0; i < entries.length; i++) {
             ScriptEntry<?, ?> entry = (ScriptEntry<?, ?>) Objects.requireNonNull(entries[i]);
             keysAndValues[2 * i]     = entry.key;
-            keysAndValues[2 * i + 1] = entry.value;
+            keysAndValues[2 * i + 1] = entry.value();
         }
         return new FixedMap<>(values, keysAndValues, true, true);
     }
@@ -200,7 +200,7 @@ public final class ScriptCollections {
 
     public static <K, V> Map.Entry<K, V> entryCopyOf(Values values, Map.Entry<? extends K, ? extends V> entry) {
         ScriptEntry<?, ?> known = (ScriptEntry<?, ?>) Objects.requireNonNull(entry);
-        return mapEntry(values, known.key, known.value);
+        return mapEntry(values, known.key, known.value());
     }
 
     // Arrays
@@ -336,7 +336,7 @@ public final class ScriptCollections {
             asked = each;
             each  = other;
         }
-        if (asked.count() == 0) {return true;}
+        if (!(asked instanceof Set) && (each.count() == 0 || asked.count() == 0)) {return true;}
         each.lock();
         asked.lock();
         try {

@@ -30,9 +30,12 @@ class ChangingHostList<E> extends HostList<E> {
     /** For a part of a list: the list that it was taken from. */
     private final ChangingHostList<E> parent;
     private final int                 level;
-    /** Whether {@code removeIf} and {@code replaceAll} of the host's list go through it once and from the start. That of {@code reversed()} goes backwards. */
+    /** Whether {@code removeIf} and {@code replaceAll} of the host's list go through it once and from the start. That of {@code reversed()} goes backwards.
+     * A part of a linked list tells all parts around it about each element that is removed.
+     */
     private final boolean             isForwards;
     private       int                 changes;
+    private       int                 puts;
 
     private static final Set<Class<?>> FORWARDS = Set.of(ArrayList.class, LinkedList.class, CopyOnWriteArrayList.class, Arrays.asList(1).getClass());
 
@@ -46,7 +49,7 @@ class ChangingHostList<E> extends HostList<E> {
         this.reading = reading;
         this.parent  = parent;
         this.level   = parent == null ? 1 : parent.level + 1;
-        this.isForwards = parent == null ? FORWARDS.contains(host.getClass()) : parent.isForwards;
+        this.isForwards = parent == null ? FORWARDS.contains(host.getClass()) : parent.isForwards && hasIndex;
     }
 
     @Override
@@ -118,6 +121,7 @@ class ChangingHostList<E> extends HostList<E> {
         Object left = element == boundary.enter(raw) ? raw : leave(element);
         charge(index, 0);
         target.set(index, left);
+        whole().puts++;
     }
 
     @Override
@@ -129,7 +133,7 @@ class ChangingHostList<E> extends HostList<E> {
         }
         Object[] left = new Object[elements.length];
         for (int i = 0; i < left.length; i++) {left[i] = leave(elements[i]);}
-        meter.object(2L * left.length);
+        meter.object(3L * left.length); // a LinkedList makes an object for each
         charge(from, size - from + left.length);
         if (!hasIndex) {meter.steps((to - from) >> 4);}
         if (count() != size) {throw changedInLoop();}
@@ -173,6 +177,39 @@ class ChangingHostList<E> extends HostList<E> {
         if (index >= count() || !isSame(raw(index), mark)) {throw changedInLoop();}
     }
 
+    @Override
+    final int puts() {
+        return whole().puts;
+    }
+
+    @Override
+    public final boolean remove(Object object) {
+        return removeFound(object, true);
+    }
+
+    /** An equals of the script can have moved the element that it found. */
+    final boolean removeFound(Object object, boolean isFirst) {
+        checkSplice();
+        meter.step();
+        int    size  = count();
+        int    index = -1;
+        Object found = null;
+        lock();
+        try {
+            for (int i = 0; i < size && index < 0; i++) {
+                int at = isFirst ? i : size - 1 - i;
+                found = raw(at);
+                if (values.equal(object, boundary.enter(found))) {index = at;}
+            }
+        } finally {
+            unlock();
+        }
+        if (index < 0) {return false;}
+        checkMark(index, found);
+        splice(index, index + 1, NONE);
+        return true;
+    }
+
     /** Some lists make a new number for each call. */
     private static boolean isSame(Object left, Object right) {
         return left == right || left != null && right != null && Values.isPlain(left) && left.getClass() == right.getClass() && left.equals(right);
@@ -207,8 +244,11 @@ class ChangingHostList<E> extends HostList<E> {
             int[] next = {0};
             target.removeIf(element -> marks[next[0]++]);
         } else {
-            putEach(raw, kept, size);
-            target.subList(size, raw.length).clear();
+            int length = size;
+            orAsBefore(raw, () -> {
+                putEach(raw, kept, length);
+                target.subList(length, raw.length).clear();
+            });
         }
         changed();
         return true;
@@ -218,8 +258,6 @@ class ChangingHostList<E> extends HostList<E> {
     private void checkBeforeChange(Object[] seen) {
         meter.steps(seen.length >> 1);
         charge(0, 0);
-        Class<?> outer = target.getClass().getDeclaringClass();
-        if (!isForwards && outer == CopyOnWriteArrayList.class) {meter.steps(((long) seen.length * seen.length) >> 10);} // copies all for each element
         if (count() != seen.length) {throw changedInLoop();}
         for (int i = 0; i < seen.length; i++) {
             if (!isSame(raw(i), seen[i])) {throw changedInLoop();}
@@ -227,11 +265,36 @@ class ChangingHostList<E> extends HostList<E> {
         cursor = null;
     }
 
+    /** Some lists of the JDK refuse an element, or to become shorter, when others are replaced already. */
+    private void orAsBefore(Object[] old, Runnable change) {
+        try {
+            change.run();
+        } catch (RuntimeException | Error e) {
+            cursor = null;
+            if (target.size() == old.length) {
+                ListIterator<Object> all = hasIndex ? null : target.listIterator();
+                for (int i = 0; i < old.length; i++) {
+                    Object now = all == null ? target.get(i) : all.next();
+                    if (now == old[i]) {continue;}
+                    if (all == null) {
+                        target.set(i, old[i]);
+                    } else {
+                        all.set(old[i]);
+                    }
+                }
+            }
+            throw e;
+        }
+    }
+
+    /** Reads the clock if nobody knows how long it takes to replace an element: a CopyOnWriteArrayList can be behind it. {@link #orAsBefore} undoes all then. */
     private void putEach(Object[] old, Object[] elements, int length) {
+        boolean isFast = Boundary.isFast(target);
         ListIterator<Object> all = hasIndex ? null : target.listIterator();
         for (int i = 0; i < length; i++) {
             if (all != null) {all.next();}
             if (elements[i] == old[i]) {continue;}
+            if (!isFast) {meter.checkTime();}
             if (all != null) {
                 all.set(elements[i]);
             } else {
@@ -261,9 +324,9 @@ class ChangingHostList<E> extends HostList<E> {
         checkBeforeChange(old);
         if (isForwards) {
             int[] next = {0};
-            target.replaceAll(element -> elements[next[0]++]);
+            orAsBefore(old, () -> target.replaceAll(element -> elements[next[0]++]));
         } else {
-            putEach(old, elements, elements.length);
+            orAsBefore(old, () -> putEach(old, elements, elements.length));
         }
         changed();
     }
@@ -317,7 +380,9 @@ class ChangingHostList<E> extends HostList<E> {
         meter.object(raw.length);
         Object[] reversed = raw.clone();
         turnRound(reversed);
-        replaceBy(raw, reversed);
+        checkBeforeChange(raw);
+        orAsBefore(raw, () -> putEach(raw, reversed, reversed.length)); // ends no loop, as in Java
+        whole().puts++;
     }
 
     private Comparator<Integer> comparatorOf(Comparator<? super E> comparator, Object[] elements) {
@@ -476,11 +541,7 @@ class ChangingHostList<E> extends HostList<E> {
 
         @Override
         public boolean removeLastOccurrence(Object object) {
-            checkSplice();
-            int index = lastIndexOf(object);
-            if (index < 0) {return false;}
-            remove(index);
-            return true;
+            return removeFound(object, false);
         }
     }
 }

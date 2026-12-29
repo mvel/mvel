@@ -313,6 +313,13 @@ class ScriptCollectionsTest extends LikeJava {
             Comparator<Object> last = order;
             MeterTest.assertOver(Limit.DEPTH, () -> last.compare(1, 2));
         }
+        for (BiFunction<Values, Comparator<Object>, Comparator<Object>> code : List.<BiFunction<Values, Comparator<Object>, Comparator<Object>>>of(ScriptComparators::reversed, (v, c) -> ScriptComparators.thenComparing(v, c, c))) {
+            Values             own   = ValuesTest.values(Limits.DEFAULT);
+            Comparator<Object> order = ScriptComparators.naturalOrder(own);
+            for (int i = 0; i < 100_000; i++) {order = ScriptComparators.nullsLast(own, order);}
+            Comparator<Object> last = order;
+            MeterTest.assertOver(Limit.DEPTH, () -> code.apply(own, last));
+        }
         MeterTest.assertOver(Limit.MEMORY, () -> ScriptCollections.nCopies(ValuesTest.values(Limits.DEFAULT), 1_000_000_000, 1));
         for (Function<Values, Object> code : List.<Function<Values, Object>>of(
                 v -> {while (true) {ScriptCollections.newTreeMap(v);}}, v -> {while (true) {ScriptCollections.emptyMap(v);}}, v -> {while (true) {ScriptComparators.naturalOrder(v);}}, v -> {while (true) {ScriptCollections.emptyList(v);}})) {

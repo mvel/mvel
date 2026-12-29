@@ -25,8 +25,8 @@ All except `direct` are "guarded" in the words of the design: the script calls M
    are MVEL's own versions, which charge a step and a level of depth for each call. The same goes for `TemporalAdjusters`. Nested streams
    and walks through nested values count depth too. The consumer that `mapMulti` gives to a script is MVEL's, and is refused after the
    callback.
-2. **Collections made by a script are MVEL's own code.** `new HashMap()` gives a subclass of `HashMap` that uses nothing of it: its
-   entries are in MVEL's own table. The same goes for the other classes, for `Set.of`, `Map.of` and `copyOf`, and for all
+2. **Collections made by a script are MVEL's own code.** `new HashMap()` gives a class of MVEL that implements `Map`, with a
+   table of its own. It is no subclass of `HashMap`: where a script names `HashMap`, a pass over the IR puts MVEL's class. The same goes for the other classes, for `Set.of`, `Map.of` and `copyOf`, and for all
    views and iterators, `subList` included, and for `Arrays.asList`, `nCopies`, `singleton*`, `empty*`, `Map.entry` and the results of
    streams. Most of the holes that the review found came from the insides of the JDK's collections:
    the table that never shrinks, the probing of `Set.of`, the sorting of keys by class, the messages of exceptions.
@@ -35,11 +35,9 @@ All except `direct` are "guarded" in the words of the design: the script calls M
    - When they leave, they are copied into the JDK's own classes (8.3), so the host never sees them. `HashMap` and `HashSet` leave as
      `LinkedHashMap` and `LinkedHashSet`, to keep the order. A `TreeMap` with a script's comparator leaves as a `LinkedHashMap`, or is
      refused if the host declared `TreeMap`.
-   - **A `readMutable` map or set of the host** is copied into MVEL's table when first used. Changes are written back before each call to a
-     host member and at the end, and the copy is made anew after such a call.
-   - Script code can have variables of type `HashMap` or `ArrayList`, since no public method of these classes is final. But each JDK can add
-     methods, which would see the empty superclass: `getFirst()` of Java 21 fails on a full list. A build test on each supported JDK
-     fails if a public or protected method is not overridden.
+   - **A `readMutable` map or set of the host** is not copied: changes go to it directly, but only with simple keys of one class
+     (design 6.4).
+   - A build test fails if a member of this list is missing in MVEL's class, or is only a default method of the JDK, which would charge nothing.
 3. **No collection that a running guarded member reads can change,** be it receiver, argument or source of a stream. Arrays are copied first.
    The lock also ends when a callback throws. A script's `equals` or `compareTo` that calls `put` on the same map is
    refused before anything changes, also through a view. In the JDK this can hang for good.

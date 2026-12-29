@@ -55,7 +55,7 @@ final class Boundary {
             if (Collection.class.isAssignableFrom(type)) {return Kind.COLLECTION;}
             if (Map.class.isAssignableFrom(type)) {return Kind.MAP;}
             if (Map.Entry.class.isAssignableFrom(type)) {return Kind.ENTRY;}
-            if (Iterator.class.isAssignableFrom(type)) {return isOurs(type) ? Kind.AS_IT_IS : Kind.ITERATOR;}
+            if (Iterator.class.isAssignableFrom(type)) {return Kind.ITERATOR;}
             if (BaseStream.class.isAssignableFrom(type)) {return Kind.STREAM;}
             if (type == Optional.class) {return Kind.OPTIONAL;}
             return type.isArray() ? Kind.ARRAY : Kind.AS_IT_IS;
@@ -74,10 +74,6 @@ final class Boundary {
         this.values   = values;
         this.meter    = values.meter;
         this.maxDepth = maxDepth;
-    }
-
-    private static boolean isOurs(Class<?> type) {
-        return type.getPackageName().equals(Boundary.class.getPackageName());
     }
 
     /** A script gets a copy of each array, so what it wrote there is lost if that is not stored. */
@@ -113,6 +109,10 @@ final class Boundary {
                     return Optional.of(enter(optional.get()));
                 });
             case ITERATOR:
+                if (object instanceof ScriptIterator<?> ours) {
+                    if (ours.meter() != meter) {throw new SecurityException("An iterator of another evaluation");}
+                    return object;
+                }
                 return new HostCollection.Items<>(this, (Iterator<?>) object, false);
             case STREAM:
                 throw new SecurityException("A stream of the application is not available in a sandboxed script. Use a collection");
@@ -252,7 +252,7 @@ final class Boundary {
                 copy = copyMap(map, inner);
             } else if (object instanceof ScriptEntry<?, ?> entry) {
                 meter.object(2);
-                copy = new AbstractMap.SimpleImmutableEntry<>(inner.apply(entry.key), inner.apply(entry.value));
+                copy = new AbstractMap.SimpleImmutableEntry<>(inner.apply(entry.key), inner.apply(entry.value()));
             } else {
                 copy = copyCollection((ScriptCollection<?>) object, inner);
             }
@@ -265,7 +265,7 @@ final class Boundary {
     }
 
     private Object leaveObject(Object object, To to) {
-        if (object instanceof Iterator && isOurs(object.getClass())) {throw new SecurityException("An iterator cannot be given to the application");}
+        if (object instanceof ScriptIterator) {throw new SecurityException("An iterator cannot be given to the application");}
         if (to != To.KEY) {return values.others.leave(object);}
         values.others.checkKey(object);
         return object;

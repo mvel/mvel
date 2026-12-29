@@ -164,7 +164,8 @@ and used in a cache key.
   inherits the same `getName()`.
 - **Members that syntax calls need a grant as well:** `iterator`, `close`, `toString`, `equals`, `hashCode`, `compareTo`. For host
   types they are granted with `call`. Without a grant they are refused, also for `==`, which would otherwise quietly mean
-  something else. Comparing with `null` is always allowed.
+  something else. Comparing with `null` is always allowed. A class that has `equals` and `hashCode` from `Object` needs no grant for them:
+  nothing of the host runs, and two objects are equal if they are the same one.
 - Declaring a variable grants reading it from a map, list or POJO context. Variables cannot be assigned to unless the policy
   names them in `writeVariables("discount")`, and only those are written back. An undeclared property of the context does not
   exist.
@@ -213,11 +214,17 @@ lambdas, elements of collections, and what is inside an `Optional`, an entry or 
 
 - Collections and maps become unmodifiable views. A script that casts `Object` to `List` gets the view as well.
 - `.readMutable("lines")` gives a view that can also be written. Elements are wrapped on the way out, and checked by the rules
-  of 8.3 on the way in.
+  of 8.3 on the way in. A change goes to the host's collection at once: everything that can fail or call code of the script comes first.
+- **In a map or set of the host, a script can change only entries with simple keys:** all keys `String`, `Integer`, `Long`, `UUID` or
+  one enum, in a `HashMap`, `LinkedHashMap`, `ConcurrentHashMap`, `HashSet`, `LinkedHashSet`, or a `TreeMap` or `TreeSet` without a comparator, not
+  in subclasses. Otherwise a script could put in keys that make the host's own lookups slow or fail. For other maps grant a member that makes
+  the change.
+- A `LinkedList` comes in as a list that is also a `Deque`. Other deques can only be read.
 - `ArrayList`, `HashMap` and the like, in any host member, variable or type argument, appear in the description as `List`, `Map` and so on,
   since a view is not an `ArrayList`.
 - Arrays are copied, and storing into such a copy is refused, since the change would be lost.
-- Mutable JDK objects without a view, such as `Date`, `StringBuilder` and `Iterator`, are host objects. The dates in `VALUES` are
+- An `Iterator` of the host is wrapped too, without `remove()`. A stream of the host is refused until streams are built.
+- Mutable JDK objects without a view, such as `Date` and `StringBuilder`, are host objects. The dates in `VALUES` are
   those of `java.time`.
 
 ### 6.5 Features
@@ -301,8 +308,12 @@ initialisers run before its body. `super(..)` is not charged, as its length is b
 | Steps | 1,000,000 | Loop turns, entries, and what guarded members charge | Yes; the same in all environments if the data has a fixed order |
 | Depth | 256 | Entries and exits. A `StackOverflowError` counts as going over | Yes |
 | Time | 1 s | Looked at every so many steps | No |
-| Allocation | 64 MB | Estimated for arrays, strings and collections | No, except with a separate heap |
+| Allocation | 64 MB | Estimated for arrays, strings and collections: the sum of all that was made, also if it is garbage by now | The same on each run, but not the real number of bytes; exact only with a separate heap |
 | Compiling | 5 s; 64 KB source; tree depth 200; 1 MB for a folded constant | The sizes before and during, the time on a thread of its own | Sizes yes, time no |
+
+**What a step is worth:** an operation on a collection charges so many steps that none stands for more than a microsecond, measured with large inputs. An
+element that is read or compared is one step, 64 that are only moved in memory are one. Measured, most steps take below 0.1 µs. The
+[collections plan](../../plans/2026-12-29-sandbox-collections.md) has the table and the one known exception.
 
 The numbers are starting values, to be measured. Every policy has limits. Data without a fixed order, such as `Set.of`, can
 give another number of steps in another JVM.
@@ -334,12 +345,16 @@ Sandboxed code checks to whom it belongs. A lambda or script object works only i
 such as on another thread or after the end, it is refused. So one script cannot spend the budget of another. This works with virtual threads. It does not work for reactive code that moves between
 threads within one evaluation.
 
+Collections of a script do not read the `ThreadLocal` at each call: each holds the meter of its session, which knows its thread and
+whether it has ended. The static methods, such as `List.of`, get the session as an argument.
+
 **What leaves is data.** Otherwise the host runs script code later just by calling `toString()` or `hashCode()`.
 
 | Way out | Rule |
 |---|---|
-| Result | Values and host objects as they are. A view leaves as the host collection behind it. Collections, `Optional`, entries and arrays made by the script are copied, without shared parts, which costs steps. Their nesting is limited |
-| Arguments of host members, fields written, variables written back, elements put into a `readMutable` collection | The same. With `HOST_CALLBACKS` also lambdas and script objects, which work until the session ends |
+| Result | Values and host objects as they are. A view leaves as the host collection behind it. An iterator is refused. Collections, `Optional`, entries and arrays made by the script are copied, without shared parts, which costs steps. Their nesting is limited |
+| Arguments of host members | The same, but a view for reading leaves as one that the host cannot change either, at any depth, or as a copy if the parameter is of a type that no view has. Otherwise the member could put the collection where the script may change it. A view from `readMutable` leaves as the collection itself. With `HOST_CALLBACKS` also lambdas and script objects, which work until the session ends |
+| Fields written, variables written back, elements put into a `readMutable` collection | The same as for a result, but a view for reading leaves as a copy |
 | Exceptions | The host gets one of MVEL's, with class name, message and place copied as text. A script's own `getMessage()` never runs in the host. An exception that a host member threw is its cause; a script cannot add causes or suppressed exceptions to it |
 | Lambdas, lazy iterables, script objects | Refused |
 

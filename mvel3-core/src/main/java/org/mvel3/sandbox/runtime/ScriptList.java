@@ -54,6 +54,11 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
 
     void checkMark(int index, Object mark) {}
 
+    /** How often an element was replaced by a script, after which a mark says nothing any more. */
+    int puts() {
+        return 0;
+    }
+
     /** Copies as many elements as the target can take. */
     abstract void copyTo(int from, Object[] target);
 
@@ -275,7 +280,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         Object[] elements = elements();
         turnRound(elements);
         meter.bulk(elements.length);
-        overwrite(elements);
+        store(0, elements); // ends no loop, as in Java
     }
 
     static void turnRound(Object[] elements) {
@@ -310,6 +315,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         private int last     = -1;
         private int expected = changes();
         private Object mark;
+        private int    puts;
 
         Items() {
             super(meter);
@@ -327,6 +333,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
             if (next >= count()) {throw new NoSuchElementException();}
             last = next++;
             mark = mark(last);
+            puts = puts();
             return cast(at(last));
         }
 
@@ -336,7 +343,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
             checkSplice();
             if (last < 0) {throw new IllegalStateException();}
             checkChanges(expected);
-            checkMark(last, mark);
+            if (puts() == puts) {checkMark(last, mark);}
             splice(last, last + 1, NONE);
             next     = last;
             last     = -1;

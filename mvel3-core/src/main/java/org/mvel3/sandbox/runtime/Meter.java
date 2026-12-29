@@ -39,8 +39,9 @@ public final class Meter implements AutoCloseable {
     private long   memoryLeft;
     private int    depth;
     private long   usedWhenOver;
-    /** How many evaluations were started inside this one. */
-    private int    inner;
+    /** In the outermost meter: who changed a map or set of the host last, and how often that was another one than before. */
+    private Meter  lastTurn;
+    private int    turns;
 
     private Meter(Limits limits, Meter outer, LongSupplier clock) {
         this.clock = clock;
@@ -53,7 +54,6 @@ public final class Meter implements AutoCloseable {
         long nanos  = nanos(limits);
         if (outer != null) {
             outer.check();
-            for (Meter each = outer; each != null; each = each.outer) {each.inner++;}
             steps  = Math.min(steps, outer.maxSteps - outer.steps());
             memory = Math.min(memory, outer.memoryLeft);
             depth  = Math.min(depth, outer.maxDepth - outer.depth);
@@ -191,9 +191,24 @@ public final class Meter implements AutoCloseable {
         return over == null ? given - left : usedWhenOver;
     }
 
-    /** Another number than before means that another script may have run in between. */
-    int inner() {
-        return inner;
+    /** To be called at each change of a map or set of the host. */
+    void takeTurn() {
+        Meter outermost = outermost();
+        if (outermost.lastTurn != this) {
+            outermost.lastTurn = this;
+            outermost.turns++;
+        }
+    }
+
+    /** Another number than before means that another evaluation, inside or outside of this one, has changed a map or set in between. */
+    int turns() {
+        return outermost().turns;
+    }
+
+    private Meter outermost() {
+        Meter meter = this;
+        while (meter.outer != null) {meter = meter.outer;}
+        return meter;
     }
 
     /** The limit that was reached, or null. A script cannot hide it. */

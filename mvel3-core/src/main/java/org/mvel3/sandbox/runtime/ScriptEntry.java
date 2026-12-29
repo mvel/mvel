@@ -15,6 +15,11 @@ abstract class ScriptEntry<K, V> implements Map.Entry<K, V>, ScriptValue {
         this.value  = value;
     }
 
+    /** The value at this moment. An entry of a map of the host asks that. */
+    Object value() {
+        return value;
+    }
+
     @Override
     public final Values session() {
         return values;
@@ -31,7 +36,7 @@ abstract class ScriptEntry<K, V> implements Map.Entry<K, V>, ScriptValue {
     @SuppressWarnings("unchecked")
     public V getValue() {
         values.meter.step();
-        return (V) value;
+        return (V) value();
     }
 
     @Override
@@ -51,19 +56,19 @@ abstract class ScriptEntry<K, V> implements Map.Entry<K, V>, ScriptValue {
 
     @Override
     public boolean equalTo(Object object) {
-        return object instanceof ScriptEntry<?, ?> other && values.equal(key, other.key) && values.equal(value, other.value);
+        return object instanceof ScriptEntry<?, ?> other && values.equal(key, other.key) && values.equal(value(), other.value());
     }
 
     @Override
     public int hash() {
-        return values.hash(key) ^ values.hash(value);
+        return values.hash(key) ^ values.hash(value());
     }
 
     @Override
     public void print(Text out) {
         values.print(key, out);
         out.add("=");
-        values.print(value, out);
+        values.print(value(), out);
     }
 
     /** What {@code Map.entry}, {@code Map.Entry.copyOf} and {@code firstEntry()} give. */

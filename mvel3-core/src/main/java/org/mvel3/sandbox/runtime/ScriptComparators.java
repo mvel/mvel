@@ -3,6 +3,7 @@ package org.mvel3.sandbox.runtime;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 import java.util.function.ToLongFunction;
@@ -115,12 +116,21 @@ public final class ScriptComparators {
 
         @Override
         Order backwards() {
-            return new Nulls(values, !isFirst, others == null ? null : ScriptComparators.reversed(values, others));
+            return nested(() -> new Nulls(values, !isFirst, others == null ? null : ScriptComparators.reversed(values, others)));
         }
 
         @Override
         Order then(Comparator<Object> next) {
-            return new Nulls(values, isFirst, others == null ? next : ScriptComparators.thenComparing(values, others, next));
+            return nested(() -> new Nulls(values, isFirst, others == null ? next : ScriptComparators.thenComparing(values, others, next)));
+        }
+
+        private Order nested(Supplier<Order> code) {
+            values.meter.enter();
+            try {
+                return code.get();
+            } finally {
+                values.meter.exit();
+            }
         }
     }
 
@@ -206,7 +216,7 @@ public final class ScriptComparators {
     }
 
     public static <E> Comparator<E> comparingByValue(Values values, Comparator<?> order) {
-        return comparing(values, entry -> ((ScriptEntry<?, ?>) need(entry)).value, ScriptMap.<Comparator<Object>>cast(order));
+        return comparing(values, entry -> ((ScriptEntry<?, ?>) need(entry)).value(), ScriptMap.<Comparator<Object>>cast(order));
     }
 
     public static <T> Comparator<T> reversed(Values values, Comparator<T> order) {

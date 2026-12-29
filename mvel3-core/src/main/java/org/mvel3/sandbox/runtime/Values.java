@@ -144,6 +144,7 @@ public final class Values {
                 meter.bulk(Math.min(((String) left).length(), ((String) right).length()));
             } else if (isNumber(type)) {
                 meter.steps(square(left) + square(right)); // different scales have to be made equal
+                meter.memory(4 * (bytes(left) + bytes(right)));
             }
             @SuppressWarnings("unchecked")
             int result = ((Comparable<Object>) left).compareTo(right);
@@ -179,10 +180,12 @@ public final class Values {
         } else if (object instanceof String text) {
             out.add(text);
         } else if (isSmall(object)) {
+            meter.object(4); // the text of its own
             out.add(object.toString());
         } else if (isNumber(object.getClass())) {
-            meter.steps(square(object));
-            meter.memory(64 * (bytes(object) + 8)); // each group of digits is divided off, which makes a new number
+            meter.steps(3 * square(object));
+            long bytes = bytes(object);
+            meter.memory(64 * (bytes + 8) + (bytes * bytes >> 5)); // each group of digits is divided off, which makes a new number
             out.add(object.toString());
         } else {
             meter.enter();

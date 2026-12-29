@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 9 are done; the code of 1 to 8 is reviewed.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. All ten steps are done. The code of 1 to 9 is reviewed; the fixes from the last review and the changes of step 10 are tested, but not reviewed again.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -195,7 +195,7 @@ Each step ends with its tests passing and a commit. The review of the code comes
 7. **Host views for reading.** Done.
 8. **Host views for changing:** lists, then maps and sets with decision 2. Done.
 9. **`ScriptCollections`,** and the test that nothing in `values.txt` is missing. Done.
-10. **Measure** decision 4 for each operation. Documentation: also the design (6.2, 6.4, 8.1, 8.3) and rule 2 of the values list, which change if this plan is agreed.
+10. **Measure** decision 4 for each operation. Documentation: also the design (6.2, 6.4, 8.1, 8.3) and rule 2 of the values list. Done, see "What a step costs".
 
 ## Tests
 
@@ -203,13 +203,13 @@ Each step ends with its tests passing and a commit. The review of the code comes
    changed after they were put in. Several seeds in each build, many more by hand.
    Differences that are wanted are in a list in the test, with the reason, such as `nCopies(1_000_000_000, x)`, which is free in Java and refused here.
 2. **Nothing is missing.** For each instance member that `values.txt` gives to these types, our class has a method of its own, not a default one of the JDK. For each static member and constructor there is one in `ScriptCollections`. Members of streams are in a list of exceptions until that step.
-3. **Everything charges.** Each operation, on 10 and on 10,000 elements: the steps grow as the table in decision 4 says.
+3. **Everything charges.** The usual operations, on 10 and on 1,000 elements: the steps grow as the table in decision 4 says (`CostTest`).
 4. **Attacks,** each with the end that is expected (over the limit, refused, or a result) and at most so many steps: all that concern collections in "What was measured" of the values list, all of the review below, a list in itself, `subList` of `subList` 100,000 times (is allowed; it
    keeps an offset, no chain), a comparator without order. A generous timeout guards only against hanging.
 5. **Changes while in use:** each operation that calls back, with a callback that changes the receiver, the argument, the list behind a `subList`, the same host list through a second `order.lines`, or through a member of the host, or throws. Afterwards the lock is open and the content is right.
 6. **The limit at each point.** A sequence of operations is run with a limit of 1, 2, 3 … steps. After each stop, a host collection is in the state before or after an operation, never between. The same with a host collection
    that throws at the n-th change, where the state is written down in the test.
-7. **The same number of steps** on Java 17, 21 and 25: stored numbers for a fixed set of sequences of calls.
+7. **The same number of steps** on Java 17, 21 and 25: stored numbers for a fixed set of calls (`CostTest`).
 8. **Outside its session,** or on another thread, each class refuses each call.
 9. **Host views:** nothing changes a host collection through a view for reading, including iterator, entry, `subList`, nested ones, and by sending it out and reading it back in each way of the table above, alone and inside a list, a map, an `Optional` and an
    array, and as the result of a callback. An empty host map that an outer and an inner session write to. A map whose keys have no granted `equals`. Host collections that throw, that are changed by the host while a script goes through them, and that are no `RandomAccess`.
@@ -249,6 +249,22 @@ A list of 1,000 `Integer`, Java 21, each case in a JVM of its own, median of 15 
 So an element costs about 3 ns more, on Java 17 and 25 as well. **The aim of 10 % is met as soon as the loop does something, and missed by far for a loop that only adds up numbers:** there it is 3 µs more for each 1,000 elements. We leave it so. Charging in blocks of 64
 saved 0.9 ns, but then a loop that ends early is charged too much, and an iterator would go on for a while after its evaluation has ended.
 The IR's own check in each loop turn is not in these numbers. **When the IR builds a for-each loop over a list of ours, it should charge the turn and the element together,** as one step instead of two.
+
+### What a step costs
+
+By hand, without JMH: about 30 to 60 operations on each kind of list and map, ours and the host's, and on long texts and numbers; with 10 and with 20,000 or 50,000 elements, on Java 17, 21 and 25. Several JVMs ran at once, so the times are rather too high than too low.
+**With large inputs the slowest are about 0.6 µs for each step** (looking up all keys of a large map, where the memory is slow), most are below 0.1 µs. So 1,000,000 steps of this kind take well below a second. With 10 elements single results went up to 3.4 µs for a step, in code that was not compiled yet.
+
+Four things broke the rule or the memory estimate, and are fixed:
+
+- `toString` of a `BigInteger` with 1,000 digits took 2.1 µs for each step. It charges three times as much now, which gives 0.14 µs. Its memory was charged at a fifth.
+- Clearing a `ConcurrentHashMap` of the host that had been large took 28 µs for one step. It charges by size now, and clearing an empty one does nothing.
+- The text of a list or map took up to 2.4 times the memory that was charged; now at most 1.3 times.
+- `addAll` to a `LinkedList` of the host took 1.5 times the memory that was charged; now 1.1 times.
+
+**One exception stays: `add` to an `ArrayList` of the host whose array is full.** Java then copies the whole array: 50 µs and 300 kB for 50,000 elements, for which we charge 2 steps and 40 bytes. We cannot see from outside whether the array is full. The next time comes only after half as many elements were added, so on average it is little.
+
+Small objects that live only during a call, about 40 bytes for a lookup in a host map, are not charged either.
 
 ## Where the code differs from the plan
 
@@ -303,7 +319,7 @@ One blocker, four major and six minor findings. Fixed:
 
 - **Blocker: in a list from `reversed()` (Java 21) `removeIf` and `sort` changed the wrong elements,** as the JDK goes through it from the end. The bulk methods of the host are now only used for `ArrayList`, `LinkedList`, `CopyOnWriteArrayList` and `Arrays.asList`; all others are changed by position.
 - A change by the host, or by an evaluation inside this one, that kept the size was not noticed, and the wrong entry could go. Now the elements are compared with those that were seen, just before the change.
-- An evaluation inside this one could put keys of another class into the map without the outer one looking again. `Meter.inner()` tells now.
+- An evaluation inside this one could put keys of another class into the map without the outer one looking again. The meters tell each other now.
 - An entry that was read before another change did not store what it was given. It is now as live as in Java.
 - An `Iterator` of the host came in as it is, with raw elements and `remove()`. It is wrapped now. A stream of the host is refused until streams are built.
 - Also: arrays that a function changed in place are stored; no limit after an iterator's `remove()`; removing in a loop over a `LinkedList` is not quadratic; views for the host of `map.values()` equal each other; `descendingIterator().remove()` works.
@@ -314,6 +330,28 @@ What stays, and has to be known:
 - `replaceAll` and `sort` end a loop that goes through the same host list, also a `LinkedList`, where Java goes on.
 - `map.putAll(map)` replaces a collection in it by a copy. A list with an array in it gets a new array from `replaceAll`.
 - Entries of maps other than the JDK's usual ones show the value they had when they were read.
+
+## Review of the code of step 9
+
+This review also looked at the fixes above. One blocker, eight major and six minor findings. Fixed:
+
+- **Blocker: an iterator that a host member made of a view that the script had passed to it** came back as it was, with raw arrays and without charging. Only iterators of the script's own collections come in unchanged now.
+- `reversed` and `thenComparing` on 100,000 nested `nullsFirst` ended in a `StackOverflowError`. They count depth now.
+- `removeIf` on a list that cannot become shorter, and `replaceAll` on one that refuses a value, left the host's list half changed. What was replaced is put back now.
+- `list.remove(x)` removed another element if a granted `equals` had moved it. It is noticed now.
+- `list.set(..)` and then `iterator.remove()` in the same loop failed. That was a mistake in a fix of step 8.
+- An entry of a host map showed old values in `toString`, `equals`, copies and results.
+- Of two evaluations inside each other, only the outer one noticed that the other had changed the class of the keys. Now both do.
+- Two ways to work much longer than the steps say: a `CopyOnWriteArrayList` inside a wrapper, where the clock is read for each element now, and thousands of nested parts of a `LinkedList`.
+- `Collections.reverse` ends no loop, as in Java; `replaceAll` on a host map notices a value that the host changed meanwhile; a `ConcurrentHashMap` can be changed in a loop; `disjoint` with null.
+
+What stays, and has to be known:
+
+- **An entry that was kept writes to the map as long as its key is there.** In Java it can lose the value without a word, when a `HashMap` with many equal hashes rebuilds its entries or when the key was removed and put in again. In a `LinkedHashMap` that can still happen here.
+- A `CopyOnWriteArrayList` of the host cannot be changed in a loop that goes through it, and a part of its `reversed()` cannot be used after `removeIf`. Both end with a `ConcurrentModificationException`; nothing wrong is changed.
+- If such a slow list goes over the time, putting the old elements back takes about as long again.
+- A granted `hashCode` or `equals` that itself changes the host's map is like any other member of the host: keys replaced by as many of another class are not noticed.
+- `newTreeMap(naturalOrder()).get(null)` on an empty map throws a `NullPointerException`; Java gives null.
 
 ## Agreed before building
 

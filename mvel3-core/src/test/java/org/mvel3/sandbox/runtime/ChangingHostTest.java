@@ -672,4 +672,187 @@ class ChangingHostTest {
             assertThat(boundary.meter.steps()).isGreaterThan(before);
         }
     }
+
+    // From the review of step 9
+
+    /** A view that a member of the host got is a collection like any other to it, but its iterator must not come back as it is. */
+    @Test
+    void anIteratorOfAViewForTheHostIsWrapped() {
+        int[] array = {1};
+        for (Collection<Object> host : List.<Collection<Object>>of(new LinkedHashSet<>(), new LinkedList<>(), new ArrayList<>())) {
+            host.add(array);
+            Collection<Object> passed = ScriptMap.cast(boundary.argument(read(host), Collection.class));
+            Iterator<Object>   all    = read(passed.iterator());
+            assertThat(all).isInstanceOf(ScriptIterator.class);
+            ((int[]) all.next())[0] = 99;
+            assertThat(array[0]).isEqualTo(1);
+        }
+        Iterator<Object> ofAnother = list(boundary(Limits.DEFAULT), 1).iterator();
+        assertThatThrownBy(() -> read(ofAnother)).isInstanceOf(SecurityException.class);
+    }
+
+    /** Lists of the JDK that refuse something when others are replaced already. */
+    @Test
+    void aListThatRefusesInTheMiddleIsAsBefore() {
+        List<List<Object>> fixed = new ArrayList<>(List.of(Collections.synchronizedList(Arrays.asList(1, 2, 3, 4)), Collections.checkedList(Arrays.asList(1, 2, 3, 4), Object.class), Arrays.asList(1, 2, 3, 4)));
+        for (List<Object> host : fixed) {
+            List<Object> view = change(host);
+            for (Runnable code : List.<Runnable>of(() -> view.removeIf(e -> e.equals(2)), () -> view.removeAll(list(2)), () -> view.retainAll(list(1, 3)))) {
+                assertThatThrownBy(code::run).isInstanceOf(UnsupportedOperationException.class);
+                assertThat(host).containsExactly(1, 2, 3, 4);
+            }
+        }
+        for (List<Object> host : List.<List<Object>>of(ScriptMap.cast(Arrays.asList("a", "b", "c")), ScriptMap.cast(Collections.checkedList(new ArrayList<>(List.of("a", "b", "c")), String.class)),
+                                                       ScriptMap.cast(Collections.checkedList(new LinkedList<>(List.of("a", "b", "c")), String.class)))) {
+            assertThatThrownBy(() -> this.<List<Object>>change(host).replaceAll(e -> e.equals("c") ? 1 : e + "!")).isInstanceOfAny(ArrayStoreException.class, ClassCastException.class);
+            assertThat(host).containsExactly("a", "b", "c");
+        }
+    }
+
+    /** Copies all for each element, behind a wrapper that hides it. */
+    @Test
+    void aSlowListIsStoppedByTheClockAndIsAsBefore() {
+        List<Object> host = Collections.synchronizedList(new CopyOnWriteArrayList<>(Collections.nCopies(60_000, 1)));
+        Boundary     own  = boundary(Limits.DEFAULT.withTime(Duration.ofMillis(200)));
+        MeterTest.assertOver(Limit.TIME, () -> ScriptMap.<List<Object>>cast(own.enterToChange(host)).replaceAll(e -> 2));
+        assertThat(host).hasSize(60_000).allMatch(e -> e.equals(1));
+    }
+
+    @Test
+    void removingFromManyPartsOfALinkedListIsNotSlow() {
+        List<Object> host = new LinkedList<>(Collections.nCopies(20_000, 1));
+        List<Object> part = change(host);
+        for (int i = 0; i < 2000; i++) {part = part.subList(0, part.size());}
+        List<Object> last  = part;
+        long         start = System.nanoTime();
+        last.removeIf(e -> true);
+        assertThat(host).isEmpty();
+        assertThat(System.nanoTime() - start).isLessThan(20_000L * boundary.meter.steps());
+    }
+
+    /** An equals that is granted can be code of the script. */
+    @Test
+    void theElementThatWasFoundIsRemoved() {
+        for (List<Object> host : List.<List<Object>>of(new ArrayList<>(), new LinkedList<>())) {
+            host.addAll(List.of("a", "b", "c", "d"));
+            Others rotates = new Others() {
+                @Override
+                public boolean equal(Object left, Object right) {
+                    if (right.equals("b")) {
+                        Collections.rotate(host, 1);
+                        return true;
+                    }
+                    return false;
+                }
+
+                @Override
+                public int hash(Object object) {
+                    return 1;
+                }
+
+                @Override
+                public int compare(Object left, Object right) {
+                    return 0;
+                }
+
+                @Override
+                public String text(Object object) {
+                    return "";
+                }
+            };
+            Boundary     own  = new Boundary(new Values(Meter.open(Limits.DEFAULT), rotates), 20);
+            List<Object> view = ScriptMap.cast(own.enterToChange(host));
+            assertThatThrownBy(() -> view.remove(new ValuesTest.Host("x"))).isInstanceOf(ConcurrentModificationException.class);
+            assertThat(host).hasSize(4);
+        }
+    }
+
+    @Test
+    void replacingInALoopThatRemovesWorksAsInJava() {
+        for (List<Object> host : List.<List<Object>>of(new ArrayList<>(List.of(1, 2, 3)), new LinkedList<>(List.of(1, 2, 3)))) {
+            List<Object>     view = change(host);
+            Iterator<Object> all  = view.iterator();
+            all.next();
+            view.set(0, 9);
+            all.remove();
+            assertThat(host).containsExactly(2, 3);
+            Iterator<Object> other = view.iterator();
+            other.next();
+            ScriptCollections.reverse(boundary.values, view);
+            assertThat(other.next()).isEqualTo(2);
+        }
+        List<Object>     own   = list(1, 2, 3);
+        List<Object>     part  = own.subList(0, 2);
+        Iterator<Object> loop  = own.iterator();
+        ScriptCollections.reverse(boundary.values, own);
+        assertThat(loop.next()).isEqualTo(3);
+        assertThat(part.get(1)).isEqualTo(2);
+    }
+
+    @Test
+    void anEntryIsLiveInEachWay() {
+        for (Map<Object, Object> host : List.<Map<Object, Object>>of(new HashMap<>(), new LinkedHashMap<>(), new TreeMap<>())) {
+            host.put("a", 1);
+            Map<Object, Object>       view  = change(host);
+            Map.Entry<Object, Object> entry = view.entrySet().iterator().next();
+            Map.Entry<Object, Object> two   = ScriptCollections.mapEntry(boundary.values, "a", 2);
+            view.put("a", 2);
+            assertThat(entry.toString()).isEqualTo("a=2");
+            assertThat(entry.equals(two)).isTrue();
+            assertThat(two.equals(entry)).isTrue();
+            assertThat(entry.hashCode()).isEqualTo(two.hashCode());
+            assertThat(ScriptCollections.entryCopyOf(boundary.values, entry).toString()).isEqualTo("a=2");
+            assertThat(boundary.result(entry)).isEqualTo(Map.entry("a", 2));
+            assertThat(ScriptComparators.comparingByValue(boundary.values).compare(entry, two)).isZero();
+        }
+    }
+
+    /** Whichever of two evaluations changed the map last, the other one looks at the keys again. */
+    @Test
+    void neitherOfTwoEvaluationsCanMixTheKeys() {
+        Map<Object, Object> host  = new HashMap<>();
+        Map<Object, Object> outer = change(host);
+        try (Meter meter = Meter.open(Limits.DEFAULT, boundary.meter)) {
+            Map<Object, Object> inner = ScriptMap.cast(new Boundary(new Values(meter, BoundaryTest.HOST_OBJECTS), 20).enterToChange(host));
+            inner.put("a", 1);
+            outer.clear();
+            outer.put(5L, 1);
+            assertThatThrownBy(() -> inner.put("b", 1)).isInstanceOf(SecurityException.class);
+            assertThat(host).isEqualTo(Map.of(5L, 1));
+        }
+    }
+
+    @Test
+    void replaceAllNoticesAValueThatTheHostChanged() {
+        Map<Object, Object> host = new TreeMap<>(Map.of("a", 1, "b", 2));
+        assertThatThrownBy(() -> this.<Map<Object, Object>>change(host).replaceAll((k, v) -> {
+            host.put("b", 99);
+            return v;
+        })).isInstanceOf(ConcurrentModificationException.class);
+        assertThat(host).isEqualTo(Map.of("a", 1, "b", 99));
+    }
+
+    @Test
+    void aConcurrentMapCanBeChangedInALoop() {
+        Map<Object, Object> host = new ConcurrentHashMap<>(Map.of("a", 1, "b", 2, "c", 3));
+        Map<Object, Object> view = change(host);
+        for (Object key : view.keySet()) {view.remove(key);}
+        assertThat(host).isEmpty();
+    }
+
+    /** A HashMap makes new entries of many with equal hashes, and those that were read before belong to nothing any more. */
+    @Test
+    void aKeptEntryIsStoredAlsoIfTheMapHasMadeAnother() {
+        Map<Object, Object> host = new HashMap<>(256);
+        host.put("AaAaAaAa", 1);
+        Map<Object, Object>       view  = change(host);
+        Map.Entry<Object, Object> entry = view.entrySet().iterator().next();
+        for (int i = 1; i < 16; i++) {
+            StringBuilder key = new StringBuilder();
+            for (int bit = 0; bit < 4; bit++) {key.append((i >> bit & 1) == 0 ? "Aa" : "BB");}
+            view.put(key.toString(), i);
+        }
+        entry.setValue(7);
+        assertThat(host.get("AaAaAaAa")).isEqualTo(7);
+    }
 }

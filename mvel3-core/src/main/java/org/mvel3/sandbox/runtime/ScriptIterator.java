@@ -13,6 +13,10 @@ abstract class ScriptIterator<E> implements Iterator<E> {
         this.meter = meter;
     }
 
+    final Meter meter() {
+        return meter;
+    }
+
     @Override
     public final void forEachRemaining(Consumer<? super E> action) {
         Objects.requireNonNull(action);

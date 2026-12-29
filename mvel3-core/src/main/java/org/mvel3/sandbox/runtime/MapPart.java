@@ -275,7 +275,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
             if (map instanceof HostTable && !map.has(searched.key)) {return null;}
             Node<Object, Object> node  = map.find(searched.key);
             long                 place = map.lastPlace;
-            if (node == null || !values.equal(node.value, searched.value)) {return null;}
+            if (node == null || !values.equal(node.value, searched.value())) {return null;}
             map.lastPlace = place;
             return node;
         }
