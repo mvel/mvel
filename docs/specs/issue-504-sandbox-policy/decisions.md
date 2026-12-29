@@ -57,6 +57,28 @@ From reading OWASP ASI05, which asks to log generation and runs. Not yet confirm
 ## D14: Limits, rules and environments are pluggable
 From the owner, 2026-12-29: they will evolve, users will tune them, and day 0 needs rules of thumb. **Fixed:** an extension can refuse more, never grant, and limits are raised only in the policy.
 
+## Idea, not decided: WebAssembly as a target of the IR (raised by the owner, 2026-12-29)
+
+IR → WebAssembly, run by a runtime in the JVM. A module can reach only its own memory and the functions it is given, so "an ungranted
+member does not exist" would hold for the machine code as well, not only for our check.
+
+**Tried** with Endive 1.3.1, a runtime in plain Java (class files for Java 11, successor of Chicory), on JDK 21, with modules written by
+hand, one run each: an endless loop ended when its thread was interrupted after 2 s, interpreted and compiled to bytecode. Endless recursion
+ended in an exception. `memory.grow` stopped at the limit. 10 million loop turns took about 1.2 s interpreted and 11 to 51 ms compiled.
+
+**What it could give:** a hard stop and a memory limit within the host's own process, on any JVM. No other environment here has that.
+GraalVM also publishes `wasm-isolate-community`, and WebAssembly is a language that it supports in its sandbox, unlike MVEL.
+
+**What is missing:** strings, `BigDecimal`, dates and collections do not exist there. `VALUES` would have to be compiled to WebAssembly,
+for example with TeaVM, which is not tried. Rule 2 of the values list (collections as MVEL's own code) is a step towards it. If values
+stayed in the host, each operation would be a call to the host, and the long JDK calls would be back. Memory
+that WebAssembly's garbage collection hands out seems to be on the host's heap in Endive, outside the memory limit (from its class names, not tested).
+
+**What it asks of the IR now:** keep loops and branches structured, since WebAssembly has no free jumps, and go through MVEL's
+runtime for values instead of naming JDK methods.
+
+**Next, if wanted:** compile a small part of `VALUES` to WebAssembly and run one rule with `BigDecimal` and a list in Endive.
+
 ## From GraalVM's guide to sandboxing (2026-12-29, not yet reviewed)
 
 Added to the design: `SandboxUsage.record()` to find limits, `SandboxPolicy.HOSTILE`, stack kept free for host members, and the limits of
