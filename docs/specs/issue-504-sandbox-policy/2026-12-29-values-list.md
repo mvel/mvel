@@ -1,6 +1,6 @@
 # `VALUES`: What Every Script May Use
 
-Draft 3, 2026-12-29, after two rounds of review. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
+Draft 4, 2026-12-29, after two rounds of review. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
 [`values.txt`](values.txt): members of Java 17 with their exact signatures. Nothing of this is built.
 
 ## The words in the list
@@ -51,7 +51,7 @@ All except `direct` are "guarded" in the words of the design: the script calls M
    and a scale of ±10,000; 1,000 characters for a text that becomes a number or date.
 7. **Every argument whose type is not final is checked** to be a value (6.3 of the design) before the call. A `Temporal`, `TemporalAdjuster` or
    `Collection` can be an object of the host, and its code would run without a grant.
-8. **Scripts may implement** `Comparator`, `Comparable`, `Runnable`, the interfaces of `java.util.function` that are listed, and those that
+8. **Scripts may implement** (`implement` in the list) `Comparator`, `Comparable`, `Runnable`, the interfaces of `java.util.function` that are listed, and those that
    `mapMulti` needs. No others.
 9. **`toUpperCase()` and `toLowerCase()` use `Locale.ROOT`,** not the default of the machine. This differs from Java where that
    default is Turkish, for instance.
@@ -110,7 +110,7 @@ five exception types.
 
 The same reviewer found four of 18 findings still partly open, and ten smaller points, none a blocker. All taken over: host collections
 that a script may change, locking of arguments, exceptions without stack trace, adjusters, `concat` and `mapMulti`, hashes of enums, `TreeMap` on
-the way out, and new methods of later JDKs. **Draft 3 has not been reviewed.** What remains is best found with code.
+the way out, and new methods of later JDKs. **Draft 3 has not been reviewed.** Draft 4 only adds the word `implement`. What remains is best found with code.
 
 ## What users will miss
 

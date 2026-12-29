@@ -1,7 +1,8 @@
-# VALUES, draft 3. Read with 2026-12-29-values-list.md, which explains the words on the left.
+# VALUES, draft 4. Read with 2026-12-29-values-list.md, which explains the words on the left.
 # Members of Java 17 with erased parameter types, simple names. 'new' is a constructor.
 # A member that is not here is refused. A class also gets the methods listed for its supertypes, unless it refuses them,
 # and equals, hashCode and toString as 'elements' unless it says otherwise.
+# 'implement': a script may implement this type, also with a lambda. No other type.
 
 type java.lang.Object
   direct   new()
@@ -141,6 +142,7 @@ type java.lang.Math
 
 type java.lang.Comparable
   elements compareTo(Object)
+  implement
 
 type java.lang.Iterable
   elements iterator()
@@ -529,6 +531,7 @@ type java.util.Comparator
            thenComparingLong(ToLongFunction) thenComparingDouble(ToDoubleFunction) reverseOrder() naturalOrder()
            nullsFirst(Comparator) nullsLast(Comparator) comparing(Function,Comparator) comparing(Function)
            comparingInt(ToIntFunction) comparingLong(ToLongFunction) comparingDouble(ToDoubleFunction)
+  implement
 
 type java.util.UUID
   direct   getLeastSignificantBits() getMostSignificantBits() version() variant() toString() hashCode() equals(Object)
@@ -663,141 +666,187 @@ type java.util.stream.DoubleStream
 
 type java.util.function.Function java.util.function.UnaryOperator
   function apply(Object) compose(Function) andThen(Function) identity()
+  implement
 
 type java.util.function.BiFunction
   function apply(Object,Object) andThen(Function)
+  implement
 
 type java.util.function.Supplier
   function get()
+  implement
 
 type java.util.function.Consumer
   function accept(Object) andThen(Consumer)
+  implement
 
 type java.util.function.BiConsumer
   function accept(Object,Object) andThen(BiConsumer)
+  implement
 
 type java.util.function.Predicate
   function test(Object) and(Predicate) negate() or(Predicate) isEqual(Object) not(Predicate)
+  implement
 
 type java.util.function.BiPredicate
   function test(Object,Object) and(BiPredicate) negate() or(BiPredicate)
+  implement
 
 type java.util.function.BinaryOperator
   function apply(Object,Object) andThen(Function) minBy(Comparator) maxBy(Comparator)
+  implement
 
 type java.util.function.IntFunction
   function apply(int)
+  implement
 
 type java.util.function.LongFunction
   function apply(long)
+  implement
 
 type java.util.function.DoubleFunction
   function apply(double)
+  implement
 
 type java.util.function.ToIntFunction
   function applyAsInt(Object)
+  implement
 
 type java.util.function.ToLongFunction
   function applyAsLong(Object)
+  implement
 
 type java.util.function.ToDoubleFunction
   function applyAsDouble(Object)
+  implement
 
 type java.util.function.ToIntBiFunction
   function applyAsInt(Object,Object)
+  implement
 
 type java.util.function.ToLongBiFunction
   function applyAsLong(Object,Object)
+  implement
 
 type java.util.function.ToDoubleBiFunction
   function applyAsDouble(Object,Object)
+  implement
 
 type java.util.function.IntUnaryOperator
   function applyAsInt(int) compose(IntUnaryOperator) andThen(IntUnaryOperator) identity()
+  implement
 
 type java.util.function.LongUnaryOperator
   function applyAsLong(long) compose(LongUnaryOperator) andThen(LongUnaryOperator) identity()
+  implement
 
 type java.util.function.DoubleUnaryOperator
   function applyAsDouble(double) compose(DoubleUnaryOperator) andThen(DoubleUnaryOperator) identity()
+  implement
 
 type java.util.function.IntBinaryOperator
   function applyAsInt(int,int)
+  implement
 
 type java.util.function.LongBinaryOperator
   function applyAsLong(long,long)
+  implement
 
 type java.util.function.DoubleBinaryOperator
   function applyAsDouble(double,double)
+  implement
 
 type java.util.function.IntPredicate
   function test(int) and(IntPredicate) negate() or(IntPredicate)
+  implement
 
 type java.util.function.LongPredicate
   function test(long) and(LongPredicate) negate() or(LongPredicate)
+  implement
 
 type java.util.function.DoublePredicate
   function test(double) and(DoublePredicate) negate() or(DoublePredicate)
+  implement
 
 type java.util.function.IntConsumer
   function accept(int) andThen(IntConsumer)
+  implement
 
 type java.util.function.LongConsumer
   function accept(long) andThen(LongConsumer)
+  implement
 
 type java.util.function.DoubleConsumer
   function accept(double) andThen(DoubleConsumer)
+  implement
 
 type java.util.function.IntSupplier
   function getAsInt()
+  implement
 
 type java.util.function.LongSupplier
   function getAsLong()
+  implement
 
 type java.util.function.DoubleSupplier
   function getAsDouble()
+  implement
 
 type java.util.function.BooleanSupplier
   function getAsBoolean()
+  implement
 
 type java.util.function.IntToLongFunction
   function applyAsLong(int)
+  implement
 
 type java.util.function.IntToDoubleFunction
   function applyAsDouble(int)
+  implement
 
 type java.util.function.LongToIntFunction
   function applyAsInt(long)
+  implement
 
 type java.util.function.LongToDoubleFunction
   function applyAsDouble(long)
+  implement
 
 type java.util.function.DoubleToIntFunction
   function applyAsInt(double)
+  implement
 
 type java.util.function.DoubleToLongFunction
   function applyAsLong(double)
+  implement
 
 type java.util.function.ObjIntConsumer
   function accept(Object,int)
+  implement
 
 type java.util.function.ObjLongConsumer
   function accept(Object,long)
+  implement
 
 type java.util.function.ObjDoubleConsumer
   function accept(Object,double)
+  implement
 
 type java.lang.Runnable
   function run()
+  implement
 
 type java.util.stream.IntStream.IntMapMultiConsumer
   function accept(int,IntConsumer)
+  implement
 
 type java.util.stream.LongStream.LongMapMultiConsumer
   function accept(long,LongConsumer)
+  implement
 
 type java.util.stream.DoubleStream.DoubleMapMultiConsumer
   function accept(double,DoubleConsumer)
+  implement
 
 type java.time.temporal.TemporalAdjusters
   function firstDayOfMonth() lastDayOfMonth() firstDayOfNextMonth() firstDayOfYear() lastDayOfYear()
