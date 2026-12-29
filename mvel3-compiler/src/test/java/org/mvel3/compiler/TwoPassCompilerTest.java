@@ -110,7 +110,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel"),
-                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel")));
+                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel"))).units();
 
         MvelCompilationUnit warehouse = units.stream()
                                              .filter(u -> u.mvelFile().toString().endsWith("Warehouse.mvel"))
@@ -130,7 +130,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/circular/com/example/ServiceA.mvel"),
-                Path.of("src/test/resources/projects/circular/com/example/ServiceB.mvel")));
+                Path.of("src/test/resources/projects/circular/com/example/ServiceB.mvel"))).units();
 
         MvelCompilationUnit serviceA = units.stream()
                                             .filter(u -> u.mvelFile().toString().endsWith("ServiceA.mvel"))
@@ -154,7 +154,7 @@ class TwoPassCompilerTest {
 
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
-                Path.of("src/test/resources/projects/simple/com/example/service/PayrollService.mvel")));
+                Path.of("src/test/resources/projects/simple/com/example/service/PayrollService.mvel"))).units();
 
         assertThat(units.get(0).referencedMvelSourceTypes()).isEmpty();
     }
@@ -189,7 +189,7 @@ class TwoPassCompilerTest {
         Path stockReportFile = Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel");
 
         TwoPassCompiler           compiler = new TwoPassCompiler(typeSolver, mvelSources);
-        List<MvelCompilationUnit> units    = compiler.compile(List.of(warehouseFile, stockReportFile));
+        List<MvelCompilationUnit> units    = compiler.compile(List.of(warehouseFile, stockReportFile)).units();
 
         Map<Path, Set<Path>> graph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
 
@@ -209,7 +209,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/crossfile-explicit-import/com/example/school/Transcript.mvel"),
-                Path.of("src/test/resources/projects/crossfile-explicit-import/com/example/school/grades/LetterGrade.mvel")));
+                Path.of("src/test/resources/projects/crossfile-explicit-import/com/example/school/grades/LetterGrade.mvel"))).units();
 
         MvelCompilationUnit transcript = units.stream()
                                               .filter(u -> u.mvelFile().toString().endsWith("Transcript.mvel"))
@@ -230,7 +230,7 @@ class TwoPassCompilerTest {
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/FarmReport.mvel"),
                 Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/animals/Chicken.mvel"),
-                Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/animals/Cow.mvel")));
+                Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/animals/Cow.mvel"))).units();
 
         MvelCompilationUnit farmReport = units.stream()
                                               .filter(u -> u.mvelFile().toString().endsWith("FarmReport.mvel"))
@@ -250,7 +250,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel"),
-                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel")));
+                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel"))).units();
 
         for (MvelCompilationUnit unit : units) {
             assertThat(unit.abiHash())
@@ -270,7 +270,7 @@ class TwoPassCompilerTest {
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(List.of(
                 Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel"),
-                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel")));
+                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel"))).units();
 
         assertThat(units.get(0).abiHash())
                 .isNotEqualTo(units.get(1).abiHash());
