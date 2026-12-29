@@ -39,6 +39,9 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
 
     @Parameter
     protected Map<String, Boolean> features;
+    @Parameter(property = "mvel.fallbackReport", defaultValue = "${project.build.directory}/mvel3/fallback.txt")
+    protected File                 fallbackReport;
+
 
     protected abstract Path getDefaultSourceRoot();
     protected abstract Path getOutputDirectory();
@@ -92,6 +95,39 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
         } catch (Exception e) {
             throw new MojoFailureException("MVEL compilation failed: " + e.getMessage(), e);
         }
+    }
+
+
+    static void writeFallbackReport(Path reportPath,
+                                    List<MvelDiagnostic> diagnostics,
+                                    int totalUnits) throws java.io.IOException {
+        List<MvelDiagnostic> fallbacks = diagnostics.stream()
+                                                    .filter(d -> d.phase() == MvelDiagnostic.Phase.BYTECODE
+                                                                 && "BYTECODE_FALLBACK".equals(d.errorCode()))
+                                                    .toList();
+
+        if (fallbacks.isEmpty()) {
+            Files.deleteIfExists(reportPath);
+            return;
+        }
+
+        Files.createDirectories(reportPath.getParent());
+        StringBuilder sb = new StringBuilder();
+        sb.append("# MVEL3 Bytecode Fallback Report\n");
+        sb.append("# ").append(fallbacks.size()).append(" of ").append(totalUnits)
+          .append(" units fell back to javac\n\n");
+
+        for (MvelDiagnostic d : fallbacks) {
+            sb.append(d.file()).append(": ").append(extractReason(d.message())).append('\n');
+            sb.append("  ").append(d.message()).append("\n\n");
+        }
+
+        Files.writeString(reportPath, sb.toString());
+    }
+
+    private static String extractReason(String message) {
+        int colonIdx = message.lastIndexOf(": ");
+        return colonIdx >= 0 ? message.substring(colonIdx + 2) : message;
     }
 
     private void validateBackend() throws MojoFailureException {
@@ -202,6 +238,15 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
         int total = stats.direct() + stats.fallback();
         getLog().info("Bytecode: " + stats.direct() + " of " + total
                 + " units compiled directly; " + stats.fallback() + " fell back to javac");
+        try {
+            writeFallbackReport(fallbackReport.toPath(),
+                    backendResult.diagnostics(), total);
+            if (fallbackReport.exists()) {
+                getLog().info("Fallback report: " + fallbackReport);
+            }
+        } catch (java.io.IOException e) {
+            getLog().warn("Failed to write fallback report: " + e.getMessage());
+        }
         return backendResult.bytecode();
     }
 
