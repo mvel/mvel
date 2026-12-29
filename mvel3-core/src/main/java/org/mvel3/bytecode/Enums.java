@@ -44,7 +44,7 @@ final class Enums {
         addClinit(cls, enumType, arrayType, constantNames);
     }
 
-    private static void addValuesField(Ir.ClassDef cls, Type arrayType) {
+    static void addValuesField(Ir.ClassDef cls, Type arrayType) {
         Ir.FieldDef field = new Ir.FieldDef();
         field.access = Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNTHETIC;
         field.name = "$VALUES";
@@ -52,7 +52,7 @@ final class Enums {
         cls.fields.add(field);
     }
 
-    private static void addValuesMethod(Ir.ClassDef cls, Type enumType, Type arrayType) {
+    static void addValuesMethod(Ir.ClassDef cls, Type enumType, Type arrayType) {
         Ir.MethodDef def = new Ir.MethodDef();
         def.name = "values";
         def.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC;
@@ -66,7 +66,7 @@ final class Enums {
         cls.methods.add(def);
     }
 
-    private static void addValueOfMethod(Ir.ClassDef cls, Type enumType) {
+    static void addValueOfMethod(Ir.ClassDef cls, Type enumType) {
         Ir.MethodDef def = new Ir.MethodDef();
         def.name = "valueOf";
         def.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC;
@@ -82,7 +82,7 @@ final class Enums {
         cls.methods.add(def);
     }
 
-    private static void addClinit(Ir.ClassDef cls, Type enumType, Type arrayType, List<String> constantNames) {
+    static void addClinit(Ir.ClassDef cls, Type enumType, Type arrayType, List<String> constantNames) {
         Ir.MethodDef clinit = findOrCreateClinit(cls);
         Ir.Block block = clinit.body;
 
@@ -103,7 +103,7 @@ final class Enums {
         block.statements.add(constantNames.size(), new Ir.ExprStmt(storeValues));
     }
 
-    private static Ir.MethodDef findOrCreateClinit(Ir.ClassDef cls) {
+    static Ir.MethodDef findOrCreateClinit(Ir.ClassDef cls) {
         for (Ir.MethodDef m : cls.methods) {
             if ("<clinit>".equals(m.name)) {
                 return m;

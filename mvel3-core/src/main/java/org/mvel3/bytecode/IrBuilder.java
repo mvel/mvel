@@ -262,6 +262,9 @@ public final class IrBuilder {
         MethodContext enclosing;
         /** In a constructor: the parameters with the object around the class and the variables it uses. */
         Ir.Local outerInstance;
+        Ir.Local enumName;
+        Ir.Local enumOrdinal;
+
         final Map<Ir.Local, Ir.Local> passed = new IdentityHashMap<>();
         /** While the arguments for another constructor are built: there is no object yet. */
         boolean isBeforeSuper;
@@ -295,6 +298,8 @@ public final class IrBuilder {
         final MethodContext around;
         /** Whether its objects belong to one of the class around it. */
         boolean hasOuterInstance;
+        /** Whether this is an enum class (constructors get name/ordinal prepended). */
+        boolean isEnum;
         /** The variables of the methods around it that it uses, each with the name of the field that has its value. */
         final Map<Ir.Local, String> captured = new LinkedHashMap<>();
         /** The class without its code, or null if the unit has only one class. */
@@ -325,6 +330,9 @@ public final class IrBuilder {
         /** The descriptor of a constructor with the parameters that are not in the source, which come first. */
         String withPassed(String descriptor) {
             StringBuilder sb = new StringBuilder("(");
+            if (isEnum) {
+                sb.append("Ljava/lang/String;I");
+            }
             if (hasOuterInstance) {
                 sb.append(outer.type.getDescriptor());
             }
@@ -715,15 +723,13 @@ public final class IrBuilder {
         def.access    = Opcodes.ACC_ENUM | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
         def.superName = Enums.ENUM;
         ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
+        host.isEnum = true;
         enter(host);
         for (ClassOrInterfaceType i : decl.getImplementedTypes()) {
             cls.interfaces.add(resolve(i).getInternalName());
         }
         List<String> constantNames = new ArrayList<>();
         for (com.github.javaparser.ast.body.EnumConstantDeclaration entry : decl.getEntries()) {
-            if (!entry.getArguments().isEmpty()) {
-                throw unsupported(entry, "enum constant with arguments");
-            }
             String cName = entry.getNameAsString();
             constantNames.add(cName);
             Ir.FieldDef field = new Ir.FieldDef();
@@ -733,22 +739,25 @@ public final class IrBuilder {
             cls.fields.add(field);
         }
         hierarchy.registerUnit(cls.name, new ClassHierarchy.ClassInfo(cls.access, cls.superName, cls.interfaces, null));
-        Ir.MethodDef init = new Ir.MethodDef();
-        init.name       = "<init>";
-        init.access     = Opcodes.ACC_PRIVATE;
-        init.descriptor = "(Ljava/lang/String;I)V";
-        init.body       = new Ir.Block();
-        Ir.Local self      = new Ir.Local("this", Type.getObjectType(name), 0, true);
-        Ir.Local nameParam = new Ir.Local("$name", Type.getObjectType("java/lang/String"), 1, true);
-        Ir.Local ordParam  = new Ir.Local("$ordinal", Type.INT_TYPE, 2, true);
-        init.params.add(nameParam);
-        init.params.add(ordParam);
-        init.firstFreeSlot = 3;
-        init.body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, Enums.ENUM, "<init>",
-                                                  "(Ljava/lang/String;I)V", false, new Ir.LocalLoad(self),
-                                                  List.of(new Ir.LocalLoad(nameParam), new Ir.LocalLoad(ordParam)))));
-        init.body.add(new Ir.Return(null));
-        cls.methods.add(init);
+        boolean hasConstructors = decl.getMembers().stream().anyMatch(m -> m instanceof ConstructorDeclaration);
+        if (!hasConstructors) {
+            Ir.MethodDef init = new Ir.MethodDef();
+            init.name       = "<init>";
+            init.access     = Opcodes.ACC_PRIVATE;
+            init.descriptor = "(Ljava/lang/String;I)V";
+            init.body       = new Ir.Block();
+            Ir.Local self      = new Ir.Local("this", Type.getObjectType(name), 0, true);
+            Ir.Local nameParam = new Ir.Local("$name", Type.getObjectType("java/lang/String"), 1, true);
+            Ir.Local ordParam  = new Ir.Local("$ordinal", Type.INT_TYPE, 2, true);
+            init.params.add(nameParam);
+            init.params.add(ordParam);
+            init.firstFreeSlot = 3;
+            init.body.add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, Enums.ENUM, "<init>",
+                                                      "(Ljava/lang/String;I)V", false, new Ir.LocalLoad(self),
+                                                      List.of(new Ir.LocalLoad(nameParam), new Ir.LocalLoad(ordParam)))));
+            init.body.add(new Ir.Return(null));
+            cls.methods.add(init);
+        }
         List<ResolvedReferenceType> ancestors;
         try {
             ancestors = decl.resolve().getAllAncestors();
@@ -756,7 +765,55 @@ public final class IrBuilder {
             throw unresolved(decl, e);
         }
         buildMembers(decl, decl.getMembers(), ancestors);
-        Enums.addSynthetics(cls, constantNames);
+        buildEnumClinit(decl, constantNames);
+    }
+
+    /** Builds the {@code <clinit>} of an enum: creates each constant and fills the {@code $VALUES} array. */
+    private void buildEnumClinit(com.github.javaparser.ast.body.EnumDeclaration decl, List<String> constantNames) {
+        Type enumType = Type.getObjectType(cls.name);
+        Type arrayType = Type.getType("[L" + cls.name + ";");
+        Enums.addValuesField(cls, arrayType);
+        Enums.addValuesMethod(cls, enumType, arrayType);
+        Enums.addValueOfMethod(cls, enumType);
+
+        boolean hasArgs = decl.getEntries().stream().anyMatch(e -> !e.getArguments().isEmpty());
+        if (!hasArgs) {
+            Enums.addClinit(cls, enumType, arrayType, constantNames);
+            return;
+        }
+
+        String constructorDescriptor = cls.methods.stream()
+                .filter(m -> "<init>".equals(m.name))
+                .findFirst()
+                .map(m -> m.descriptor)
+                .orElse("(Ljava/lang/String;I)V");
+
+        Ir.MethodDef clinit = Enums.findOrCreateClinit(cls);
+        Ir.Block block = clinit.body;
+        MethodContext saved = enter(clinit, true, false);
+        try {
+            List<Ir.Expr> arrayElements = new ArrayList<>();
+            List<com.github.javaparser.ast.body.EnumConstantDeclaration> entries = decl.getEntries();
+            for (int i = 0; i < entries.size(); i++) {
+                com.github.javaparser.ast.body.EnumConstantDeclaration entry = entries.get(i);
+                String cName = entry.getNameAsString();
+                List<Ir.Expr> args = new ArrayList<>();
+                args.add(new Ir.Const(cName, Type.getObjectType("java/lang/String")));
+                args.add(new Ir.Const(i, Type.INT_TYPE));
+                for (Expression arg : entry.getArguments()) {
+                    args.add(expression(arg));
+                }
+                Ir.New newConst = new Ir.New(cls.name, constructorDescriptor, args);
+                Ir.FieldStore store = new Ir.FieldStore(cls.name, cName, enumType, null, newConst);
+                block.statements.add(i, new Ir.ExprStmt(store));
+                arrayElements.add(new Ir.FieldLoad(cls.name, cName, enumType, null));
+            }
+            Ir.ArrayInit init = new Ir.ArrayInit(arrayType, arrayElements);
+            Ir.FieldStore storeValues = new Ir.FieldStore(cls.name, "$VALUES", arrayType, null, init);
+            block.statements.add(entries.size(), new Ir.ExprStmt(storeValues));
+        } finally {
+            ctx = saved;
+        }
     }
 
 
@@ -1277,6 +1334,7 @@ public final class IrBuilder {
         Ir.MethodDef def = new Ir.MethodDef();
         def.name = "<init>";
         def.access = c == null ? (cls.access & Opcodes.ACC_PUBLIC)
+                     : current.isEnum ? Opcodes.ACC_PRIVATE
                      : current.outer == null ? accessFlags(c.getModifiers()) : ClassRules.modifiers(c.getModifiers(), CONSTRUCTOR_MODIFIERS);
         def.descriptor = c == null ? "()V" : descriptorOf(c.getParameters(), Type.VOID_TYPE);
         def.line = c == null ? line(decl) : line(c);
@@ -1333,6 +1391,12 @@ public final class IrBuilder {
 
     /** The parameters of a constructor that are not in the source: the object around the class, and the variables it uses. */
     private void declarePassed(Ir.MethodDef def) {
+        if (current.isEnum) {
+            ctx.enumName = temp(Type.getObjectType("java/lang/String"));
+            ctx.enumOrdinal = temp(Type.INT_TYPE);
+            def.params.add(ctx.enumName);
+            def.params.add(ctx.enumOrdinal);
+        }
         if (current.hasOuterInstance) {
             ctx.outerInstance = temp(current.outer.type);
             def.params.add(ctx.outerInstance);
@@ -1405,6 +1469,12 @@ public final class IrBuilder {
     }
 
     private Ir.Stmt implicitSuperCall(Ir.MethodDef def) {
+        if (current.isEnum) {
+            Ir.Call call = new Ir.Call(Ir.CallKind.SPECIAL, Enums.ENUM, "<init>",
+                    "(Ljava/lang/String;I)V", false, new Ir.LocalLoad(ctx.thisLocal),
+                    List.of(new Ir.LocalLoad(ctx.enumName), new Ir.LocalLoad(ctx.enumOrdinal)));
+            return new Ir.ExprStmt(call.at(def.line)).at(def.line);
+        }
         List<String> exceptions = List.of();
         if (!cls.superName.equals(OBJECT.getInternalName())) {
             Class<?> parent = hierarchy.load(cls.superName);
@@ -1774,6 +1844,7 @@ public final class IrBuilder {
         def.superName   = Enums.ENUM;
 
         ClassContext context = new ClassContext(def, decl.getNameAsString(), current, null);
+        context.isEnum = true;
         classesInMethods.put(def.name, context);
 
         inherit(context, null, decl.getImplementedTypes(), List.of(), variablesInSight(decl));
@@ -2025,6 +2096,10 @@ public final class IrBuilder {
     /** What the constructor of a class gets besides its arguments. Nothing for a class that is not being compiled. */
     private List<Ir.Expr> passedTo(ClassContext context, Node at) {
         List<Ir.Expr> values = new ArrayList<>();
+        if (context != null && context.isEnum && ctx != null && ctx.enumName != null) {
+            values.add(new Ir.LocalLoad(ctx.enumName));
+            values.add(new Ir.LocalLoad(ctx.enumOrdinal));
+        }
         if (context != null && context.hasOuterInstance) {
             values.add(outerInstance(context.outer, at == null ? unit : at));
         }

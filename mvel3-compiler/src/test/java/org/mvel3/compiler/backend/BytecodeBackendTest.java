@@ -133,6 +133,30 @@ class BytecodeBackendTest {
     }
 
     @Test
+    void enumWithConstructorArgsCompilesToBytecode() throws Exception {
+        ProjectCompilationResult frontEnd = compile("bytecode-enum-args");
+        BytecodeBackend.Result   result   = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.bytecode()).containsKey("com.example.Coin");
+        assertThat(result.stats().direct())
+            .as("direct — fallback: " + result.stats().fallback() + " diagnostics: " + result.diagnostics())
+            .isEqualTo(1);
+
+        Class<?> coinClass = loadClass(result.bytecode(), "com.example.Coin");
+        assertThat(coinClass.isEnum()).isTrue();
+        Object[] values = (Object[]) coinClass.getDeclaredMethod("values").invoke(null);
+        assertThat(values).hasSize(4);
+        assertThat(values[0].toString()).isEqualTo("PENNY");
+        Object dime      = coinClass.getDeclaredMethod("valueOf", String.class).invoke(null, "DIME");
+        Method toDollars = coinClass.getDeclaredMethod("toDollars", int.class);
+        assertThat(toDollars.invoke(dime, 3)).isEqualTo(30);
+    }
+
+
+    @Test
     void interfaceCompilesToBytecodeWithCorrectFlags() throws Exception {
         ProjectCompilationResult frontEnd = compile("bytecode-interface");
         BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);

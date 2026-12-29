@@ -1,0 +1,18 @@
+package com.example;
+
+public enum Coin {
+    PENNY(1),
+    NICKEL(5),
+    DIME(10),
+    QUARTER(25);
+
+    final int cents;
+
+    Coin(int cents) {
+        this.cents = cents;
+    }
+
+    public int toDollars(int count) {
+        return cents * count;
+    }
+}
