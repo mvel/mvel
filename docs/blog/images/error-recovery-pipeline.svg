@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" font-family="system-ui, -apple-system, sans-serif" font-size="12">
+  <!-- Pipeline stages -->
+  <rect x="20" y="40" width="130" height="50" rx="6" fill="#e3f2fd" stroke="#1976d2"/>
+  <text x="85" y="60" text-anchor="middle" font-weight="bold" fill="#1565c0">Discovery</text>
+  <text x="85" y="76" text-anchor="middle" fill="#1976d2" font-size="10">filter errored files</text>
+
+  <rect x="180" y="40" width="130" height="50" rx="6" fill="#e3f2fd" stroke="#1976d2"/>
+  <text x="245" y="60" text-anchor="middle" font-weight="bold" fill="#1565c0">Pass 1 (parse)</text>
+  <text x="245" y="76" text-anchor="middle" fill="#1976d2" font-size="10">track failedFqns</text>
+
+  <rect x="340" y="40" width="130" height="50" rx="6" fill="#e3f2fd" stroke="#1976d2"/>
+  <text x="405" y="60" text-anchor="middle" font-weight="bold" fill="#1565c0">Pass 2 (resolve)</text>
+  <text x="405" y="76" text-anchor="middle" fill="#1976d2" font-size="10">dependency check</text>
+
+  <rect x="500" y="40" width="170" height="50" rx="6" fill="#e3f2fd" stroke="#1976d2"/>
+  <text x="585" y="60" text-anchor="middle" font-weight="bold" fill="#1565c0">Backend (javac/IR)</text>
+  <text x="585" y="76" text-anchor="middle" fill="#1976d2" font-size="10">per-file retry on failure</text>
+
+  <!-- Arrows -->
+  <line x1="150" y1="65" x2="180" y2="65" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="310" y1="65" x2="340" y2="65" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="470" y1="65" x2="500" y2="65" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Error paths -->
+  <line x1="85" y1="90" x2="85" y2="140" stroke="#f44336" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="20" y="140" width="130" height="40" rx="4" fill="#fff8e1" stroke="#ffa000"/>
+  <text x="85" y="156" text-anchor="middle" fill="#e65100" font-size="10">SCHEMA_PARSE_ERROR</text>
+  <text x="85" y="170" text-anchor="middle" fill="#e65100" font-size="10">TYPE_COLLISION</text>
+
+  <line x1="245" y1="90" x2="245" y2="140" stroke="#f44336" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="180" y="140" width="130" height="40" rx="4" fill="#fff8e1" stroke="#ffa000"/>
+  <text x="245" y="156" text-anchor="middle" fill="#e65100" font-size="10">PARSE_ERROR</text>
+  <text x="245" y="170" text-anchor="middle" fill="#e65100" font-size="10">IO_ERROR</text>
+
+  <line x1="405" y1="90" x2="405" y2="140" stroke="#f44336" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="330" y="140" width="150" height="30" rx="4" fill="#fff8e1" stroke="#ffa000"/>
+  <text x="405" y="161" text-anchor="middle" fill="#e65100" font-size="10">DEPENDS_ON_ERRORED_FILE</text>
+
+  <line x1="585" y1="90" x2="585" y2="140" stroke="#f44336" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="510" y="140" width="150" height="30" rx="4" fill="#fff8e1" stroke="#ffa000"/>
+  <text x="585" y="161" text-anchor="middle" fill="#e65100" font-size="10">JAVAC_ERROR (per file)</text>
+
+  <!-- All flow to result -->
+  <line x1="85" y1="180" x2="85" y2="230" stroke="#888" stroke-width="1"/>
+  <line x1="245" y1="180" x2="245" y2="230" stroke="#888" stroke-width="1"/>
+  <line x1="405" y1="170" x2="405" y2="230" stroke="#888" stroke-width="1"/>
+  <line x1="585" y1="170" x2="585" y2="230" stroke="#888" stroke-width="1"/>
+
+  <line x1="85" y1="230" x2="350" y2="260" stroke="#888" stroke-width="1"/>
+  <line x1="245" y1="230" x2="350" y2="260" stroke="#888" stroke-width="1"/>
+  <line x1="405" y1="230" x2="350" y2="260" stroke="#888" stroke-width="1"/>
+  <line x1="585" y1="230" x2="350" y2="260" stroke="#888" stroke-width="1"/>
+
+  <rect x="260" y="250" width="180" height="36" rx="6" fill="#e8f5e9" stroke="#4caf50"/>
+  <text x="350" y="273" text-anchor="middle" font-weight="bold" fill="#2e7d32">ProjectCompilationResult</text>
+  <text x="350" y="285" text-anchor="middle" fill="#2e7d32" font-size="10">units + all diagnostics</text>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666"/>
+    </marker>
+  </defs>
+</svg>

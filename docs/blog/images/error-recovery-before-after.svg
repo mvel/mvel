@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <!-- Before -->
+  <text x="180" y="24" font-size="15" font-weight="bold" text-anchor="middle" fill="#1a1a2e">Before</text>
+  <rect x="40" y="36" width="280" height="370" rx="8" fill="#fafafa" stroke="#ddd"/>
+
+  <!-- Files -->
+  <rect x="60" y="56" width="100" height="32" rx="4" fill="#e8f5e9" stroke="#4caf50"/>
+  <text x="110" y="77" text-anchor="middle" fill="#2e7d32">Good.mvel</text>
+  <rect x="200" y="56" width="100" height="32" rx="4" fill="#ffebee" stroke="#f44336"/>
+  <text x="250" y="77" text-anchor="middle" fill="#c62828">Bad.mvel</text>
+
+  <!-- Arrow down -->
+  <line x1="180" y1="100" x2="180" y2="130" stroke="#666" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="180" y="120" text-anchor="middle" font-size="11" fill="#888">compile()</text>
+
+  <!-- Discovery/TwoPass -->
+  <rect x="80" y="136" width="200" height="36" rx="4" fill="#fff3e0" stroke="#ff9800"/>
+  <text x="180" y="159" text-anchor="middle" fill="#e65100">Discovery / TwoPass</text>
+
+  <!-- Error -->
+  <rect x="100" y="195" width="160" height="28" rx="4" fill="#f44336" stroke="#c62828"/>
+  <text x="180" y="214" text-anchor="middle" fill="white" font-size="12">ANY error → STOP</text>
+
+  <!-- Result -->
+  <rect x="80" y="250" width="200" height="90" rx="4" fill="#ffcdd2" stroke="#ef9a9a"/>
+  <text x="180" y="274" text-anchor="middle" font-weight="bold" fill="#c62828">Result</text>
+  <text x="180" y="294" text-anchor="middle" fill="#c62828" font-size="12">units: []</text>
+  <text x="180" y="314" text-anchor="middle" fill="#c62828" font-size="12">diagnostics: []</text>
+  <text x="180" y="334" text-anchor="middle" fill="#c62828" font-size="11">(diagnostics lost)</text>
+
+  <!-- After -->
+  <text x="540" y="24" font-size="15" font-weight="bold" text-anchor="middle" fill="#1a1a2e">After</text>
+  <rect x="400" y="36" width="300" height="370" rx="8" fill="#fafafa" stroke="#ddd"/>
+
+  <!-- Files -->
+  <rect x="420" y="56" width="100" height="32" rx="4" fill="#e8f5e9" stroke="#4caf50"/>
+  <text x="470" y="77" text-anchor="middle" fill="#2e7d32">Good.mvel</text>
+  <rect x="560" y="56" width="120" height="32" rx="4" fill="#ffebee" stroke="#f44336"/>
+  <text x="620" y="77" text-anchor="middle" fill="#c62828">Bad.mvel</text>
+
+  <!-- Arrow down -->
+  <line x1="540" y1="100" x2="540" y2="130" stroke="#666" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="540" y="120" text-anchor="middle" font-size="11" fill="#888">compile()</text>
+
+  <!-- Filter -->
+  <rect x="440" y="136" width="200" height="36" rx="4" fill="#fff3e0" stroke="#ff9800"/>
+  <text x="540" y="159" text-anchor="middle" fill="#e65100">Filter errored, continue</text>
+
+  <!-- Split paths -->
+  <line x1="490" y1="172" x2="490" y2="200" stroke="#4caf50" stroke-width="1.5" marker-end="url(#arrowG)"/>
+  <line x1="600" y1="172" x2="600" y2="200" stroke="#f44336" stroke-width="1.5" marker-end="url(#arrowR)"/>
+
+  <rect x="430" y="206" width="120" height="28" rx="4" fill="#e8f5e9" stroke="#4caf50"/>
+  <text x="490" y="225" text-anchor="middle" fill="#2e7d32" font-size="12">compiles ✓</text>
+
+  <rect x="560" y="206" width="120" height="28" rx="4" fill="#ffebee" stroke="#f44336"/>
+  <text x="620" y="225" text-anchor="middle" fill="#c62828" font-size="12">diagnostic ✗</text>
+
+  <!-- Result -->
+  <rect x="440" y="260" width="200" height="90" rx="4" fill="#e8f5e9" stroke="#a5d6a7"/>
+  <text x="540" y="284" text-anchor="middle" font-weight="bold" fill="#2e7d32">Result</text>
+  <text x="540" y="304" text-anchor="middle" fill="#2e7d32" font-size="12">units: [Good]</text>
+  <text x="540" y="324" text-anchor="middle" fill="#2e7d32" font-size="12">diagnostics: [Bad error]</text>
+  <text x="540" y="344" text-anchor="middle" fill="#2e7d32" font-size="11">(partial success)</text>
+
+  <!-- Arrow markers -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666"/>
+    </marker>
+    <marker id="arrowG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4caf50"/>
+    </marker>
+    <marker id="arrowR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f44336"/>
+    </marker>
+  </defs>
+</svg>
