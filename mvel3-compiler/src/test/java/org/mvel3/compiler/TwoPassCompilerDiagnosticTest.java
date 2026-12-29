@@ -65,7 +65,7 @@ class TwoPassCompilerDiagnosticTest {
     }
 
     @Test
-    void independentFileCompilesDespieteErroredSibling() {
+    void independentFileCompilesDespiteErroredSibling() {
         ProjectCompilationResult result = MvelProjectCompiler.builder()
                                                              .sourceRoot(Path.of("src/test/resources/projects/error"))
                                                              .build()
