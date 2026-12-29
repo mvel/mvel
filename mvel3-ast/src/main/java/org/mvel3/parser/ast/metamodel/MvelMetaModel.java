@@ -67,7 +67,6 @@ public final class MvelMetaModel {
         nodeMetaModels.add(inlineCastExprMetaModel);
         nodeMetaModels.add(listCreationLiteralExpressionElementMetaModel);
         nodeMetaModels.add(listCreationLiteralExpressionMetaModel);
-        nodeMetaModels.add(localEnumDeclarationStmtMetaModel);
         nodeMetaModels.add(mapCreationLiteralExpressionKeyValuePairMetaModel);
         nodeMetaModels.add(mapCreationLiteralExpressionMetaModel);
         nodeMetaModels.add(modifyStatementMetaModel);
@@ -169,8 +168,6 @@ public final class MvelMetaModel {
         hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.expressionPropertyMetaModel);
         hashTagExprMetaModel.tagPropertyMetaModel = new PropertyMetaModel(hashTagExprMetaModel, "tag", com.github.javaparser.ast.expr.SimpleName.class, Optional.of(simpleNameMetaModel), false, false, false, false);
         hashTagExprMetaModel.getDeclaredPropertyMetaModels().add(hashTagExprMetaModel.tagPropertyMetaModel);
-        localEnumDeclarationStmtMetaModel.enumDeclarationPropertyMetaModel = new PropertyMetaModel(localEnumDeclarationStmtMetaModel, "enumDeclaration", com.github.javaparser.ast.body.EnumDeclaration.class, Optional.of(com.github.javaparser.metamodel.JavaParserMetaModel.enumDeclarationMetaModel), false, false, false, false);
-        localEnumDeclarationStmtMetaModel.getDeclaredPropertyMetaModels().add(localEnumDeclarationStmtMetaModel.enumDeclarationPropertyMetaModel);
 
         rangeExprMetaModel.leftPropertyMetaModel = new PropertyMetaModel(rangeExprMetaModel, "left", com.github.javaparser.ast.expr.Expression.class, Optional.of(expressionMetaModel), true, false, false, false);
         rangeExprMetaModel.getDeclaredPropertyMetaModels().add(rangeExprMetaModel.leftPropertyMetaModel);
@@ -278,7 +275,6 @@ public final class MvelMetaModel {
         bareSuffixExprMetaModel.getConstructorParameters().add(bareSuffixExprMetaModel.unitNamePropertyMetaModel);
         hashTagExprMetaModel.getConstructorParameters().add(hashTagExprMetaModel.expressionPropertyMetaModel);
         hashTagExprMetaModel.getConstructorParameters().add(hashTagExprMetaModel.tagPropertyMetaModel);
-        localEnumDeclarationStmtMetaModel.getConstructorParameters().add(localEnumDeclarationStmtMetaModel.enumDeclarationPropertyMetaModel);
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.leftPropertyMetaModel);
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.rightPropertyMetaModel);
         infixOperatorExprMetaModel.getConstructorParameters().add(infixOperatorExprMetaModel.operatorPropertyMetaModel);
@@ -350,16 +346,11 @@ public final class MvelMetaModel {
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final NullSafeMethodCallExprMetaModel nullSafeMethodCallExprMetaModel = new NullSafeMethodCallExprMetaModel(Optional.of(expressionMetaModel));
 
-
-
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final AbstractContextStatementMetaModel abstractContextStatementMetaModel = new AbstractContextStatementMetaModel(Optional.of(statementMetaModel));
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final ModifyStatementMetaModel modifyStatementMetaModel = new ModifyStatementMetaModel(Optional.of(abstractContextStatementMetaModel));
-
-    @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
-    public static final LocalEnumDeclarationStmtMetaModel localEnumDeclarationStmtMetaModel = new LocalEnumDeclarationStmtMetaModel(Optional.of(statementMetaModel));
 
     @Generated("com.github.javaparser.generator.metamodel.NodeMetaModelGenerator")
     public static final WithStatementMetaModel withStatementMetaModel = new WithStatementMetaModel(Optional.of(abstractContextStatementMetaModel));

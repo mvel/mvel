@@ -38,7 +38,6 @@ public class ExtensionPropertyGenerator extends ExtensionGenerator {
             Map.entry("bind", ObservableProperty.NAME),
             Map.entry("chunks", ObservableProperty.ELEMENTS),
             Map.entry("elementTypes", ObservableProperty.ARGUMENTS),
-            Map.entry("enumDeclaration", ObservableProperty.CLASS_DECLARATION),
             Map.entry("expr", ObservableProperty.EXPRESSION),
             Map.entry("expressions", ObservableProperty.ELEMENTS),
             Map.entry("field", ObservableProperty.NAME),

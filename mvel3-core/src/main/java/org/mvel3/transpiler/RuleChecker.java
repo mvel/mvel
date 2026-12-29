@@ -34,7 +34,6 @@ import org.mvel3.parser.ast.expr.BigDecimalLiteralExpr;
 import org.mvel3.parser.ast.expr.BigIntegerLiteralExpr;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.expr.InfixOperatorExpr;
-import org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt;
 import org.mvel3.parser.ast.expr.OOPathExpr;
 import org.mvel3.parser.ast.expr.RangeExpr;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;

@@ -32,7 +32,7 @@ import com.github.javaparser.ast.nodeTypes.NodeWithSimpleName;
 import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import com.github.javaparser.resolution.Resolvable;
-import com.github.javaparser.resolution.declarations.ResolvedValueDeclaration;
+import com.github.javaparser.resolution.declarations.ResolvedDeclaration;
 import java.util.Optional;
 import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Node;
@@ -45,7 +45,7 @@ import com.github.javaparser.ast.observer.ObservableProperty;
  * <br/>In <code>int x = a + 3;</code> a is a SimpleName inside a DrlNameExpr.
  * @author Julio Vilmar Gesser
  */
-public class DrlNameExpr extends NameExpr implements NodeWithSimpleName<NameExpr>, Resolvable<ResolvedValueDeclaration> {
+public class DrlNameExpr extends NameExpr implements NodeWithSimpleName<NameExpr>, Resolvable<ResolvedDeclaration> {
 
     private int backReferencesCount;
 

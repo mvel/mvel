@@ -20,7 +20,7 @@ public class ExtensionGeneratorRunner {
             "MapCreationLiteralExpression", "MapCreationLiteralExpressionKeyValuePair",
             "NullSafeFieldAccessExpr", "NullSafeMethodCallExpr",
             "BareSuffixExpr", "HashTagExpr", "RangeExpr", "FromEndExpr", "EndPositionExpr", "TupleExpr", "TupleType",
-            "AbstractContextStatement", "ModifyStatement", "WithStatement", "LocalEnumDeclarationStmt",
+            "AbstractContextStatement", "ModifyStatement", "WithStatement",
             "OOPathChunk", "OOPathExpr");
 
     static final Set<String> DRL_NODE_NAMES = Set.of(

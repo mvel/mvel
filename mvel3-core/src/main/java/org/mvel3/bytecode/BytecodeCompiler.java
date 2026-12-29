@@ -146,7 +146,7 @@ public final class BytecodeCompiler {
             // The rewriter writes a class with its package as one name; only a plain name can be a variable.
             if (((NameExpr) root).getNameAsString().indexOf('.') < 0) {
                 try {
-                    ((NameExpr) root).resolve();
+                    IrBuilder.variableOf((NameExpr) root);
                     return null; // a variable or a field
                 } catch (RuntimeException | StackOverflowError notAValue) {
                     // then a class or a package
