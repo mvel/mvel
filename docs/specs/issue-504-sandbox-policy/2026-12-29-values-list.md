@@ -1,16 +1,16 @@
 # `VALUES`: What Every Script May Use
 
-Draft 1, 2026-12-29, review under way. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
+Draft 2, 2026-12-29, after a review of draft 1. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
 [`values.txt`](values.txt): members of Java 17 with their exact signatures. Nothing of this is built.
 
 ## The words in the list
 
 | Word | Meaning | Charge |
 |---|---|---|
-| `direct` | Called as it is. Its work is small whatever the arguments | None |
+| `direct` | Called as it is. Its work is small whatever the arguments | One step, and a fixed allocation if it makes an object |
 | `length` | Work grows with a text or an array | Length of what is read and of the result |
-| `search` | Looks for one text in another | Length of one times length of the other, before it starts |
-| `number` | Large numbers | Digits, or digits squared for `multiply`, `divide`, `pow`, `sqrt`, `gcd` and conversion from and to text |
+| `search` | Looks for one text in another | Length of one times length of the other, with at least 1 for each, before it starts. `replace` counts the matches first, and is charged for the result |
+| `number` | Large numbers | Digits, or digits squared for all but adding, comparing and shifting. A difference in scale counts as digits |
 | `alloc` | Makes something larger | Allocation. A given capacity is only a hint, and is capped |
 | `elements` | Goes through elements, or calls `equals`, `hashCode`, `compareTo`, `toString` on them | Everything it touches, shared parts each time |
 | `stream` | Makes or changes a stream | Each element, at each stage |
@@ -22,18 +22,30 @@ All except `direct` are "guarded" in the words of the design: the script calls M
 ## Rules that the guarded versions need
 
 1. **Functions made by the JDK are not handed out.** `identity()`, `andThen`, `naturalOrder()`, `Predicate.isEqual` and collectors
-   are MVEL's own versions, which charge for each call.
-2. **Collections made by a script are MVEL's subclasses of `ArrayList`, `HashMap` and so on.** They count keys with an equal hash, and
-   remember their largest size. They are copied when they leave (8.3), so the host never sees them.
-3. **A key is charged for all keys with the same hash,** unless its class is exactly `String`, a boxed number, `BigInteger` or
-   `BigDecimal`. `HashMap` can sort those, but no others. `Set.of`, `Map.of` and `copyOf` are charged for all, since they do not sort.
-4. **`iterator()` of a hash collection is charged for its largest size,** not its present one.
-5. **Sizes are checked before the work,** from the arguments. Starting values, to be changed in the policy: numbers of 1,000 digits
+   are MVEL's own versions, which charge a step and a level of depth for each call.
+2. **Collections made by a script are MVEL's own code.** `new HashMap()` gives a subclass of `HashMap` that uses nothing of it: its
+   entries are in MVEL's own table. The same goes for the other classes, for `Set.of`, `Map.of` and `copyOf`, and for all
+   views and iterators, `subList` included. Most of the holes that the review found came from the insides of the JDK's collections:
+   the table that never shrinks, the probing of `Set.of`, the sorting of keys by class, the messages of exceptions.
+   - Each step through the table and each `equals` is charged where it happens, so keys with equal hashes need no special rule.
+   - They keep the order in which things were added, so a script gives the same result on each run and each JVM.
+   - When they leave, they are copied into the JDK's own classes (8.3), so the host never sees them.
+3. **A collection cannot change while one of its members runs.** A script's `equals` or `compareTo` that calls `put` on the same map is
+   refused before anything changes, also through a view. In the JDK this can hang for good.
+4. **MVEL makes the hashes** of objects without one of their own: a number in order for `new Object()`, the name for enums. Otherwise a
+   script has a source of random numbers.
+5. **MVEL makes the messages of exceptions,** and never puts an object of the script into one.
+6. **Sizes are checked before the work,** from the arguments. Starting values, to be changed in the policy: numbers of 1,000 digits
    and a scale of ±10,000; 1,000 characters for a text that becomes a number or date.
-6. **Arguments of type `CharSequence`, `Collection` or `Map`** can be objects of the host. The list then does not apply (6.3).
-7. **Scripts may implement** the interfaces of `java.util.function` that are listed, `Comparator` and `Comparable`. No others.
-8. **`toUpperCase()` and `toLowerCase()` use `Locale.ROOT`,** not the default of the machine. This differs from Java where that
+7. **Every argument whose type is not final is checked** to be a value (6.3 of the design) before the call. A `Temporal`, `TemporalAdjuster` or
+   `Collection` can be an object of the host, and its code would run without a grant.
+8. **Scripts may implement** `Comparator`, `Comparable`, `Runnable`, the interfaces of `java.util.function` that are listed, and those that
+   `mapMulti` needs. No others.
+9. **`toUpperCase()` and `toLowerCase()` use `Locale.ROOT`,** not the default of the machine. This differs from Java where that
    default is Turkish, for instance.
+10. **Inheritance:** a class gets what is listed for its supertypes, but not their constructors or static members. What a class
+    refuses stays refused, whatever its supertypes say.
+11. **`getMessage()` works on exceptions that the script made.** On one from the host it gives a fixed text.
 
 ## What was measured
 
@@ -43,16 +55,21 @@ JDK 21, one run each, stopped after 6 s unless stated. "Not finished" means it w
 |---|---|---|
 | `f = Function.identity()`, then 33 times `f = f.andThen(f)`, then one call | Not finished | Rule 1 |
 | The same with `Comparator.naturalOrder()` and `Predicate.isEqual` | Not finished | Rule 1 |
-| 131,072 lists with equal hash as keys of a `HashMap` | Not finished | Rules 2, 3 |
-| 60,000 `Period` with equal hash into a `HashSet` | 21 s | Rule 3: not only collections |
-| 60,000 `Duration` or `Double` with equal hash into a `HashSet` | 0.05 s, 0.09 s | `HashMap` sorts these |
-| `Set.copyOf` of 20,000 `Double` with equal hash | 0.4 s, grows with the square | Rule 3, last sentence |
-| `keySet().iterator()` of a map that held 1,000,000 and has 1 | 1.5 ms each | Rule 4 |
+| 131,072 lists with equal hash as keys of a `HashMap` | Not finished | Rule 2 |
+| 60,000 `Period` with equal hash into a `HashSet` | 21 s | Rule 2 |
+| 60,000 `Duration` or `Double` with equal hash into a `HashSet` | 0.05 s, 0.09 s | The JDK sorts these, but no others |
+| `new HashMap(16, 1e-30f)`, then 24 times `put` | Out of memory at 1 GB | Refused |
+| `replace("a", ..)` in 10,000 characters with 20,000 for each | 200 million characters | `search` |
+| `Set.of(e, e)`, where `e` is 21 times `List.of(e, e)` | An exception with a message of 10 million characters | Rule 5 |
+| `Set.copyOf` of 40,000 `Integer`, each 80,000 apart | 0.9 s, though all hashes differ | Rule 2 |
+| A script's `equals` that changes the map in use (by the reviewer) | `HashMap` never returns | Rule 3 |
+| `Set.copyOf` of 20,000 `Double` with equal hash | 0.4 s, grows with the square | Rule 2 |
+| `keySet().iterator()` of a map that held 1,000,000 and has 1 | 1.5 ms each | Rule 2 |
 | 33 times `e = Map.entry(e, e)`, then `hashCode()` | Not finished | `elements` |
 | 1,000,000 elements through 500 times `boxed().mapToInt(..)` | 6 s | `stream`: each stage |
 | `indexOf` in 100,000 characters, for 50,000 | 1.7 s | `search` |
-| `new BigDecimal("1E+100000000").add(BigDecimal.ONE)` | Not finished | Rule 5 |
-| `multiply`, 1,000 and 10,000 digits | 0.17 ms, 0.66 ms each | Rule 5 |
+| `new BigDecimal("1E+100000000").add(BigDecimal.ONE)` | Not finished | Rule 6 |
+| `multiply`, 1,000 and 10,000 digits | 0.17 ms, 0.66 ms each | Rule 6 |
 | `modPow`, 1,000 and 10,000 digits | 165 ms, not finished | Refused |
 | `Integer.getInteger("x.y")` | Reads a system property | Refused |
 
@@ -61,7 +78,7 @@ JDK 21, one run each, stopped after 6 s unless stated. "Not finished" means it w
 - **Complete:** a script reads all public members of each type for Java 17 from the compiler and fails if one has no decision, or
   two. Java 25 has 99 members more, such as `List.reversed()`. They are refused until someone adds them. None was removed.
 - **`direct` members attacked:** each was called with up to 300 combinations of hostile arguments: a text of 1,000,000 characters,
-  collections of 1,000,000, numbers of 1,000 digits, extreme dates, `NaN`. That made about 100,000 calls. The best time of four was
+  collections of 1,000,000, numbers of 1,000 digits, extreme dates, `NaN`. That made about 108,000 calls. The best time of four was
   taken. None took more than 0.06 ms or allocated more than 100 kB, and none ended in an `Error`.
 - **This found mistakes in the first version:** `ZoneId.ofOffset(String, ZoneOffset)` copies the text, and `new BigDecimal(double)`
   and `Duration.dividedBy(Duration)` were slow.
@@ -70,11 +87,20 @@ JDK 21, one run each, stopped after 6 s unless stated. "Not finished" means it w
 
 Both checks become build tests with the list (section 13 of the design).
 
+## Review of draft 1
+
+Five blockers, seven major, six medium findings, all taken over. The blockers: load factors; collections that change while in use;
+the result of `replace`; `Set.add` in the wrong group; exceptions that print their arguments. The main change is rule 2: draft 1 kept
+the JDK's tables and tried to charge for them from outside. Added on the reviewer's advice: `TemporalAdjusters`, `OffsetDateTime`, `Runnable`,
+five exception types.
+
+**Not reviewed yet:** draft 2.
+
 ## What users will miss
 
 | Refused | Instead |
 |---|---|
-| `split`, `replaceAll`, `matches` | Nothing yet. A regular expression can take exponential time. A `split` on plain text would be MVEL's own function |
+| `split`, `replaceAll`, `matches` | Nothing yet. A regular expression can take exponential time. Proposed: a `split` on plain text, as MVEL's own function |
 | `String.format`, date formats | Granted members of the host |
 | `StringBuilder` | `+`, `join`, `Collectors.joining` |
 | `LocalDate.now()`, random numbers | Variables from the host, which also makes a script repeatable |

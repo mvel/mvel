@@ -170,7 +170,7 @@ it.
 
 ### 6.3 `VALUES`
 
-A list of members, written out and versioned with MVEL. **It is the real attack surface, so the list gets a review of its own
+The list is in [`values.txt`](values.txt), its rules and evidence in [a document of its own](2026-12-29-values-list.md). It is a list of members, written out and versioned with MVEL. **It is the real attack surface, so the list gets a review of its own
 before it is built** (section 15, step 3). A new JDK method is not in it until someone adds it. It leaves out
 `getClass`, `String.intern`, parallel streams, regular expressions (also the `matches` operator), and what reads the
 default locale or time zone, the clock or random numbers.
@@ -184,7 +184,7 @@ Many of these members cannot be called directly, because a small script can make
 times `l = List.of(l, l)`, one `l.hashCode()` took 1.4 s, and each further line doubles it. `new BigDecimal("1E+100000000")
 .toBigInteger()` was still running after 12 s. So each member of `VALUES` is marked as
 
-- **direct**, if its work is small and bounded, or
+- **direct**, if its work is small and bounded, which costs one step, or
 - **guarded:** the IR calls MVEL's version, which charges steps while it works, and limits the length of strings and the
   scale and number of digits of numbers.
 
@@ -327,7 +327,7 @@ threads within one evaluation.
 
 | Way out | Rule |
 |---|---|
-| Result | Values and host objects as they are. A view leaves as the host collection behind it. Collections made by the script are copied, without shared parts, which costs steps |
+| Result | Values and host objects as they are. A view leaves as the host collection behind it. Collections, `Optional`, entries and arrays made by the script are copied, without shared parts, which costs steps. Their nesting is limited |
 | Arguments of host members, fields written, variables written back, elements put into a `readMutable` collection | The same. With `HOST_CALLBACKS` also lambdas and script objects, which work until the session ends |
 | Exceptions | The host gets one of MVEL's, with class name, message and place copied as text. A script's own `getMessage()` never runs in the host. An exception that a host member threw is its cause; a script cannot add causes or suppressed exceptions to it |
 | Lambdas, lazy iterables, script objects | Refused |

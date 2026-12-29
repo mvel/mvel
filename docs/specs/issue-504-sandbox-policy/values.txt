@@ -1,6 +1,6 @@
-# VALUES, draft 1. Read with 2026-12-29-values-list.md, which explains the words on the left.
+# VALUES, draft 2. Read with 2026-12-29-values-list.md, which explains the words on the left.
 # Members of Java 17 with erased parameter types, simple names. 'new' is a constructor.
-# A member that is not here is refused. A class also gets what is listed for its supertypes in this file,
+# A member that is not here is refused. A class also gets the methods listed for its supertypes, unless it refuses them,
 # and equals, hashCode and toString as 'elements' unless it says otherwise.
 
 type java.lang.Object
@@ -243,13 +243,13 @@ type java.time.LocalTime
            withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount) plus(long,TemporalUnit)
            plusHours(long) plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount)
            minus(long,TemporalUnit) minusHours(long) minusMinutes(long) minusSeconds(long) minusNanos(long)
-           until(Temporal,TemporalUnit) atDate(LocalDate) toSecondOfDay() toNanoOfDay() compareTo(LocalTime)
-           isAfter(LocalTime) isBefore(LocalTime) equals(Object) hashCode() toString() ofInstant(Instant,ZoneId)
-           toEpochSecond(LocalDate,ZoneOffset)
+           until(Temporal,TemporalUnit) atDate(LocalDate) atOffset(ZoneOffset) toSecondOfDay() toNanoOfDay()
+           compareTo(LocalTime) isAfter(LocalTime) isBefore(LocalTime) equals(Object) hashCode() toString()
+           ofInstant(Instant,ZoneId) toEpochSecond(LocalDate,ZoneOffset)
   length   parse(CharSequence)
   refused  now  -- clock, default time zone or files of the JDK
-  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto atOffset  -- takes or gives a
-           type that is not in the list
+  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or gives a type that
+           is not in the list
   refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
 
 type java.time.LocalDateTime
@@ -263,12 +263,12 @@ type java.time.LocalDateTime
            plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
            plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
            minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
-           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) atZone(ZoneId)
+           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) atOffset(ZoneOffset) atZone(ZoneId)
            compareTo(ChronoLocalDateTime) isAfter(ChronoLocalDateTime) isBefore(ChronoLocalDateTime)
            isEqual(ChronoLocalDateTime) equals(Object) hashCode() toString()
   length   parse(CharSequence)
-  refused  getChronology from isSupported range get getLong with(TemporalField,long) query adjustInto atOffset  --
-           takes or gives a type that is not in the list
+  refused  getChronology from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or
+           gives a type that is not in the list
   refused  now  -- clock, default time zone or files of the JDK
   refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
 
@@ -276,12 +276,13 @@ type java.time.Instant
   direct   EPOCH MIN MAX ofEpochSecond(long) ofEpochSecond(long,long) ofEpochMilli(long) getEpochSecond() getNano()
            with(TemporalAdjuster) truncatedTo(TemporalUnit) plus(TemporalAmount) plus(long,TemporalUnit)
            plusSeconds(long) plusMillis(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
-           minusSeconds(long) minusMillis(long) minusNanos(long) until(Temporal,TemporalUnit) atZone(ZoneId)
-           toEpochMilli() compareTo(Instant) isAfter(Instant) isBefore(Instant) equals(Object) hashCode() toString()
+           minusSeconds(long) minusMillis(long) minusNanos(long) until(Temporal,TemporalUnit) atOffset(ZoneOffset)
+           atZone(ZoneId) toEpochMilli() compareTo(Instant) isAfter(Instant) isBefore(Instant) equals(Object)
+           hashCode() toString()
   length   parse(CharSequence)
   refused  now  -- clock, default time zone or files of the JDK
-  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto atOffset  -- takes or gives a
-           type that is not in the list
+  refused  from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or gives a type that
+           is not in the list
 
 type java.time.ZonedDateTime
   direct   toInstant() toEpochSecond() compareTo(ChronoZonedDateTime) isBefore(ChronoZonedDateTime)
@@ -297,10 +298,31 @@ type java.time.ZonedDateTime
            plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
            plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
            minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
-           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) equals(Object) hashCode() toString()
+           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) toOffsetDateTime() equals(Object)
+           hashCode() toString()
   length   parse(CharSequence)
-  refused  getChronology from isSupported range get getLong with(TemporalField,long) query toOffsetDateTime  -- takes
-           or gives a type that is not in the list
+  refused  getChronology from isSupported range get getLong with(TemporalField,long) query  -- takes or gives a type
+           that is not in the list
+  refused  now  -- clock, default time zone or files of the JDK
+  refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
+
+type java.time.OffsetDateTime
+  direct   MIN MAX of(LocalDate,LocalTime,ZoneOffset) of(LocalDateTime,ZoneOffset)
+           of(int,int,int,int,int,int,int,ZoneOffset) ofInstant(Instant,ZoneId) getOffset()
+           withOffsetSameLocal(ZoneOffset) withOffsetSameInstant(ZoneOffset) toLocalDateTime() toLocalDate() getYear()
+           getMonthValue() getMonth() getDayOfMonth() getDayOfYear() getDayOfWeek() toLocalTime() getHour()
+           getMinute() getSecond() getNano() with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int)
+           withDayOfYear(int) withHour(int) withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit)
+           plus(TemporalAmount) plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long)
+           plusDays(long) plusHours(long) plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount)
+           minus(long,TemporalUnit) minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long)
+           minusHours(long) minusMinutes(long) minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit)
+           atZoneSameInstant(ZoneId) atZoneSimilarLocal(ZoneId) toZonedDateTime() toInstant() toEpochSecond()
+           compareTo(OffsetDateTime) isAfter(OffsetDateTime) isBefore(OffsetDateTime) isEqual(OffsetDateTime)
+           equals(Object) hashCode() toString()
+  length   parse(CharSequence)
+  refused  timeLineOrder from isSupported range get getLong with(TemporalField,long) query adjustInto toOffsetTime  --
+           takes or gives a type that is not in the list
   refused  now  -- clock, default time zone or files of the JDK
   refused  parse(CharSequence,DateTimeFormatter) format  -- default locale, or patterns with their own language
 
@@ -369,7 +391,8 @@ type java.time.ZoneOffset
   refused  getDisplayName  -- default locale, or patterns with their own language
 
 type java.util.Iterator
-  direct   hasNext() next() remove()
+  direct   hasNext() next()
+  elements remove()
   function forEachRemaining(Consumer)
 
 type java.util.Collection
@@ -396,7 +419,7 @@ type java.util.List
   refused  listIterator  -- not needed
 
 type java.util.Set
-  elements of() of(Object) of(Object,Object) of(Object,Object,Object) of(Object,Object,Object,Object)
+  elements add(Object) of() of(Object) of(Object,Object) of(Object,Object,Object) of(Object,Object,Object,Object)
            of(Object,Object,Object,Object,Object) of(Object,Object,Object,Object,Object,Object)
            of(Object,Object,Object,Object,Object,Object,Object)
            of(Object,Object,Object,Object,Object,Object,Object,Object)
@@ -421,14 +444,16 @@ type java.util.ArrayList
   refused  clone  -- copies without being charged
 
 type java.util.HashSet
-  alloc    new() new(int,float) new(int)
+  alloc    new() new(int)
   elements new(Collection)
+  refused  new(int,float)  -- a tiny load factor doubles the table each time
   refused  clone  -- copies without being charged
 
 type java.util.LinkedHashSet
-  alloc    new(int,float) new(int) new()
+  alloc    new(int) new()
   elements new(Collection)
   refused  clone  -- copies without being charged
+  refused  new(int,float)  -- a tiny load factor doubles the table each time
 
 type java.util.Map
   direct   size() isEmpty() keySet() values() entrySet()
@@ -453,23 +478,25 @@ type java.util.Map.Entry
   function comparingByKey() comparingByValue() comparingByKey(Comparator) comparingByValue(Comparator)
 
 type java.util.HashMap
-  alloc    new(int,float) new(int) new()
+  alloc    new(int) new()
   elements new(Map)
+  refused  new(int,float)  -- a tiny load factor doubles the table each time
   refused  clone  -- copies without being charged
 
 type java.util.LinkedHashMap
-  alloc    new(int,float) new(int) new()
+  alloc    new(int) new()
   elements new(Map)
   refused  clone  -- copies without being charged
+  refused  new(int,float)  -- a tiny load factor doubles the table each time
   refused  new(int,float,boolean)  -- changes order on reading
 
 type java.util.TreeMap
   alloc    new()
-  elements new(Map) new(SortedMap) firstKey() lastKey() firstEntry() lastEntry() pollFirstEntry() pollLastEntry()
-           lowerEntry(Object) lowerKey(Object) floorEntry(Object) floorKey(Object) ceilingEntry(Object)
-           ceilingKey(Object) higherEntry(Object) higherKey(Object)
+  elements new(Map) firstKey() lastKey() firstEntry() lastEntry() pollFirstEntry() pollLastEntry() lowerEntry(Object)
+           lowerKey(Object) floorEntry(Object) floorKey(Object) ceilingEntry(Object) ceilingKey(Object)
+           higherEntry(Object) higherKey(Object)
   function new(Comparator)
-  refused  comparator clone  -- copies without being charged, or gives a function of the host
+  refused  new(SortedMap) comparator clone  -- copies without being charged, or takes or gives a function of the host
   refused  navigableKeySet descendingKeySet descendingMap subMap headMap tailMap  -- views whose size() goes through
            all entries
 
@@ -554,9 +581,10 @@ type java.util.Arrays
            equals(boolean[],int,int,boolean[],int,int) equals(double[],int,int,double[],int,int)
            equals(float[],int,int,float[],int,int) equals(Object[],int,int,Object[],int,int)
            equals(Object[],Object[],Comparator) equals(Object[],int,int,Object[],int,int,Comparator)
-           equals(char[],char[]) equals(byte[],byte[]) copyOf(Object[],int,Class) copyOfRange(Object[],int,int,Class)
+           equals(char[],char[]) equals(byte[],byte[])
   refused  parallelSort parallelPrefix binarySearch deepHashCode deepEquals deepToString setAll parallelSetAll
            spliterator compare compareUnsigned mismatch  -- threads, or not needed
+  refused  copyOf(Object[],int,Class) copyOfRange(Object[],int,int,Class)  -- takes a Class
 
 type java.util.stream.Collectors
   elements toCollection(Supplier) toList() toSet() joining() joining(CharSequence)
@@ -758,3 +786,33 @@ type java.util.function.ObjLongConsumer
 
 type java.util.function.ObjDoubleConsumer
   function accept(Object,double)
+
+type java.lang.Runnable
+  function run()
+
+type java.util.stream.IntStream.IntMapMultiConsumer
+  function accept(int,IntConsumer)
+
+type java.util.stream.LongStream.LongMapMultiConsumer
+  function accept(long,LongConsumer)
+
+type java.util.stream.DoubleStream.DoubleMapMultiConsumer
+  function accept(double,DoubleConsumer)
+
+type java.time.temporal.TemporalAdjusters
+  direct   firstDayOfMonth() lastDayOfMonth() firstDayOfNextMonth() firstDayOfYear() lastDayOfYear()
+           firstDayOfNextYear() firstInMonth(DayOfWeek) lastInMonth(DayOfWeek) dayOfWeekInMonth(int,DayOfWeek)
+           next(DayOfWeek) nextOrSame(DayOfWeek) previous(DayOfWeek) previousOrSame(DayOfWeek)
+  refused  ofDateAdjuster  -- wraps a function that would run without being charged
+
+type java.lang.RuntimeException java.lang.IllegalArgumentException java.lang.IllegalStateException
+     java.util.NoSuchElementException
+  direct   getMessage() new() new(String)
+  refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace
+           setStackTrace addSuppressed getSuppressed new(String,Throwable) new(Throwable)  -- causes, stack traces and
+           default locale
+
+type java.lang.ArithmeticException
+  direct   getMessage() new() new(String)
+  refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace
+           setStackTrace addSuppressed getSuppressed  -- causes, stack traces and default locale
