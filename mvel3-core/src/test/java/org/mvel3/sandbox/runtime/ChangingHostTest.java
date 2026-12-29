@@ -586,7 +586,7 @@ class ChangingHostTest {
     }
 
     @Test
-    void iteratorsAndStreamsOfTheHost() {
+    void iteratorsOfTheHost() {
         List<Object>     inner = new ArrayList<>(List.of(1));
         List<Object>     host  = new ArrayList<>(List.of(inner));
         Iterator<Object> all   = read(host.iterator());
@@ -595,7 +595,6 @@ class ChangingHostTest {
         assertThatThrownBy(() -> got.add(2)).isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(all::remove).isInstanceOf(UnsupportedOperationException.class);
         assertThat(host).isEqualTo(List.of(List.of(1)));
-        assertThatThrownBy(() -> read(host.stream())).isInstanceOf(SecurityException.class);
         assertThatThrownBy(() -> boundary.argument(this.<List<Object>>change(host).iterator(), Object.class)).isInstanceOf(SecurityException.class);
     }
 

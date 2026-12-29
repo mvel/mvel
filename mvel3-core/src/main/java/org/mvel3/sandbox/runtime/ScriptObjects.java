@@ -51,7 +51,7 @@ public final class ScriptObjects {
 
     /** For a receiver whose own class charges and checks: a collection, an iterator, a function. One of the host needs a grant. Passes null. */
     public static <T> T receiver(T object) {
-        if (object instanceof ScriptMade || object instanceof ScriptValue || object instanceof ScriptIterator || isValue(object)) {return object;}
+        if (object instanceof ScriptMade || object instanceof ScriptValue || object instanceof ScriptIterator || object instanceof AnyStream || isValue(object)) {return object;}
         throw new SecurityException(object.getClass().getName() + " is not an object of this script");
     }
 

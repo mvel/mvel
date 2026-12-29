@@ -95,6 +95,11 @@ abstract class ScriptCollection<E> implements Collection<E>, ScriptValue {
         }
     }
 
+    @Override
+    public Stream<E> stream() {
+        return ScriptStreams.of(this);
+    }
+
     static IllegalStateException inUse() {
         return new IllegalStateException("A collection cannot be changed while one of its methods goes through it");
     }
@@ -164,11 +169,6 @@ abstract class ScriptCollection<E> implements Collection<E>, ScriptValue {
         throw notAvailable();
     }
 
-    /** Not built yet. */
-    @Override
-    public Stream<E> stream() {
-        throw notAvailable();
-    }
 
     @Override
     public Stream<E> parallelStream() {

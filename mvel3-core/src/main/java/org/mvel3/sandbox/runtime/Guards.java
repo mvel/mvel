@@ -39,7 +39,7 @@ public final class Guards {
      */
     public record Guard(Kind kind, Method replacement, boolean isReceiverChecked, Set<Integer> checkedArguments) {}
 
-    private static final List<Class<?>> CLASSES = List.of(ScriptCollections.class, ScriptComparators.class, ScriptObjects.class, ScriptFunctions.class, ScriptErrors.class, ScriptTexts.class, ScriptNumbers.class, ScriptDates.class, ScriptArrays.class);
+    private static final List<Class<?>> CLASSES = List.of(ScriptCollections.class, ScriptComparators.class, ScriptObjects.class, ScriptFunctions.class, ScriptErrors.class, ScriptTexts.class, ScriptNumbers.class, ScriptDates.class, ScriptArrays.class, ScriptStreams.class, ScriptCollectors.class);
 
     /** Types whose static methods keep their names, as no two are the same. */
     private static final Set<Class<?>> WITHOUT_PREFIX = Set.of(Collections.class, Comparator.class);

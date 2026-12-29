@@ -115,7 +115,12 @@ final class Boundary {
                 }
                 return new HostCollection.Items<>(this, (Iterator<?>) object, false);
             case STREAM:
-                throw new SecurityException("A stream of the application is not available in a sandboxed script. Use a collection");
+                if (object instanceof AnyStream<?, ?> ours) {
+                    if (ours.pipe.values != values) {throw new SecurityException("A stream of another evaluation");}
+                    return object;
+                }
+                meter.object(40); // one for the host as well
+                return ScriptStreams.of(this, (BaseStream<?, ?>) object);
             case ARRAY:
                 return nested(() -> copy(object, this::enter));
             default:
@@ -266,6 +271,7 @@ final class Boundary {
 
     private Object leaveObject(Object object, To to) {
         if (object instanceof ScriptIterator) {throw new SecurityException("An iterator cannot be given to the application");}
+        if (object instanceof BaseStream || object instanceof ScriptCollector) {throw new SecurityException("A stream or collector cannot be given to the application. Collect the elements");}
         if (to != To.KEY) {return values.others.leave(object);}
         values.others.checkKey(object);
         return object;

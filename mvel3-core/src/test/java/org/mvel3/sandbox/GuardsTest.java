@@ -18,19 +18,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.stream.BaseStream;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Each member that a script may use is charged by something. */
 class GuardsTest {
-
-    /** Not yet done. This list gets shorter with each step of the plan. */
-    private static boolean isStillMissing(Member member) {
-        return BaseStream.class.isAssignableFrom(typeOf(member)) || member.getDeclaringClass() == Collectors.class;
-    }
 
     private static Class<?> typeOf(Member member) {
         return member instanceof Method method ? method.getReturnType() : member instanceof Field field ? field.getType() : ((Constructor<?>) member).getDeclaringClass();
@@ -56,13 +49,13 @@ class GuardsTest {
                         if (!typeOf(member).isAssignableFrom(result) && !(member instanceof Constructor && result.isAssignableFrom(typeOf(member)))) {wrong.add(name + " gives " + result);}
                     }
                 } catch (IllegalStateException e) {
-                    if (!isStillMissing(member)) {missing.add(name);}
+                    missing.add(name);
                 }
             }
         }
         assertThat(missing).isEmpty();
         assertThat(wrong).isEmpty();
-        assertThat(found).isGreaterThan(400);
+        assertThat(found).isGreaterThan(600);
     }
 
     @Test

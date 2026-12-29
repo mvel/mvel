@@ -78,6 +78,21 @@ class CostTest {
                        cost(name + " hashCode", make, Map::hashCode), cost(name + " clear", make, Map::clear));
     }
 
+    private static List<String> streams() {
+        Make<Object[]> made = (t, n) -> new Object[] {t.values(), n};
+        return List.of(cost("stream count", CostTest::own, l -> l.stream().count()), cost("stream filter map toList", CostTest::own, l -> l.stream().filter(Made.predicate(e -> true)).map(Made.function(e -> e)).toList()),
+                       cost("stream sorted", CostTest::own, l -> l.stream().sorted().count()), cost("stream distinct", CostTest::own, l -> l.stream().distinct().count()),
+                       cost("stream findFirst", CostTest::own, l -> l.stream().findFirst()),
+                       cost("stream groupingBy", made, m -> range(m).boxed().collect(ScriptCollectors.collectorsGroupingBy((Values) m[0], Made.function(e -> e % 7)))),
+                       cost("stream joining", made, m -> range(m).mapToObj((java.util.function.IntFunction<String> & ScriptMade) i -> "abc").collect(ScriptCollectors.collectorsJoining((Values) m[0], ","))),
+                       cost("range map sum", made, m -> range(m).map(Made.intUnaryOperator(i -> i)).sum()), cost("range sorted toArray", made, m -> range(m).sorted().toArray()),
+                       cost("range flatMap", made, m -> range(m).flatMap((java.util.function.IntFunction<java.util.stream.IntStream> & ScriptMade) i -> ScriptStreams.intStreamOf((Values) m[0], i)).sum()));
+    }
+
+    private static java.util.stream.IntStream range(Object[] made) {
+        return ScriptStreams.intStreamRange((Values) made[0], 0, (Integer) made[1]);
+    }
+
     @Test
     void theStepsAreTheseOnEachJdk() {
         List<String> costs = new ArrayList<>();
@@ -88,6 +103,8 @@ class CostTest {
         costs.addAll(maps("TreeMap", (t, n) -> filled(ScriptCollections.<Object, Object>newTreeMap(t.values()), n)));
         costs.addAll(maps("host LinkedHashMap", (t, n) -> t.change(filled(new LinkedHashMap<>(), n))));
         costs.addAll(maps("host TreeMap", (t, n) -> t.change(filled(new TreeMap<>(), n))));
+
+        costs.addAll(streams());
 
         assertThat(String.join("\n", costs)).isEqualTo(EXPECTED);
     }
@@ -198,5 +215,15 @@ class CostTest {
             host TreeMap replaceAll: 84 8252
             host TreeMap removeIf: 72 6527
             host TreeMap hashCode: 31 3001
-            host TreeMap clear: 1 63""";
+            host TreeMap clear: 1 63
+            stream count: 22 2002
+            stream filter map toList: 56 5053
+            stream sorted: 79 13692
+            stream distinct: 55 5476
+            stream findFirst: 4 4
+            stream groupingBy: 105 8039
+            stream joining: 36 3006
+            range map sum: 23 2003
+            range sorted toArray: 33 3072
+            range flatMap: 43 4003""";
 }

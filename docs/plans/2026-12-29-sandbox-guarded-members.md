@@ -1,6 +1,6 @@
 # Plan: texts, numbers, dates, arrays, functions and streams of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** draft 3, after two reviews, whose findings are all taken over (last sections). The owner agreed to both open points and to steps 1 to 5, which are built (last section).
+**Issue:** mvel/mvel#504. **Status:** draft 3, after two reviews, whose findings are all taken over (last sections). The owner agreed to both open points and to steps 1 to 9, which are built (last sections). Step 10 is open.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and the [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md).
 Continues the [plan for the collections](2026-12-29-sandbox-collections.md); its decisions on memory (3) and on what a step is worth (4: at most 1 µs) hold here too.
 
@@ -257,3 +257,13 @@ calculating was far too low. **Draft 3 has not been reviewed again;** the points
 - **Changing the case** is done by our own loop where the text has a letter that the JDK is slow for. The JDK misses characters outside the first 65,536 next to a `Σ`; ours does not. This is a wanted difference.
 - **Roots** are our own (`Roots`). On Java 17 and 21, the root of 4 with 1,000 digits takes 14 ms and 11 MB, as zeros are taken off one by one in each round. The results are those of Java 25. The older two give a wrong last digit now and then, and refuse some exact roots with an unlimited precision: a wanted difference.
 - **Exceptions** are charged for the greatest depth since the last one that was caught, not for the depth of the `catch`, and for each cause, as each has a trace of its own. `"failed: " + e` gives the class and, if the script made it, the message.
+
+## What building steps 6 to 9 changed
+
+- **Numbers in streams are not boxed.** With boxes they were 6 to 20 times slower than the streams of the JDK in small tests, and each element took 16 bytes of the memory limit. There is still one engine instead of four: an `int`, a `long` and the bits of a `double` all travel as a `long`,
+  so each stage has at most two ways, one for objects and one for numbers. What is left is the charging, 2 to 3 ns for each element and stage. For functions that do next to nothing that is still more than three times what the JDK takes, whose loops the JIT compiler merges completely; with objects it is about 2 to 3 times.
+- **`mapMulti` can go on after the end.** A "no more" is final: a filter further on would say "more" again for an element it leaves out. The random chains found this.
+- **More wanted differences,** all in the comment of `StreamsLikeJavaTest`: `sorted()` always takes all elements, where Java does nothing if it knows that they are sorted, as with `range`; `concat` never reads ahead, as Java can if not all elements are wanted;
+  and Java 25 calls more functions than Java 21 if a `flatMap` follows a `mapMulti` that goes on after the end. Ours is as Java 21, on each version.
+- **`groupingBy` puts a holder into the map** that the script can see before the end, if the map is its own. It is of no use to the script. A map of the host is refused there.
+- **`Arrays`:** `toString` charges three steps for each element and more memory than planned; sorting `short`, `char` and `byte` charges the table that the JDK counts with.
