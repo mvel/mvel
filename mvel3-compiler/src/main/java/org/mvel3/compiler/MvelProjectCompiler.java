@@ -56,7 +56,18 @@ public class MvelProjectCompiler {
             discovered = discoverMvelFilesOnly();
         }
 
+        List<Path> filesToCompile = discovered.mvelFiles();
         if (diagnostics.stream().anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR)) {
+            Set<String> erroredFiles = diagnostics.stream()
+                    .filter(d -> d.severity() == MvelDiagnostic.Severity.ERROR)
+                    .map(MvelDiagnostic::file)
+                    .collect(java.util.stream.Collectors.toSet());
+            filesToCompile = filesToCompile.stream()
+                    .filter(f -> !erroredFiles.contains(f.toString()))
+                    .toList();
+        }
+
+        if (filesToCompile.isEmpty()) {
             return new ProjectCompilationResult(List.of(), metaModel,
                                                 new MvelTypeSolver(metaModel, new MvelSourceTypeSolver(), classLoader),
                                                 diagnostics, mode, classFilter, Map.of());
@@ -66,7 +77,7 @@ public class MvelProjectCompiler {
         MvelTypeSolver       typeSolver  = new MvelTypeSolver(metaModel, mvelSources, classLoader);
         TwoPassCompiler      compiler    = new TwoPassCompiler(typeSolver, mvelSources);
 
-        List<Path>                allFiles = discovered.mvelFiles();
+        List<Path> allFiles = filesToCompile;
         List<MvelCompilationUnit> units;
         Set<String>               staleOutputClasses;
 
