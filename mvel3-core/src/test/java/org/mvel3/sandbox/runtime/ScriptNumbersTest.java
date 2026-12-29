@@ -238,8 +238,9 @@ class ScriptNumbersTest {
     @Test
     void largeWorkIsRefusedBeforeItIsDone() {
         Values values = ValuesTest.values(Limits.DEFAULT.withNumbers(50_000, 50_000, 50_000));
-        long   start  = System.nanoTime();
+        com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long   start  = threads.getCurrentThreadAllocatedBytes();
         MeterTest.assertOver(LimitReached.Limit.STEPS, () -> ScriptNumbers.divide(values, BigDecimal.ONE, new BigDecimal(2), new MathContext(50_000)));
-        assertThat(System.nanoTime() - start).isLessThan(300_000_000L);
+        assertThat(threads.getCurrentThreadAllocatedBytes() - start).as("it would be 500 MB before Java 25").isLessThan(20_000_000L);
     }
 }

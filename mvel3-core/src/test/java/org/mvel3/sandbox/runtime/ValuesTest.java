@@ -86,8 +86,9 @@ class ValuesTest {
             Duration.ofDays(1), Period.ofDays(1), ZoneId.of("Europe/London"), ZoneOffset.UTC, OptionalInt.of(1), Optional.empty(), Optional.of("a"), Optional.of(Optional.of(1)),
             Size.SMALL, Size.LARGE, new MathContext(5));
 
+    /** Without the limit of time, as a machine can be slow or stand still. {@link MeterTest} tests that limit. */
     static Values values(Limits limits) {
-        return new Values(Meter.open(limits), Others.REFUSE);
+        return new Values(Meter.open(limits.withTime(Duration.ofHours(1))), Others.REFUSE);
     }
 
     private final Values values = values(Limits.DEFAULT);
