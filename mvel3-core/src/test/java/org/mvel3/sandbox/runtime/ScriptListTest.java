@@ -77,7 +77,7 @@ class ScriptListTest {
         Map<String, Long> steps = new LinkedHashMap<>();
         calls().forEach((name, call) -> steps.put(name, ValuesTest.steps(v -> call.accept(list(v, shuffled.toArray())))));
 
-        assertThat(steps.toString()).isEqualTo("{contains=1001, indexOf=1001, lastIndexOf=1001, remove(Object)=1001, removeIf=1016, replaceAll=1047, sort=9732, sort(Comparator)=2046, "
+        assertThat(steps.toString()).isEqualTo("{contains=1001, indexOf=1001, lastIndexOf=1001, remove(Object)=1001, removeIf=1016, replaceAll=1031, sort=9716, sort(Comparator)=2030, "
                                              + "forEach=1002, loop=1001, hashCode=1001, toString=1016, equals=2, containsAll=501516, removeAll=2016, retainAll=2031}");
     }
 

@@ -196,6 +196,21 @@ class ListsLikeJavaTest {
         return check(call, ValuesTest.outcome(() -> code.apply(pair.ours, argument.ours)), ValuesTest.outcome(() -> code.apply(pair.java, argument.java)));
     }
 
+    /** Found with many seeds. */
+    @Test
+    void replacingAllThroughAPartLeavesTheOtherPartsUsable() {
+        for (Consumer<List<Object>> call : List.<Consumer<List<Object>>>of(l -> l.replaceAll(e -> 5), l -> l.sort(null))) {
+            Pair whole = arrayList(3, 2, 1);
+            for (List<Object> list : List.of(whole.ours, whole.java)) {
+                List<Object> part = list.subList(0, 2);
+                call.accept(list.subList(0, 3));
+                assertThat(part.size()).isEqualTo(2);
+                call.accept(list);
+                assertThat(ValuesTest.outcome(part::size)).isEqualTo(ConcurrentModificationException.class);
+            }
+        }
+    }
+
     @Test
     void theNaturalOrderIsThatOfJava() {
         for (int seed = 0; seed < 200; seed++) {

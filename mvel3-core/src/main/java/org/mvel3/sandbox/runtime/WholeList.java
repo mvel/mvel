@@ -48,6 +48,11 @@ abstract class WholeList<E> extends ScriptList<E> {
     }
 
     @Override
+    void overwrite(Object[] elements) {
+        System.arraycopy(elements, 0, data, 0, size);
+    }
+
+    @Override
     final void copyTo(Object[] target) {
         System.arraycopy(data, 0, target, 0, size);
     }

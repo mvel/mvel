@@ -61,6 +61,13 @@ final class ScriptArrayList<E> extends WholeList<E> {
         return true;
     }
 
+    /** As in Java, this ends a loop that is in use, though not if it is done through a part. */
+    @Override
+    void overwrite(Object[] elements) {
+        super.overwrite(elements);
+        changes++;
+    }
+
     @Override
     void splice(int from, int to, Object[] elements) {
         int  tail    = size - to;

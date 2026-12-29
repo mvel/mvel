@@ -12,7 +12,7 @@ import java.util.RandomAccess;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
-/** All that lists have in common. What they differ in are {@link #at}, {@link #put} and {@link #splice}. */
+/** All that lists have in common. What they differ in are {@link #at}, {@link #put}, {@link #overwrite} and {@link #splice}. */
 abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, RandomAccess {
 
     ScriptList(Values values) {
@@ -27,6 +27,9 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
 
     /** Replaces the elements from {@code from} to before {@code to} by others. Charges what is moved, before it changes anything. */
     abstract void splice(int from, int to, Object[] elements);
+
+    /** Replaces all elements by as many others. Neither charged nor checked. */
+    abstract void overwrite(Object[] elements);
 
     /** Throws if an element cannot be replaced, or if the list is locked. */
     abstract void checkPut();
@@ -227,7 +230,8 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         } finally {
             unlock();
         }
-        splice(0, elements.length, elements);
+        meter.bulk(elements.length);
+        overwrite(elements);
     }
 
     /** @param comparator null for the natural order */
@@ -248,7 +252,8 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         } finally {
             unlock();
         }
-        splice(0, elements.length, elements);
+        meter.bulk(elements.length);
+        overwrite(elements);
     }
 
     @Override

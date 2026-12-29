@@ -60,6 +60,11 @@ final class PartOfList<E> extends ScriptList<E> {
     }
 
     @Override
+    void overwrite(Object[] elements) {
+        for (int i = 0; i < elements.length; i++) {put(i, elements[i]);}
+    }
+
+    @Override
     void copyTo(Object[] target) {
         for (int i = 0; i < target.length; i++) {target[i] = at(i);}
     }

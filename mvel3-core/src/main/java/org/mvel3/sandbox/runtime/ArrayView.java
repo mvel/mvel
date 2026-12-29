@@ -15,8 +15,6 @@ final class ArrayView<E> extends WholeList<E> {
 
     @Override
     void splice(int from, int to, Object[] elements) {
-        if (elements.length != to - from) {checkSplice();}
-        meter.bulk(elements.length);
-        System.arraycopy(elements, 0, data, from, elements.length);
+        checkSplice();
     }
 }
