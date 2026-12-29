@@ -1,0 +1,93 @@
+# Decisions
+
+## D1: The policy is checked on the common IR
+**Alternatives:** the parse tree (does not say which member `order.total` is); each target by itself (today: two answers).
+**Trade-off:** depends on the IR work, and on marks set in the rewriter. A missing mark refuses.
+
+## D2: Grants of members, nothing else
+**Alternatives:** packages and deny rules (#504). A list of forbidden things is never complete.
+**Trade-off:** more to write. `VALUES` and `describe()` make up for part of it.
+
+## D3: The class file is checked against the policy
+Draft 1 compared it with the IR. Two reviewers showed that this repeats a mistake of the IR check.
+**Trade-off:** a table of what compilers add, to be kept for each JDK.
+
+## D4: Environments declare guarantees, policies require them
+The interpreter runs in the JVM or on GraalVM, each with what it does best (owner, 2026-12-29).
+**Alternatives:** the lowest common level (wastes GraalVM); choosing silently (weaker protection without notice).
+
+## D5: The whole pipeline runs in the isolate
+**Alternatives:** compile in the host and send IR. The host would then parse hostile source.
+**Trade-off:** types have to come from a description.
+
+## D6: Truffle isolate or own process is decided by a trial
+Nothing was found on isolates for languages other than JavaScript, Python and Wasm.
+**If the trial fails:** an ordinary JVM as a separate process. It needs no native image, so it does not fail for the same reason.
+
+## D7: What leaves an evaluation is data
+**Trade-off:** lazy results have to be consumed by the script.
+
+## D8: Names are looked up in the policy's description of types, not in classes
+**Alternatives:** resolve against classes, then check. The linker and the isolate, which see only grants, would then choose
+other overloads than the compiler.
+**Trade-off:** a policy can change which overload a call means. It is the same one everywhere, and `describe()` shows it.
+
+## D9: The optional GraalVM module may need JDK 22+
+Accepted by the owner, 2026-12-29. Compiled with `release 17` if the trial shows that this works, to keep Maven simple.
+
+## D10: `==` on a host type needs a grant
+**Alternative:** compare identity without one. A rule would take the wrong branch without a message, and a later grant would
+change what existing scripts mean.
+
+## Review of draft 3
+
+No blockers. Mutable views for `readMutable`, how views leave, mutable JDK objects, owners in the class file check, charging of
+constructors, writable variables, `==`, and the second route are in draft 4 as the reviewer proposed. The list of `VALUES`
+still needs its own review.
+
+## Review of draft 2
+
+| Finding | In draft 3 |
+|---|---|
+| **B1:** syntax calls host members without a grant | 6.2, 7.2 |
+| **B2:** `VALUES` on interfaces opens every host class | 6.2, 6.3 |
+| **B3:** host collections and arrays can be changed | 6.4, wrapping of all that enters |
+| **B4:** loops inside the JDK are not charged | 6.3 |
+| **B5:** the isolate cannot do all that the JVM can | 6.5, 9, 10.2, 10.3: declared features |
+| M1: overloads differ by environment | 6.6, 5.10 |
+| M2: the host trusted what the isolate reports | 10.2 |
+| M3: exceptions, fields and write-back as ways out | 8.3 |
+| M4: check in constructors cannot be built | 7.4 |
+| M5: contexts | 6.2 |
+| M6: looking up names in classes | 6.6 |
+| M7: order of work | 15 |
+| M8: `==` differs between modes today | 5.11 |
+| Cut: `SEPARATE_PROCESS`, comparison with the IR, `unlimited()`, `project.call` | Done |
+| Cut: `.mvel` projects and traits from version 1 | Not cut, since #504 now has to cover them. They come after expressions |
+
+## Reviews of draft 1
+
+| Finding | In draft 2 |
+|---|---|
+| **Security B1, B2:** members named while the script runs | 5.4, 7.3 |
+| **Security B3:** exponential work in one granted call | 6.3, guarded members |
+| **Security B4, feasibility B1:** class file check is circular | 9.1, 13.5 |
+| **Feasibility B2, security M10:** calls that the compiler adds | 7.2, table of compiler members |
+| **Feasibility B3, security M7:** constructors and static initialisers | 7.4, 8.4 |
+| **API 1:** the example was refused by its own policy | 6.1, 6.5 |
+| **API 2, 3:** no grant for types, constructors, operators, schemas | 6.2 |
+| **API 4, 5:** sessions undefined, no way to load a project | 8.3, 11 |
+| Security M1: a read grant allowed changes | 6.4 |
+| Security M2: compiling has no budget | 7.1, 8.1, 9.1 |
+| Security M3 to M6: nested budgets, foreign sessions, results, effects after the limit | 8.2, 8.3 |
+| Security M8: state shared between projects | 7.3, 11 |
+| Security M9: approval by a person | Deferred with the listener |
+| Feasibility M1, M2, M11: marks and what the IR needs | 5 |
+| Feasibility M3, M4: javac's additions, types the loader needs | 9.1 |
+| Feasibility M5, API: costs as functions | Cut; guarded members instead |
+| Feasibility M6: fallback is a global switch | 5.8 |
+| Feasibility M8, M9: who opens the session; interpreter defines classes | 8.3, 9.2 |
+| Feasibility M10: equal steps on every machine | 8.1, claim reduced |
+| API 6 to 13: default limits, write-back, errors, positions, signatures, batch, imports | 6.2, 8.1, 8.2, 11, 12 |
+| API 14: Maven plugin cannot take a policy | Deferred |
+| API, cut or defer: `@MvelExport`, features for loops and lambdas, `allowUnsafe`, effects | Done |
