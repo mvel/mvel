@@ -138,6 +138,11 @@ Agreed by the owner on 2026-12-29, with the [plan](../../plans/2026-12-29-sandbo
 5. **`build()` reports all mistakes at once.**
 6. **`constant("OPEN")`** grants enum constants and static final fields.
 
+## D17: `==` uses `equals` in all modes
+
+Decided by the owner, 2026-12-29. Today compiled scripts compare objects of `Comparable` classes of the application with `compareTo`, interpreted ones with `equals`. In future both use
+`equals`; `<`, `<=`, `>` and `>=` go on using `compareTo`. Numbers, texts and `BigDecimal` keep MVEL's own rules. Done with the refactoring of the IR.
+
 ## Reviews of draft 1
 
 | Finding | In draft 2 |
