@@ -1,0 +1,7 @@
+package com.example;
+
+public record Patient(String name, int age) {
+    public String summary() {
+        return name + " (age " + age + ")";
+    }
+}

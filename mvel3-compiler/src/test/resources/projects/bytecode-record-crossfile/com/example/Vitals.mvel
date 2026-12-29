@@ -1,0 +1,8 @@
+package com.example;
+
+public record Vitals(int heartRate, int bloodPressure) {
+    public boolean isNormal() {
+        return heartRate >= 60 && heartRate <= 100
+            && bloodPressure >= 90 && bloodPressure <= 140;
+    }
+}

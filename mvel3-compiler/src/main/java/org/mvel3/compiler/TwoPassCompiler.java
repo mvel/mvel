@@ -67,6 +67,8 @@ public class TwoPassCompiler {
                             mvelSources.registerSignature(fqn, classDecl);
                         } else if (td instanceof com.github.javaparser.ast.body.EnumDeclaration enumDecl) {
                             mvelSources.registerSignature(fqn, enumDecl);
+                        } else if (td instanceof com.github.javaparser.ast.body.RecordDeclaration recordDecl) {
+                            mvelSources.registerSignature(fqn, recordDecl);
                         }
                     }
                     results.add(new ParsedFile(file, source, cu, packageName));
