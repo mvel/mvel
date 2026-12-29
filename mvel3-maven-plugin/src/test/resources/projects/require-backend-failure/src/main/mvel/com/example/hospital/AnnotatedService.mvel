@@ -1,0 +1,16 @@
+package com.example.hospital;
+
+import java.util.Comparator;
+
+public class AnnotatedService {
+
+    public int compareNames(String a, String b) {
+        Comparator<String> comp = new Comparator<String>() {
+            @Deprecated
+            public int compare(String x, String y) {
+                return x.length() - y.length();
+            }
+        };
+        return comp.compare(a, b);
+    }
+}
