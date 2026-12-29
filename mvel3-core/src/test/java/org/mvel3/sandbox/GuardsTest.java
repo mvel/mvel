@@ -31,11 +31,10 @@ class GuardsTest {
     private static boolean isStillMissing(Member member) {
         Class<?> type = member.getDeclaringClass();
         return MISSING.contains(type.getSimpleName()) && !member.getName().equals("asList")
-               || member.getName().equals("parse")
                || BaseStream.class.isAssignableFrom(type) || BaseStream.class.isAssignableFrom(typeOf(member)) || type == Collectors.class;
     }
 
-    private static final List<String> MISSING = List.of("Arrays", "UUID", "Duration", "ZoneId", "ZoneOffset", "TemporalAdjusters");
+    private static final List<String> MISSING = List.of("Arrays");
 
     private static Class<?> typeOf(Member member) {
         return member instanceof Method method ? method.getReturnType() : member instanceof Field field ? field.getType() : ((Constructor<?>) member).getDeclaringClass();
@@ -67,7 +66,7 @@ class GuardsTest {
         }
         assertThat(missing).isEmpty();
         assertThat(wrong).isEmpty();
-        assertThat(found).isGreaterThan(200);
+        assertThat(found).isGreaterThan(400);
     }
 
     @Test

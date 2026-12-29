@@ -1,6 +1,6 @@
 # Plan: texts, numbers, dates, arrays, functions and streams of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** draft 3, after two reviews, whose findings are all taken over (last sections). Nothing of it is built.
+**Issue:** mvel/mvel#504. **Status:** draft 3, after two reviews, whose findings are all taken over (last sections). The owner agreed to both open points and to steps 1 to 5, which are built (last section).
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and the [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md).
 Continues the [plan for the collections](2026-12-29-sandbox-collections.md); its decisions on memory (3) and on what a step is worth (4: at most 1 µs) hold here too.
 
@@ -83,7 +83,7 @@ Instead: up to 8 characters are searched by the JDK, which takes at most 0.66 µ
 - `equalsIgnoreCase`, `translateEscapes`: 4 steps for 64 characters. `indent`, `stripIndent`: 4 for 64 characters, and 1 for each line.
 - **`+` knows all lengths before,** and charges 2 bytes for each character of the result. A loop that adds 10 characters again and again reaches the 64 MB after about 2,600 turns, as each turn copies all; Java itself has used that much after 3,600. The message says to collect the parts in a list and `join` them. **Scripts written by models do this often,** so
   the message matters.
-- **`split` is added for plain text** (proposed; the owner decides). `split(",")` and `split("\\|")` give what Java gives. A pattern with any special character that is not escaped is refused with a message, since a regular expression can take exponential time. The regular expressions of
+- **`split` is added for plain text** (the owner agreed). `split(",")` and `split("\\|")` give what Java gives. A pattern with any special character that is not escaped is refused with a message, since a regular expression can take exponential time. The regular expressions of
   the JDK are not used.
 
 ### 4. Numbers: the size is checked first, the work is charged with its square
@@ -123,7 +123,7 @@ A number from the host that is larger than the limit can be passed on and compar
 
 ### 5. Dates stay `direct`, only their arguments are checked
 
-They take around 1 µs or less. What has to be guarded is `parse` (up to 9 µs, so 10 steps, and one for 16 characters), `Duration.dividedBy(Duration)` (2 steps) and `datesUntil`. Arguments are checked by decision 2.
+They take around 1 µs or less. What has to be guarded is `parse` (3 steps, and one for 16 characters), `Duration.dividedBy(Duration)` (2 steps) and `datesUntil`. Arguments are checked by decision 2.
 `TemporalAdjusters` gives the JDK's adjuster in a small wrapper of ours, so that this check knows it.
 
 **The `direct` members were only checked against 60 µs so far,** not against 1 µs. The reviewer found some slightly above it: `ZonedDateTime.plusHours` in far years 1.7 µs, `%` of extreme `double` 1.8 µs, `Double.toString` of the smallest numbers 1.0 µs. Step 10 measures all of them; what takes longer gets two steps. `Math.IEEEremainder` takes up to 15 µs and charges 16 steps.
@@ -137,7 +137,7 @@ A script's `int[]` is an `int[]`; there is no other way that is compatible with 
 - **Nothing is locked or copied otherwise.** The length of an array cannot change, so the worst that a callback can do is to be seen or not seen. Rule 3 of the values list says "arrays are copied first"; that is not needed.
 
 **Arrays of the host** are copied when they come in, and the design refuses to store into such a copy, since the change would be lost. That cannot be done: after `var a = order.items`, nothing tells this `int[]` from another, and `Arrays.sort(a)` is useful. Proposed: **the copy belongs to the script, which may change it. Only
-a direct store into what a member of the host gave, `order.items[0] = 1`, is refused when compiled.** The owner decides, as it changes 6.4.
+a direct store into what a member of the host gave, `order.items[0] = 1`, is refused when compiled.** The owner agreed; it changes 6.4.
 
 ### 7. Streams: our own, and simple
 
@@ -187,10 +187,10 @@ Each step ends with its tests passing and a commit. The code is reviewed after 5
 
 1. **`Guards`,** with the collections in it, and a list of members that are still missing, which gets shorter with each step; the two checks of decision 2, with the beginning of `ScriptObjects`, the marker also asked for in the collections; `Values` gets the `Limits`. The tests of the collections pass plain lambdas everywhere, so they need a helper that marks them.
 2. **`ScriptErrors`, `ScriptFunctions`, `ScriptObjects`.**
-3. **`ScriptTexts`.** Needs the owner's decision on `split`.
+3. **`ScriptTexts`.**
 4. **`ScriptNumbers`,** with measuring, as this part has the most numbers that can be wrong. The new formula in `Values` changes some stored numbers of `CostTest`, on purpose.
 5. **`ScriptDates`.**
-6. **`ScriptArrays`.** Needs the owner's decision on copies.
+6. **`ScriptArrays`.**
 7. **`ScriptStream`** and its engine. First a sketch, to measure boxing.
 8. **The three streams of numbers, `ScriptStreams`, `ScriptCollectors`.** Also the sources: `stream()` of the collections, `chars`, `lines`, `datesUntil`, `Arrays.stream`, `Optional.stream`.
 9. **Streams of the host.** In `Boundary`, ours have to be told from those of the host, and streams, collectors and adjusters cannot leave. The list of missing members is empty now.
@@ -228,7 +228,9 @@ Java 21, one JVM, median of 0.25 s for each case, by hand, while other work was 
 | `gcd`, `sqrt` of integers and decimals, exact `divide`, 1,000 digits | 0.23, 0.34, 0.83, 0.21 ms |
 | `Double.parseDouble` with 1,000 characters | 19 µs, so parsing charges a step for 16 characters |
 
-## For the owner to decide
+## Decided by the owner
+
+Both agreed.
 
 1. `split` for plain text, with patterns refused (decision 3).
 2. A script may change its copy of an array of the host (decision 6).
@@ -245,3 +247,12 @@ Not checked: our own search, collectors in detail, streams in evaluations inside
 
 The same reviewer: no blocker, four major findings, four medium ones and five minor, all taken over. `finally` could still stop exceptions without a charge; named time zones would have been refused; subclasses of `BigDecimal` as receivers were forgotten; `divide` with a scale had no bound; the rule for the last `Σ` of a word was not Java's; the memory of
 calculating was far too low. **Draft 3 has not been reviewed again;** the points that are open are numbers, which steps 4, 7 and 10 measure.
+
+## What building steps 1 to 5 changed
+
+- **Costs of numbers** come from measuring each method with random and extreme arguments on Java 17, 21 and 25, and are for the slowest. Each kind of work has its own formula, `1 + n² / k` steps for `n` digits (`NumberWork`), instead of one formula with factors. Small numbers cost one step and about 250 bytes.
+- **Zeros at the end of a result** are taken off one by one on Java 17 and 21. With scales 20,000 apart, one `remainder` took 0.18 s and up to 50 MB. This was not in the plan; it is charged now, and larger ones go over the limit of memory.
+- **Comparing decimals** depends on the digits only: Java sees from the scales which is larger.
+- **Reading dates** took 1.2 µs at most, so it costs 3 steps instead of 10.
+- **Changing the case** is done by our own loop where the text has a letter that the JDK is slow for. The JDK misses a letter outside the first 65,536 in front of a `Σ`; ours does not. This is a wanted difference.
+- **Still open: exceptions.** Java makes a stack trace for each exception that the JDK throws, which takes some µs and depends on the depth. Whoever catches one has to pay for it: a step for `catch` is not enough. To be measured with step 10, as a point for the IR.

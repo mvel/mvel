@@ -1,0 +1,141 @@
+package org.mvel3.sandbox.runtime;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.sandbox.Limits;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.Period;
+import java.time.Year;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAdjuster;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class ScriptDatesTest {
+
+    private static final String[] TEXTS = {"2024-02-29", "2023-02-29", "10:15", "10:15:30.123456789", "2024-02-29T10:15", "2024-02-29T10:15:30Z", "2024-03-31T02:30+01:00[Europe/Berlin]", "2024-02-29T10:15+02:00", "2024-02", "2024", "+999999999-12-31",
+                                          "PT1H30M", "P2DT-3.5S", "PT999999999999999999999999S", "P1Y2M3D", "P-5W", "Europe/Berlin", "Z", "GMT+2", "+02:30", "+19:00", "Europe/Nowhere", "../etc", "123e4567-e89b-12d3-a456-426614174000", "1-2-3-4-5",
+                                          "", " ", "x", "1".repeat(3_000), "PT" + "1".repeat(3_000) + "S", "2024-03-31T02:30+01:00[" + "a".repeat(3_000)};
+
+    private static final List<Class<?>> TYPES = List.of(LocalDateTime.class, LocalDate.class, LocalTime.class, Instant.class, ZonedDateTime.class, OffsetDateTime.class, YearMonth.class, Year.class, Duration.class, Period.class, ZoneId.class, ZoneOffset.class, UUID.class);
+
+    private static class HostText implements CharSequence {
+        @Override
+        public int length() {
+            throw new AssertionError("called");
+        }
+
+        @Override
+        public char charAt(int index) {
+            throw new AssertionError("called");
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            throw new AssertionError("called");
+        }
+    }
+
+    private static Values values() {
+        return ValuesTest.values(Limits.DEFAULT);
+    }
+
+    private static Object call(Method method, Object... arguments) throws Exception {
+        try {
+            return method.invoke(null, arguments);
+        } catch (InvocationTargetException e) {
+            return e.getCause().getClass() + " " + e.getCause().getMessage();
+        }
+    }
+
+    @Test
+    void textsAreReadAsInJava() throws Exception {
+        int count = 0;
+        for (Class<?> type : TYPES) {
+            String name   = type.getSimpleName();
+            String prefix = type == UUID.class ? "uuid" : Character.toLowerCase(name.charAt(0)) + name.substring(1);
+            for (Method method : ScriptDates.class.getDeclaredMethods()) {
+                if (!method.getName().matches(prefix + "(Parse|Of|FromString)")) {continue;}
+                Class<?> parameter = method.getParameterTypes()[1];
+                Method   java      = type.getMethod(type == UUID.class ? "fromString" : method.getName().endsWith("Of") ? "of" : "parse", parameter);
+                for (String text : TEXTS) {
+                    assertThat(call(method, values(), text)).as(name + " " + text).isEqualTo(call(java, text));
+                }
+                assertThat(call(method, values(), null).toString()).startsWith("class java.lang.NullPointerException");
+                count++;
+            }
+        }
+        assertThat(count).isEqualTo(TYPES.size());
+    }
+
+    @Test
+    void adjustersBehaveAsInJava() throws Exception {
+        int count = 0;
+        for (Method method : TemporalAdjusters.class.getMethods()) {
+            if (!Modifier.isStatic(method.getModifiers()) || method.getName().equals("ofDateAdjuster")) {continue;}
+            Class<?>[] types = method.getParameterTypes();
+            Class<?>[] ours  = new Class<?>[types.length + 1];
+            ours[0] = Values.class;
+            System.arraycopy(types, 0, ours, 1, types.length);
+            Method replacement = ScriptDates.class.getMethod("temporalAdjusters" + Character.toUpperCase(method.getName().charAt(0)) + method.getName().substring(1), ours);
+            for (int day = 1; day <= 31; day++) {
+                Object[] arguments = types.length == 0 ? new Object[0] : types.length == 1 ? new Object[]{DayOfWeek.of(day % 7 + 1)} : new Object[]{day % 9 - 4, DayOfWeek.of(day % 7 + 1)};
+                Object[] all       = new Object[ours.length];
+                all[0] = values();
+                System.arraycopy(arguments, 0, all, 1, arguments.length);
+                TemporalAdjuster adjuster = (TemporalAdjuster) replacement.invoke(null, all);
+                LocalDate        date     = LocalDate.of(2024, 1, day).plusMonths(day % 3);
+                assertThat(date.with(adjuster)).as(method + " " + date).isEqualTo(date.with((TemporalAdjuster) method.invoke(null, arguments)));
+            }
+            count++;
+        }
+        assertThat(count).isEqualTo(13);
+    }
+
+    @Test
+    void onlyAdjustersOfOursAreValues() {
+        TemporalAdjuster ours = ScriptDates.temporalAdjustersLastDayOfMonth(values());
+        TemporalAdjuster host = new TemporalAdjuster() {
+            @Override
+            public Temporal adjustInto(Temporal temporal) {
+                throw new AssertionError("called");
+            }
+        };
+        assertThat(ScriptObjects.value(ours)).isSameAs(ours);
+        assertThatThrownBy(() -> ScriptObjects.value(host)).isInstanceOf(SecurityException.class);
+    }
+
+    @Test
+    void textsOfTheHostAreNotCalled() {
+        assertThatThrownBy(() -> ScriptDates.localDateParse(values(), new HostText())).isInstanceOf(SecurityException.class);
+        assertThatThrownBy(() -> ScriptDates.durationParse(values(), new StringBuilder("PT1S"))).isInstanceOf(SecurityException.class);
+    }
+
+    @Test
+    void readingCosts() {
+        Values values = values();
+        ScriptDates.localDateParse(values, "2024-02-29");
+        assertThat(values.meter.steps()).isEqualTo(3);
+        assertThat(ScriptDates.dividedBy(values, Duration.ofDays(1), Duration.ofHours(5))).isEqualTo(4);
+        assertThat(values.meter.steps()).isEqualTo(5);
+        assertThatThrownBy(() -> ScriptDates.uuidFromString(values, "1".repeat(16_000))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(values.meter.steps()).isEqualTo(1_008);
+    }
+}

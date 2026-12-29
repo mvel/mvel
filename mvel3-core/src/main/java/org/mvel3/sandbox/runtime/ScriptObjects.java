@@ -40,7 +40,7 @@ public final class ScriptObjects {
     }
 
     static boolean isValue(Object object) {
-        return object == null || ENUMS.contains(object.getClass()) || !(object instanceof Enum) && Values.isPlain(object);
+        return object == null || object instanceof ScriptDates.Adjuster || ENUMS.contains(object.getClass()) || !(object instanceof Enum) && Values.isPlain(object);
     }
 
     /** For a function that is going to be called. Refuses null, as Java does. */
