@@ -204,7 +204,8 @@ lambdas, elements of collections, and what is inside an `Optional`, an entry or 
 - Collections and maps become unmodifiable views. A script that casts `Object` to `List` gets the view as well.
 - `.readMutable("lines")` gives a view that can also be written. Elements are wrapped on the way out, and checked by the rules
   of 8.3 on the way in.
-- A getter that returns `ArrayList` appears in the description as `List`.
+- `ArrayList`, `HashMap` and the like, in any host member, variable or type argument, appear in the description as `List`, `Map` and so on,
+  since a view is not an `ArrayList`.
 - Arrays are copied, and storing into such a copy is refused, since the change would be lost.
 - Mutable JDK objects without a view, such as `Date`, `StringBuilder` and `Iterator`, are host objects. The dates in `VALUES` are
   those of `java.time`.

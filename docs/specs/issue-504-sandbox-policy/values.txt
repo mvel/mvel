@@ -1,4 +1,4 @@
-# VALUES, draft 2. Read with 2026-12-29-values-list.md, which explains the words on the left.
+# VALUES, draft 3. Read with 2026-12-29-values-list.md, which explains the words on the left.
 # Members of Java 17 with erased parameter types, simple names. 'new' is a constructor.
 # A member that is not here is refused. A class also gets the methods listed for its supertypes, unless it refuses them,
 # and equals, hashCode and toString as 'elements' unless it says otherwise.
@@ -184,27 +184,27 @@ type java.math.BigDecimal
 
 type java.math.MathContext
   direct   UNLIMITED DECIMAL32 DECIMAL64 DECIMAL128 new(int) new(int,RoundingMode) getPrecision() getRoundingMode()
-           equals(Object) hashCode() toString()
+           equals(Object) toString()
   refused  new(String)  -- not needed
 
 type java.math.RoundingMode
-  direct   name() ordinal() toString() equals(Object) hashCode() compareTo(Enum) UP DOWN CEILING FLOOR HALF_UP
-           HALF_DOWN HALF_EVEN UNNECESSARY values()
+  direct   name() ordinal() toString() equals(Object) compareTo(Enum) UP DOWN CEILING FLOOR HALF_UP HALF_DOWN
+           HALF_EVEN UNNECESSARY values()
   length   valueOf(String)
   refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
   refused  valueOf(int)  -- takes a type that is not in the list
 
 type java.time.DayOfWeek
-  direct   name() ordinal() toString() equals(Object) hashCode() compareTo(Enum) MONDAY TUESDAY WEDNESDAY THURSDAY
-           FRIDAY SATURDAY SUNDAY values() of(int) getValue() plus(long) minus(long)
+  direct   name() ordinal() toString() equals(Object) compareTo(Enum) MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY
+           SATURDAY SUNDAY values() of(int) getValue() plus(long) minus(long)
   length   valueOf(String)
   refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
   refused  from isSupported range get getLong query adjustInto  -- takes a type that is not in the list
   refused  getDisplayName  -- default locale
 
 type java.time.Month
-  direct   name() ordinal() toString() equals(Object) hashCode() compareTo(Enum) JANUARY FEBRUARY MARCH APRIL MAY JUNE
-           JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER values() of(int) getValue() plus(long) minus(long)
+  direct   name() ordinal() toString() equals(Object) compareTo(Enum) JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY
+           AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER values() of(int) getValue() plus(long) minus(long)
            length(boolean) minLength() maxLength() firstDayOfYear(boolean) firstMonthOfQuarter()
   length   valueOf(String)
   refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
@@ -212,9 +212,9 @@ type java.time.Month
   refused  getDisplayName  -- default locale
 
 type java.time.temporal.ChronoUnit
-  direct   name() ordinal() equals(Object) hashCode() compareTo(Enum) NANOS MICROS MILLIS SECONDS MINUTES HOURS
-           HALF_DAYS DAYS WEEKS MONTHS YEARS DECADES CENTURIES MILLENNIA ERAS FOREVER values() getDuration()
-           isDurationEstimated() isDateBased() isTimeBased() between(Temporal,Temporal) toString()
+  direct   name() ordinal() equals(Object) compareTo(Enum) NANOS MICROS MILLIS SECONDS MINUTES HOURS HALF_DAYS DAYS
+           WEEKS MONTHS YEARS DECADES CENTURIES MILLENNIA ERAS FOREVER values() getDuration() isDurationEstimated()
+           isDateBased() isTimeBased() between(Temporal,Temporal) toString()
   length   valueOf(String)
   refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
   refused  isSupportedBy addTo  -- takes a type that is not in the list
@@ -800,19 +800,21 @@ type java.util.stream.DoubleStream.DoubleMapMultiConsumer
   function accept(double,DoubleConsumer)
 
 type java.time.temporal.TemporalAdjusters
-  direct   firstDayOfMonth() lastDayOfMonth() firstDayOfNextMonth() firstDayOfYear() lastDayOfYear()
+  function firstDayOfMonth() lastDayOfMonth() firstDayOfNextMonth() firstDayOfYear() lastDayOfYear()
            firstDayOfNextYear() firstInMonth(DayOfWeek) lastInMonth(DayOfWeek) dayOfWeekInMonth(int,DayOfWeek)
            next(DayOfWeek) nextOrSame(DayOfWeek) previous(DayOfWeek) previousOrSame(DayOfWeek)
   refused  ofDateAdjuster  -- wraps a function that would run without being charged
 
 type java.lang.RuntimeException java.lang.IllegalArgumentException java.lang.IllegalStateException
      java.util.NoSuchElementException
-  direct   getMessage() new() new(String)
+  direct   getMessage()
+  alloc    new() new(String)
   refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace
            setStackTrace addSuppressed getSuppressed new(String,Throwable) new(Throwable)  -- causes, stack traces and
            default locale
 
 type java.lang.ArithmeticException
-  direct   getMessage() new() new(String)
+  direct   getMessage()
+  alloc    new() new(String)
   refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace
            setStackTrace addSuppressed getSuppressed  -- causes, stack traces and default locale

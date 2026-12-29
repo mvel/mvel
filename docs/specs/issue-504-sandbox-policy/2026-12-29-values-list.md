@@ -1,6 +1,6 @@
 # `VALUES`: What Every Script May Use
 
-Draft 2, 2026-12-29, after a review of draft 1. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
+Draft 3, 2026-12-29, after two rounds of review. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
 [`values.txt`](values.txt): members of Java 17 with their exact signatures. Nothing of this is built.
 
 ## The words in the list
@@ -22,19 +22,31 @@ All except `direct` are "guarded" in the words of the design: the script calls M
 ## Rules that the guarded versions need
 
 1. **Functions made by the JDK are not handed out.** `identity()`, `andThen`, `naturalOrder()`, `Predicate.isEqual` and collectors
-   are MVEL's own versions, which charge a step and a level of depth for each call.
+   are MVEL's own versions, which charge a step and a level of depth for each call. The same goes for `TemporalAdjusters`. Nested streams
+   and walks through nested values count depth too. The consumer that `mapMulti` gives to a script is MVEL's, and is refused after the
+   callback.
 2. **Collections made by a script are MVEL's own code.** `new HashMap()` gives a subclass of `HashMap` that uses nothing of it: its
    entries are in MVEL's own table. The same goes for the other classes, for `Set.of`, `Map.of` and `copyOf`, and for all
-   views and iterators, `subList` included. Most of the holes that the review found came from the insides of the JDK's collections:
+   views and iterators, `subList` included, and for `Arrays.asList`, `nCopies`, `singleton*`, `empty*`, `Map.entry` and the results of
+   streams. Most of the holes that the review found came from the insides of the JDK's collections:
    the table that never shrinks, the probing of `Set.of`, the sorting of keys by class, the messages of exceptions.
    - Each step through the table and each `equals` is charged where it happens, so keys with equal hashes need no special rule.
    - They keep the order in which things were added, so a script gives the same result on each run and each JVM.
-   - When they leave, they are copied into the JDK's own classes (8.3), so the host never sees them.
-3. **A collection cannot change while one of its members runs.** A script's `equals` or `compareTo` that calls `put` on the same map is
+   - When they leave, they are copied into the JDK's own classes (8.3), so the host never sees them. `HashMap` and `HashSet` leave as
+     `LinkedHashMap` and `LinkedHashSet`, to keep the order. A `TreeMap` with a script's comparator leaves as a `LinkedHashMap`, or is
+     refused if the host declared `TreeMap`.
+   - **A `readMutable` map or set of the host** is copied into MVEL's table when first used. Changes are written back before each call to a
+     host member and at the end, and the copy is made anew after such a call.
+   - Script code can have variables of type `HashMap` or `ArrayList`, since no public method of these classes is final. But each JDK can add
+     methods, which would see the empty superclass: `getFirst()` of Java 21 fails on a full list. A build test on each supported JDK
+     fails if a public or protected method is not overridden.
+3. **No collection that a running guarded member reads can change,** be it receiver, argument or source of a stream. Arrays are copied first.
+   The lock also ends when a callback throws. A script's `equals` or `compareTo` that calls `put` on the same map is
    refused before anything changes, also through a view. In the JDK this can hang for good.
-4. **MVEL makes the hashes** of objects without one of their own: a number in order for `new Object()`, the name for enums. Otherwise a
+4. **MVEL makes the hashes** of objects without one of their own: a number in order for `new Object()`, arrays and lambdas, the name for enums. Otherwise a
    script has a source of random numbers.
-5. **MVEL makes the messages of exceptions,** and never puts an object of the script into one.
+5. **MVEL makes the messages of exceptions,** and never puts an object of the script into one. Those that
+   a script makes are subclasses without the JVM's stack trace, which costs 16 kB at a depth of 1,000.
 6. **Sizes are checked before the work,** from the arguments. Starting values, to be changed in the policy: numbers of 1,000 digits
    and a scale of ±10,000; 1,000 characters for a text that becomes a number or date.
 7. **Every argument whose type is not final is checked** to be a value (6.3 of the design) before the call. A `Temporal`, `TemporalAdjuster` or
@@ -94,7 +106,11 @@ the result of `replace`; `Set.add` in the wrong group; exceptions that print the
 the JDK's tables and tried to charge for them from outside. Added on the reviewer's advice: `TemporalAdjusters`, `OffsetDateTime`, `Runnable`,
 five exception types.
 
-**Not reviewed yet:** draft 2.
+## Review of draft 2
+
+The same reviewer found four of 18 findings still partly open, and ten smaller points, none a blocker. All taken over: host collections
+that a script may change, locking of arguments, exceptions without stack trace, adjusters, `concat` and `mapMulti`, hashes of enums, `TreeMap` on
+the way out, and new methods of later JDKs. **Draft 3 has not been reviewed.** What remains is best found with code.
 
 ## What users will miss
 
