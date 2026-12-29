@@ -36,6 +36,8 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
     /** The class of all keys, and the size for which it was found out. If the size is another one, somebody else has changed the collection. */
     private Class<?> keyClass;
     private int      keysSeen = -1;
+    /** What {@link Meter#inner()} was then. An evaluation inside this one can have put in others. */
+    private int      innerSeen;
 
     HostTable(Boundary boundary, HostTable<?, ?> reading) {
         super(boundary.values);
@@ -90,7 +92,7 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         int    size  = sizeInHost();
         Object value = ask(key, this::valueInHost, NOTHING);
         lastPlace = size + 1L; // to notice whether the host adds or removes something before we do
-        return value == NOTHING ? null : node(key, boundary.enter(value));
+        return value == NOTHING ? null : new HostNode<>(this, key, value, null);
     }
 
     /** Asks the host only whether the key is there, since its {@code get} can do more, such as load a value or change the order. */
@@ -149,9 +151,33 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         return null;
     }
 
-    final Node<K, V> node(Object key, Object value) {
-        meter.object(7);
-        return new Node<>(this, key, 0, value);
+    /** An entry of the host's collection. */
+    private static final class HostNode<K, V> extends Node<K, V> {
+        /** The value as the host has it. */
+        private       Object           raw;
+        /** The host's own entry, if this one came from a loop and shows changes. Else null. */
+        private final Entry<?, Object> entry;
+
+        HostNode(HostTable<K, V> table, Object key, Object raw, Entry<?, Object> entry) {
+            super(table, key, 0, table.boundary.enter(raw));
+            table.meter.object(9);
+            this.raw   = raw;
+            this.entry = entry;
+        }
+
+        /** As in Java, an entry shows what was put into the map after it was read. A {@code TreeMap} can use an entry for another key later. */
+        @Override
+        public V getValue() {
+            values.meter.step();
+            if (entry != null && entry.getKey() == key) {
+                Object now = entry.getValue();
+                if (now != raw) {
+                    value = ((HostTable<K, V>) map).boundary.enter(now);
+                    raw   = now;
+                }
+            }
+            return cast(value);
+        }
     }
 
     /** The entries, one by one, from the iterator of the host. */
@@ -237,15 +263,16 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
     /** The class of the keys that are there, or null if there is none. */
     private Class<?> keyClass() {
         int size = sizeInHost();
-        if (size == keysSeen) {return keyClass;}
+        if (size == keysSeen && meter.inner() == innerSeen) {return keyClass;}
         meter.steps(size);
         meter.checkTime();
         Class<?> found = null;
         for (Object key : keysInHost()) {
             if (key != null) {found = checkKey(key, found);}
         }
-        keyClass = found;
-        keysSeen = size;
+        keyClass  = found;
+        keysSeen  = size;
+        innerSeen = meter.inner();
         return found;
     }
 
@@ -279,6 +306,7 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         meter.object(9);
         Object seen = boundary.enter(left);
         checkPlace(place);
+        if (isInHost(key)) {throw ScriptCollection.changedInLoop();}
         putInHost(key, left);
         changed(type);
         return seen;
@@ -289,42 +317,55 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         Class<?> type = checkKey(node.key, keyClass());
         chargeChange(node.key);
         checkPlace(place);
+        checkIsThere(node);
         removeInHost(node.key);
         changed(type);
     }
 
-    @Override
-    final Object replace(Node<K, V> node, Object value) {
-        if (value == node.value) {
-            if (!isInHost(node.key)) {throw ScriptCollection.changedInLoop();}
-            return value;
-        }
-        replaceEach(new Object[] {node}, new Object[] {value});
-        return node.value;
+    /** Code of the script, or an evaluation inside this one, can have changed the entry by way of the host. */
+    private void checkIsThere(Object node) {
+        HostNode<?, ?> known = (HostNode<?, ?>) node;
+        Object         now   = valueInHost(known.key);
+        if (now != known.raw) {throw ScriptCollection.changedInLoop();}
     }
 
-    /** What stays the same is left alone, so that a collection of the host in it is not replaced by a copy. */
+    /** What stays the same goes back as it was, so that a collection of the host in it is not replaced by a copy. */
+    private Object leaveFor(HostNode<?, ?> node, Object value) {
+        return value == node.value && !Boundary.holdsArray(value) ? node.raw : leave(value);
+    }
+
+    @Override
+    final Object replace(Node<K, V> node, Object value) {
+        HostNode<K, V> known = (HostNode<K, V>) node;
+        checkKey(known.key, keyClass());
+        Object left = leaveFor(known, value);
+        Object seen = left == known.raw ? value : boundary.enter(left);
+        chargeChange(known.key);
+        if (!isInHost(known.key)) {throw ScriptCollection.changedInLoop();}
+        if (known.entry != null && known.entry.getKey() == known.key) {
+            known.entry.setValue(left); // leaves the order alone in a LinkedHashMap that has the last used at the end
+        } else {
+            putInHost(known.key, left);
+        }
+        known.raw   = left;
+        known.value = seen;
+        return seen;
+    }
+
     @Override
     final void replaceEach(Object[] nodes, Object[] replaced) {
         Class<?> type = keyClass();
-        meter.object(2L * nodes.length);
+        if (sizeInHost() != nodes.length) {throw ScriptCollection.changedInLoop();}
+        meter.object(nodes.length);
         Object[] left = new Object[nodes.length];
-        Object[] seen = new Object[nodes.length];
         for (int i = 0; i < nodes.length; i++) {
-            Node<?, ?> node = (Node<?, ?>) nodes[i];
-            if (replaced[i] == node.value) {continue;}
+            HostNode<?, ?> node = (HostNode<?, ?>) nodes[i];
             checkKey(node.key, type);
-            left[i] = leave(replaced[i]);
-            seen[i] = boundary.enter(left[i]);
+            left[i] = leaveFor(node, replaced[i]);
             chargeChange(node.key);
             if (!isInHost(node.key)) {throw ScriptCollection.changedInLoop();}
         }
-        for (int i = 0; i < nodes.length; i++) {
-            Node<?, ?> node = (Node<?, ?>) nodes[i];
-            if (replaced[i] == node.value) {continue;}
-            putInHost(node.key, left[i]);
-            node.value = seen[i];
-        }
+        for (int i = 0; i < nodes.length; i++) {putInHost(((HostNode<?, ?>) nodes[i]).key, left[i]);}
     }
 
     /** For {@code putAll} and {@code addAll}: all or nothing. */
@@ -361,24 +402,20 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
     }
 
     @Override
-    final void deleteMarked(boolean[] marks) {
+    final void deleteMarked(boolean[] marks, Object[] nodes) {
         Class<?> type = keyClass();
         meter.steps(marks.length);
-        int      size   = 0;
-        int      i      = 0;
-        for (boolean isMarked : marks) {if (isMarked) {size++;}}
-        meter.object(size);
-        Object[] keys = new Object[size];
-        size = 0;
         if (sizeInHost() != marks.length) {throw ScriptCollection.changedInLoop();}
-        for (Object key : keysInHost()) {
-            if (marks[i++]) {
-                checkKey(key, type);
-                chargeChange(key);
-                keys[size++] = key;
-            }
+        for (int i = 0; i < marks.length; i++) {
+            if (!marks[i]) {continue;}
+            Object key = ((HostNode<?, ?>) nodes[i]).key;
+            checkKey(key, type);
+            chargeChange(key);
+            checkIsThere(nodes[i]);
         }
-        for (Object key : keys) {removeInHost(key);}
+        for (int i = 0; i < marks.length; i++) {
+            if (marks[i]) {removeInHost(((HostNode<?, ?>) nodes[i]).key);}
+        }
         changed(type);
     }
 
@@ -387,6 +424,7 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
         meter.checkTime();
         clearHost();
         changed(null);
+        keysSeen = -1;
     }
 
     static final class OfMap<K, V> extends HostTable<K, V> {
@@ -448,7 +486,8 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
             return new Nodes<Entry<A, B>, K, V>(this, map.entrySet().iterator()) {
                 @Override
                 Node<K, V> node(Entry<A, B> next) {
-                    return OfMap.this.node(boundary.enter(next.getKey()), boundary.enter(next.getValue()));
+                    Object value = next.getValue();
+                    return new HostNode<>(OfMap.this, boundary.enter(next.getKey()), value, CHANGEABLE.contains(host.getClass()) ? cast(next) : null);
                 }
             };
         }
@@ -512,7 +551,7 @@ abstract class HostTable<K, V> extends ScriptMap<K, V> implements HostView {
             return new Nodes<A, E, Object>(this, set.iterator()) {
                 @Override
                 Node<E, Object> node(A next) {
-                    return OfSet.this.node(boundary.enter(next), Boolean.TRUE);
+                    return new HostNode<>(OfSet.this, boundary.enter(next), Boolean.TRUE, null);
                 }
             };
         }

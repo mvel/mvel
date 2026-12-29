@@ -115,12 +115,13 @@ class HostCollection<E> extends ScriptCollection<E> implements HostView {
         throw HostView.readOnly();
     }
 
-    static final class Items<E> implements Iterator<E> {
+    static final class Items<E> extends ScriptIterator<E> {
         private final Boundary    boundary;
         private final Iterator<?> host;
         private final boolean     isFast;
 
         Items(Boundary boundary, Iterator<?> host, boolean isFast) {
+            super(boundary.meter);
             boundary.meter.object(5);
             this.boundary = boundary;
             this.host     = host;

@@ -23,7 +23,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     }
 
     /** An entry in its map. */
-    static final class Node<K, V> extends ScriptEntry<K, V> {
+    static class Node<K, V> extends ScriptEntry<K, V> {
         final ScriptMap<K, V> map;
         final int             hash;
         Node<K, V>            nextInBucket;
@@ -114,8 +114,12 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         for (int i = 0; i < nodes.length; i++) {((Node<?, ?>) nodes[i]).value = values[i];}
     }
 
-    /** Deletes those entries, in the order of {@link #nodes()}, that are marked. Charges first. */
-    abstract void deleteMarked(boolean[] marks);
+    /**
+     * Deletes those entries, in the order of {@link #nodes()}, that are marked. Charges first.
+     *
+     * @param nodes all entries, for a map of the host, else null
+     */
+    abstract void deleteMarked(boolean[] marks, Object[] nodes);
 
     abstract void deleteAll();
 

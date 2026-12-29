@@ -111,7 +111,7 @@ final class ScriptTreeMap<K, V> extends ScriptMap<K, V> {
     }
 
     @Override
-    void deleteMarked(boolean[] marks) {
+    void deleteMarked(boolean[] marks, Object[] nodes) {
         meter.steps(marks.length);
         int i = 0;
         for (Iterator<Node<K, V>> all = tree.values().iterator(); all.hasNext(); ) {

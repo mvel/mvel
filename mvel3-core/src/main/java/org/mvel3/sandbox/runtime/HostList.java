@@ -12,7 +12,7 @@ class HostList<E> extends ScriptList<E> implements HostView {
 
     private final List<?>         host;
     private final boolean         isFast;
-    private final boolean         hasIndex;
+    final boolean                 hasIndex;
     /** Where the last element was read, if the host's list has no index: going through it would take the square of its size otherwise. */
     ListIterator<?>               cursor;
     int                           locks;

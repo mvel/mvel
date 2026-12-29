@@ -39,6 +39,8 @@ public final class Meter implements AutoCloseable {
     private long   memoryLeft;
     private int    depth;
     private long   usedWhenOver;
+    /** How many evaluations were started inside this one. */
+    private int    inner;
 
     private Meter(Limits limits, Meter outer, LongSupplier clock) {
         this.clock = clock;
@@ -51,6 +53,7 @@ public final class Meter implements AutoCloseable {
         long nanos  = nanos(limits);
         if (outer != null) {
             outer.check();
+            for (Meter each = outer; each != null; each = each.outer) {each.inner++;}
             steps  = Math.min(steps, outer.maxSteps - outer.steps());
             memory = Math.min(memory, outer.memoryLeft);
             depth  = Math.min(depth, outer.maxDepth - outer.depth);
@@ -186,6 +189,11 @@ public final class Meter implements AutoCloseable {
     /** The steps used. If their limit was reached, it is that. */
     public long steps() {
         return over == null ? given - left : usedWhenOver;
+    }
+
+    /** Another number than before means that another script may have run in between. */
+    int inner() {
+        return inner;
     }
 
     /** The limit that was reached, or null. A script cannot hide it. */

@@ -26,6 +26,7 @@ import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.BaseStream;
 
 /**
  * What passes between the host and a script. A collection of the host comes in as a view for reading; a collection of the script goes out as a copy in the classes of the JDK, so that no code of the
@@ -41,7 +42,7 @@ final class Boundary {
             ConcurrentHashMap.class, Map.of().getClass(), Map.of(1, 1).getClass(), HashSet.class, LinkedHashSet.class, TreeSet.class, Set.of().getClass(), Set.of(1).getClass()));
 
     /** What {@link #enter} has to do with an object, by its class. */
-    private enum Kind {AS_IT_IS, OURS, LIST, LINKED_LIST, SET, DEQUE, COLLECTION, MAP, ENTRY, OPTIONAL, ARRAY}
+    private enum Kind {AS_IT_IS, OURS, LIST, LINKED_LIST, SET, DEQUE, COLLECTION, MAP, ENTRY, OPTIONAL, ARRAY, ITERATOR, STREAM}
 
     private static final ClassValue<Kind> KIND = new ClassValue<>() {
         @Override
@@ -54,6 +55,8 @@ final class Boundary {
             if (Collection.class.isAssignableFrom(type)) {return Kind.COLLECTION;}
             if (Map.class.isAssignableFrom(type)) {return Kind.MAP;}
             if (Map.Entry.class.isAssignableFrom(type)) {return Kind.ENTRY;}
+            if (Iterator.class.isAssignableFrom(type)) {return isOurs(type) ? Kind.AS_IT_IS : Kind.ITERATOR;}
+            if (BaseStream.class.isAssignableFrom(type)) {return Kind.STREAM;}
             if (type == Optional.class) {return Kind.OPTIONAL;}
             return type.isArray() ? Kind.ARRAY : Kind.AS_IT_IS;
         }
@@ -71,6 +74,17 @@ final class Boundary {
         this.values   = values;
         this.meter    = values.meter;
         this.maxDepth = maxDepth;
+    }
+
+    private static boolean isOurs(Class<?> type) {
+        return type.getPackageName().equals(Boundary.class.getPackageName());
+    }
+
+    /** A script gets a copy of each array, so what it wrote there is lost if that is not stored. */
+    static boolean holdsArray(Object entered) {
+        if (entered instanceof Optional<?> optional) {return optional.isPresent() && holdsArray(optional.get());}
+        if (entered instanceof ScriptEntry.Fixed<?, ?> entry) {return holdsArray(entry.key) || holdsArray(entry.value);}
+        return entered != null && entered.getClass().isArray();
     }
 
     static boolean isFast(Object host) {
@@ -98,6 +112,10 @@ final class Boundary {
                     meter.object(1);
                     return Optional.of(enter(optional.get()));
                 });
+            case ITERATOR:
+                return new HostCollection.Items<>(this, (Iterator<?>) object, false);
+            case STREAM:
+                throw new SecurityException("A stream of the application is not available in a sandboxed script. Use a collection");
             case ARRAY:
                 return nested(() -> copy(object, this::enter));
             default:
@@ -247,6 +265,7 @@ final class Boundary {
     }
 
     private Object leaveObject(Object object, To to) {
+        if (object instanceof Iterator && isOurs(object.getClass())) {throw new SecurityException("An iterator cannot be given to the application");}
         if (to != To.KEY) {return values.others.leave(object);}
         values.others.checkKey(object);
         return object;

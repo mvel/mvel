@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 8 are done; the code of 1 to 7 is reviewed.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 9 are done; the code of 1 to 8 is reviewed.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -194,7 +194,7 @@ Each step ends with its tests passing and a commit. The review of the code comes
 6. **`Boundary`, `HostObjects`,** leaving. Done.
 7. **Host views for reading.** Done.
 8. **Host views for changing:** lists, then maps and sets with decision 2. Done.
-9. **`ScriptCollections`,** and the test that nothing in `values.txt` is missing.
+9. **`ScriptCollections`,** and the test that nothing in `values.txt` is missing. Done.
 10. **Measure** decision 4 for each operation. Documentation: also the design (6.2, 6.4, 8.1, 8.3) and rule 2 of the values list, which change if this plan is agreed.
 
 ## Tests
@@ -267,12 +267,19 @@ The IR's own check in each loop turn is not in these numbers. **When the IR buil
 - `HostObjects` is a map inside `Boundary`. A host map or set is a `ScriptMap` that looks things up in the host's (`HostTable`); so `keySet`, `equals`, printing and the refusal of changes are the same code as for the script's own.
 - **A `LinkedList` comes in as a list that is also a `Deque`,** since much code declares it as a queue. `HostEnds` has the methods of a deque for reading.
 - A change by the host during a loop is noticed by the size, or by the host's own iterator. If the host replaces an element, the loop simply sees the new one.
-- Views for reading have no lock: nothing can be changed through them. Step 8 needs one for each host collection.
+- One host collection has two locks, one in its view for reading and one in that for changing. A change asks both.
 - **What a member of the host gets for a view for reading cannot be changed at any depth** (`ReadOnly`; agreed by the owner). Those of `Collections` hand out what is inside, which the member could put somewhere that the script may change. A parameter
   of type `SortedMap`, `NavigableMap` and so on gets a copy, with the same comparator. A view for *changing* is passed as the collection itself, with all that is in it.
 - `ChangingHostList` is for changing lists; a map or set has one class for both (`HostTable`). A `Deque` that is no list can only be read.
 - Sorting, `replaceAll` and `removeIf` keep the elements as the same objects. What the script puts in is a copy, and `computeIfAbsent(k, ..)` gives what is in the map then, for reading. So `computeIfAbsent(k, x -> new ArrayList()).add(1)` is refused, and does not get lost.
 - For a lookup in a host map or set, the clock is read each time, whatever the class of its keys.
+
+- **The static methods are in two classes,** and take the evaluation (`Values`) first: `ScriptCollections`, and `ScriptComparators` for `Comparator`, `Map.Entry.comparingBy..` and `Collections.reverseOrder`. The names are `newArrayList`, `listOf`, `mapCopyOf`, `entryCopyOf`;
+  those of `Collections`, `Arrays` and `Comparator` stay as they are. All forms of `of` take one array, for maps the keys and values in turn.
+- **The default methods of a comparator are there too:** for `c.reversed()` the IR has to call `ScriptComparators.reversed(values, c)`, also if `c` is a lambda of the script. Those of the JDK give comparators that charge nothing: 33 times `c = c.thenComparing(c)`, then one call, never ends.
+- Of `Arrays` only `asList` is there. The rest belongs to the step for arrays.
+- **A comparator or function of the host must not reach these classes as it is,** as they call it without asking for a grant. That is for the step that enforces policies.
+- `emptyList().sort(null)`, `Collections.reverse(List.of(1))` and the like are refused, as each change of a fixed list. `Collections.addAll` adds all or nothing to a collection of the host.
 
 ## Review of the code of steps 1 to 5
 
@@ -289,6 +296,24 @@ What stays, and has to be known:
 - **A wrapper of the JDK hides what is inside it.** `Collections.unmodifiableSet(Set.of(a, b))` still calls `b.equals(x)` with a key of the script, always a value or a copy.
 - Copies of maps and sets are made by the JDK, which may call `compareTo` of keys with equal hashes, though only `equals` and `hashCode` were asked for.
 - `list.contains(list.get(0))` is false if the element is an array, as each read copies it.
+
+## Review of the code of step 8
+
+One blocker, four major and six minor findings. Fixed:
+
+- **Blocker: in a list from `reversed()` (Java 21) `removeIf` and `sort` changed the wrong elements,** as the JDK goes through it from the end. The bulk methods of the host are now only used for `ArrayList`, `LinkedList`, `CopyOnWriteArrayList` and `Arrays.asList`; all others are changed by position.
+- A change by the host, or by an evaluation inside this one, that kept the size was not noticed, and the wrong entry could go. Now the elements are compared with those that were seen, just before the change.
+- An evaluation inside this one could put keys of another class into the map without the outer one looking again. `Meter.inner()` tells now.
+- An entry that was read before another change did not store what it was given. It is now as live as in Java.
+- An `Iterator` of the host came in as it is, with raw elements and `remove()`. It is wrapped now. A stream of the host is refused until streams are built.
+- Also: arrays that a function changed in place are stored; no limit after an iterator's `remove()`; removing in a loop over a `LinkedList` is not quadratic; views for the host of `map.values()` equal each other; `descendingIterator().remove()` works.
+
+What stays, and has to be known:
+
+- If a *member of the host* replaces keys of a map by as many of another class, the next change does not notice. Looking at all keys after each call of the host would make loops quadratic.
+- `replaceAll` and `sort` end a loop that goes through the same host list, also a `LinkedList`, where Java goes on.
+- `map.putAll(map)` replaces a collection in it by a copy. A list with an array in it gets a new array from `replaceAll`.
+- Entries of maps other than the JDK's usual ones show the value they had when they were read.
 
 ## Agreed before building
 

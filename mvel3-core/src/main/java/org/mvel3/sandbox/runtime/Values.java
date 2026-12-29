@@ -28,8 +28,10 @@ import java.util.UUID;
  * also deep inside, and no code of the host runs that {@link Others} did not allow.
  *
  * <p>Where Java's hash differs from run to run, there is another one: enum constants have that of their name, objects without a {@code hashCode} of their own have a number, in order of first use.
+ *
+ * <p>There is one for each evaluation. It is public only so that code which was made for a script can pass it on.
  */
-final class Values {
+public final class Values {
 
     /** Classes of the JDK that never change, and whose work is small. Texts and large numbers are dealt with on their own. No subclass is meant. */
     private static final Set<Class<?>> SMALL = Set.of(Boolean.class, Character.class, Byte.class, Short.class, Integer.class, Long.class, Float.class, Double.class, UUID.class,

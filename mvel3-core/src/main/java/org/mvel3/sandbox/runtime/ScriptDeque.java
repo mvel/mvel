@@ -356,13 +356,14 @@ final class ScriptDeque<E> extends ScriptCollection<E> implements Deque<E> {
         return new Items(false);
     }
 
-    private final class Items implements Iterator<E> {
+    private final class Items extends ScriptIterator<E> {
         private final boolean isForward;
         private       int     expected = changes;
         private       int     next;
         private       int     current  = -1;
 
         Items(boolean isForward) {
+            super(meter);
             meter.step();
             meter.object(5);
             this.isForward = isForward;

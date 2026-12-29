@@ -166,6 +166,17 @@ final class ReadOnly {
         public void clear() {
             throw new UnsupportedOperationException();
         }
+
+        /** Such a collection is compared by identity, but there can be many views of it. */
+        @Override
+        public boolean equals(Object object) {
+            return object instanceof OfCollection other && other.host == host;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(host);
+        }
     }
 
     private static final class OfSet extends AbstractSet<Object> implements View {

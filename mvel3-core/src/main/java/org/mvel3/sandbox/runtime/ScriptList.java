@@ -47,6 +47,13 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         return false;
     }
 
+    /** What an iterator remembers of an element, so that it does not remove another one. Only the host can change a list without our noticing. */
+    Object mark(int index) {
+        return null;
+    }
+
+    void checkMark(int index, Object mark) {}
+
     /** Copies as many elements as the target can take. */
     abstract void copyTo(int from, Object[] target);
 
@@ -262,6 +269,23 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         overwrite(elements);
     }
 
+    /** For {@code Collections.reverse}. */
+    void reverse() {
+        checkPut();
+        Object[] elements = elements();
+        turnRound(elements);
+        meter.bulk(elements.length);
+        overwrite(elements);
+    }
+
+    static void turnRound(Object[] elements) {
+        for (int i = 0, j = elements.length - 1; i < j; i++, j--) {
+            Object element = elements[i];
+            elements[i] = elements[j];
+            elements[j] = element;
+        }
+    }
+
     @Override
     public List<E> subList(int from, int to) {
         meter.step();
@@ -281,10 +305,15 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         return new Items();
     }
 
-    private final class Items implements Iterator<E> {
+    private final class Items extends ScriptIterator<E> {
         private int next;
         private int last     = -1;
         private int expected = changes();
+        private Object mark;
+
+        Items() {
+            super(meter);
+        }
 
         @Override
         public boolean hasNext() {
@@ -297,6 +326,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
             checkChanges(expected);
             if (next >= count()) {throw new NoSuchElementException();}
             last = next++;
+            mark = mark(last);
             return cast(at(last));
         }
 
@@ -306,6 +336,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
             checkSplice();
             if (last < 0) {throw new IllegalStateException();}
             checkChanges(expected);
+            checkMark(last, mark);
             splice(last, last + 1, NONE);
             next     = last;
             last     = -1;

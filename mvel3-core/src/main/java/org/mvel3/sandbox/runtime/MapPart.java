@@ -139,6 +139,11 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         map.checkChange();
         meter.object(count() >> 3);
         boolean[] marks = new boolean[count()];
+        Object[]  nodes = null;
+        if (map instanceof HostTable) {
+            meter.object(marks.length);
+            nodes = new Object[marks.length];
+        }
         int       i     = 0;
         int       found = 0;
         lock();
@@ -146,7 +151,10 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         try {
             for (Iterator<Node<Object, Object>> all = map.nodes(); all.hasNext(); i++) {
                 meter.step();
-                if (filter.test(ScriptMap.cast(part(all.next())))) {
+                Node<Object, Object> node = all.next();
+                if (i == marks.length) {throw changedInLoop();}
+                if (nodes != null) {nodes[i] = node;}
+                if (filter.test(ScriptMap.cast(part(node)))) {
                     marks[i] = true;
                     found++;
                 }
@@ -156,7 +164,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
             unlock();
         }
         if (found == 0) {return false;}
-        map.deleteMarked(marks);
+        map.deleteMarked(marks, nodes);
         return true;
     }
 
@@ -167,10 +175,14 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         return new Parts();
     }
 
-    private final class Parts implements Iterator<E> {
+    private final class Parts extends ScriptIterator<E> {
         private final Iterator<Node<Object, Object>> nodes    = map.nodes();
         private       int                            expected = map.changes();
         private       boolean                        canRemove;
+
+        Parts() {
+            super(meter);
+        }
 
         @Override
         public boolean hasNext() {

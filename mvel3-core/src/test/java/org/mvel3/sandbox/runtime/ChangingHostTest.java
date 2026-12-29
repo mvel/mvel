@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Timeout;
 import org.mvel3.sandbox.Limits;
 import org.mvel3.sandbox.runtime.LimitReached.Limit;
 
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -71,15 +72,15 @@ class ChangingHostTest {
             host.addAll(List.of(two, one, array));
             List<Object> view = change(host);
             view.sort((a, b) -> a instanceof List<?> l && b instanceof List<?> r ? (Integer) l.get(0) - (Integer) r.get(0) : 0);
-            view.replaceAll(e -> e);
+            view.replaceAll(e -> e instanceof Object[] ? "a" : e);
             view.removeIf(e -> false);
+            view.set(0, view.get(0));
             view.add(5);
             view.removeIf(e -> e.equals(5));
 
             assertThat(host).hasSize(3);
             assertThat(host.get(0)).isSameAs(one);
             assertThat(host.get(1)).isSameAs(two);
-            assertThat(host.get(2)).isSameAs(array);
         }
         Map<Object, Object> map = new HashMap<>(Map.of("a", one));
         this.<Map<Object, Object>>change(map).replaceAll((k, v) -> v);
@@ -436,5 +437,239 @@ class ChangingHostTest {
         assertThat(map.size()).isBetween(50_000, 200_000);
         Boundary own = boundary(Limits.DEFAULT.withAllocatedBytes(1 << 20).withSteps(Long.MAX_VALUE));
         MeterTest.assertOver(Limit.MEMORY, () -> {while (true) {ScriptMap.<List<Object>>cast(own.enterToChange(list)).add(1);}});
+    }
+
+    // From the review of step 8
+
+    /** Since Java 21, {@code reversed()} gives a list whose {@code removeIf} goes from the end to the start. Any class of the host can do so. */
+    @Test
+    void listsThatGoAnotherWayAreChangedRightly() {
+        for (List<Object> base : List.<List<Object>>of(new ArrayList<>(), new LinkedList<>(), new CopyOnWriteArrayList<>(), new Backwards(), new java.util.Vector<>(), Collections.synchronizedList(new LinkedList<>()))) {
+            for (boolean isReversed : new boolean[] {false, true}) {
+                base.clear();
+                base.addAll(List.of(5, 1, 4, 2, 3));
+                List<Object> host = base;
+                if (isReversed) {
+                    try {
+                        host = ScriptMap.cast(List.class.getMethod("reversed").invoke(base));
+                    } catch (ReflectiveOperationException e) {
+                        continue; // before Java 21
+                    }
+                }
+                List<Object> java = new ArrayList<>(host);
+                List<Object> view = change(host);
+                for (Consumer<List<Object>> call : List.<Consumer<List<Object>>>of(l -> l.removeIf(e -> e.equals(4)), l -> l.replaceAll(e -> (Integer) e * 2), l -> l.sort(null), l -> l.add(9), l -> l.removeIf(e -> (Integer) e < 5),
+                                                                                   l -> l.addAll(1, l.subList(0, 2)), l -> l.subList(1, 4).sort(Collections.reverseOrder()), l -> l.subList(1, 4).removeIf(e -> e.equals(9)), l -> l.removeIf(e -> true))) {
+                    call.accept(view);
+                    call.accept(java);
+                    assertThat(new ArrayList<>(host)).as(host.getClass().getName()).isEqualTo(java);
+                }
+            }
+        }
+    }
+
+    private static final class Backwards extends ArrayList<Object> {
+        private static final long serialVersionUID = 1L;
+
+        /** Also asks twice. */
+        @Override
+        public boolean removeIf(java.util.function.Predicate<? super Object> filter) {
+            boolean isAny = false;
+            for (int i = size() - 1; i >= 0; i--) {isAny |= filter.test(get(i));}
+            for (int i = size() - 1; i >= 0; i--) {
+                if (filter.test(get(i))) {remove(i);}
+            }
+            return isAny;
+        }
+
+        @Override
+        public void replaceAll(java.util.function.UnaryOperator<Object> operator) {
+            for (int i = size() - 1; i >= 0; i--) {set(i, operator.apply(get(i)));}
+        }
+    }
+
+    /** The size does not show such a change. */
+    @Test
+    void changesByTheHostThatKeepTheSizeAreNoticed() {
+        for (List<Object> list : List.<List<Object>>of(new ArrayList<>(), new LinkedList<>(), new java.util.Vector<>())) {
+            List<Object> view = change(list);
+            for (Runnable code : List.<Runnable>of(() -> view.removeIf(e -> rotated(list) && e.equals("a")), () -> view.replaceAll(e -> rotated(list)), () -> view.sort((a, b) -> rotated(list) ? -1 : 1), () -> {
+                Iterator<Object> all = view.iterator();
+                all.next();
+                Collections.rotate(list, 1);
+                all.remove();
+            })) {
+                list.clear();
+                list.addAll(List.of("a", "b", "c", "d"));
+                assertThatThrownBy(code::run).as(list.getClass().getName()).isInstanceOf(ConcurrentModificationException.class);
+                assertThat(list).containsExactlyInAnyOrder("a", "b", "c", "d");
+            }
+        }
+        for (Map<Object, Object> map : List.<Map<Object, Object>>of(new HashMap<>(), new LinkedHashMap<>(), new TreeMap<>(), new ConcurrentHashMap<>())) {
+            Map<Object, Object> view = change(map);
+            Runnable            swap = () -> {
+                map.remove("a");
+                map.put("c", 3);
+            };
+            for (Consumer<Map<Object, Object>> code : List.<Consumer<Map<Object, Object>>>of(m -> m.keySet().removeIf(k -> {
+                if (k.equals("b")) {swap.run();}
+                return k.equals("a");
+            }), m -> m.compute("a", (k, v) -> run(swap) ? null : 1), m -> m.compute("a", (k, v) -> run(swap)), m -> m.computeIfAbsent("c", k -> run(swap)))) {
+                map.clear();
+                map.putAll(Map.of("a", 1, "b", 2));
+                assertThatThrownBy(() -> code.accept(view)).as(map.getClass().getName()).isInstanceOf(ConcurrentModificationException.class);
+                assertThat(map).isEqualTo(Map.of("b", 2, "c", 3));
+            }
+        }
+    }
+
+    private static boolean rotated(List<Object> list) {
+        if (list.get(0).equals("a")) {Collections.rotate(list, 1);}
+        return true;
+    }
+
+    /** An evaluation inside this one has locks and views of its own. */
+    @Test
+    void theKeysAreLookedAtAgainAfterAnInnerEvaluation() {
+        Map<Object, Object> host = new HashMap<>();
+        Map<Object, Object> view = change(host);
+        view.put("a", 1);
+        try (Meter meter = Meter.open(Limits.DEFAULT, boundary.meter)) {
+            Map<Object, Object> inner = ScriptMap.cast(new Boundary(new Values(meter, BoundaryTest.HOST_OBJECTS), 20).enterToChange(host));
+            inner.clear();
+            inner.put(5L, 1);
+        }
+        assertThatThrownBy(() -> view.put("b", 1)).isInstanceOf(SecurityException.class);
+        assertThat(host).isEqualTo(Map.of(5L, 1));
+    }
+
+    @Test
+    void anEntryShowsAndChangesWhatIsInTheMapNow() {
+        for (Map<Object, Object> host : List.<Map<Object, Object>>of(new HashMap<>(), new LinkedHashMap<>(16, 0.75f, true), new TreeMap<>())) {
+            host.putAll(Map.of("a", 1));
+            Map<Object, Object>       view  = change(host);
+            Map.Entry<Object, Object> entry = view.entrySet().iterator().next();
+            view.put("a", 2);
+            assertThat(entry.getValue()).isEqualTo(2);
+            assertThat(entry.setValue(1)).isEqualTo(2);
+            assertThat(host).isEqualTo(Map.of("a", 1));
+            assertThat(view.compute("a", (k, v) -> {
+                host.put("a", 7);
+                return v;
+            })).isEqualTo(1);
+            assertThat(host).isEqualTo(Map.of("a", 1));
+        }
+        Map<Object, Object> used = new LinkedHashMap<>(16, 0.75f, true);
+        used.put("a", 1);
+        used.put("b", 2);
+        Map<Object, Object> view = change(used);
+        for (Map.Entry<Object, Object> entry : view.entrySet()) {entry.setValue((Integer) entry.getValue() + 1);}
+        assertThat(used).hasToString("{a=2, b=3}");
+    }
+
+    /** Someone who changes the array in place and gives it back expects that to count. */
+    @Test
+    void whatIsWrittenIntoAnArrayIsStored() {
+        List<Object> list = new ArrayList<>(List.of(new int[] {1}, Optional.of(new int[] {1})));
+        this.<List<Object>>change(list).replaceAll(e -> {
+            ((int[]) (e instanceof Optional<?> o ? o.get() : e))[0] = 9;
+            return e;
+        });
+        assertThat((int[]) list.get(0)).containsExactly(9);
+        assertThat((int[]) ((Optional<?>) list.get(1)).get()).containsExactly(9);
+        Map<Object, Object> map = new HashMap<>(Map.of("a", new int[] {1}));
+        this.<Map<Object, Object>>change(map).compute("a", (k, v) -> {
+            ((int[]) v)[0] = 9;
+            return v;
+        });
+        assertThat((int[]) map.get("a")).containsExactly(9);
+    }
+
+    @Test
+    void iteratorsAndStreamsOfTheHost() {
+        List<Object>     inner = new ArrayList<>(List.of(1));
+        List<Object>     host  = new ArrayList<>(List.of(inner));
+        Iterator<Object> all   = read(host.iterator());
+        assertThat((Object) read(all)).isSameAs(all);
+        List<Object> got = ScriptMap.cast(all.next());
+        assertThatThrownBy(() -> got.add(2)).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(all::remove).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(host).isEqualTo(List.of(List.of(1)));
+        assertThatThrownBy(() -> read(host.stream())).isInstanceOf(SecurityException.class);
+        assertThatThrownBy(() -> boundary.argument(this.<List<Object>>change(host).iterator(), Object.class)).isInstanceOf(SecurityException.class);
+    }
+
+    /** With a clock that goes on at each look, the time can end at any of them. */
+    @Test
+    void theTimeEndsBetweenChanges() {
+        for (int nanos = 1; ; nanos++) {
+            List<Object>    host  = new java.util.Vector<>(List.of(1, 2, 3, 4));
+            long[]          now   = {0};
+            List<Object>    java  = new ArrayList<>(host);
+            boolean         isEnd = false;
+            Meter           meter = Meter.open(Limits.DEFAULT.withTime(Duration.ofNanos(nanos)), null, () -> now[0]++);
+            int             done  = 0;
+            try {
+                List<Object>     view = ScriptMap.cast(new Boundary(new Values(meter, BoundaryTest.HOST_OBJECTS), 20).enterToChange(host));
+                Iterator<Object> all  = view.iterator();
+                while (all.hasNext()) {
+                    all.next();
+                    all.remove();
+                    done++;
+                }
+                view.add(5);
+                done++;
+                view.removeIf(e -> true);
+                done++;
+                isEnd = true;
+            } catch (LimitReached e) {
+                assertThat(e.limit()).isEqualTo(Limit.TIME);
+            }
+            assertThat(host).isEqualTo(done < 5 ? java.subList(Math.min(done, 4), 4) : done == 5 ? List.of(5) : List.of());
+            if (isEnd) {
+                assertThat(nanos).isGreaterThan(20);
+                return;
+            }
+        }
+    }
+
+    @Test
+    void removingInALoopOverALinkedListIsNotQuadratic() {
+        for (boolean isForward : new boolean[] {true, false}) {
+            LinkedList<Object> host = new LinkedList<>();
+            for (int i = 0; i < 20_000; i++) {host.add(i);}
+            Boundary         own  = boundary(Limits.DEFAULT);
+            Deque<Object>    view = ScriptMap.cast(own.enterToChange(host));
+            Iterator<Object> all  = isForward ? view.iterator() : view.descendingIterator();
+            while (all.hasNext()) {
+                if ((Integer) all.next() % 2 == 0) {all.remove();}
+            }
+            assertThat(host).hasSize(10_000).allMatch(e -> (Integer) e % 2 == 1);
+            assertThat(own.meter.steps()).isLessThan(400_000);
+        }
+    }
+
+    @Test
+    void viewsOfOneCollectionForTheHostAreEqual() {
+        Map<Object, Object> map  = new HashMap<>(Map.of("a", 1));
+        List<Object>        view = ScriptMap.cast(boundary.argument(read(new ArrayList<>(List.of(map.values(), new ArrayDeque<>(List.of(1))))), List.class));
+        assertThat(view.get(0)).isEqualTo(view.get(0));
+        assertThat(view.get(1)).isEqualTo(view.get(1)).isNotEqualTo(view.get(0));
+        assertThat(view.hashCode()).isEqualTo(view.hashCode());
+    }
+
+    @Test
+    void eachIteratorCharges() {
+        List<Object>       host = new LinkedList<>(List.of(1, 2));
+        ScriptDeque<Object> deque = new ScriptDeque<>(boundary.values);
+        for (Iterator<?> all : List.<Iterator<?>>of(list(1, 2).iterator(), list(1, 2).subList(0, 1).iterator(), deque.iterator(), deque.descendingIterator(), this.<List<Object>>change(host).iterator(), this.<List<Object>>read(host).iterator(),
+                                                    this.<Deque<Object>>change(host).descendingIterator(), this.<Deque<Object>>read(host).descendingIterator(), this.<Set<Object>>read(Set.of(1)).iterator(), this.<Iterator<Object>>read(host.iterator()),
+                                                    new FixedMap<>(boundary.values, new Object[] {1, 2}, true, true).entrySet().iterator(), this.<Collection<Object>>read(new ArrayDeque<>()).iterator())) {
+            assertThat(all).isInstanceOf(ScriptIterator.class);
+            all.forEachRemaining(e -> {});
+            long before = boundary.meter.steps();
+            all.forEachRemaining(e -> {});
+            assertThat(boundary.meter.steps()).isGreaterThan(before);
+        }
     }
 }

@@ -117,7 +117,7 @@ abstract class TableMap<K, V> extends ScriptMap<K, V> {
     }
 
     @Override
-    final void deleteMarked(boolean[] marks) {
+    final void deleteMarked(boolean[] marks, Object[] nodes) {
         meter.steps(size >> 3);
         buckets = buckets(buckets.length);
         int i = 0;
