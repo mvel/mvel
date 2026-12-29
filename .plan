@@ -163,7 +163,7 @@ covers: mvel/mvel#774
 - [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← done on issue-731-direct-to-bytecode
 - [x] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med) ← done on issue-767-static-nested-class-support
 - [x] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med) ← done on issue-767-static-nested-class-support
-- [ ] mvel/mvel#770 — top-level-record-declarations (M/Med) ← done on issue-770-top-level-record-decl
+- [x] mvel/mvel#770 — top-level-record-declarations (M/Med) ← done on issue-770-top-level-record-decl
 - [ ] mvel/mvel#774 — sealed-class-interface-support (M/Med) ← active
 - [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med)
 - [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
