@@ -3,6 +3,7 @@ package org.mvel3.compiler;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
@@ -19,6 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static com.github.javaparser.ParserConfiguration.LanguageLevel.JAVA_17;
@@ -129,20 +131,51 @@ public class TwoPassCompiler {
 
     private Set<String> collectReferencedSchemaTypes(CompilationUnit cu) {
         Set<String> referenced = new HashSet<>();
-        cu.findAll(com.github.javaparser.ast.type.ClassOrInterfaceType.class).forEach(type -> {
-            String name = type.getNameWithScope();
-            if (typeSolver.hasType(name)) {
-                try {
-                    var ref = typeSolver.tryToSolveType(name);
-                    if (ref.isSolved() && ref.getCorrespondingDeclaration()
-                            instanceof SchemaTypeDeclaration) {
-                        referenced.add(name);
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        });
+        cu.findAll(com.github.javaparser.ast.type.ClassOrInterfaceType.class).forEach(type ->
+                resolveSchemaType(cu, type.getNameWithScope()).ifPresent(referenced::add));
         return referenced;
+    }
+
+    /**
+     * Returns the fully qualified name of the schema type that {@code name} refers to in {@code cu}.
+     * As in Java, a single-type import wins over the unit's own package, which wins over
+     * on-demand imports.
+     */
+    private Optional<String> resolveSchemaType(CompilationUnit cu, String name) {
+        if (name.contains(".")) {
+            return Optional.of(name).filter(this::isSchemaType);
+        }
+        Optional<String> singleImport = cu.getImports().stream()
+                .filter(i -> !i.isStatic() && !i.isAsterisk())
+                .map(ImportDeclaration::getNameAsString)
+                .filter(imported -> imported.equals(name) || imported.endsWith("." + name))
+                .findFirst();
+        if (singleImport.isPresent()) {
+            return singleImport.filter(this::isSchemaType);
+        }
+        String samePackage = cu.getPackageDeclaration()
+                .map(pd -> pd.getNameAsString() + "." + name)
+                .orElse(name);
+        if (isSchemaType(samePackage)) {
+            return Optional.of(samePackage);
+        }
+        return cu.getImports().stream()
+                .filter(i -> !i.isStatic() && i.isAsterisk())
+                .map(i -> i.getNameAsString() + "." + name)
+                .filter(this::isSchemaType)
+                .findFirst();
+    }
+
+    private boolean isSchemaType(String fqn) {
+        if (!typeSolver.hasType(fqn)) {
+            return false;
+        }
+        try {
+            var ref = typeSolver.tryToSolveType(fqn);
+            return ref.isSolved() && ref.getCorrespondingDeclaration() instanceof SchemaTypeDeclaration;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private record ParsedFile(Path file, String source, CompilationUnit ast, String packageName) {}

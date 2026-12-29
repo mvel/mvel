@@ -3,12 +3,14 @@ package org.mvel3.compiler.backend;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.trait.TypeDescriptor;
 import org.mvel3.trait.jackson.JacksonSchemaAdapter;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.BiFunction;
 
@@ -43,6 +45,39 @@ class TranspileBackendTest {
                 .isFalse();
         assertThat(result.bytecode()).containsKey("com.example.ServiceA");
         assertThat(result.bytecode()).containsKey("com.example.ServiceB");
+    }
+
+    @Test
+    void generatesCompanionForImportedSchemaType(@TempDir Path root) throws IOException {
+        Path model = Files.createDirectories(root.resolve("com/example/model"));
+        Files.writeString(model.resolve("Employee.schema.json"),
+                "{\"title\":\"Employee\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}}}");
+        Path service = Files.createDirectories(root.resolve("com/example/service"));
+        Files.writeString(service.resolve("Greeter.mvel"), """
+                package com.example.service;
+
+                import com.example.model.Employee;
+
+                class Greeter {
+                    String greet(Employee emp) {
+                        return "Hello " + emp.getName();
+                    }
+                }
+                """);
+
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                .sourceRoot(root)
+                .schemaParser(JSON_SCHEMA_PARSER)
+                .build()
+                .compile();
+
+        TranspileBackend.Result result = new TranspileBackend().compile(frontEnd);
+
+        assertThat(result.hasErrors())
+                .as("diagnostics: " + result.diagnostics())
+                .isFalse();
+        assertThat(result.companionFqns()).containsExactly("com.example.model.Employee");
+        assertThat(result.bytecode()).containsKeys("com.example.model.Employee", "com.example.service.Greeter");
     }
 
     @Test
