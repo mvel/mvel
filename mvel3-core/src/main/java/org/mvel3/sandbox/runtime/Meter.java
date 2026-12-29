@@ -20,6 +20,9 @@ public final class Meter implements AutoCloseable {
     private static final int OBJECT = 16;
     private static final int SLOT   = 8;
 
+    /** Of this evaluation, for numbers and texts. */
+    final Limits limits;
+
     private final LongSupplier clock;
     private final Meter        outer;
     private final long         maxSteps;
@@ -44,6 +47,7 @@ public final class Meter implements AutoCloseable {
     private int    turns;
 
     private Meter(Limits limits, Meter outer, LongSupplier clock) {
+        this.limits = limits;
         this.clock = clock;
         this.outer = outer;
         this.owner = Thread.currentThread();
@@ -167,6 +171,11 @@ public final class Meter implements AutoCloseable {
     public void exit() {
         depth--;
         if (outer != null) {outer.exit();}
+    }
+
+    /** How deep it is, with the evaluations around this one. */
+    int depth() {
+        return outermost().depth;
     }
 
     /** Throws if a limit was reached before, or if this is not the evaluation of this meter. */
