@@ -1,4 +1,4 @@
-# VALUES, draft 4. Read with 2026-12-29-values-list.md, which explains the words on the left.
+# The members of SandboxPolicy.VALUES. docs/specs/issue-504-sandbox-policy/2026-12-29-values-list.md explains the words on the left.
 # Members of Java 17 with erased parameter types, simple names. 'new' is a constructor.
 # A member that is not here is refused. A class also gets the methods listed for its supertypes, unless it refuses them,
 # and equals, hashCode and toString as 'elements' unless it says otherwise.
@@ -470,12 +470,12 @@ type java.util.Map
            of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
            of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
            of(Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object,Object)
-           ofEntries(Map.Entry[]) copyOf(Map)
+           ofEntries(Entry[]) copyOf(Map)
   function forEach(BiConsumer) replaceAll(BiFunction) computeIfAbsent(Object,Function)
            computeIfPresent(Object,BiFunction) compute(Object,BiFunction) merge(Object,Object,BiFunction)
 
-type java.util.Map.Entry
-  direct   getKey() getValue() copyOf(Map.Entry)
+type java.util.Map$Entry
+  direct   getKey() getValue() copyOf(Entry)
   elements setValue(Object)
   function comparingByKey() comparingByValue() comparingByKey(Comparator) comparingByValue(Comparator)
 
@@ -629,7 +629,7 @@ type java.util.stream.IntStream
            forEachOrdered(IntConsumer) reduce(int,IntBinaryOperator) reduce(IntBinaryOperator)
            collect(Supplier,ObjIntConsumer,BiConsumer) anyMatch(IntPredicate) allMatch(IntPredicate)
            noneMatch(IntPredicate) takeWhile(IntPredicate) dropWhile(IntPredicate)
-           mapMulti(IntStream.IntMapMultiConsumer)
+           mapMulti(IntMapMultiConsumer)
   refused  isParallel sequential parallel spliterator  -- parallel work
   refused  onClose close summaryStatistics builder  -- gives a type that is not in the list, or not needed
   refused  iterator  -- can read ahead without end
@@ -644,7 +644,7 @@ type java.util.stream.LongStream
            forEachOrdered(LongConsumer) reduce(long,LongBinaryOperator) reduce(LongBinaryOperator)
            collect(Supplier,ObjLongConsumer,BiConsumer) anyMatch(LongPredicate) allMatch(LongPredicate)
            noneMatch(LongPredicate) takeWhile(LongPredicate) dropWhile(LongPredicate)
-           mapMulti(LongStream.LongMapMultiConsumer)
+           mapMulti(LongMapMultiConsumer)
   refused  isParallel sequential parallel spliterator  -- parallel work
   refused  onClose close summaryStatistics builder  -- gives a type that is not in the list, or not needed
   refused  iterator  -- can read ahead without end
@@ -659,7 +659,7 @@ type java.util.stream.DoubleStream
            forEachOrdered(DoubleConsumer) reduce(double,DoubleBinaryOperator) reduce(DoubleBinaryOperator)
            collect(Supplier,ObjDoubleConsumer,BiConsumer) anyMatch(DoublePredicate) allMatch(DoublePredicate)
            noneMatch(DoublePredicate) takeWhile(DoublePredicate) dropWhile(DoublePredicate)
-           mapMulti(DoubleStream.DoubleMapMultiConsumer)
+           mapMulti(DoubleMapMultiConsumer)
   refused  isParallel sequential parallel spliterator  -- parallel work
   refused  onClose close summaryStatistics builder  -- gives a type that is not in the list, or not needed
   refused  iterator  -- can read ahead without end
@@ -836,15 +836,15 @@ type java.lang.Runnable
   function run()
   implement
 
-type java.util.stream.IntStream.IntMapMultiConsumer
+type java.util.stream.IntStream$IntMapMultiConsumer
   function accept(int,IntConsumer)
   implement
 
-type java.util.stream.LongStream.LongMapMultiConsumer
+type java.util.stream.LongStream$LongMapMultiConsumer
   function accept(long,LongConsumer)
   implement
 
-type java.util.stream.DoubleStream.DoubleMapMultiConsumer
+type java.util.stream.DoubleStream$DoubleMapMultiConsumer
   function accept(double,DoubleConsumer)
   implement
 
@@ -854,8 +854,7 @@ type java.time.temporal.TemporalAdjusters
            next(DayOfWeek) nextOrSame(DayOfWeek) previous(DayOfWeek) previousOrSame(DayOfWeek)
   refused  ofDateAdjuster  -- wraps a function that would run without being charged
 
-type java.lang.RuntimeException java.lang.IllegalArgumentException java.lang.IllegalStateException
-     java.util.NoSuchElementException
+type java.lang.RuntimeException java.lang.IllegalArgumentException java.lang.IllegalStateException java.util.NoSuchElementException
   direct   getMessage()
   alloc    new() new(String)
   refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace

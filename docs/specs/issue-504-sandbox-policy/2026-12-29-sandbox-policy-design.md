@@ -144,10 +144,11 @@ and used in a cache key.
 | Grant | Gives |
 |---|---|
 | `allow(T.class)` | The script may write the name of the type: in declarations, casts, `instanceof`, `catch`. No members |
-| `.read("total")` | The getter, `is` method, record component or public field, found when the policy is built |
-| `.write("discount")` | The setter or public field |
+| `.read("total")` | The getter, `is` method, record component or public field, found when the policy is built. If there is more than one, `build()` fails, and `.readFrom("active", "isActive")` says which |
+| `.write("discount")` | The setter or public field, or the one named by `.writeTo("active", "setActive")` |
 | `.call("addLine", String.class, int.class)` | Exactly that signature |
 | `.construct(String.class)` | That constructor |
+| `.constant("OPEN")` | An enum constant or static final field |
 | `.implement()` | The script may implement or extend the type, also with a lambda. For host types this needs a feature (6.5) |
 | `writeVariables("discount")` | The script may assign to that context variable |
 | `allowOperator(Near.class)` | A registered infix operator |
@@ -170,13 +171,15 @@ and used in a cache key.
 - `include` adds the grants, features and requirements of another policy, not its limits.
 
 `build()` refuses grants for members of `Class`, `ClassLoader`, `Module`, `System`, `Runtime`, `Process*`, `Thread`,
-`java.lang.reflect`, `java.lang.invoke`, `java.beans`, object deserialisation, script engines and MVEL's own compiler.
+`java.lang.reflect`, `java.lang.invoke`, `java.beans`, object deserialisation, script engines and MVEL's own compiler, and
+of every type that extends one of these. It also refuses `getClass`, `wait` and `notify`, and members of the types in `VALUES` and of their
+supertypes, which would work on values without being charged. All mistakes are reported at once.
 `policy.warnings()` lists granted members that return or take one of these. This helps authors. Safety does not depend on
 it.
 
 ### 6.3 `VALUES`
 
-The list is in [`values.txt`](values.txt), its rules and evidence in [a document of its own](2026-12-29-values-list.md). It is a list of members, written out and versioned with MVEL. **It is the real attack surface, so the list gets a review of its own
+The list is in [`values.txt`](../../../mvel3-core/src/main/resources/org/mvel3/sandbox/values.txt), its rules and evidence in [a document of its own](2026-12-29-values-list.md). It is a list of members, written out and versioned with MVEL. **It is the real attack surface, so the list gets a review of its own
 before it is built** (section 15, step 3). A new JDK method is not in it until someone adds it. It leaves out
 `getClass`, `String.intern`, parallel streams, regular expressions (also the `matches` operator), and what reads the
 default locale or time zone, the clock or random numbers.
@@ -616,7 +619,7 @@ the event, cannot change a verdict, and if it throws, that is reported and nothi
 
 Steps and violations from behind a boundary are marked as reported, cut to a length and escaped.
 
-`policy.fingerprint()` is a hash of everything in the policy, including `require` and `writeVariables`, and of the versions of `VALUES`
+`policy.fingerprint()` is a hash of all rules in the policy, though not of its name, including `require` and `writeVariables`, and of the versions of `VALUES`
 and the defaults. So a log shows which
 rules applied, and a review shows that they changed.
 
@@ -659,7 +662,7 @@ rules applied, and a review shows that they changed.
 1. **Now, without the IR:** deprecate `ClassFilter` and `SAFE_PRESET`, and say in the Javadoc and `SECURITY.md` that they are not a
    security boundary. They are not hardened, since they will be removed.
 2. **GraalVM trial** (`graalvm-trial-results.md`): done.
-3. **Policy and description of types** (6.6), and the full list of `VALUES`, reviewed on its own.
+3. **Policy and description of types** (6.6), and the full list of `VALUES`: done, in `org.mvel3.sandbox`. Nothing enforces a policy yet.
 4. **Expressions with the bytecode target:** source check, IR check, guarded members, wrapping, sessions and limits, the policy
    in all cache keys, violations and `describe()`. These belong together: `VALUES` is not safe without guards and limits.
 5. Class file check and loader.

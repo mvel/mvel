@@ -378,6 +378,11 @@ MVEL3 assumes expression authors are trusted. `ClassFilter` reduces
 the blast radius of mistakes; it is not a boundary against adversarial
 input, and is deprecated. See `SECURITY.md` for the full stance and reporting process.
 
+A sandbox is being built (issue #504). So far only its policy exists, in `org.mvel3.sandbox`: `SandboxPolicy` names the types, members and
+limits of a script as data, with a description that needs no classes. **Nothing enforces a policy yet**, so there is no way to run a
+script with one. No class of the engine refers to the package, and a test keeps it so: who does not use the sandbox pays
+nothing for it. The design is in `docs/specs/issue-504-sandbox-policy/`.
+
 ## Known limitations
 
 Tracked in `README.md` / `CLAUDE.md`. Notable gaps that affect design:
@@ -397,6 +402,7 @@ Tracked in `README.md` / `CLAUDE.md`. Notable gaps that affect design:
 | `org.mvel3.transpiler` | `MVELTranspiler`, `MVELToJavaRewriter`, `CoerceRewriter`, `OverloadRewriter`, `VariableAnalyser` |
 | `org.mvel3.transpiler.context` | `TranspilerContext`, `Declaration`, `DeclaredFunction`, `StaticMethod` |
 | `org.mvel3.javacompiler` | `KieMemoryCompiler`, `StoreClassLoader`, `JavaCompilerFactory` |
+| `org.mvel3.sandbox` | `SandboxPolicy` and the description of types. Not enforced yet |
 | `org.mvel3.lambdaextractor` | `LambdaCatalog`, `LambdaRuntime`, `LambdaKey`, `LambdaArtifactStore`/`Loader`, `LambdaPersistenceManager`, `LambdaRegistryStore`, `VariableNameNormalizerVisitor` |
 | `org.mvel3.javalambda` | Java-source lambda extraction and deduplication with a local catalog, registry-source generation, and source rewriting; separate from evaluator classfile persistence |
 | `org.mvel3.util` | `TypeResolver`, `ClassTypeResolver`, `ClassUtils`, `MethodUtils` |

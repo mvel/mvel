@@ -11,7 +11,7 @@ for the steps that use them: `allowOperator`, `allowSchema`, `SandboxListener`, 
 > **Danger: a policy that does nothing looks like protection.** So nothing in this step takes a policy and runs a script. The Javadoc
 > of `SandboxPolicy` starts with "Not enforced yet", and `SECURITY.md` stays as it is.
 
-**Status:** third draft, after two rounds of review. The changes since the second round are not reviewed. Waits for the owner.
+**Status:** done on 2026-12-29. The section at the end says where the code differs from the plan.
 
 ## Rules for all tasks
 
@@ -23,7 +23,7 @@ for the steps that use them: `allowOperator`, `allowSchema`, `SandboxListener`, 
 
 ## Decisions made here
 
-The design leaves these open, or differs. They need the owner's agreement.
+The design leaves these open, or differs. The owner has agreed to them.
 
 1. **How `read("total")` finds its member.** Today the modes differ: compiled scripts take a public field first (`MVELToJavaRewriter`,
    `ClassUtils.getFieldOrAccessor`), the interpreter the getter. The policy looks for a record component, `getTotal()`, `isTotal()` if it returns
@@ -73,52 +73,52 @@ cannot name them. `LocalDate.isAfter(ChronoLocalDate)` could not be resolved oth
 
 ### Task 1: Builder, enums, limits, and the guard for 9.4
 
-- [ ] `EngineDoesNotKnowSandboxTest` reads each class in `target/classes` with ASM and fails if one outside `org/mvel3/sandbox` refers to that package.
+- [x] `EngineDoesNotKnowSandboxTest` reads each class in `target/classes` with ASM and fails if one outside `org/mvel3/sandbox` refers to that package.
       A second test proves that it can fail: it reads a class of the test sources that does refer to it.
-- [ ] `LimitsTest`: the defaults are those of 8.1 and of the values list. A limit of 0 or below fails. Depth for host members above
+- [x] `LimitsTest`: the defaults are those of 8.1 and of the values list. A limit of 0 or below fails. Depth for host members above
       the depth fails.
-- [ ] `SandboxPolicy.named("pricing").build()` gives an empty policy. Several mistakes are reported in one exception. The policy cannot be
+- [x] `SandboxPolicy.named("pricing").build()` gives an empty policy. Several mistakes are reported in one exception. The policy cannot be
       changed: not by the builder after `build()`, and not through a returned collection.
-- [ ] `HOSTILE` requires the three guarantees and grants nothing.
+- [x] `HOSTILE` requires the three guarantees and grants nothing.
 
 ### Task 2: Which types can be allowed
 
-- [ ] `allow(Order.class)` without members builds: the type can be named, and has no members.
-- [ ] These fail: primitives, arrays, `void`, anonymous and hidden classes, a class that is not public or is nested in one that is not, a
+- [x] `allow(Order.class)` without members builds: the type can be named, and has no members.
+- [x] These fail: primitives, arrays, `void`, anonymous and hidden classes, a class that is not public or is nested in one that is not, a
       package that its module does not export, two classes with the same name from different loaders.
-- [ ] What can never be granted (decision 3): a parameterised test with one type for each class and package of 6.2, and subclasses of
+- [x] What can never be granted (decision 3): a parameterised test with one type for each class and package of 6.2, and subclasses of
       `ClassLoader` and `Thread`. The message names the reason.
-- [ ] **No host class is initialised:** a class with a static initialiser that sets a flag is allowed, and the flag stays unset.
+- [x] **No host class is initialised:** a class with a static initialiser that sets a flag is allowed, and the flag stays unset.
 
 ### Task 3: Members of a host type
 
-- [ ] The example of 6.1 builds, still without `VALUES`.
-- [ ] `Object.getClass` as `call` and as `read("class")` fails (decision 3).
-- [ ] `read`: getter, `is` method, record component, public field, a getter inherited from a class or an interface, a name that does not
+- [x] The example of 6.1 builds, still without `VALUES`.
+- [x] `Object.getClass` as `call` and as `read("class")` fails (decision 3).
+- [x] `read`: getter, `is` method, record component, public field, a getter inherited from a class or an interface, a name that does not
       exist, and several candidates: `isActive()` with `getActive()`, and a public field with a getter. Both fail with `read` and work with `readFrom`.
-- [ ] `write`: setter, public field; a final field fails; a setter with a public field fails, and works with `writeTo`;
+- [x] `write`: setter, public field; a final field fails; a setter with a public field fails, and works with `writeTo`;
       overloaded setters fail unless one takes the type that `read` gives.
-- [ ] `call` and `construct`: the exact erased signature. A wrong one fails, and the message lists the signatures that exist.
-- [ ] `constant` (decision 6). Its value is not read here, as that initialises the class. It is read when the policy is first used to compile
+- [x] `call` and `construct`: the exact erased signature. A wrong one fails, and the message lists the signatures that exist.
+- [x] `constant` (decision 6). Its value is not read here, as that initialises the class. It is read when the policy is first used to compile
       (8.4), since `case` labels need it. The flag of Task 2 stays unset.
-- [ ] **Bridge methods.** One is skipped only if the same class declares the method that it leads to: with `StringBox extends Box<String>`,
+- [x] **Bridge methods.** One is skipped only if the same class declares the method that it leads to: with `StringBox extends Box<String>`,
       `call("set", Object.class)` fails and names `set(String)`. A public class that inherits `getTotal()` from a class that is not public has *only* a
       bridge, which is accepted. A public field or method that is declared in a type that is not public, and has no bridge,
       fails. Default methods of an interface that is not public are such a case.
-- [ ] On an interface, `toString`, `equals` and `hashCode` are looked up on `Object`, as `getMethod` does not find them there.
-- [ ] **Collections (6.4):** a class in `java.*` that implements `List`, `Set`, `Deque` or `Map` is described as the first of these that fits,
+- [x] On an interface, `toString`, `equals` and `hashCode` are looked up on `Object`, as `getMethod` does not find them there.
+- [x] **Collections (6.4):** a class in `java.*` that implements `List`, `Set`, `Deque` or `Map` is described as the first of these that fits,
       also inside type arguments. Classes of the host stay as they are. `readMutable`
       fails unless the result is a collection or map.
-- [ ] `implement()` fails without `Feature.HOST_CALLBACKS`. Abstract methods of the type are described, but cannot be called without a grant.
-- [ ] `warnings()` lists members that take or return a type of 6.2, also inside arrays and type arguments (`List<Class<?>>`).
+- [x] `implement()` fails without `Feature.HOST_CALLBACKS`. Abstract methods of the type are described, but cannot be called without a grant.
+- [x] `warnings()` lists members that take or return a type of 6.2, also inside arrays and type arguments (`List<Class<?>>`).
 
 ### Task 4: Lookup and `include`
 
-- [ ] `types().property("com.acme.Order", "total")` gives its getter.
-- [ ] A grant on `Person` is found from `Customer extends Person` if both are allowed. If only `Customer` is allowed, it is not there.
-- [ ] `include` adds grants, features, requirements and `writeVariables`, but no limits. `read` in one and `readMutable` in the other gives
+- [x] `types().property("com.acme.Order", "total")` gives its getter.
+- [x] A grant on `Person` is found from `Customer extends Person` if both are allowed. If only `Customer` is allowed, it is not there.
+- [x] `include` adds grants, features, requirements and `writeVariables`, but no limits. `read` in one and `readMutable` in the other gives
       `readMutable`, with a warning. The order of `include` and `allow` makes no difference.
-- [ ] A type that is only mentioned has no members and cannot be named.
+- [x] A type that is only mentioned has no members and cannot be named.
 
 ## Batch 2: `VALUES`
 
@@ -126,26 +126,26 @@ cannot name them. `LocalDate.isAfter(ChronoLocalDate)` could not be resolved oth
 
 `values.txt` moves from the design folder to `mvel3-core/src/main/resources/org/mvel3/sandbox/`, so there is one copy. The documents link to it.
 
-- [ ] The parser reads each kind of line, with these rules: a reason after `--` may run over several lines; a refused name without brackets
+- [x] The parser reads each kind of line, with these rules: a reason after `--` may run over several lines; a refused name without brackets
       means all its overloads; `everything else` refuses what is not listed; `equals`, `hashCode` and `toString` are `elements` if a type does not
       list them; `implement` marks a type that a script may implement (rule 8). An unknown word, a type twice or a member twice in one
       type fails with the number of the line.
-- [ ] `Iterable`, `Iterator`, `List` and `CharSequence` cannot be implemented. `Comparator` and `Function` can.
-- [ ] Inheritance as in rule 10 of the values list: methods from supertypes, no constructors, no static members, and a refusal stays.
-- [ ] **Host types get nothing from `VALUES`.** The lookup from a host type never goes on into a type of `VALUES`. An `Order implements
+- [x] `Iterable`, `Iterator`, `List` and `CharSequence` cannot be implemented. `Comparator` and `Function` can.
+- [x] Inheritance as in rule 10 of the values list: methods from supertypes, no constructors, no static members, and a refusal stays.
+- [x] **Host types get nothing from `VALUES`.** The lookup from a host type never goes on into a type of `VALUES`. An `Order implements
       Comparable<Order>` has no `compareTo` and no `toString`, and `OrderLines extends ArrayList<Line>` has no `clear`, unless granted with `call`.
-- [ ] Decision 2: granting members of `String`, `AbstractCollection`, `Enum` or `ChronoLocalDate` fails.
-- [ ] Every allowed member exists in the running JDK. If not, loading fails.
-- [ ] `VALUES` is a light object whose content comes from a holder class, so the list is read when it is first used, not when
+- [x] Decision 2: granting members of `String`, `AbstractCollection`, `Enum` or `ChronoLocalDate` fails.
+- [x] Every allowed member exists in the running JDK. If not, loading fails.
+- [x] `VALUES` is a light object whose content comes from a holder class, so the list is read when it is first used, not when
       `SandboxPolicy` is loaded.
 
 ### Task 6: The list stays complete and honest
 
 The two checks that were done by hand become tests.
 
-- [ ] `ValuesListCompleteTest` asks the compiler for all public members of each type with `--release 17`, so it gives the same answer on every JDK.
+- [x] `ValuesListCompleteTest` asks the compiler for all public members of each type with `--release 17`, so it gives the same answer on every JDK.
       It fails if one has no decision, and names it.
-- [ ] `ValuesDirectMembersTest` calls each `DIRECT` member with hostile arguments and fails if the best of four calls takes more than 5 ms
+- [x] `ValuesDirectMembersTest` calls each `DIRECT` member with hostile arguments and fails if the best of four calls takes more than 5 ms
       or allocates more than 1 MB. The trial used 0.05 ms and 100 kB; the test is wider so that a busy machine does not break the build. It
       runs in a daemon thread with a limit of 90 s for the whole test, since a member that never returns must fail and not hang. A
       second test proves that it can fail, with `ZoneId.ofOffset`, which allocates 2 MB.
@@ -154,30 +154,48 @@ The two checks that were done by hand become tests.
 
 ### Task 7: `describe()`
 
-- [ ] For the policy of 6.1 the whole text is compared with a file. It uses MVEL's syntax: `order.total`, `order.discount = ..`,
+- [x] For the policy of 6.1 the whole text is compared with a file. It uses MVEL's syntax: `order.total`, `order.discount = ..`,
       `order.addLine(String, int)`.
-- [ ] Members of `VALUES` are given by name for each type, without overloads. The test prints the length, since the text goes into prompts.
-- [ ] The order is fixed, whatever order the grants were made in.
-- [ ] It names no type that is not granted, except as the type of a parameter or result.
+- [x] Members of `VALUES` are given by name for each type, without overloads. The test prints the length, since the text goes into prompts.
+- [x] The order is fixed, whatever order the grants were made in.
+- [x] It names no type that is not granted, except as the type of a parameter or result.
 
 ### Task 8: `fingerprint()`
 
-- [ ] SHA-256 of `PolicyText`, as 64 hex digits. The same rules in another order, or under another name, give the same.
-- [ ] A parameterised test changes one thing at a time: each kind of grant, `readMutable` for `read`, a feature, a guarantee, each limit,
+- [x] SHA-256 of `PolicyText`, as 64 hex digits. The same rules in another order, or under another name, give the same.
+- [x] A parameterised test changes one thing at a time: each kind of grant, `readMutable` for `read`, a feature, a guarantee, each limit,
       `writeVariables`, the SHA-256 of `values.txt`, the version of the defaults. Each gives another fingerprint.
-- [ ] One policy has a stored fingerprint, compared on all JDKs. If it changes, someone has to mean it. Supertypes from the JDK are left
+- [x] One policy has a stored fingerprint, compared on all JDKs. If it changes, someone has to mean it. Supertypes from the JDK are left
       out of it, though the message `compile` will have them, since `List` has another one on Java 21 than on 17.
-- [ ] The Javadoc says that it holds names of classes, not their loaders. A cache has to use the loader as well.
-- [ ] Line ends become `\n` before anything is hashed or compared, here and in Task 7, since Git may check files out differently on Windows.
-- [ ] Names cannot run into each other: `call("a", "b,c")` and `call("a,b", "c")` differ in the text.
+- [x] The Javadoc says that it holds names of classes, not their loaders. A cache has to use the loader as well.
+- [x] Line ends become `\n` before anything is hashed or compared, here and in Task 7, since Git may check files out differently on Windows.
+- [x] Names cannot run into each other: `call("a", "b,c")` and `call("a,b", "c")` differ in the text.
 
 ### Task 9: Documents
 
-- [ ] `docs/DESIGN.md`: a short section on the package, saying that nothing enforces a policy yet.
-- [ ] Design document: decisions 1 to 6, if agreed, and step 3 marked as done.
-- [ ] The full build runs: `mvn clean install`, on Java 17 and on the newest JDK of the CI.
+- [x] `docs/DESIGN.md`: a short section on the package, saying that nothing enforces a policy yet.
+- [x] Design document: decisions 1 to 6, if agreed, and step 3 marked as done.
+- [x] The full build runs: `mvn clean install`, on Java 17 and on the newest JDK of the CI.
 
 ## Done when
 
 All tests pass on Java 17, 21 and 25, `EngineDoesNotKnowSandboxTest` holds, and no file under `mvel3-core/src/main/java` outside
 `org/mvel3/sandbox` has changed.
+
+## Where the code differs from the plan
+
+A review of the code found these. Each has a test.
+
+- **More types can never be granted:** `StackWalker`, `ServiceLoader`, `javax.tools`, JShell, JNDI, MBean servers, hidden deserialisation as in
+  `MarshalledObject`, and `java.lang.foreign`. MVEL's `trait`, `oopath`, `shadow` and `operator` packages too: `ReflectiveDataAccessor` reads
+  any property by its name, `getClass` included. A new package of MVEL fails a test until someone decides about it.
+- **Descriptions have the descriptor of the JVM.** A script sees `save(ArrayList)` and `save(LinkedList)` both as `save(List)`. They cannot
+  both be granted, and policies with one or the other have different fingerprints.
+- **A property that a type gets from two supertypes with two meanings** makes `build()` fail, like decision 1.
+- **The fingerprint covers types of the host that are only mentioned,** as grants for their supertypes hold for them.
+- **`implement()`** also describes protected abstract methods, refuses types with abstract methods that a script cannot see, and warns
+  about what an implementation receives.
+- **Inner classes** cannot be constructed by a script. **`writeVariables`** takes only names that a script can write.
+- **`describe()`** is compared with a text in the test, not with a file. With `VALUES` it has about 17,000 characters.
+- **`ValuesDirectMembersTest`** allows 1 ms and 1 MB, for the best of up to 20 calls. It also fails if a member never gives a result.
+- **Getters of `VALUES` are properties,** such as `date.year`. `length()` and `size()` are not.

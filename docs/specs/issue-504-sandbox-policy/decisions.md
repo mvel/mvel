@@ -126,6 +126,18 @@ still needs its own review.
 | Cut: `SEPARATE_PROCESS`, comparison with the IR, `unlimited()`, `project.call` | Done |
 | Cut: `.mvel` projects and traits from version 1 | Not cut, since #504 now has to cover them. They come after expressions |
 
+## D16: What the policy step settled
+
+Agreed by the owner on 2026-12-29, with the [plan](../../plans/2026-12-29-sandbox-policy.md):
+
+1. **A property with two candidates** (a public field and a getter, or `isActive()` and `getActive()`) makes `build()` fail. The modes read such a property
+   differently today, so a silent choice would change what some script means. `readFrom` and `writeTo` name the member.
+2. **Members of `VALUES` and of their supertypes cannot be granted,** since they would not be charged.
+3. **Never granted:** also `getClass`, `wait`, `notify`, `Unsafe`, and every type that extends a forbidden one.
+4. **The name is not part of the fingerprint.**
+5. **`build()` reports all mistakes at once.**
+6. **`constant("OPEN")`** grants enum constants and static final fields.
+
 ## Reviews of draft 1
 
 | Finding | In draft 2 |

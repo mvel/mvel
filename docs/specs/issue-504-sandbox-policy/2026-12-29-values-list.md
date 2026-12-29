@@ -1,7 +1,7 @@
 # `VALUES`: What Every Script May Use
 
 Draft 4, 2026-12-29, after two rounds of review. Issue #504. Fills in section 6.3 of the [design](2026-12-29-sandbox-policy-design.md). The list itself is
-[`values.txt`](values.txt): members of Java 17 with their exact signatures. Nothing of this is built.
+[`values.txt`](../../../mvel3-core/src/main/resources/org/mvel3/sandbox/values.txt): members of Java 17 with their exact signatures. Nothing of this is built.
 
 ## The words in the list
 
