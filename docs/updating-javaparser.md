@@ -1,46 +1,49 @@
 # Updating the javaparser-mvel Fork
 
 MVEL3 uses a fork of [javaparser](https://github.com/javaparser/javaparser)
-at [mvel/javaparser-mvel](https://github.com/mvel/javaparser-mvel). The fork
-adds MVEL-specific AST nodes and integrates them into javaparser's code
-generation pipeline.
+at [mvel/javaparser-mvel](https://github.com/mvel/javaparser-mvel). This page
+describes how to move the fork to a new JavaParser release, and MVEL3 to the
+new fork.
 
 ## Architecture
 
-### Why a fork is necessary
+**The fork contains nothing of MVEL or DRL.** It holds places where an AST can
+be extended, and corrections and improvements of the symbol solver. All of it
+is meant to be offered to JavaParser. The nodes and everything that knows them
+are here:
 
-JavaParser uses a code generator (`CoreGenerator` / `MetaModelGenerator`)
-driven by a master type list (`ALL_NODE_CLASSES` in `MetaModelGenerator.java`).
-The generator produces:
+| What | Where |
+|------|-------|
+| Nodes, `MvelMetaModel`, `DrlMetaModel` | `mvel3-ast` |
+| Generators for the nodes and their visitors | `mvel3-generators` |
+| Generated visitors (`MvelCloneVisitor`, `DrlVoidVisitor`, ...) | `mvel3-core/target/generated-sources/extension-generators`, written by each build |
+| Types of the nodes for the symbol solver | `MvelTypeExtractor` in `mvel3-core` |
+| Printing | `MVELPrintVisitor` in `mvel3-core` |
+| Registration of the visitors and of the type extractor | static initializer of `MVELCompiler` in `mvel3-core` |
 
-- `accept()` methods in every Node class (calls `v.visit(this, arg)`)
-- `visit()` methods in GenericVisitor/VoidVisitor interfaces
-- CloneVisitor, HashCodeVisitor, EqualsVisitor, ModifierVisitor implementations
-- Property accessors, remove/replace/clone boilerplate (20+ generators total)
+Do not add a node to the fork, nor to `ALL_NODE_CLASSES` in its
+`MetaModelGenerator`, and do not add a class to a `com.github.javaparser`
+package from here: a package in two jars does not work on the module path.
 
-MVEL nodes must be in this list to get correct visitor dispatch, clone/equals
-support, and all the generated boilerplate. Hand-writing this for 32+ nodes is
-impractical and error-prone.
+### What MVEL3 uses of the fork
 
-### What MVEL adds (3 categories)
+- `visitExtensionNode` of `GenericVisitor` and `VoidVisitor`, which the nodes
+  call in `accept`
+- `MetaModelRegistry`, where `MvelMetaModel` and `DrlMetaModel` register
+- `setFactory` of `CloneVisitor`, `EqualsVisitor`, `HashCodeVisitor` and
+  `TypeExtractor`
+- `protected` constructors of the metamodel classes and of `SourcePrinter`, and
+  `protected` methods of the visitors
 
-**Category A — Generated (regenerated automatically on update):**
-- `visit()` methods in all visitor interfaces/implementations
-- `accept()` methods in MVEL node classes
-- MetaModel registrations
-- Property, remove, replace, clone boilerplate
-- ObservableProperty enum additions
+### What the fork changes
 
-**Category B — Hand-written changes in upstream files (must be manually re-applied):**
-- `ConcreteSyntaxModel.java` — MVEL node syntax model registrations
-- `DefaultPrettyPrinterVisitor.java` — MVEL node print implementations
-- `PrettyPrintVisitor.java` — MVEL node print implementations
-- `DefaultVisitorAdapter.java` (symbol solver) — MVEL node adapters
-- `TypeExtractor.java` (symbol solver) — MVEL type resolution
+| Kind | How to carry it over |
+|------|----------------------|
+| Generated: a constructor in the metamodel classes, one line in `clone()` of the nodes. More than 200 files | Never by hand: run the generators |
+| Written by hand: the extension points above, `CloneGenerator` and `NodeMetaModelGenerator`, the symbol solver, the cache of resolved types, their tests | Port, and drop what upstream has fixed itself |
+| Of the fork only: groupId, version, Java version, publishing, workflows, `README_fork.md` | Port |
 
-**Category C — MVEL-only files (just copy):**
-- 32 AST node classes in `org.mvel3.parser.ast.expr`
-- 5 visitor classes in `org.mvel3.parser.ast.visitor`
+See also `README_fork.md` and `doc/resolved-types-cache.md` in the fork.
 
 ## Update Procedure
 
@@ -48,161 +51,144 @@ impractical and error-prone.
 
 ```bash
 cd /path/to/javaparser-mvel
-
-# Add upstream if not already present
-git remote add upstream https://github.com/javaparser/javaparser.git
+git remote add upstream https://github.com/javaparser/javaparser.git   # once
 git fetch upstream --tags
 
-# Branch from new upstream tag
-git checkout -b rebase/<version> javaparser-parent-<version>
+git checkout -b update/<new> javaparser-parent-<new>
 ```
 
-### Step 2: Copy MVEL source files (Category C)
+`<old>` below is the JavaParser version that the fork is based on now.
 
-Copy from the current fork's main branch:
-- All files under `javaparser-core/src/main/java/org/mvel3/` (AST nodes + visitors)
-- These are MVEL-only files, not modifications of upstream code
+### Step 2: Apply the changes of the fork
 
-### Step 3: Port hand-written changes (Category B)
-
-Apply hand-written MVEL additions to upstream files. These are maintained
-as patch files in the `patches/` directory (if available), or can be
-identified by diffing the fork against its upstream base tag:
+Apply the difference between the fork and its base, not its commits one by one:
+the older ones add the MVEL nodes, and later ones remove them again.
 
 ```bash
-# Find hand-written changes (exclude generated files)
-git diff javaparser-parent-<old-version>..origin/main \
-  -- javaparser-core/src/main/java \
-  ':!**/visitor/Generic*' ':!**/visitor/Void*' ':!**/visitor/Clone*' \
-  ':!**/visitor/HashCode*' ':!**/visitor/Equals*' ':!**/visitor/Modifier*'
+git diff --binary javaparser-parent-<old> origin/main | git apply --3way
 ```
 
-Key files to check:
-- `ConcreteSyntaxModel.java`
-- `DefaultPrettyPrinterVisitor.java`
-- `PrettyPrintVisitor.java`
-- `DefaultVisitorAdapter.java`
-- `TypeExtractor.java`
+Resolve the conflicts:
 
-### Step 4: Add MVEL types to ALL_NODE_CLASSES
+- **generated files** (`*MetaModel.java`, and nodes where only `clone()`
+  conflicts): take the version of upstream, the generators add the rest
+  ```bash
+  git checkout --ours -- <file>
+  ```
+- **anything else**: look first whether upstream fixed the same problem. If so,
+  prefer its solution and keep our test.
 
-In `javaparser-core-metamodel-generator/src/main/java/.../MetaModelGenerator.java`,
-add all MVEL node classes to the `ALL_NODE_CLASSES` list.
+Look at the deleted files too. The update to 3.28.2 lost workflows, the
+publishing configuration and test binaries, which had to be restored later.
 
-### Step 5: Update pom.xml
+### Step 3: Update the version
 
-- Set version to `<upstream-version>-mvel3-1-SNAPSHOT`
-- Ensure groupId is `org.mvel.javaparser`
-
-### Step 6: Run the code generators
+Set it to `<new>-mvel3-1-SNAPSHOT` in all modules. The groupId stays
+`org.mvel.javaparser`.
 
 ```bash
-# Step 1: Generate metamodel (introspects node classes)
+./mvnw versions:set -DnewVersion=<new>-mvel3-1-SNAPSHOT -DgenerateBackupPoms=false
+```
+
+### Step 4: Run the code generators
+
+```bash
 ./run_core_metamodel_generator.sh
-# Or: mvnw -P run-generators (check which profile exists)
-
-# Step 2: Generate visitors, accept(), clone, etc.
-./run_core_generators.sh
+./run_core_generators.sh            # also formats the code
 ```
 
-This regenerates all Category A files — visitor interfaces, accept() methods,
-clone/hash/equals implementations — producing correct output for the new
-upstream version + MVEL types.
+Use JDK 17, as CI does: with JDK 21 the generators also change
+`TokenTypes.java`, which must not be committed. CI runs them again and fails if
+they change a file.
 
-### Step 7: Handle new upstream node types
-
-Check if upstream added new AST node types since the last update. MVEL's
-visitor adapters and default implementations may need handling for these:
+### Step 5: Build and test
 
 ```bash
-# Compare ALL_NODE_CLASSES between old and new upstream
-git diff javaparser-parent-<old>..javaparser-parent-<new> \
-  -- '**/MetaModelGenerator.java'
+./mvnw clean verify -PAlsoSlowTests
 ```
 
-New upstream nodes typically need no MVEL-specific handling — the generated
-visitor adapters provide defaults.
+Use JDK 17 here too. The tests of the symbol solver support JDK 18 at most, and
+CI skips them on JDK 21.
 
-### Step 8: Build and test
+Then check that nothing of MVEL came back. Only the poms, the workflows,
+`README_fork.md` and `doc/resolved-types-cache.md` may be listed:
 
 ```bash
-mvn clean install -DskipTests   # Verify compilation
-mvn test -pl javaparser-core    # Run core tests
+git grep -IilE "mvel|drools|\bdrl"
 ```
 
-Common compilation issues:
-- MVEL node classes using deprecated/removed upstream APIs
-- New required method overrides in base classes
-- Import changes from upstream package reorganization
-
-### Step 9: Release
+### Step 6: Build MVEL3 with it
 
 ```bash
-# Update version for release
-mvn versions:set -DnewVersion=<upstream-version>-mvel3-1
-
-# Build, test, deploy
-mvn clean deploy -P run-release
+cd /path/to/javaparser-mvel && ./mvnw clean install -DskipTests
 ```
 
-### Step 10: Update MVEL3 dependency
+In the `pom.xml` of MVEL3:
 
-In `mvel/pom.xml`:
 ```xml
-<javaparser.version><upstream-version>-mvel3-1</javaparser.version>
+<javaparser.version><new>-mvel3-1-SNAPSHOT</javaparser.version>
 ```
 
-Build and test MVEL3:
+Run the tests in both modes, as CI does:
+
 ```bash
 cd /path/to/mvel
-mvn clean test
+mvn clean verify -Dmvel3.bytecode=off
+mvn clean verify -Dmvel3.bytecode=prefer
 ```
 
-## Future Improvements
+What can break here:
 
-### Patch-based Category B management
+- **a new kind of node or a new property in JavaParser**: check
+  `Mvel3ToJavaParserVisitor` and its converters, `MVELPrintVisitor` and
+  `MVELToJavaRewriter`
+- **a changed constructor or method of `Node`, `Expression` or `Statement`**:
+  the nodes in `mvel3-ast` have to follow
+- **a changed base visitor**: the visitors generated by `mvel3-generators`
+  extend those of JavaParser
 
-Maintain hand-written changes as individual patch files:
-```
-patches/
-  concrete-syntax-model.patch
-  pretty-printer.patch
-  type-extractor.patch
-  visitor-adapter.patch
-```
+### Step 7: Merge and publish
 
-Apply during rebase: `git apply patches/*.patch`. When a patch fails, the
-conflict is scoped to exactly one concern.
+CI of MVEL3 builds `main` of the fork, so the fork has to be merged first. Each
+push to `main` of the fork publishes a snapshot (`snapshot-deploy.yml`).
 
-### Separate MVEL source root
+A release of the fork has a version without `-SNAPSHOT` and a tag of the same
+name, e.g. `3.25.5-mvel3-2`; pushing the tag creates a draft of the GitHub
+release. Afterwards set `javaparser.version` in MVEL3 to the released version.
 
-Move MVEL nodes to `javaparser-core/src/main/java-mvel/org/mvel3/`. Configure
-Maven with `build-helper-maven-plugin` to include both source roots. Makes
-Category C copying a single directory operation.
+## Changing the nodes of MVEL or DRL
 
-### CI canary
+This does not need a change of the fork.
 
-Weekly GitHub Action that checks whether MVEL nodes compile against the
-latest upstream javaparser release. Early warning of breaking changes.
+1. Write the node in `mvel3-ast`, with its `*MetaModel` class, and add it to
+   `MvelMetaModel` or `DrlMetaModel`. The metamodel classes say that they are
+   generated, but no generator writes them any more: edit them by hand.
+2. Add its name to `MVEL_NODE_NAMES` or `DRL_NODE_NAMES` in
+   `ExtensionGeneratorRunner`.
+3. Add it to `MvelTypeExtractor` and `MVELPrintVisitor`.
+4. Build. The visitors are generated from the metamodel.
+
+`ExtensionGeneratorRunner` can also write `accept`, `clone`, getters, setters,
+`remove` and `replace` into the nodes, if it gets the source directory of
+`mvel3-ast` as its second argument. **Look at the difference before you commit
+it, and keep only the node that you added:** it also rewrites existing nodes,
+and removes the calls of `notifyPropertyChange` that were written by hand. The
+cache of resolved types needs these to notice a change.
 
 ## Checklist
 
-- [ ] Branch created from upstream tag
-- [ ] MVEL source files copied (Category C)
-- [ ] Hand-written changes ported (Category B)
-- [ ] MVEL types added to ALL_NODE_CLASSES
-- [ ] pom.xml version/groupId updated
-- [ ] Metamodel generator run
-- [ ] Core generators run
-- [ ] New upstream node types checked
-- [ ] `mvn clean install` succeeds
-- [ ] `mvn test -pl javaparser-core` passes
-- [ ] Release deployed
-- [ ] MVEL3 dependency updated
-- [ ] MVEL3 tests pass
+- [ ] Branch created from the tag of upstream
+- [ ] Changes of the fork applied, and what upstream has fixed itself dropped
+- [ ] Workflows, publishing configuration and test binaries still there
+- [ ] Version updated, groupId unchanged
+- [ ] Both generators run with JDK 17, and a second run changes nothing
+- [ ] `./mvnw clean verify -PAlsoSlowTests` passes with JDK 17
+- [ ] No MVEL or DRL in the fork
+- [ ] MVEL3 tests pass with `-Dmvel3.bytecode=off` and `prefer`
+- [ ] Fork merged, then `javaparser.version` updated in MVEL3
 
 ## History
 
 | Date | From | To | Notes |
 |------|------|----|-------|
-| | 3.25.5-mvel3-2 | | Current version |
+| 2026-12-01 | 3.25.5-mvel3-2 | 3.28.2-mvel3-1-SNAPSHOT | The nodes of MVEL and DRL moved to MVEL3 in the weeks after |

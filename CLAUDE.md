@@ -101,7 +101,7 @@ Every feature must work in both compiled (transpiler) and interpreted modes. Whe
 
 ## Key Dependencies
 
-- **javaparser-core** (`3.25.5-mvel3-1`) — Custom fork (`org.mvel.javaparser` groupId) with MVEL-specific AST nodes
+- **javaparser-core** (`3.28.2-mvel3-1-SNAPSHOT`) — Custom fork (`org.mvel.javaparser` groupId) with extension points and symbol solver fixes; the MVEL and DRL AST nodes are in `mvel3-ast`, not in the fork
 - **antlr4-runtime** (`4.13.2`) — ANTLR4 parser runtime
 - **asm** (`9.7.1`) — Bytecode inspection (used in lambda extraction)
 - **drools-compiler** (`10.1.0`) — Used by `DrlToJavaRewriter` (may be removed in future)

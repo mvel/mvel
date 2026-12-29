@@ -23,7 +23,7 @@ MVEL2 is maintained separately in the [`mvel2` branch](https://github.com/mvel/m
 
 **Prerequisites**: JDK 17+, Maven 3.8.7+
 
-MVEL3 requires a [javaparser-mvel](https://github.com/mvel/javaparser-mvel) fork with MVEL-specific AST nodes. Build it first:
+MVEL3 requires a [javaparser-mvel](https://github.com/mvel/javaparser-mvel) fork, which has extension points and symbol solver fixes that JavaParser does not have yet. Build it first:
 ```bash
 git clone https://github.com/mvel/javaparser-mvel.git
 cd javaparser-mvel

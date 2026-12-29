@@ -21,7 +21,7 @@ MVEL source string
   → ANTLR4 Lexer/Parser (Mvel3Lexer.g4 / Mvel3Parser.g4, importing JavaLexer/JavaParser)
   → ANTLR4 parse tree
   → Mvel3ToJavaParserVisitor (delegates to specialised converter classes)
-  → JavaParser AST (including MVEL-specific nodes from javaparser-mvel fork)
+  → JavaParser AST (including MVEL-specific nodes from mvel3-ast)
   → VariableAnalyser (discovers used context variables and read properties)
   → MVELTranspiler (wraps in CompilationUnit with Evaluator<C,W,O> class)
   → EvalPre callback (injects variable-extraction statements for MAP/LIST/POJO)
@@ -59,9 +59,9 @@ a single, well-typed AST with JavaParser's symbol solver available.
 MVEL-specific AST nodes (`NullSafeFieldAccessExpr`, `NullSafeMethodCallExpr`,
 `BigDecimalLiteralExpr`, `ModifyStatement`, `WithStatement`,
 `CompactWithExpression`, `InlineCastExpr`, `ListCreationLiteralExpression`,
-`MapCreationLiteralExpression`, `TemporalLiteralExpr`, `HalfBinaryExpr`,
-`DrlNameExpr`, etc.) live in the javaparser-mvel fork under
-`org.mvel3.parser.ast.expr`.
+`MapCreationLiteralExpression`, `HalfBinaryExpr`, `DrlNameExpr`, etc.) live
+in the module `mvel3-ast` under `org.mvel3.parser.ast.expr`. The
+javaparser-mvel fork has none of them, only the extension points they use.
 
 ### Three context shapes (MAP / LIST / POJO)
 
@@ -397,4 +397,4 @@ Tracked in `README.md` / `CLAUDE.md`. Notable gaps that affect design:
 | `org.mvel3.lambdaextractor` | `LambdaCatalog`, `LambdaRuntime`, `LambdaKey`, `LambdaArtifactStore`/`Loader`, `LambdaPersistenceManager`, `LambdaRegistryStore`, `VariableNameNormalizerVisitor` |
 | `org.mvel3.javalambda` | Java-source lambda extraction and deduplication with a local catalog, registry-source generation, and source rewriting; separate from evaluator classfile persistence |
 | `org.mvel3.util` | `TypeResolver`, `ClassTypeResolver`, `ClassUtils`, `MethodUtils` |
-| `org.mvel3.parser.ast.expr` (javaparser-mvel fork) | MVEL-specific AST nodes: `NullSafeFieldAccessExpr`, `CompactWithExpression`, `BigDecimalLiteralExpr`, `ModifyStatement`, `InlineCastExpr`, `TemporalLiteralExpr`, etc. |
+| `org.mvel3.parser.ast.expr` (`mvel3-ast`) | MVEL-specific AST nodes: `NullSafeFieldAccessExpr`, `CompactWithExpression`, `BigDecimalLiteralExpr`, `ModifyStatement`, `InlineCastExpr`, etc. |
