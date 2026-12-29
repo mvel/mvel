@@ -172,6 +172,7 @@ covers: mvel/mvel#770
 - [ ] mvel/mvel#771 — fallback-report-file (S/Low)
 - [ ] mvel/mvel#772 — incremental-compilation (M/High)
 - [ ] mvel/mvel#500 — mvel-repl (L/High)
+- [ ] mvel/mvel#777 — member-record-declarations-inside-classes
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
