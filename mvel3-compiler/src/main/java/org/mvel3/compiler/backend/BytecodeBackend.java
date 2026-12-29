@@ -3,6 +3,7 @@ package org.mvel3.compiler.backend;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
+import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
@@ -179,6 +180,12 @@ public class BytecodeBackend {
                 access    = Opcodes.ACC_ENUM | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER;
                 superName = "java/lang/Enum";
                 for (ClassOrInterfaceType impl : ed.getImplementedTypes()) {
+                    interfaces.add(qualifyInternalName(impl, pkgPrefix));
+                }
+            } else if (type instanceof RecordDeclaration rd) {
+                access    = Opcodes.ACC_RECORD | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER;
+                superName = "java/lang/Record";
+                for (ClassOrInterfaceType impl : rd.getImplementedTypes()) {
                     interfaces.add(qualifyInternalName(impl, pkgPrefix));
                 }
             }
