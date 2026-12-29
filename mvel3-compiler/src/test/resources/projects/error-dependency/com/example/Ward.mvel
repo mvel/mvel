@@ -1,0 +1,9 @@
+package com.example;
+
+class Ward {
+    Patient patient;
+
+    String getPatientInfo() {
+        return "ward";
+    }
+}
