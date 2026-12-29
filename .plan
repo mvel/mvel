@@ -165,8 +165,8 @@ covers: mvel/mvel#775
 - [x] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med)
 - [x] mvel/mvel#770 — top-level-record-declarations (M/Med)
 - [x] mvel/mvel#774 — sealed-class-interface-support (M/Med)
-- [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med) ← done on issue-776-cross-file-verification-tests
-- [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low) ← done on issue-768-negative-it-require-mode-failure
+- [x] mvel/mvel#776 — cross-file-verification-tests (S/Med)
+- [x] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
 - [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low) ← done on issue-773-annotation-preservation-tests
 - [ ] mvel/mvel#775 — multi-file-error-recovery (M/High) ← active
 - [ ] mvel/mvel#771 — fallback-report-file (S/Low)
