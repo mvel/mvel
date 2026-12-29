@@ -82,7 +82,7 @@ Its neighbour ASI02 is about harm done with permitted tools. **A policy does not
 
 ## 5. What the sandbox needs from the common IR
 
-To be agreed with the session that does the IR work.
+To be agreed with the session that does the IR work. The [brief for that session](2026-12-29-ir-brief.md) is newer and more exact; where they differ, it holds.
 
 1. **Every member is spelled out:** owner, name, descriptor, and the class that *declares* it. Today's `Call` has the first
    three.
