@@ -17,6 +17,11 @@ import java.util.function.Function;
  */
 abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
 
+    @Override
+    public final Values session() {
+        return values;
+    }
+
     /** An entry in its map. */
     static final class Node<K, V> extends ScriptEntry<K, V> {
         final ScriptMap<K, V> map;
@@ -61,6 +66,11 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
         this.values = values;
         this.meter  = values.meter;
         meter.object(10);
+    }
+
+    /** Goes up with each change of the number of entries. */
+    int changes() {
+        return changes;
     }
 
     /** The number of entries, not charged. */
@@ -301,12 +311,12 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     public void forEach(BiConsumer<? super K, ? super V> action) {
         Objects.requireNonNull(action);
         meter.step();
-        int expected = changes;
+        int expected = changes();
         for (Iterator<Node<K, V>> all = nodes(); all.hasNext(); ) {
             Node<K, V> node = all.next();
             meter.step();
             action.accept(cast(node.key), cast(node.value));
-            if (changes != expected) {throw ScriptCollection.changedInLoop();}
+            if (changes() != expected) {throw ScriptCollection.changedInLoop();}
         }
     }
 

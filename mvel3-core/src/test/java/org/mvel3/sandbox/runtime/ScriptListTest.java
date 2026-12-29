@@ -326,7 +326,7 @@ class ScriptListTest {
     void eachMethodAScriptCanCallIsOurOwn() {
         List<String> granted = List.of("size", "isEmpty", "toArray", "add", "contains", "remove", "containsAll", "addAll", "removeAll", "retainAll", "clear", "stream", "removeIf", "get", "set",
                                        "indexOf", "lastIndexOf", "subList", "replaceAll", "sort", "iterator", "forEach", "equals", "hashCode", "toString");
-        for (Class<?> type : List.of(ScriptArrayList.class, FixedList.class, ArrayView.class, PartOfList.class)) {
+        for (Class<?> type : List.of(ScriptArrayList.class, FixedList.class, ArrayView.class, PartOfList.class, HostList.class, HostEnds.OfList.class)) {
             for (Method method : type.getMethods()) {
                 if (!granted.contains(method.getName())) {continue;}
                 assertThat(method.getDeclaringClass().getPackage()).as(method.toString()).isEqualTo(ScriptList.class.getPackage());

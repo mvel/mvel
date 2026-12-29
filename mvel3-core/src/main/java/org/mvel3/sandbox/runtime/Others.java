@@ -11,6 +11,16 @@ public interface Others {
 
     String text(Object object);
 
+    /** What the host gets for an object that is no value and no collection. Refuses lambdas and objects of the script, unless the policy allows them. */
+    default Object leave(Object object) {
+        throw refused("passing it to the application", object);
+    }
+
+    /** Refuses a key if a collection of the host may not call its equals, hashCode or compareTo. Not asked for objects that have only those of {@link Object}. */
+    default void checkKey(Object key) {
+        throw refused("equals and hashCode", key);
+    }
+
     /** Allows nothing. */
     Others REFUSE = new Others() {
         @Override
@@ -32,9 +42,9 @@ public interface Others {
         public String text(Object object) {
             throw refused("toString", object);
         }
-
-        private SecurityException refused(String member, Object object) {
-            return new SecurityException(object.getClass().getName() + ": " + member + " is not granted");
-        }
     };
+
+    private static SecurityException refused(String member, Object object) {
+        return new SecurityException(object.getClass().getName() + ": " + member + " is not granted");
+    }
 }

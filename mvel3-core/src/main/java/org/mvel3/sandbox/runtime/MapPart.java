@@ -32,7 +32,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
 
     @Override
     final int changes() {
-        return map.changes;
+        return map.changes();
     }
 
     @Override
@@ -52,7 +52,11 @@ abstract class MapPart<E> extends ScriptCollection<E> {
         meter.steps(size >> 2);
         Object[] result = new Object[size];
         int      i      = 0;
-        for (Iterator<Node<Object, Object>> all = map.nodes(); all.hasNext(); ) {result[i++] = part(all.next());}
+        for (Iterator<Node<Object, Object>> all = map.nodes(); all.hasNext(); ) {
+            if (i == size) {throw changedInLoop();}
+            result[i++] = part(all.next());
+        }
+        if (i != size) {throw changedInLoop();} // can happen in a map of the host that another thread changes
         return result;
     }
 
@@ -159,7 +163,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
 
     private final class Parts implements Iterator<E> {
         private final Iterator<Node<Object, Object>> nodes    = map.nodes();
-        private       int                            expected = map.changes;
+        private       int                            expected = map.changes();
         private       boolean                        canRemove;
 
         @Override
@@ -184,7 +188,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
             checkChanges(expected);
             nodes.remove();
             canRemove = false;
-            expected  = map.changes;
+            expected  = map.changes();
         }
     }
 

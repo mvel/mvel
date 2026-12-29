@@ -131,7 +131,7 @@ public final class Meter implements AutoCloseable {
 
     /** An object with so many fields, or an array with so many slots. */
     void object(long slots) {
-        memory(slots > (Long.MAX_VALUE >> 4) ? Long.MAX_VALUE : OBJECT + SLOT * slots);
+        memory(slots < 0 || slots > (Long.MAX_VALUE >> 4) ? Long.MAX_VALUE : OBJECT + SLOT * slots);
     }
 
     void memory(long bytes) {
@@ -172,7 +172,7 @@ public final class Meter implements AutoCloseable {
         if (over != null) {throw over(over);}
     }
 
-    private LimitReached over(Limit limit) {
+    LimitReached over(Limit limit) {
         if (over == null) {usedWhenOver = limit == Limit.STEPS ? maxSteps : given - left;}
         over = limit;
         left = -1;

@@ -54,7 +54,7 @@ final class Values {
 
     final Meter meter;
 
-    private final Others               others;
+    final         Others               others;
     private       Map<Object, Integer> numbers;
 
     Values(Meter meter, Others others) {
@@ -214,6 +214,15 @@ final class Values {
         if (!type.isHidden()) {return name;}
         int lambda = name.indexOf("$$Lambda");
         return lambda >= 0 ? name.substring(0, lambda) + "$$Lambda" : name.substring(0, name.indexOf('/'));
+    }
+
+    /** Texts, numbers, dates and the like, which never change. Enum constants of the host count, too. */
+    static boolean isPlain(Object object) {
+        return object == null || object instanceof String || object instanceof Enum || isSmall(object) || isNumber(object.getClass());
+    }
+
+    static boolean isComparedByIdentity(Object object) {
+        return IS_IDENTITY.get(object.getClass());
     }
 
     private static boolean isSmall(Object object) {

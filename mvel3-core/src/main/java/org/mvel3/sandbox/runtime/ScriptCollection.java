@@ -24,6 +24,11 @@ abstract class ScriptCollection<E> implements Collection<E>, ScriptValue {
         this.meter  = values.meter;
     }
 
+    @Override
+    public final Values session() {
+        return values;
+    }
+
     /** The number of elements, not charged. */
     abstract int count();
 

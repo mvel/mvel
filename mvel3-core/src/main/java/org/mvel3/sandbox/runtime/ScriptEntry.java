@@ -16,6 +16,11 @@ abstract class ScriptEntry<K, V> implements Map.Entry<K, V>, ScriptValue {
     }
 
     @Override
+    public final Values session() {
+        return values;
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public K getKey() {
         values.meter.step();

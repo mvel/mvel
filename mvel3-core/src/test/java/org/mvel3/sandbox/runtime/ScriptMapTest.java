@@ -404,7 +404,8 @@ class ScriptMapTest {
         List<String> notGranted = List.of("wait", "notify", "notifyAll", "getClass", "reversed", "sequencedKeySet", "sequencedValues", "sequencedEntrySet", "putFirst", "putLast", "comparator");
         List<Method> foreign    = new ArrayList<>();
         for (Class<?> type : List.of(ScriptHashMap.class, ScriptLinkedHashMap.class, FixedMap.class, ScriptTreeMap.class, ScriptHashSet.class, ScriptLinkedHashSet.class, KeySet.class, KeySet.Fixed.class,
-                                     MapPart.OfValues.class, MapPart.OfEntries.class, ScriptDeque.class, ScriptEntry.Fixed.class, ScriptMap.Node.class)) {
+                                     MapPart.OfValues.class, MapPart.OfEntries.class, ScriptDeque.class, ScriptEntry.Fixed.class, ScriptMap.Node.class,
+                                     HostCollection.class, HostTable.OfMap.class, HostSet.class, HostEnds.OfDeque.class)) {
             for (Method method : type.getMethods()) {
                 boolean isStatic  = java.lang.reflect.Modifier.isStatic(method.getModifiers());
                 boolean isCovered = method.getDeclaringClass().getPackage() == ScriptMap.class.getPackage();

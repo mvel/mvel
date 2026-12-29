@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 5 are done, and their code is reviewed.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 7 are done; the code of 1 to 5 is reviewed.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -191,8 +191,8 @@ Each step ends with its tests passing and a commit. The review of the code comes
 3. **`ScriptList`** and its subclasses, with iterator and sorting; `Values` for lists. Done.
 4. **Measure a loop over a list** against `ArrayList`. If it is much more than 10 % slower, the way of charging changes now, before anything else is built on it. Done, see "What was measured".
 5. **`Table`, maps, sets**, with the views `keySet`, `values`, `entrySet`; `ScriptTreeMap`, `ScriptDeque`. Done.
-6. **`Boundary`, `HostObjects`,** leaving.
-7. **Host views for reading.**
+6. **`Boundary`, `HostObjects`,** leaving. Done.
+7. **Host views for reading.** Done.
 8. **Host views for changing:** lists, then maps and sets with decision 2.
 9. **`ScriptCollections`,** and the test that nothing in `values.txt` is missing.
 10. **Measure** decision 4 for each operation. Documentation: also the design (6.2, 6.4, 8.1, 8.3) and rule 2 of the values list, which change if this plan is agreed.
@@ -263,6 +263,12 @@ The IR's own check in each loop turn is not in these numbers. **When the IR buil
 - `hasNext()` charges nothing, as it would double the cost of a loop. Each turn of a loop is charged anyway, by `next()` or by the IR.
 - `ScriptTreeMap` searches only once for each change. The JDK's map needs a second search; the comparator repeats its answers there.
 - Meters that are open inside each other share the depth, since they share a stack.
+
+- `HostObjects` is a map inside `Boundary`. A host map or set is a `ScriptMap` that looks things up in the host's (`HostTable`); so `keySet`, `equals`, printing and the refusal of changes are the same code as for the script's own.
+- **A `LinkedList` comes in as a list that is also a `Deque`,** since much code declares it as a queue. `HostEnds` has the methods of a deque for reading.
+- A change by the host during a loop is noticed by the size, or by the host's own iterator. If the host replaces an element, the loop simply sees the new one.
+- Views for reading have no lock: nothing can be changed through them. Step 8 needs one for each host collection.
+- For a lookup in a host map or set, the clock is read each time, whatever the class of its keys.
 
 ## Review of the code of steps 1 to 5
 
