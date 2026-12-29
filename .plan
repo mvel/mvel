@@ -10,8 +10,8 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: issue-776-cross-file-verification-tests
-covers: mvel/mvel#776
+branch: issue-768-negative-it-require-mode-failure
+covers: mvel/mvel#768
 
 ## Queue
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
@@ -165,8 +165,8 @@ covers: mvel/mvel#776
 - [x] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med)
 - [x] mvel/mvel#770 — top-level-record-declarations (M/Med)
 - [x] mvel/mvel#774 — sealed-class-interface-support (M/Med)
-- [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med) ← active
-- [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
+- [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med) ← done on issue-776-cross-file-verification-tests
+- [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low) ← active
 - [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low)
 - [ ] mvel/mvel#775 — multi-file-error-recovery (M/High)
 - [ ] mvel/mvel#771 — fallback-report-file (S/Low)

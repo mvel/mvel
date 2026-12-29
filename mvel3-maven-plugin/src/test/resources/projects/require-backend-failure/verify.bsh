@@ -1,0 +1,32 @@
+import java.io.*;
+import java.nio.file.*;
+
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()));
+
+// Error must mention the unsupported construct
+if (!log.contains("annotation")) {
+    throw new RuntimeException("Expected 'annotation' in build log — the unsupported construct");
+}
+
+// Error must reference the .mvel source file
+if (!log.contains("AnnotatedService.mvel")) {
+    throw new RuntimeException("Expected 'AnnotatedService.mvel' in build log");
+}
+
+// Error must mention require mode
+if (!log.contains("backend=require")) {
+    throw new RuntimeException("Expected 'backend=require' in build log");
+}
+
+// No class files should be produced
+File classesDir = new File(basedir, "target/classes/com/example/hospital");
+if (classesDir.exists()) {
+    File[] files = classesDir.listFiles();
+    if (files != null) {
+        for (int i = 0; i < files.length; i++) {
+            if (files[i].getName().endsWith(".class")) {
+                throw new RuntimeException("No .class files should be produced, but found: " + files[i].getName());
+            }
+        }
+    }
+}
