@@ -161,8 +161,8 @@ covers: mvel/mvel#770
 - [x] mvel/mvel#735 — mvel-file-interpreter (L/High) ← done on issue-735-mvel-file-interpreter
 - [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← done on issue-736-mvel3-maven-plugin
 - [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← done on issue-731-direct-to-bytecode
-- [ ] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med) ← done on issue-767-static-nested-class-support
-- [ ] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med) ← done on issue-767-static-nested-class-support
+- [x] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med) ← done on issue-767-static-nested-class-support
+- [x] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med) ← done on issue-767-static-nested-class-support
 - [ ] mvel/mvel#770 — top-level-record-declarations (M/Med) ← active
 - [ ] mvel/mvel#774 — sealed-class-interface-support (M/Med)
 - [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med)
