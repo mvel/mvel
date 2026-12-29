@@ -11,7 +11,7 @@ for the steps that use them: `allowOperator`, `allowSchema`, `SandboxListener`, 
 > **Danger: a policy that does nothing looks like protection.** So nothing in this step takes a policy and runs a script. The Javadoc
 > of `SandboxPolicy` starts with "Not enforced yet", and `SECURITY.md` stays as it is.
 
-**Status:** the code is done (2026-12-29); the full build on each JDK is left to do. The section at the end says where the code differs from the plan.
+**Status:** done on 2026-12-29. The section at the end says where the code differs from the plan.
 
 ## Rules for all tasks
 
@@ -175,7 +175,7 @@ The two checks that were done by hand become tests.
 
 - [x] `docs/DESIGN.md`: a short section on the package, saying that nothing enforces a policy yet.
 - [x] Design document: decisions 1 to 6, if agreed, and step 3 marked as done.
-- [ ] The full build runs: `mvn clean install`, on Java 17 and on the newest JDK of the CI.
+- [x] The full build runs: `mvn clean verify`, on Java 17 and on the newest JDK of the CI (25). Run on 2026-12-29 at `f71e912`.
 
 ## Done when
 
