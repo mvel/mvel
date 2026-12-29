@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">Parity Test Pattern: Two Backends, One Assertion Set</text>
+
+  <!-- Source -->
+  <rect x="280" y="44" width="160" height="36" rx="4" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.5"/>
+  <text x="360" y="67" text-anchor="middle" font-weight="600" fill="#1a73e8">.mvel source files</text>
+
+  <!-- Frontend -->
+  <line x1="360" y1="80" x2="360" y2="104" stroke="#666" marker-end="url(#arrow)"/>
+  <rect x="260" y="104" width="200" height="36" rx="4" fill="#f0f0f0" stroke="#888" stroke-width="1"/>
+  <text x="360" y="127" text-anchor="middle" fill="#444">MvelProjectCompiler</text>
+
+  <!-- Split -->
+  <line x1="360" y1="140" x2="360" y2="156" stroke="#666"/>
+  <line x1="200" y1="156" x2="520" y2="156" stroke="#666"/>
+  <line x1="200" y1="156" x2="200" y2="170" stroke="#666" marker-end="url(#arrow)"/>
+  <line x1="520" y1="156" x2="520" y2="170" stroke="#666" marker-end="url(#arrow)"/>
+
+  <!-- Javac backend -->
+  <rect x="110" y="170" width="180" height="36" rx="4" fill="#e6f4ea" stroke="#34a853" stroke-width="1.5"/>
+  <text x="200" y="193" text-anchor="middle" font-weight="600" fill="#137333">TranspileBackend</text>
+  <text x="200" y="224" text-anchor="middle" font-size="11" fill="#666">(javac compilation)</text>
+
+  <!-- Bytecode backend -->
+  <rect x="430" y="170" width="180" height="36" rx="4" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="520" y="193" text-anchor="middle" font-weight="600" fill="#e37400">BytecodeBackend</text>
+  <text x="520" y="224" text-anchor="middle" font-size="11" fill="#666">(IR → ASM emission)</text>
+
+  <!-- Results -->
+  <line x1="200" y1="230" x2="200" y2="250" stroke="#666" marker-end="url(#arrow)"/>
+  <line x1="520" y1="230" x2="520" y2="250" stroke="#666" marker-end="url(#arrow)"/>
+
+  <rect x="130" y="250" width="140" height="30" rx="4" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="200" y="270" text-anchor="middle" font-size="12" fill="#137333">bytecode + metadata</text>
+
+  <rect x="450" y="250" width="140" height="30" rx="4" fill="#fef7e0" stroke="#f9ab00"/>
+  <text x="520" y="270" text-anchor="middle" font-size="12" fill="#e37400">bytecode only</text>
+
+  <!-- Merge to assertions -->
+  <line x1="200" y1="280" x2="200" y2="296" stroke="#666"/>
+  <line x1="520" y1="280" x2="520" y2="296" stroke="#666"/>
+  <line x1="200" y1="296" x2="520" y2="296" stroke="#666"/>
+  <line x1="360" y1="296" x2="360" y2="310" stroke="#666" marker-end="url(#arrow)"/>
+
+  <rect x="230" y="310" width="260" height="30" rx="4" fill="#fce8e6" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="360" y="330" text-anchor="middle" font-weight="600" fill="#c5221f">verify identical runtime behavior</text>
+</svg>

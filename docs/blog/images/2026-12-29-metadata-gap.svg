@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 300" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <!-- Title -->
+  <text x="310" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">Bytecode Backend: What Survives, What Doesn't</text>
+
+  <!-- Headers -->
+  <text x="30" y="60" font-weight="600" fill="#444">Feature</text>
+  <text x="310" y="60" text-anchor="middle" font-weight="600" fill="#137333">javac</text>
+  <text x="500" y="60" text-anchor="middle" font-weight="600" fill="#e37400">bytecode</text>
+
+  <line x1="20" y1="70" x2="600" y2="70" stroke="#ddd"/>
+
+  <!-- Runtime behavior -->
+  <rect x="20" y="78" width="580" height="90" rx="4" fill="#f0faf0" fill-opacity="0.5"/>
+  <text x="30" y="100" fill="#333">Class instantiation</text>
+  <text x="310" y="100" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+  <text x="500" y="100" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+
+  <text x="30" y="125" fill="#333">Method dispatch + polymorphism</text>
+  <text x="310" y="125" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+  <text x="500" y="125" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+
+  <text x="30" y="150" fill="#333">Cross-file type resolution</text>
+  <text x="310" y="150" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+  <text x="500" y="150" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+
+  <text x="590" y="130" text-anchor="end" font-size="11" fill="#666" font-style="italic">runtime</text>
+
+  <line x1="20" y1="174" x2="600" y2="174" stroke="#ddd" stroke-dasharray="4,3"/>
+
+  <!-- Metadata -->
+  <rect x="20" y="182" width="580" height="110" rx="4" fill="#fef7e0" fill-opacity="0.4"/>
+  <text x="30" y="204" fill="#333">Generic type parameters</text>
+  <text x="310" y="204" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+  <text x="500" y="204" text-anchor="middle" fill="#c5221f" font-size="16">✗</text>
+  <text x="560" y="204" font-size="11" fill="#888">#784</text>
+
+  <text x="30" y="229" fill="#333">@Deprecated (RUNTIME retention)</text>
+  <text x="310" y="229" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+  <text x="500" y="229" text-anchor="middle" fill="#c5221f" font-size="16">✗</text>
+  <text x="560" y="229" font-size="11" fill="#888">#785</text>
+
+  <text x="30" y="254" fill="#333">Parameter annotations</text>
+  <text x="310" y="254" text-anchor="middle" fill="#137333" font-size="16">✓</text>
+  <text x="500" y="254" text-anchor="middle" fill="#c5221f" font-size="16">✗</text>
+  <text x="560" y="254" font-size="11" fill="#888">#785</text>
+
+  <text x="30" y="279" fill="#333">@Override / @SuppressWarnings (SOURCE)</text>
+  <text x="310" y="279" text-anchor="middle" fill="#888" font-size="16">—</text>
+  <text x="500" y="279" text-anchor="middle" fill="#888" font-size="16">—</text>
+  <text x="560" y="279" font-size="11" fill="#888">correct</text>
+
+  <text x="590" y="240" text-anchor="end" font-size="11" fill="#666" font-style="italic">metadata</text>
+</svg>

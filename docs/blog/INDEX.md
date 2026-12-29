@@ -92,3 +92,4 @@
 | [2026-12-29-mdp01-member-types-enum-bodies.md](2026-12-29-mdp01-member-types-enum-bodies.md) | 2026-12-29 | Member types and enum constant bodies in the bytecode backend |
 | [2026-12-29-mdp02-records-join-the-bytecode-backend.md](2026-12-29-mdp02-records-join-the-bytecode-backend.md) | 2026-12-29 | Top-level record declarations in the bytecode backend — dispatch, cross-file resolution, constructor access |
 | [2026-12-29-mdp05-sealed-types-bytecode.md](2026-12-29-mdp05-sealed-types-bytecode.md) | 2026-12-29 | Sealed class and interface support in the bytecode backend — PermittedSubclasses emission, forward reference resolution for local types |
+| [2026-12-29-mdp06-verification-and-the-metadata-gap.md](2026-12-29-mdp06-verification-and-the-metadata-gap.md) | 2026-12-29 | Cross-file parity tests reveal bytecode backend metadata gap: annotations and generic signatures not preserved |
