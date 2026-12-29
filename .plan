@@ -10,8 +10,8 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: 0
-covers: mvel/mvel#500
+branch: 
+covers: mvel/mvel#770
 
 ## Queue
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
@@ -161,9 +161,9 @@ covers: mvel/mvel#500
 - [x] mvel/mvel#735 — mvel-file-interpreter (L/High) ← done on issue-735-mvel-file-interpreter
 - [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← done on issue-736-mvel3-maven-plugin
 - [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← done on issue-731-direct-to-bytecode
-- [ ] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med) ← active
-- [ ] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med)
-- [ ] mvel/mvel#770 — top-level-record-declarations (M/Med)
+- [ ] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med) ← done on issue-767-static-nested-class-support
+- [ ] mvel/mvel#769 — enum-constants-with-args-and-bodies (S/Med) ← done on issue-767-static-nested-class-support
+- [ ] mvel/mvel#770 — top-level-record-declarations (M/Med) ← active
 - [ ] mvel/mvel#774 — sealed-class-interface-support (M/Med)
 - [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med)
 - [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
