@@ -46,7 +46,9 @@ public final class IrEmitter {
         this.hierarchy = hierarchy;
     }
 
-    /** @param nest the class around all others, and then those; just the one class if it has none in it */
+    /**
+     * @param nest the class around all others, and then those; just the one class if it has none in it
+     */
     public byte[] emit(Ir.ClassDef c, List<Ir.ClassDef> nest) {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
             @Override
@@ -70,6 +72,11 @@ public final class IrEmitter {
             }
             String innerOuter = nested.isMember ? nested.outerName : null;
             cw.visitInnerClass(nested.name, innerOuter, nested.simpleName, nested.innerAccess);
+        }
+        if (c.permittedSubclasses != null) {
+            for (String permitted : c.permittedSubclasses) {
+                cw.visitPermittedSubclass(permitted);
+            }
         }
         if (c.components != null) {
             for (Ir.FieldDef f : c.components) {

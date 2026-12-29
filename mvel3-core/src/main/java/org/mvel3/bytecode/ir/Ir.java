@@ -69,6 +69,11 @@ public final class Ir {
         public int innerAccess;
         /** For a record, its components; otherwise null. */
         public List<FieldDef> components;
+        /**
+         * For a sealed type, internal names of permitted subclasses; otherwise null.
+         */
+        public List<String>   permittedSubclasses;
+
     }
 
     public static final class FieldDef {
