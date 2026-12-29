@@ -143,8 +143,7 @@ public final class Values {
             if (type == String.class) {
                 meter.bulk(Math.min(((String) left).length(), ((String) right).length()));
             } else if (isNumber(type)) {
-                meter.steps(square(left) + square(right)); // different scales have to be made equal
-                meter.memory(4 * (bytes(left) + bytes(right)));
+                NumberWork.ADD.charge(this, digits(left) + digits(right)); // different scales have to be made equal
             }
             @SuppressWarnings("unchecked")
             int result = ((Comparable<Object>) left).compareTo(right);
@@ -183,9 +182,7 @@ public final class Values {
             meter.object(4); // the text of its own
             out.add(object.toString());
         } else if (isNumber(object.getClass())) {
-            meter.steps(3 * square(object));
-            long bytes = bytes(object);
-            meter.memory(64 * (bytes + 8) + (bytes * bytes >> 5)); // each group of digits is divided off, which makes a new number
+            NumberWork.PRINT.charge(this, digits(object));
             out.add(object.toString());
         } else {
             meter.enter();
@@ -244,10 +241,8 @@ public final class Values {
         return digits.bitLength() >> 3;
     }
 
-    /** For work that grows with the square of the digits. A scale counts as digits. */
-    private long square(Object number) {
-        long size = (bytes(number) + (number instanceof BigDecimal decimal ? Math.abs((long) decimal.scale()) / 2 : 0)) >> 5;
-        return size * size;
+    private static long digits(Object number) {
+        return number instanceof BigDecimal decimal ? NumberWork.digits(decimal) : NumberWork.digits((BigInteger) number);
     }
 
     private static boolean isOfObject(Class<?> type, String method, Class<?>... parameters) {

@@ -60,6 +60,10 @@ public final class ScriptErrors {
         return new IllegalArgument(message);
     }
 
+    static NumberFormatException numberFormat(String message) {
+        return new NumberFormat(message);
+    }
+
     public static RuntimeException newRuntimeException(Values values) {
         return newRuntimeException(values, null);
     }
@@ -181,6 +185,24 @@ public final class ScriptErrors {
         private static final long serialVersionUID = 1L;
 
         Arithmetic(String message) {
+            super(message);
+        }
+
+        @Override
+        public Throwable fillInStackTrace() {
+            return this;
+        }
+
+        @Override
+        public String toString() {
+            return text(this);
+        }
+    }
+
+    private static final class NumberFormat extends NumberFormatException implements OfScript {
+        private static final long serialVersionUID = 1L;
+
+        NumberFormat(String message) {
             super(message);
         }
 

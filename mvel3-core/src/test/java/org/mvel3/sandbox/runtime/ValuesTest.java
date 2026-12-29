@@ -219,7 +219,7 @@ class ValuesTest {
         assertThat(steps(v -> v.compare(text, text + "b"))).isBetween(1000L, 1010L);
         assertThat(steps(v -> v.equal(number, number.add(BigInteger.ZERO).negate()))).isBetween(1000L, 1010L);
         MeterTest.assertOver(Limit.STEPS, () -> steps(v -> v.text(number)));
-        MeterTest.assertOver(Limit.STEPS, () -> steps(v -> v.compare(BigDecimal.ONE, new BigDecimal("1E+1000000"))));
+        assertThat(steps(v -> v.compare(BigDecimal.ONE, new BigDecimal("1E+1000000")))).as("Java sees from the scales which is larger").isLessThan(5);
         MeterTest.assertOver(Limit.MEMORY, () -> steps(v -> v.text(Optional.of("a".repeat(20_000_000)))));
     }
 

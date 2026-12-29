@@ -35,7 +35,7 @@ class GuardsTest {
                || BaseStream.class.isAssignableFrom(type) || BaseStream.class.isAssignableFrom(typeOf(member)) || type == Collectors.class;
     }
 
-    private static final List<String> MISSING = List.of("Arrays", "Number", "Boolean", "Byte", "Short", "Integer", "Long", "Float", "Double", "Math", "BigInteger", "BigDecimal", "UUID", "Duration", "ZoneId", "ZoneOffset", "TemporalAdjusters");
+    private static final List<String> MISSING = List.of("Arrays", "UUID", "Duration", "ZoneId", "ZoneOffset", "TemporalAdjusters");
 
     private static Class<?> typeOf(Member member) {
         return member instanceof Method method ? method.getReturnType() : member instanceof Field field ? field.getType() : ((Constructor<?>) member).getDeclaringClass();
