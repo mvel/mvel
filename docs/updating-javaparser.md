@@ -68,6 +68,10 @@ the older ones add the MVEL nodes, and later ones remove them again.
 git diff --binary javaparser-parent-<old> origin/main | git apply --3way
 ```
 
+`git merge --no-commit --no-ff javaparser-parent-<new>` on a branch from
+`origin/main` gives the same conflicts, and keeps the history. In a merge the
+fork is `--ours` and upstream `--theirs`, the other way round than below.
+
 Resolve the conflicts:
 
 - **generated files** (`*MetaModel.java`, and nodes where only `clone()`
@@ -77,6 +81,11 @@ Resolve the conflicts:
   ```
 - **anything else**: look first whether upstream fixed the same problem. If so,
   prefer its solution and keep our test.
+
+Read what merges without a conflict too, above all in `MethodResolutionLogic` and
+in the methods that code of the fork calls: a method can return something else
+than before. In 3.29.0 `ReferenceTypeImpl.getDeclaredMethods()` began to replace
+the type parameters, which the fork did itself after calling it.
 
 Look at the deleted files too. The update to 3.28.2 lost workflows, the
 publishing configuration and test binaries, which had to be restored later.
@@ -107,8 +116,7 @@ they change a file.
 ./mvnw clean verify -PAlsoSlowTests
 ```
 
-Use JDK 17 here too. The tests of the symbol solver support JDK 18 at most, and
-CI skips them on JDK 21.
+Run them with JDK 17 and with JDK 21, as CI does.
 
 Then check that nothing of MVEL came back. Only the poms, the workflows,
 `README_fork.md` and `doc/resolved-types-cache.md` may be listed:
@@ -206,3 +214,4 @@ mvn org.codehaus.mojo:exec-maven-plugin:3.5.0:java -pl mvel3-generators \
 | Date | From | To | Notes |
 |------|------|----|-------|
 | 2026-12-01 | 3.25.5-mvel3-2 | 3.28.2-mvel3-1-SNAPSHOT | The nodes of MVEL and DRL moved to MVEL3 in the weeks after |
+| 2026-12-29 | 3.28.2-mvel3-1-SNAPSHOT | 3.29.0-mvel3-1-SNAPSHOT | A merge. `NameExpr.resolve()` also returns types now: use `IrBuilder.variableOf` where only a variable is meant. JavaParser has its own `LocalEnumDeclarationStmt`, which replaced the one of MVEL and `LocalEnumSolver` |

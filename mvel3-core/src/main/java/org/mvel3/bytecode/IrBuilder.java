@@ -82,6 +82,7 @@ import com.github.javaparser.ast.stmt.ForStmt;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.stmt.LabeledStmt;
 import com.github.javaparser.ast.stmt.LocalClassDeclarationStmt;
+import com.github.javaparser.ast.stmt.LocalEnumDeclarationStmt;
 import com.github.javaparser.ast.stmt.LocalRecordDeclarationStmt;
 import com.github.javaparser.ast.stmt.ReturnStmt;
 import com.github.javaparser.ast.stmt.Statement;
@@ -96,6 +97,7 @@ import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.UnionType;
 import com.github.javaparser.resolution.MethodUsage;
 import com.github.javaparser.resolution.Resolvable;
+import com.github.javaparser.resolution.UnsolvedSymbolException;
 import com.github.javaparser.resolution.declarations.ResolvedConstructorDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
@@ -457,7 +459,7 @@ public final class IrBuilder {
         try {
             if (e instanceof NameExpr) {
                 Ir.Local local = variableInSight(((NameExpr) e).getNameAsString());
-                return local != null ? exactLocals.contains(local) : ((NameExpr) e).resolve().isField();
+                return local != null ? exactLocals.contains(local) : variableOf((NameExpr) e).isField();
             }
             if (e instanceof ObjectCreationExpr) {
                 return !((ObjectCreationExpr) e).getType().isUsingDiamondOperator();
@@ -648,7 +650,7 @@ public final class IrBuilder {
             // Local/anonymous classes: Host$1Name (numbered)
             String simple = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration().getNameAsString()
                             : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration().getNameAsString()
-                            : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration().getNameAsString()
+                            : node instanceof LocalEnumDeclarationStmt ? ((LocalEnumDeclarationStmt) node).getEnumDeclaration().getNameAsString()
                             : node instanceof ObjectCreationExpr && ((ObjectCreationExpr) node).getAnonymousClassBody().isPresent() ? ""
                             : node instanceof com.github.javaparser.ast.body.EnumConstantDeclaration && !((com.github.javaparser.ast.body.EnumConstantDeclaration) node).getClassBody().isEmpty() ? "" : null;
             if (simple != null) {
@@ -659,7 +661,7 @@ public final class IrBuilder {
                 inside = around + "$" + number + simple;
                 Node declaration = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration()
                                    : node instanceof LocalRecordDeclarationStmt ? ((LocalRecordDeclarationStmt) node).getRecordDeclaration()
-                                   : node instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt ? ((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) node).getEnumDeclaration() : node;
+                                   : node instanceof LocalEnumDeclarationStmt ? ((LocalEnumDeclarationStmt) node).getEnumDeclaration() : node;
                 declaration.setData(JvmTypes.NAME_OF_CLASS, inside);
                 isNest = true;
                 if (!simple.isEmpty() && !namesOfLocalClasses.add(simple)) {
@@ -2114,9 +2116,20 @@ public final class IrBuilder {
         return null;
     }
 
+    /**
+     * @return the variable, field or enum constant that a name stands for
+     * @throws UnsolvedSymbolException if there is none, also if it is the name of a type
+     */
+    static ResolvedValueDeclaration variableOf(NameExpr name) {
+        if (name.resolve() instanceof ResolvedValueDeclaration variable) {
+            return variable;
+        }
+        throw new UnsolvedSymbolException(name.getNameAsString());
+    }
+
     private static boolean isDeclaredInside(NameExpr n, Node decl) {
         try {
-            ResolvedValueDeclaration d = n.resolve();
+            ResolvedValueDeclaration d = variableOf(n);
             Node declaration = d.isField() ? null : d.toAst().orElse(null);
             return d.isField() || (declaration != null && decl.isAncestorOf(declaration));
         } catch (RuntimeException | StackOverflowError unknown) {
@@ -2582,8 +2595,8 @@ public final class IrBuilder {
             return localRecord(((LocalRecordDeclarationStmt) s).getRecordDeclaration()).at(line);
         } else if (s instanceof LocalClassDeclarationStmt) {
             return localClass(((LocalClassDeclarationStmt) s).getClassDeclaration()).at(line);
-        } else if (s instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) {
-            return localEnum(((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) s).getEnumDeclaration()).at(line);
+        } else if (s instanceof LocalEnumDeclarationStmt) {
+            return localEnum(((LocalEnumDeclarationStmt) s).getEnumDeclaration()).at(line);
         } else if (s instanceof EmptyStmt) {
             return new Ir.Block().at(line);
         }
@@ -3420,7 +3433,7 @@ public final class IrBuilder {
         }
         ResolvedValueDeclaration d;
         try {
-            d = n.resolve();
+            d = variableOf(n);
         } catch (RuntimeException e) {
             Place place = isNest ? inheritedField(n.getNameAsString(), n, false) : null;
             if (place != null) {
@@ -3514,10 +3527,9 @@ public final class IrBuilder {
             return scope instanceof TypeExpr;
         }
         try {
-            ((Resolvable<?>) scope).resolve();
-            return false;
+            return !(((Resolvable<?>) scope).resolve() instanceof ResolvedValueDeclaration);
         } catch (RuntimeException | StackOverflowError e) {
-            return true; // only values can be resolved
+            return true; // a type written with its package or outer type is not resolved
         }
     }
 
@@ -3686,7 +3698,7 @@ public final class IrBuilder {
                 return mentionsTypeVariable(((MethodCallExpr) e).resolve().getReturnType());
             }
             if (e instanceof NameExpr || e instanceof FieldAccessExpr) {
-                ResolvedValueDeclaration d = e instanceof NameExpr ? ((NameExpr) e).resolve() : ((FieldAccessExpr) e).resolve();
+                ResolvedValueDeclaration d = e instanceof NameExpr ? variableOf((NameExpr) e) : ((FieldAccessExpr) e).resolve();
                 return !d.isField() || mentionsTypeVariable(d.getType());
             }
         } catch (RuntimeException | StackOverflowError unresolved) {
@@ -4518,7 +4530,7 @@ public final class IrBuilder {
                     }
                     hidesNone(object, (FieldAccessExpr) target);
                 }
-                d = target instanceof NameExpr ? ((NameExpr) target).resolve() : ((FieldAccessExpr) target).resolve();
+                d = target instanceof NameExpr ? variableOf((NameExpr) target) : ((FieldAccessExpr) target).resolve();
             } catch (UnsupportedConstructException e) {
                 throw e;
             } catch (RuntimeException e) {
@@ -5368,7 +5380,7 @@ public final class IrBuilder {
         }
         if (simple) {
             try {
-                ((NameExpr) root).resolve();
+                variableOf((NameExpr) root);
                 return null; // a field
             } catch (RuntimeException | StackOverflowError notAValue) {
                 // then a class or a package
@@ -5909,9 +5921,9 @@ public final class IrBuilder {
     private FunctionalTarget functionalTarget(ResolvedType type, Node e) {
         MethodUsage method = FunctionalInterfaceLogic.getFunctionalMethod(type)
                 .orElseThrow(() -> unsupported(e, "not a functional interface: " + type.describe()));
-        // The method may be inherited, as apply is by UnaryOperator; its types are in terms of the
-        // interface that declares it.
-        ResolvedReferenceType owner = viewedAs(type.asReferenceType(), method.declaringType().getQualifiedName());
+        // The method may be inherited, as apply is by UnaryOperator; its types are in terms of the interface that
+        // inherits it.
+        ResolvedReferenceType owner = type.asReferenceType();
         FunctionalTarget t = new FunctionalTarget();
         t.interfaceType = erase(type);
         t.methodName = method.getName();

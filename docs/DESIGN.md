@@ -146,8 +146,7 @@ A script gives the same result compiled and interpreted, or fails in both. Where
   type along with the value (`TypedArgument`).
 - **Types in scripts**: classes, records, enums, interfaces, types inside them, and anonymous classes. The interpreter
   generates the class with ASM and interprets the bodies (`InterpretedClass`). Static code runs when the class is first
-  used, as in Java. JavaParser has no statement for an enum among statements, so there is `LocalEnumDeclarationStmt`,
-  and `LocalEnumSolver` lets the solver find it. The direct bytecode backend leaves enums, interfaces and types inside a
+  used, as in Java. The direct bytecode backend leaves enums, interfaces and types inside a
   class to javac.
 - **In a `with` block** an assignment sets the property of the object if there is one, and else the variable.
 

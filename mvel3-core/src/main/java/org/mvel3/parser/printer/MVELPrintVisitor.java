@@ -200,10 +200,6 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
             return;
         }
 
-        if (n instanceof org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) {
-            visit((org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt) n, arg);
-            return;
-        }
         if (n instanceof WithStatement) {
             visit((WithStatement) n, arg);
             return;
@@ -531,11 +527,6 @@ public class MVELPrintVisitor extends DefaultPrettyPrinterVisitor implements Drl
     public void visit(ModifyStatement modifyExpression, Void arg) {
         printer.print("modify (");
         visitContextStatement(modifyExpression, arg);
-    }
-
-    @Override
-    public void visit(org.mvel3.parser.ast.expr.LocalEnumDeclarationStmt local, Void arg) {
-        local.getEnumDeclaration().accept(this, arg);
     }
 
     @Override
