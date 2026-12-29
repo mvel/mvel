@@ -89,3 +89,4 @@
 | [2026-12-28-mdp02-interpreting-mvel-files.md](2026-12-28-mdp02-interpreting-mvel-files.md) | 2026-12-28 | MvelFileInterpreter — interpreting .mvel files with ClassFilter enforcement for LLM sandboxing |
 | [2026-12-28-mdp03-maven-plugin-and-the-ir-question.md](2026-12-28-mdp03-maven-plugin-and-the-ir-question.md) | 2026-12-28 | Maven plugin design, IR-as-foundation insight, and what the interpreter got wrong |
 | [2026-12-28-mdp04-bytecode-backend-foundation.md](2026-12-28-mdp04-bytecode-backend-foundation.md) | 2026-12-28 | Discovering the existing bytecode backend and building the foundation for file-mode: signatures, ClassHierarchy, enums, interfaces |
+| [2026-12-29-mdp01-member-types-enum-bodies.md](2026-12-29-mdp01-member-types-enum-bodies.md) | 2026-12-29 | Member types and enum constant bodies in the bytecode backend |

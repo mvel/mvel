@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 380" font-family="'SF Mono', 'Fira Code', monospace" font-size="12">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <text x="350" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#1e293b">Enum Constructor: What the User Writes vs What the JVM Gets</text>
+
+  <!-- User source -->
+  <rect x="20" y="44" width="300" height="130" rx="6" fill="#fefce8" stroke="#fde047" stroke-width="1.5"/>
+  <text x="170" y="64" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#854d0e">Source (what you write)</text>
+
+  <text x="40" y="88" fill="#374151" font-size="11">enum Coin {</text>
+  <text x="40" y="104" fill="#374151" font-size="11">  PENNY(1), DIME(10);</text>
+  <text x="40" y="120" fill="#374151" font-size="11">  final int cents;</text>
+  <text x="40" y="136" fill="#6b21a8" font-size="11" font-weight="600">  Coin(int cents) {</text>
+  <text x="40" y="152" fill="#374151" font-size="11">    this.cents = cents;</text>
+  <text x="40" y="168" fill="#374151" font-size="11">  }</text>
+
+  <!-- Arrow -->
+  <line x1="320" y1="110" x2="378" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="350" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#64748b">IrBuilder</text>
+
+  <!-- JVM bytecode -->
+  <rect x="380" y="44" width="300" height="130" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="530" y="64" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1e40af">Bytecode (what the JVM sees)</text>
+
+  <text x="400" y="88" fill="#6b21a8" font-size="11" font-weight="600">&lt;init&gt;(String, int, int)V</text>
+  <text x="400" y="108" fill="#64748b" font-size="10">  slot 0: this</text>
+  <text x="400" y="124" fill="#dc2626" font-size="10" font-weight="600">  slot 1: $name    ← prepended</text>
+  <text x="400" y="140" fill="#dc2626" font-size="10" font-weight="600">  slot 2: $ordinal ← prepended</text>
+  <text x="400" y="156" fill="#374151" font-size="10">  slot 3: cents    ← user param</text>
+
+  <!-- clinit section -->
+  <rect x="20" y="200" width="660" height="80" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="350" y="222" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#166534">&lt;clinit&gt; — constant creation</text>
+
+  <text x="40" y="246" fill="#374151" font-size="11">PENNY = new Coin(<tspan fill="#dc2626" font-weight="600">"PENNY", 0</tspan>, <tspan fill="#6b21a8">1</tspan>);</text>
+  <text x="40" y="266" fill="#374151" font-size="11">DIME  = new Coin(<tspan fill="#dc2626" font-weight="600">"DIME",  1</tspan>, <tspan fill="#6b21a8">10</tspan>);</text>
+  <text x="410" y="254" fill="#64748b" font-size="10">↑ hidden enum params  ↑ user args</text>
+
+  <!-- Class bodies section -->
+  <rect x="20" y="300" width="660" height="70" rx="6" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="350" y="320" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#6b21a8">With class bodies — each constant becomes an anonymous subclass</text>
+  <text x="40" y="344" fill="#374151" font-size="11">ADD { int apply(int a, int b) { return a + b; } }</text>
+  <text x="410" y="344" fill="#64748b" font-size="11">→ Operation$1 extends Operation</text>
+  <text x="410" y="360" fill="#64748b" font-size="10">  enum class drops ACC_FINAL</text>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Member Types in buildMembers() — Before and After</text>
+
+  <!-- BEFORE section -->
+  <rect x="20" y="50" width="320" height="180" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="180" y="72" text-anchor="middle" font-size="13" font-weight="600" fill="#991b1b">Before</text>
+
+  <rect x="40" y="88" width="280" height="32" rx="4" fill="white" stroke="#e5e7eb"/>
+  <text x="180" y="109" text-anchor="middle" fill="#374151">FieldDeclaration ✓</text>
+
+  <rect x="40" y="128" width="280" height="32" rx="4" fill="white" stroke="#e5e7eb"/>
+  <text x="180" y="149" text-anchor="middle" fill="#374151">MethodDeclaration ✓</text>
+
+  <rect x="40" y="168" width="280" height="32" rx="4" fill="#fecaca" stroke="#f87171"/>
+  <text x="180" y="189" text-anchor="middle" fill="#991b1b">ClassOrInterfaceDeclaration → throw ✗</text>
+
+  <rect x="40" y="206" width="280" height="16" rx="4" fill="#fecaca" stroke="#f87171"/>
+  <text x="180" y="219" text-anchor="middle" font-size="11" fill="#991b1b">EnumDeclaration → throw ✗</text>
+
+  <!-- AFTER section -->
+  <rect x="380" y="50" width="320" height="400" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="540" y="72" text-anchor="middle" font-size="13" font-weight="600" fill="#166534">After</text>
+
+  <rect x="400" y="88" width="280" height="28" rx="4" fill="white" stroke="#e5e7eb"/>
+  <text x="540" y="107" text-anchor="middle" fill="#374151">FieldDeclaration ✓</text>
+
+  <rect x="400" y="122" width="280" height="28" rx="4" fill="white" stroke="#e5e7eb"/>
+  <text x="540" y="141" text-anchor="middle" fill="#374151">MethodDeclaration ✓</text>
+
+  <rect x="400" y="158" width="280" height="28" rx="4" fill="#bbf7d0" stroke="#4ade80"/>
+  <text x="540" y="177" text-anchor="middle" fill="#166534">ClassOrInterfaceDeclaration → collect</text>
+
+  <rect x="400" y="192" width="280" height="28" rx="4" fill="#bbf7d0" stroke="#4ade80"/>
+  <text x="540" y="211" text-anchor="middle" fill="#166534">EnumDeclaration → collect</text>
+
+  <!-- Arrow down to deferred build -->
+  <line x1="540" y1="220" x2="540" y2="250" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="540" y="268" text-anchor="middle" font-size="11" fill="#64748b">after outer class stub exists</text>
+
+  <rect x="400" y="278" width="280" height="80" rx="4" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="540" y="298" text-anchor="middle" font-weight="600" fill="#166534">Build member types</text>
+  <text x="540" y="318" text-anchor="middle" font-size="11" fill="#374151">memberClass() — static / inner</text>
+  <text x="540" y="334" text-anchor="middle" font-size="11" fill="#374151">memberInterface()</text>
+  <text x="540" y="350" text-anchor="middle" font-size="11" fill="#374151">memberEnum()</text>
+
+  <!-- Flow continues -->
+  <line x1="540" y1="358" x2="540" y2="380" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="400" y="386" width="280" height="28" rx="4" fill="white" stroke="#e5e7eb"/>
+  <text x="540" y="405" text-anchor="middle" fill="#374151">build method bodies</text>
+
+  <rect x="400" y="420" width="280" height="24" rx="4" fill="white" stroke="#e5e7eb"/>
+  <text x="540" y="437" text-anchor="middle" font-size="11" fill="#374151">outer fields visible → inner can resolve them</text>
+
+  <!-- Key insight callout -->
+  <rect x="20" y="260" width="320" height="80" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="180" y="282" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">Key ordering constraint</text>
+  <text x="180" y="302" text-anchor="middle" font-size="11" fill="#374151">Member types are collected during the loop</text>
+  <text x="180" y="318" text-anchor="middle" font-size="11" fill="#374151">but built after the outer stub exists —</text>
+  <text x="180" y="334" text-anchor="middle" font-size="11" fill="#374151">so inner classes can resolve outer fields.</text>
+</svg>
