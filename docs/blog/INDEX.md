@@ -91,3 +91,4 @@
 | [2026-12-28-mdp04-bytecode-backend-foundation.md](2026-12-28-mdp04-bytecode-backend-foundation.md) | 2026-12-28 | Discovering the existing bytecode backend and building the foundation for file-mode: signatures, ClassHierarchy, enums, interfaces |
 | [2026-12-29-mdp01-member-types-enum-bodies.md](2026-12-29-mdp01-member-types-enum-bodies.md) | 2026-12-29 | Member types and enum constant bodies in the bytecode backend |
 | [2026-12-29-mdp02-records-join-the-bytecode-backend.md](2026-12-29-mdp02-records-join-the-bytecode-backend.md) | 2026-12-29 | Top-level record declarations in the bytecode backend — dispatch, cross-file resolution, constructor access |
+| [2026-12-29-mdp05-sealed-types-bytecode.md](2026-12-29-mdp05-sealed-types-bytecode.md) | 2026-12-29 | Sealed class and interface support in the bytecode backend — PermittedSubclasses emission, forward reference resolution for local types |
