@@ -296,6 +296,10 @@ initialisers run before its body. `super(..)` is not charged, as its length is b
 The numbers are starting values, to be measured. Every policy has limits. Data without a fixed order, such as `Set.of`, can
 give another number of steps in another JVM.
 
+**A host member needs room on the stack.** A script could go deep and then call one, so that the overflow happens in the host's code
+and leaves its objects half changed. So calls to host members have a lower depth limit than the script itself, 200 to start with.
+Behind a boundary they run on the host's own stack.
+
 **What no limit can stop** is a host member that takes long. It has to be written with care. And if the stack overflows just while
 the JVM initialises a class of the host or the JDK, that class stays unusable; the depth limit makes this unlikely, not
 impossible. The documentation says both.
@@ -405,6 +409,8 @@ Good limits and good practice will change, and applications differ. So MVEL ship
 - `SandboxRule` runs in the host, in every environment. It sees member, arguments and the number of calls so far, and can only refuse.
   It is set on the builder, and its name and version are part of the audit event.
 - Limits can be raised, but only in the policy, where a review sees it. There is no global setting.
+- **Limits are found by measuring.** `SandboxUsage.record()` is a listener that notes the highest number of steps, depth, allocation and
+  time over many runs of trusted scripts, and prints limits to start from. GraalVM has the same as `sandbox.TraceLimits`.
 - There is no switch for the check. The defaults have a version, which is part of `policy.fingerprint()`.
 
 ## 10. Environments with a boundary
@@ -436,7 +442,8 @@ SandboxPolicy agentRules = SandboxPolicy.named("agent-rules")
 | `HARD_STOP` | The host has its thread back when the time is over, except while one of its own members runs | `JvmProcess`, `GraalIsolate.ownProcess` |
 | `OS_CONFINED` | No network, no files, no other programs | The same two, only if every one of these limits is set |
 
-**A policy for hostile scripts should require all three.**
+**A policy for hostile scripts should require all three.** `SandboxPolicy.HOSTILE` does just that, and is added with `include`, so
+nobody has to remember the list.
 
 If the policy requires what the environment does not give, `compile` fails and says what is missing. `Mode.COMPILED` fails too.
 Where policy and environment both limit something, the lower limit counts. `time` is time on the clock. It covers compiling and
@@ -505,6 +512,21 @@ also calls `TruffleSafepoint.poll`.
 - **All reflection has to be listed when the image is built.** An array type that was not listed failed. The list is generated
   from `VALUES`; a script never needs reflection on anything else behind the boundary.
 - The options for building it are GraalVM's internals, so the version is pinned.
+
+From GraalVM's own [guide](https://www.graalvm.org/latest/security-guide/sandboxing/), read in the source of the version we tested:
+
+- **Oracle offers this sandbox for JavaScript and WebAssembly.** MVEL as a language in it is our own work, and nobody else vouches
+  for it.
+- **`ownProcess` relies on `engine.IsolateMode=external`, which GraalVM calls experimental.** So `JvmProcess` is the recommended choice for
+  hostile scripts.
+- **One exported method carries all messages (10.3).** `UNTRUSTED` forbids host lists, maps and iterables, and we pass none.
+- **Limits that must be set:** besides heap and CPU time also the stack kept free for calls to the host, the depth of the tree, the
+  number of threads (1), and the size of the output.
+- `MaxCPUTime` does not count waiting, and `MaxHeapMemory` does not prevent an `OutOfMemoryError`. The watchdog and the size of the isolate's heap do that.
+- **Reading memory by timing (Spectre):** GraalVM protects code that it compiles while running. MVEL's interpreter is compiled in
+  advance, so we cannot assume that this covers it. Scripts have no clock, which makes such an attack harder. Where secrets are in the
+  host's memory, use a process of its own.
+- Its rules may change with each major version, so the tests of 13 run again before an update.
 
 - The module is `mvel3-graalvm`. JDK 22+ is accepted for it (owner, 2026-12-29). Its Java code is compiled with `release 17` like
   all others, since the `polyglot` and `truffle-api` jars are Java 17 class files.

@@ -57,6 +57,12 @@ From reading OWASP ASI05, which asks to log generation and runs. Not yet confirm
 ## D14: Limits, rules and environments are pluggable
 From the owner, 2026-12-29: they will evolve, users will tune them, and day 0 needs rules of thumb. **Fixed:** an extension can refuse more, never grant, and limits are raised only in the policy.
 
+## From GraalVM's guide to sandboxing (2026-12-29, not yet reviewed)
+
+Added to the design: `SandboxUsage.record()` to find limits, `SandboxPolicy.HOSTILE`, stack kept free for host members, and the limits of
+`GraalIsolate` in 10.5. Kept different: GraalVM does not extend an export to overriding methods. A grant does (6.2), since the
+script would otherwise depend on which subclass it gets.
+
 ## Review of draft 5
 
 No blockers. Nine major findings, all taken over: environments are sealed and transports plug in below them; `SandboxRule` runs in
