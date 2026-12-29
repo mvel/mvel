@@ -2,6 +2,7 @@ package org.mvel3.compiler;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.ClassManager;
+import org.mvel3.compiler.backend.BytecodeBackend;
 import org.mvel3.compiler.backend.TranspileBackend;
 
 import java.lang.reflect.Constructor;
@@ -107,6 +108,10 @@ class MvelFileCompilationIntegrationTest {
                 .build()
                 .compile();
 
+        assertThat(frontEnd.diagnostics())
+                .anyMatch(d -> d.errorCode().equals("PARSE_ERROR")
+                        && d.file().contains("Bad.mvel"));
+
         TranspileBackend backend = new TranspileBackend();
         TranspileBackend.Result result = backend.compile(frontEnd);
 
@@ -179,6 +184,40 @@ class MvelFileCompilationIntegrationTest {
         Object valid = newInstance(validClass);
         assertThat(invoke(validClass, "add", valid, 3, 7)).isEqualTo(10);
     }
+
+    @Test
+    void bytecodeBackendIsolatesParseErrors() throws Exception {
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                                                               .sourceRoot(Path.of("src/test/resources/projects/error"))
+                                                               .build()
+                                                               .compile();
+
+        BytecodeBackend        backend = new BytecodeBackend();
+        BytecodeBackend.Result result  = backend.compile(frontEnd);
+
+        assertThat(result.bytecode()).containsKey("com.example.Good");
+        assertThat(result.diagnostics())
+                .anyMatch(d -> d.file().contains("Bad.mvel"));
+    }
+
+    @Test
+    void bytecodeBackendIsolatesTypeErrors() throws Exception {
+        ProjectCompilationResult frontEnd = MvelProjectCompiler.builder()
+                                                               .sourceRoot(Path.of("src/test/resources/projects/error-type"))
+                                                               .build()
+                                                               .compile();
+
+        BytecodeBackend        backend = new BytecodeBackend();
+        BytecodeBackend.Result result  = backend.compile(frontEnd);
+
+        assertThat(result.bytecode()).containsKey("com.example.ValidService");
+
+        ClassManager          cm         = new ClassManager();
+        Map<String, Class<?>> classes    = cm.defineNamedClasses(result.bytecode());
+        Class<?>              validClass = classes.get("com.example.ValidService");
+        assertThat(validClass).isNotNull();
+    }
+
 
     private static Object newInstance(Class<?> clazz) throws Exception {
         Constructor<?> ctor = clazz.getDeclaredConstructor();

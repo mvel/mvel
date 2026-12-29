@@ -60,7 +60,7 @@ public class TwoPassCompiler {
                 .filter(pf -> dirtyFiles.contains(pf.file()))
                 .toList();
 
-        List<MvelCompilationUnit> units = pass2(dirtyParsed, diagnostics);
+        List<MvelCompilationUnit> units = pass2(dirtyParsed, diagnostics, failedFiles);
         flagDependenciesOnErroredFiles(units, failedFqns, failedFiles, diagnostics);
         return new Result(units, diagnostics);
     }
