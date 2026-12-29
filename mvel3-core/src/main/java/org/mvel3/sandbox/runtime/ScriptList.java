@@ -259,20 +259,29 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
         meter.step();
         checkPut();
         Object[] elements = elements();
-        meter.object(elements.length / 2); // what sorting needs at most
-        meter.steps(elements.length);
         lock();
         try {
-            Arrays.sort(elements, (l, r) -> {
-                if (comparator == null) {return values.compare(l, r);}
-                meter.step();
-                return comparator.compare(cast(l), cast(r));
-            });
+            sort(values, elements, comparator);
         } finally {
             unlock();
         }
         meter.bulk(elements.length);
         overwrite(elements);
+    }
+
+    /**
+     * @param elements   a copy that nothing else can change meanwhile
+     * @param comparator null for the natural order
+     */
+    static void sort(Values values, Object[] elements, Comparator<?> comparator) {
+        values.meter.object(elements.length / 2); // what sorting needs at most
+        values.meter.steps(elements.length);
+        Comparator<Object> known = ScriptMap.cast(comparator);
+        Arrays.sort(elements, (l, r) -> {
+            if (known == null) {return values.compare(l, r);}
+            values.meter.step();
+            return known.compare(l, r);
+        });
     }
 
     /** For {@code Collections.reverse}. */

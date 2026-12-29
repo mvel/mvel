@@ -29,12 +29,8 @@ class GuardsTest {
 
     /** Not yet done. This list gets shorter with each step of the plan. */
     private static boolean isStillMissing(Member member) {
-        Class<?> type = member.getDeclaringClass();
-        return MISSING.contains(type.getSimpleName()) && !member.getName().equals("asList")
-               || BaseStream.class.isAssignableFrom(type) || BaseStream.class.isAssignableFrom(typeOf(member)) || type == Collectors.class;
+        return BaseStream.class.isAssignableFrom(typeOf(member)) || member.getDeclaringClass() == Collectors.class;
     }
-
-    private static final List<String> MISSING = List.of("Arrays");
 
     private static Class<?> typeOf(Member member) {
         return member instanceof Method method ? method.getReturnType() : member instanceof Field field ? field.getType() : ((Constructor<?>) member).getDeclaringClass();
