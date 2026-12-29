@@ -267,15 +267,16 @@ public class NullSafeMethodCallExpr extends Expression implements NodeWithTypeAr
     /**
      * Attempts to resolve the declaration corresponding to the invoked method. If successful, a
      * {@link ResolvedMethodDeclaration} representing the declaration of the constructor invoked by this
-     * {@code NullSafeMethodCallExpr} is returned. Otherwise, an {@link UnsolvedSymbolException} is thrown.
+     * {@code NullSafeMethodCallExpr} is returned. Otherwise, an
+     * {@link com.github.javaparser.resolution.UnsolvedSymbolException} is thrown.
      *
      * @return a {@link ResolvedMethodDeclaration} representing the declaration of the invoked method.
-     * @throws UnsolvedSymbolException if the declaration corresponding to the method call expression could not be
-     *                                 resolved.
-     * @see NameExpr#resolve()
-     * @see FieldAccessExpr#resolve()
-     * @see ObjectCreationExpr#resolve()
-     * @see ExplicitConstructorInvocationStmt#resolve()
+     * @throws com.github.javaparser.resolution.UnsolvedSymbolException if the declaration corresponding to the method call
+     *                                 expression could not be resolved.
+     * @see com.github.javaparser.ast.expr.NameExpr#resolve()
+     * @see com.github.javaparser.ast.expr.FieldAccessExpr#resolve()
+     * @see com.github.javaparser.ast.expr.ObjectCreationExpr#resolve()
+     * @see com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt#resolve()
      */
     @Override
     public ResolvedMethodDeclaration resolve() {
