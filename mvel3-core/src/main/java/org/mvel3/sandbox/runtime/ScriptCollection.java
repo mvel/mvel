@@ -86,7 +86,7 @@ abstract class ScriptCollection<E> implements Collection<E>, ScriptValue {
     /** Like a loop, so elements can be replaced meanwhile, but not added or removed. */
     @Override
     public void forEach(Consumer<? super E> action) {
-        Objects.requireNonNull(action);
+        ScriptObjects.function(action);
         meter.step();
         int expected = changes();
         for (Iterator<E> all = iterator(); all.hasNext(); ) {

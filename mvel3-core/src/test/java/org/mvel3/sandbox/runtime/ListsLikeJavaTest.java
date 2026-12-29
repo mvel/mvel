@@ -90,7 +90,7 @@ class ListsLikeJavaTest extends LikeJava {
             for (Pair p : all) {
                 assertThat(content(p.ours)).as(call).isEqualTo(content(p.java));
             }
-            all.removeIf(p -> content(p.java) == ConcurrentModificationException.class);
+            all.removeIf(Made.predicate(p -> content(p.java) == ConcurrentModificationException.class));
         }
     }
 
@@ -111,7 +111,7 @@ class ListsLikeJavaTest extends LikeJava {
         Pair     argument = random.nextInt(10) == 0 ? pair : arrayList(some(random, 4));
         Pair     notEmpty = argument.java.isEmpty() ? arrayList(element) : argument;
         boolean  isSame   = random.nextBoolean();
-        Comparator<Object> byText = Comparator.comparing(String::valueOf);
+        Comparator<Object> byText = Made.comparator(Comparator.comparing(String::valueOf));
         switch (random.nextInt(27)) {
             case 0, 1, 2, 3, 4: return same("add " + element, pair, l -> l.add(element));
             case 5: return same("add " + index + " " + element, pair, run(l -> l.add(index, element)));
@@ -127,15 +127,15 @@ class ListsLikeJavaTest extends LikeJava {
             case 15: return both("containsAll", pair, argument, (l, c) -> l.containsAll(c));
             case 16: return both("removeAll", pair, argument, (l, c) -> l.removeAll(c));
             case 17: return both("retainAll", pair, argument, (l, c) -> l.retainAll(c));
-            case 18: return same("removeIf " + element, pair, l -> l.removeIf(e -> e != null && (e.equals(element) || e instanceof Integer)));
-            case 19: return same("replaceAll", pair, run(l -> l.replaceAll(e -> isSame ? e : element)));
+            case 18: return same("removeIf " + element, pair, l -> l.removeIf(Made.predicate(e -> e != null && (e.equals(element) || e instanceof Integer))));
+            case 19: return same("replaceAll", pair, run(l -> l.replaceAll(Made.operator(e -> isSame ? e : element))));
             case 20: return same("sort", pair, run(l -> l.sort(byText)));
             case 21: return same("containsAll of itself", pair, l -> l.containsAll(l));
             case 22: return same("loop", pair, l -> loop(l, element));
             case 23: return same("isEmpty", pair, List::isEmpty);
             case 24: return same("forEach", pair, l -> {
                 List<Object> seen = new ArrayList<>();
-                l.forEach(seen::add);
+                l.forEach(Made.consumer(seen::add));
                 return seen;
             });
             case 25: return random.nextInt(4) == 0 ? same("clear", pair, run(List::clear)) : both("equals", pair, argument, List::equals);
@@ -189,7 +189,7 @@ class ListsLikeJavaTest extends LikeJava {
     /** Found with many seeds. */
     @Test
     void replacingAllThroughAPartLeavesTheOtherPartsUsable() {
-        for (Consumer<List<Object>> call : List.<Consumer<List<Object>>>of(l -> l.replaceAll(e -> 5), l -> l.sort(null))) {
+        for (Consumer<List<Object>> call : List.<Consumer<List<Object>>>of(l -> l.replaceAll(Made.operator(e -> 5)), l -> l.sort(null))) {
             Pair whole = arrayList(3, 2, 1);
             for (List<Object> list : List.of(whole.ours, whole.java)) {
                 List<Object> part = list.subList(0, 2);

@@ -220,13 +220,13 @@ class BoundaryTest extends LikeJava {
     /** Each method that changes something, by its name and with arguments that fit. */
     @Test
     void nothingChangesACollectionOfTheHost() {
-        List<Consumer<Collection<Object>>> changes = List.of(c -> c.add(1), c -> c.remove(1), Collection::clear, c -> c.addAll(list(1)), c -> c.removeAll(list(1)), c -> c.retainAll(list()), c -> c.removeIf(e -> true), c -> {
+        List<Consumer<Collection<Object>>> changes = List.of(c -> c.add(1), c -> c.remove(1), Collection::clear, c -> c.addAll(list(1)), c -> c.removeAll(list(1)), c -> c.retainAll(list()), c -> c.removeIf(Made.predicate(e -> true)), c -> {
             Iterator<Object> all = c.iterator();
             all.next();
             all.remove();
         });
-        List<Consumer<List<Object>>> listChanges = List.of(l -> l.add(0, 1), l -> l.addAll(0, list(1)), l -> l.set(0, 5), l -> l.remove(0), l -> l.sort(null), l -> l.replaceAll(e -> 5), l -> l.subList(0, 1).clear(),
-                                                           l -> l.subList(0, 2).set(0, 5), l -> l.subList(0, 2).sort(null), l -> l.subList(0, 2).add(5), l -> l.subList(0, 2).replaceAll(e -> 5));
+        List<Consumer<List<Object>>> listChanges = List.of(l -> l.add(0, 1), l -> l.addAll(0, list(1)), l -> l.set(0, 5), l -> l.remove(0), l -> l.sort(null), l -> l.replaceAll(Made.operator(e -> 5)), l -> l.subList(0, 1).clear(),
+                                                           l -> l.subList(0, 2).set(0, 5), l -> l.subList(0, 2).sort(null), l -> l.subList(0, 2).add(5), l -> l.subList(0, 2).replaceAll(Made.operator(e -> 5)));
         List<Consumer<Deque<Object>>> dequeChanges = List.of(d -> d.addFirst(1), d -> d.addLast(1), d -> d.offer(1), d -> d.offerFirst(1), d -> d.offerLast(1), d -> d.push(1), Deque::pop, Deque::poll, Deque::pollFirst,
                                                              Deque::pollLast, Deque::remove, Deque::removeFirst, Deque::removeLast, d -> d.removeFirstOccurrence(1), d -> d.removeLastOccurrence(1), d -> {
             Iterator<Object> all = d.descendingIterator();
@@ -243,8 +243,8 @@ class BoundaryTest extends LikeJava {
         }
 
         List<Consumer<Map<Object, Object>>> mapChanges = List.of(m -> m.put(1, 5), m -> m.put(9, 5), m -> m.remove(1), m -> m.remove(1, 1), Map::clear, m -> m.putAll(new ScriptHashMap<>(boundary.values)), m -> m.putIfAbsent(9, 1),
-                m -> m.replace(1, 5), m -> m.replace(1, 1, 5), m -> m.replaceAll((k, v) -> 5), m -> m.computeIfAbsent(9, k -> 1), m -> m.computeIfPresent(1, (k, v) -> 5), m -> m.compute(1, (k, v) -> 5),
-                m -> m.merge(1, 1, (a, b) -> 5), m -> m.entrySet().iterator().next().setValue(5), m -> m.entrySet().forEach(e -> e.setValue(5)));
+                m -> m.replace(1, 5), m -> m.replace(1, 1, 5), m -> m.replaceAll(Made.biFunction((k, v) -> 5)), m -> m.computeIfAbsent(9, Made.function(k -> 1)), m -> m.computeIfPresent(1, Made.biFunction((k, v) -> 5)), m -> m.compute(1, Made.biFunction((k, v) -> 5)),
+                m -> m.merge(1, 1, Made.biFunction((a, b) -> 5)), m -> m.entrySet().iterator().next().setValue(5), m -> m.entrySet().forEach(Made.consumer(e -> e.setValue(5))));
         Map<Object, Object> host = keys(new Object[] {1, 2, 3});
         Map<Object, Object> view = in(host);
         for (Consumer<Map<Object, Object>> change : mapChanges) {assertReadOnly(() -> change.accept(view));}
@@ -407,7 +407,7 @@ class BoundaryTest extends LikeJava {
         }
         List<Object> many = new ArrayList<>(Collections.nCopies(40_000, 1));
         int[] seen = {0};
-        BoundaryTest.this.<Collection<Object>>in(new java.util.concurrent.ConcurrentLinkedQueue<>(many)).forEach(e -> seen[0]++);
+        BoundaryTest.this.<Collection<Object>>in(new java.util.concurrent.ConcurrentLinkedQueue<>(many)).forEach(Made.consumer(e -> seen[0]++));
         assertThat(seen[0]).isEqualTo(40_000);
     }
 
@@ -420,11 +420,11 @@ class BoundaryTest extends LikeJava {
         for (Collection<Object> host : List.of(arrayList, linkedList, set)) {
             Collection<Object> view = in(host);
             assertThatThrownBy(() -> {for (Object ignored : view) {host.add(host.size() + 5);}}).isInstanceOf(ConcurrentModificationException.class);
-            assertThatThrownBy(() -> view.forEach(e -> host.add(host.size() + 5))).isInstanceOf(ConcurrentModificationException.class);
+            assertThatThrownBy(() -> view.forEach(Made.consumer(e -> host.add(host.size() + 5)))).isInstanceOf(ConcurrentModificationException.class);
             assertThat(view.toArray()).isEqualTo(host.toArray());
         }
         Map<Object, Object> view = in(map);
-        assertThatThrownBy(() -> view.forEach((k, v) -> map.put(map.size() + 5, 1))).isInstanceOf(ConcurrentModificationException.class);
+        assertThatThrownBy(() -> view.forEach(Made.biConsumer((k, v) -> map.put(map.size() + 5, 1)))).isInstanceOf(ConcurrentModificationException.class);
         List<Object> part = ScriptMap.<List<Object>>cast(in(arrayList)).subList(0, 2);
         arrayList.add(1);
         assertThatThrownBy(part::size).isInstanceOf(ConcurrentModificationException.class);
@@ -550,7 +550,7 @@ class BoundaryTest extends LikeJava {
         Values                        own  = boundary.values;
         ScriptHashMap<Object, Object> map  = new ScriptHashMap<>(own);
         ScriptTreeMap<Object, Object> tree = new ScriptTreeMap<>(own, null);
-        ScriptTreeMap<Object, Object> down = new ScriptTreeMap<>(own, (a, b) -> ((Integer) b).compareTo((Integer) a));
+        ScriptTreeMap<Object, Object> down = new ScriptTreeMap<>(own, Made.comparator((a, b) -> ((Integer) b).compareTo((Integer) a)));
         ScriptHashSet<Object>         set  = new ScriptHashSet<>(own);
         ScriptDeque<Object>           deque = new ScriptDeque<>(own);
         for (int i = 0; i < 3; i++) {
@@ -588,8 +588,8 @@ class BoundaryTest extends LikeJava {
     private static void assertNoneOfTheScript(Object object) {
         if (object == null) {return;}
         assertThat(object).isNotInstanceOf(ScriptValue.class);
-        if (object instanceof Collection<?> collection) {collection.forEach(BoundaryTest::assertNoneOfTheScript);}
-        if (object instanceof Object[] array) {Arrays.asList(array).forEach(BoundaryTest::assertNoneOfTheScript);}
+        if (object instanceof Collection<?> collection) {collection.forEach(Made.consumer(BoundaryTest::assertNoneOfTheScript));}
+        if (object instanceof Object[] array) {Arrays.asList(array).forEach(Made.consumer(BoundaryTest::assertNoneOfTheScript));}
         if (object instanceof Map<?, ?> map) {
             assertNoneOfTheScript(map.keySet().toArray());
             assertNoneOfTheScript(map.values().toArray());
@@ -631,7 +631,7 @@ class BoundaryTest extends LikeJava {
         assertThatThrownBy(() -> boundary.result(map)).isInstanceOf(IllegalStateException.class).hasMessageContaining("are equal by now");
         assertThatThrownBy(() -> boundary.result(set)).isInstanceOf(IllegalStateException.class).hasMessageContaining("are equal by now");
         Values  granted = boundary.values;
-        ScriptTreeMap<Object, Object> never = new ScriptTreeMap<>(granted, (a, b) -> -1);
+        ScriptTreeMap<Object, Object> never = new ScriptTreeMap<>(granted, Made.comparator((a, b) -> -1));
         never.put("a", 1);
         never.put("a", 2);
         assertThatThrownBy(() -> boundary.result(never)).isInstanceOf(IllegalStateException.class);
@@ -650,7 +650,7 @@ class BoundaryTest extends LikeJava {
 
         // keys with one hash, which a comparator has sorted, so that nothing was hashed
         Boundary                      sorted = boundary(Limits.DEFAULT);
-        ScriptTreeMap<Object, Object> map    = new ScriptTreeMap<>(sorted.values, (a, b) -> sorted.values.compare(a, b));
+        ScriptTreeMap<Object, Object> map    = new ScriptTreeMap<>(sorted.values, Made.comparator((a, b) -> sorted.values.compare(a, b)));
         for (int i = 0; i < 4096; i++) {
             StringBuilder key = new StringBuilder();
             for (int bit = 0; bit < 12; bit++) {key.append((i >> bit & 1) == 0 ? "Aa" : "BB");}

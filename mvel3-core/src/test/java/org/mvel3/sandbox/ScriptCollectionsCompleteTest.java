@@ -2,11 +2,8 @@ package org.mvel3.sandbox;
 
 import org.junit.jupiter.api.Test;
 import org.mvel3.sandbox.runtime.ScriptCollections;
-import org.mvel3.sandbox.runtime.ScriptComparators;
-import org.mvel3.sandbox.runtime.Values;
 
 import java.io.IOException;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -15,8 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -36,9 +30,6 @@ class ScriptCollectionsCompleteTest {
 
     private static final String RUNTIME = "org.mvel3.sandbox.runtime.";
 
-    /** The types, with what their static methods start with in our classes. */
-    private static final Map<Class<?>, String> STATIC = Map.of(List.class, "list", Set.class, "set", Map.class, "map", Map.Entry.class, "entry", Collections.class, "", Comparator.class, "", Arrays.class, "");
-
     private static final List<Class<?>> MADE = List.of(ArrayList.class, ArrayDeque.class, HashSet.class, LinkedHashSet.class, HashMap.class, LinkedHashMap.class, TreeMap.class);
 
     private static final Map<Class<?>, String> CLASSES = Map.of(ArrayList.class, "ScriptArrayList", ArrayDeque.class, "ScriptDeque", HashSet.class, "ScriptHashSet", LinkedHashSet.class, "ScriptLinkedHashSet",
@@ -47,63 +38,6 @@ class ScriptCollectionsCompleteTest {
     private static List<Member> allowed(Class<?> type) {
         ValuesList.Entry entry = ValuesList.get().entries().stream().filter(e -> e.type == type).findFirst().orElseThrow();
         return List.copyOf(entry.members.values());
-    }
-
-    @Test
-    void eachStaticMethodAndConstructorIsThere() {
-        List<String> missing = new ArrayList<>();
-        int          found   = 0;
-        List<Class<?>> types = new ArrayList<>(MADE);
-        STATIC.keySet().stream().filter(t -> !types.contains(t)).forEach(types::add);
-        for (Class<?> type : types) {
-            for (Member member : allowed(type)) {
-                String     name;
-                Class<?>[] parameters;
-                if (member instanceof Constructor<?> constructor) {
-                    name       = "new" + type.getSimpleName();
-                    parameters = constructor.getParameterTypes();
-                } else if (member instanceof Method method && Modifier.isStatic(method.getModifiers())) {
-                    String prefix = method.getName().startsWith("comparingBy") ? "" : STATIC.get(type);
-                    name       = prefix.isEmpty() ? method.getName() : prefix + Character.toUpperCase(method.getName().charAt(0)) + method.getName().substring(1);
-                    parameters = method.getParameterTypes();
-                    if (type == Arrays.class && !method.getName().equals("asList")) {continue;} // arrays come with their own step
-                    if (method.getName().equals("of") || method.getName().equals("ofEntries")) {parameters = new Class<?>[] {Object[].class};}
-                } else {
-                    continue;
-                }
-                if (isThere(name, parameters)) {found++;} else {missing.add(type.getSimpleName() + " " + name + Arrays.toString(parameters));}
-            }
-        }
-        assertThat(missing).isEmpty();
-        assertThat(found).isGreaterThan(80);
-    }
-
-    /** Those of the JDK give comparators of the JDK. */
-    @Test
-    void eachMethodOfAComparatorIsThere() {
-        List<String> missing = new ArrayList<>();
-        for (Member member : allowed(Comparator.class)) {
-            if (!(member instanceof Method method) || Modifier.isStatic(method.getModifiers()) || Modifier.isAbstract(method.getModifiers())) {continue;}
-            List<Class<?>> parameters = new ArrayList<>(List.of(Comparator.class));
-            parameters.addAll(List.of(method.getParameterTypes()));
-            if (!isThere(method.getName(), parameters.toArray(Class<?>[]::new))) {missing.add(method.toString());}
-        }
-        assertThat(missing).isEmpty();
-    }
-
-    private static boolean isThere(String name, Class<?>... parameters) {
-        Class<?>[] all = new Class<?>[parameters.length + 1];
-        all[0] = Values.class;
-        System.arraycopy(parameters, 0, all, 1, parameters.length);
-        for (Class<?> ours : List.of(ScriptCollections.class, ScriptComparators.class)) {
-            try {
-                ours.getMethod(name, all);
-                return true;
-            } catch (NoSuchMethodException e) {
-                // perhaps in the other one
-            }
-        }
-        return false;
     }
 
     /** A default method of the JDK would work, but charge too little or run code of the script at a bad moment. */

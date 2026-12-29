@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ScriptMapTest {
 
     private static final Map<String, Function<Values, ScriptMap<Object, Object>>> MAPS = Map.of("table", ScriptHashMap::new, "tree", v -> new ScriptTreeMap<>(v, null),
-                                                                                                "tree with comparator", v -> new ScriptTreeMap<>(v, (a, b) -> ((Integer) a).compareTo((Integer) b)));
+                                                                                                "tree with comparator", v -> new ScriptTreeMap<>(v, Made.comparator((a, b) -> ((Integer) a).compareTo((Integer) b))));
 
     private final Values values = ValuesTest.values(Limits.DEFAULT);
 
@@ -44,13 +44,13 @@ class ScriptMapTest {
         Map<String, Consumer<ScriptMap<Object, Object>>> calls = new LinkedHashMap<>();
         calls.put("containsValue", m -> m.containsValue(-1));
         calls.put("putAll", m -> m.putAll(m));
-        calls.put("forEach", m -> m.forEach((k, v) -> {}));
-        calls.put("replaceAll", m -> m.replaceAll((k, v) -> v));
+        calls.put("forEach", m -> m.forEach(Made.biConsumer((k, v) -> {})));
+        calls.put("replaceAll", m -> m.replaceAll(Made.biFunction((k, v) -> v)));
         calls.put("hashCode", ScriptMap::hashCode);
         calls.put("toString", ScriptMap::toString);
         calls.put("loop", m -> {for (Object ignored : m.entrySet()) {}});
-        calls.put("removeIf", m -> m.keySet().removeIf(k -> false));
-        calls.put("removeIf all", m -> m.values().removeIf(v -> true));
+        calls.put("removeIf", m -> m.keySet().removeIf(Made.predicate(k -> false)));
+        calls.put("removeIf all", m -> m.values().removeIf(Made.predicate(v -> true)));
         calls.put("retainAll", m -> m.keySet().retainAll(m.keySet()));
         calls.put("equals", m -> m.equals(fill(new ScriptHashMap<>(m.values), m.count())));
         calls.put("keySet equals", m -> m.keySet().equals(fill(new ScriptHashMap<>(m.values), m.count()).keySet()));
@@ -142,9 +142,9 @@ class ScriptMapTest {
     void anEmptiedMapIsCheapToGoThrough() {
         assertThat(ValuesTest.steps(v -> {
             ScriptHashMap<Object, Object> map = fill(new ScriptHashMap<>(v), 10_000);
-            map.keySet().removeIf(k -> true);
+            map.keySet().removeIf(Made.predicate(k -> true));
             long before = v.meter.steps();
-            for (int i = 0; i < 100; i++) {map.forEach((k, e) -> {});}
+            for (int i = 0; i < 100; i++) {map.forEach(Made.biConsumer((k, e) -> {}));}
             assertThat(v.meter.steps() - before).isEqualTo(100);
         })).isLessThan(200_000);
     }
@@ -175,8 +175,8 @@ class ScriptMapTest {
     @Test
     void aMapCannotBeChangedWhileItIsInUse() {
         List<Consumer<ScriptMap<Object, Object>>> changes = List.of(m -> m.put(9, 9), m -> m.put(1, 9), m -> m.remove(1), Map::clear, m -> m.putIfAbsent(9, 1), m -> m.replace(1, 5), m -> m.replace(1, 1, 5),
-                m -> m.remove(1, 1), m -> m.putAll(fill(new ScriptHashMap<>(m.values), 1)), m -> m.replaceAll((k, v) -> v), m -> m.computeIfAbsent(9, k -> 1), m -> m.compute(1, (k, v) -> null),
-                m -> m.computeIfPresent(1, (k, v) -> 5), m -> m.merge(1, 1, (a, b) -> 5), m -> m.keySet().remove(1), m -> m.values().removeIf(v -> true), m -> m.entrySet().clear(),
+                m -> m.remove(1, 1), m -> m.putAll(fill(new ScriptHashMap<>(m.values), 1)), m -> m.replaceAll(Made.biFunction((k, v) -> v)), m -> m.computeIfAbsent(9, Made.function(k -> 1)), m -> m.compute(1, Made.biFunction((k, v) -> null)),
+                m -> m.computeIfPresent(1, Made.biFunction((k, v) -> 5)), m -> m.merge(1, 1, Made.biFunction((a, b) -> 5)), m -> m.keySet().remove(1), m -> m.values().removeIf(Made.predicate(v -> true)), m -> m.entrySet().clear(),
                 m -> m.keySet().retainAll(list(m.values)), m -> m.values().removeAll(m.values()), m -> m.entrySet().iterator().next().setValue(5), m -> {
                     Iterator<?> all = m.keySet().iterator();
                     all.next();
@@ -185,23 +185,23 @@ class ScriptMapTest {
         MAPS.forEach((kind, make) -> {
             for (Consumer<ScriptMap<Object, Object>> change : changes) {
                 ScriptMap<Object, Object> map = fill(make.apply(values), 3);
-                assertRefused(() -> map.replaceAll((k, v) -> run(() -> change.accept(map))));
-                assertRefused(() -> map.computeIfAbsent(7, k -> run(() -> change.accept(map))));
-                assertRefused(() -> map.computeIfPresent(1, (k, v) -> run(() -> change.accept(map))));
-                assertRefused(() -> map.compute(1, (k, v) -> run(() -> change.accept(map))));
-                assertRefused(() -> map.merge(1, 1, (k, v) -> run(() -> change.accept(map))));
-                assertRefused(() -> map.keySet().removeIf(k -> run(() -> change.accept(map))));
-                assertRefused(() -> map.values().removeIf(k -> run(() -> change.accept(map))));
+                assertRefused(() -> map.replaceAll(Made.biFunction((k, v) -> run(() -> change.accept(map)))));
+                assertRefused(() -> map.computeIfAbsent(7, Made.function(k -> run(() -> change.accept(map)))));
+                assertRefused(() -> map.computeIfPresent(1, Made.biFunction((k, v) -> run(() -> change.accept(map)))));
+                assertRefused(() -> map.compute(1, Made.biFunction((k, v) -> run(() -> change.accept(map)))));
+                assertRefused(() -> map.merge(1, 1, Made.biFunction((k, v) -> run(() -> change.accept(map)))));
+                assertRefused(() -> map.keySet().removeIf(Made.predicate(k -> run(() -> change.accept(map)))));
+                assertRefused(() -> map.values().removeIf(Made.predicate(k -> run(() -> change.accept(map)))));
 
                 assertThat(map).as(kind).hasToString("{0=0, 1=1, 2=2}");
                 assertThat(map.locks).isZero();
             }
         });
         ScriptMap<?, ?>[]             tree     = {null};
-        ScriptTreeMap<Object, Object> changing = new ScriptTreeMap<>(values, (a, b) -> {
+        ScriptTreeMap<Object, Object> changing = new ScriptTreeMap<>(values, Made.comparator((a, b) -> {
             if (tree[0] != null) {tree[0].clear();}
             return ((Integer) a).compareTo((Integer) b);
-        });
+        }));
         fill(changing, 3);
         tree[0] = changing;
         assertRefused(() -> changing.get(1));
@@ -291,7 +291,7 @@ class ScriptMapTest {
         assertRefused(() -> deque.remove(new Key(2)));
         assertRefused(() -> deque.removeAll(list(own, new Key(2))));
         assertRefused(deque::toString);
-        assertRefused(() -> deque.removeIf(e -> run(() -> deque.add(1))));
+        assertRefused(() -> deque.removeIf(Made.predicate(e -> run(() -> deque.add(1)))));
         assertThat(deque.count()).isEqualTo(1);
     }
 
@@ -300,8 +300,8 @@ class ScriptMapTest {
     void aFunctionCanLookIntoTheMap() {
         ScriptHashMap<Object, Object> map = fill(new ScriptHashMap<>(values), 5);
 
-        assertThat(map.computeIfAbsent(100, k -> map.get(3))).isEqualTo(3);
-        assertThat(map.compute(101, (k, v) -> map.get(4))).isEqualTo(4);
+        assertThat(map.computeIfAbsent(100, Made.function(k -> map.get(3)))).isEqualTo(3);
+        assertThat(map.compute(101, Made.biFunction((k, v) -> map.get(4)))).isEqualTo(4);
 
         assertThat(map.get(100)).isEqualTo(3);
         assertThat(map.get(101)).isEqualTo(4);
@@ -312,8 +312,8 @@ class ScriptMapTest {
         MAPS.forEach((kind, make) -> {
             ScriptMap<Object, Object> map = fill(make.apply(values), 3);
             assertThatThrownBy(() -> {for (Object key : map.keySet()) {map.remove(key);}}).isInstanceOf(ConcurrentModificationException.class);
-            assertThatThrownBy(() -> map.forEach((k, v) -> map.put(9, 9))).isInstanceOf(ConcurrentModificationException.class);
-            map.forEach((k, v) -> map.put(k, 7));
+            assertThatThrownBy(() -> map.forEach(Made.biConsumer((k, v) -> map.put(9, 9)))).isInstanceOf(ConcurrentModificationException.class);
+            map.forEach(Made.biConsumer((k, v) -> map.put(k, 7)));
             assertThat(map).hasToString("{1=7, 2=7, 9=7}");
         });
         ScriptDeque<Object> deque = new ScriptDeque<>(values);
@@ -330,8 +330,8 @@ class ScriptMapTest {
             int key = i * 16;
             script.add(m -> m.put(key, key));
         }
-        Collections.addAll(script, m -> m.remove(32), m -> m.keySet().removeIf(k -> (Integer) k > 150), m -> m.replaceAll((k, v) -> 1), m -> m.merge(16, 5, (a, b) -> (Integer) a + (Integer) b),
-                           m -> m.computeIfAbsent(7, k -> 7), m -> m.values().remove(6), m -> m.entrySet().iterator().next().setValue(8), m -> m.compute(7, (k, v) -> null), Map::clear);
+        Collections.addAll(script, m -> m.remove(32), m -> m.keySet().removeIf(Made.predicate(k -> (Integer) k > 150)), m -> m.replaceAll(Made.biFunction((k, v) -> 1)), m -> m.merge(16, 5, Made.biFunction((a, b) -> (Integer) a + (Integer) b)),
+                           m -> m.computeIfAbsent(7, Made.function(k -> 7)), m -> m.values().remove(6), m -> m.entrySet().iterator().next().setValue(8), m -> m.compute(7, Made.biFunction((k, v) -> null)), Map::clear);
         MAPS.forEach((kind, make) -> {
             Map<Object, Object> java   = kind.equals("table") ? new LinkedHashMap<>() : new TreeMap<>();
             List<String>        states = new ArrayList<>(List.of("{}"));
@@ -368,7 +368,7 @@ class ScriptMapTest {
 
     private static String raw(ScriptMap<Object, Object> map) {
         Map<Object, Object> copy = new LinkedHashMap<>();
-        map.nodes().forEachRemaining(n -> copy.put(n.key, n.value));
+        map.nodes().forEachRemaining(Made.consumer(n -> copy.put(n.key, n.value)));
         assertThat(copy).hasSize(map.count());
         return copy.toString();
     }

@@ -333,7 +333,7 @@ class ChangingHostList<E> extends HostList<E> {
 
     @Override
     public final void replaceAll(UnaryOperator<E> operator) {
-        Objects.requireNonNull(operator);
+        ScriptObjects.function(operator);
         meter.step();
         checkPut();
         Object[] raw      = rawElements();
@@ -355,6 +355,7 @@ class ChangingHostList<E> extends HostList<E> {
 
     @Override
     public final void sort(Comparator<? super E> comparator) {
+        if (comparator != null) {ScriptObjects.function(comparator);}
         meter.step();
         checkPut();
         Object[]  raw      = rawElements();

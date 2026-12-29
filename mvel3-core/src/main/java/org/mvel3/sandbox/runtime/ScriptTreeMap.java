@@ -27,6 +27,7 @@ final class ScriptTreeMap<K, V> extends ScriptMap<K, V> {
     /** @param comparator null for the natural order */
     ScriptTreeMap(Values values, Comparator<? super K> comparator) {
         super(values);
+        if (comparator != null) {ScriptObjects.function(comparator);}
         meter.step();
         Comparator<Object> order = comparator == null ? values::compare : (l, r) -> {
             meter.step();

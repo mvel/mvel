@@ -192,7 +192,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
 
     @Override
     public boolean removeIf(Predicate<? super E> filter) {
-        Objects.requireNonNull(filter);
+        ScriptObjects.function(filter);
         return keep(element -> !filter.test(element), this);
     }
 
@@ -235,7 +235,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
 
     @Override
     public void replaceAll(UnaryOperator<E> operator) {
-        Objects.requireNonNull(operator);
+        ScriptObjects.function(operator);
         meter.step();
         checkPut();
         Object[] elements = elements();
@@ -255,6 +255,7 @@ abstract class ScriptList<E> extends ScriptCollection<E> implements List<E>, Ran
     /** @param comparator null for the natural order */
     @Override
     public void sort(Comparator<? super E> comparator) {
+        if (comparator != null) {ScriptObjects.function(comparator);}
         meter.step();
         checkPut();
         Object[] elements = elements();

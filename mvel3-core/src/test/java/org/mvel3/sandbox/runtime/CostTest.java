@@ -66,15 +66,15 @@ class CostTest {
         return List.of(cost(name + " get", make, l -> l.get(5)), cost(name + " loop", make, l -> {
                            for (Object element : l) {assertThat(element).isNotNull();}
                        }), cost(name + " contains", make, l -> l.contains(-1)), cost(name + " add", make, l -> l.add(1)), cost(name + " add first", make, l -> l.add(0, 1)), cost(name + " remove first", make, l -> l.remove(0)),
-                       cost(name + " addAll", make, l -> l.addAll(l)), cost(name + " sort", make, l -> l.sort(null)), cost(name + " replaceAll", make, l -> l.replaceAll(e -> 1)),
-                       cost(name + " removeIf", make, l -> l.removeIf(e -> (Integer) e > 500)), cost(name + " hashCode", make, List::hashCode), cost(name + " toString", make, List::toString), cost(name + " clear", make, List::clear));
+                       cost(name + " addAll", make, l -> l.addAll(l)), cost(name + " sort", make, l -> l.sort(null)), cost(name + " replaceAll", make, l -> l.replaceAll(Made.operator(e -> 1))),
+                       cost(name + " removeIf", make, l -> l.removeIf(Made.predicate(e -> (Integer) e > 500))), cost(name + " hashCode", make, List::hashCode), cost(name + " toString", make, List::toString), cost(name + " clear", make, List::clear));
     }
 
     private static List<String> maps(String name, Make<Map<Object, Object>> make) {
         return List.of(cost(name + " get", make, m -> m.get(0)), cost(name + " put", make, m -> m.put(0, 2)), cost(name + " put new", make, m -> m.put(5000, 2)), cost(name + " remove", make, m -> m.remove(0)),
-                       cost(name + " merge", make, m -> m.merge(0, 2, (a, b) -> b)), cost(name + " loop", make, m -> {
+                       cost(name + " merge", make, m -> m.merge(0, 2, Made.biFunction((a, b) -> b))), cost(name + " loop", make, m -> {
                            for (Map.Entry<Object, Object> entry : m.entrySet()) {assertThat(entry.getValue()).isNotNull();}
-                       }), cost(name + " containsValue", make, m -> m.containsValue(-1)), cost(name + " replaceAll", make, m -> m.replaceAll((k, v) -> 1)), cost(name + " removeIf", make, m -> m.keySet().removeIf(k -> (Integer) k > 500)),
+                       }), cost(name + " containsValue", make, m -> m.containsValue(-1)), cost(name + " replaceAll", make, m -> m.replaceAll(Made.biFunction((k, v) -> 1))), cost(name + " removeIf", make, m -> m.keySet().removeIf(Made.predicate(k -> (Integer) k > 500))),
                        cost(name + " hashCode", make, Map::hashCode), cost(name + " clear", make, Map::clear));
     }
 

@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MapsLikeJavaTest extends LikeJava {
 
-    private static final Comparator<Object> BY_TEXT = Comparator.comparing(String::valueOf);
+    private static final Comparator<Object> BY_TEXT = Made.comparator(Comparator.comparing(String::valueOf));
 
     @Test
     void hashMapsBehaveAsInJava() {
@@ -126,7 +126,7 @@ class MapsLikeJavaTest extends LikeJava {
 
     private static Object content(Map<?, ?> map) {
         List<Object> content = new ArrayList<>();
-        map.forEach((k, v) -> content.add(Arrays.asList(k, v)));
+        map.forEach(Made.biConsumer((k, v) -> content.add(Arrays.asList(k, v))));
         return Arrays.asList(content, map.size(), map.isEmpty(), map.hashCode(), map.toString(), Arrays.asList(map.keySet().toArray()), Arrays.asList(map.values().toArray()),
                              map.keySet().hashCode(), map.entrySet().hashCode(), map.keySet().toString(), map.values().toString(), map.entrySet().toString());
     }
@@ -148,24 +148,24 @@ class MapsLikeJavaTest extends LikeJava {
             case 11: return same("putIfAbsent " + key + " " + value, ours, java, m -> m.putIfAbsent(key, value));
             case 12: return same("replace " + key + " " + value, ours, java, m -> m.replace(key, value));
             case 13: return same("replace " + key + " " + value + " " + next, ours, java, m -> m.replace(key, value, next));
-            case 14, 15: return same("computeIfAbsent " + key, ours, java, m -> m.computeIfAbsent(key, k -> {
+            case 14, 15: return same("computeIfAbsent " + key, ours, java, m -> m.computeIfAbsent(key, Made.function(k -> {
                 m.containsKey(other);
                 return value;
-            }));
-            case 16: return same("computeIfPresent " + key, ours, java, m -> m.computeIfPresent(key, (k, v) -> {
+            })));
+            case 16: return same("computeIfPresent " + key, ours, java, m -> m.computeIfPresent(key, Made.biFunction((k, v) -> {
                 m.containsKey(other);
                 return next;
-            }));
-            case 17, 18: return same("compute " + key, ours, java, m -> m.compute(key, (k, v) -> {
+            })));
+            case 17, 18: return same("compute " + key, ours, java, m -> m.compute(key, Made.biFunction((k, v) -> {
                 m.containsKey(other);
                 return v == null ? value : next;
-            }));
-            case 19: return same("merge " + key + " " + value, ours, java, m -> m.merge(key, value, (a, b) -> {
+            })));
+            case 19: return same("merge " + key + " " + value, ours, java, m -> m.merge(key, value, Made.biFunction((a, b) -> {
                 m.containsKey(other);
                 return next == null ? null : a + "+";
-            }));
+            })));
             case 20: return same("replaceAll", ours, java, m -> {
-                m.replaceAll((k, v) -> v == null ? k : v);
+                m.replaceAll(Made.biFunction((k, v) -> v == null ? k : v));
                 return null;
             });
             case 21: return random.nextInt(3) > 0 ? "" : same("clear", ours, java, m -> {
@@ -191,12 +191,12 @@ class MapsLikeJavaTest extends LikeJava {
             case 25: return part("retainAll", ours, java, random, some, true, Collection::retainAll);
             case 26: return part("containsAll", ours, java, random, some, isSame, Collection::containsAll);
             case 27: return part("addAll", ours, java, random, some.length == 0 ? new Object[] {key} : some, false, Collection::addAll);
-            case 28: return part("removeIf", ours, java, random, some, isSame, (c, a) -> c.removeIf(e -> e != null && e.equals(key)));
+            case 28: return part("removeIf", ours, java, random, some, isSame, (c, a) -> c.removeIf(Made.predicate(e -> e != null && e.equals(key))));
             case 29: return part("contains and remove " + value, ours, java, random, some, isSame, (c, a) -> Arrays.asList(c.contains(value), c.remove(value), c.contains(null)));
             case 30: return same("entries", ours, java, m -> entries(m, key, value));
             case 31: return part("loop", ours, java, random, some, isSame, (c, a) -> loop(c, key));
             case 32: return same("setValue in forEach", ours, java, m -> {
-                m.entrySet().forEach(e -> {if (e.getKey() != null) {e.setValue(next);}});
+                m.entrySet().forEach(Made.consumer(e -> {if (e.getKey() != null) {e.setValue(next);}}));
                 return null;
             });
             default: return ours instanceof ScriptTreeMap ? tree(random, key, (ScriptTreeMap<Object, Object>) ours, (TreeMap<Object, Object>) java) : "";
@@ -333,7 +333,7 @@ class MapsLikeJavaTest extends LikeJava {
                     case 9: call = same("addAll", ours, java, d -> d.addAll(argument(d == ours, some))); break;
                     case 10: call = same("removeAll", ours, java, d -> d.removeAll(argument(d == ours, some))); break;
                     case 11: call = same("retainAll", ours, java, d -> d.retainAll(argument(d == ours, Arrays.copyOf(POOL, 9)))); break;
-                    case 12: call = same("removeIf", ours, java, d -> d.removeIf(e -> e.equals(element))); break;
+                    case 12: call = same("removeIf", ours, java, d -> d.removeIf(Made.predicate(e -> e.equals(element)))); break;
                     case 13: call = same("loop", ours, java, d -> loop(d, element)); break;
                     case 14: call = same("descending", ours, java, d -> {
                         List<Object> seen = new ArrayList<>();
@@ -366,24 +366,24 @@ class MapsLikeJavaTest extends LikeJava {
     @Test
     void aKeyOfATreeCanChange() {
         List<BiFunction<Map<Object, Object>, List<Collection<Object>>, Object>> calls = List.of(
-                (m, keys) -> m.values().remove("v1"), (m, keys) -> m.values().remove("v2"), (m, keys) -> m.values().removeIf("v1"::equals), (m, keys) -> m.remove(keys.get(0)),
+                (m, keys) -> m.values().remove("v1"), (m, keys) -> m.values().remove("v2"), (m, keys) -> m.values().removeIf(Made.predicate("v1"::equals)), (m, keys) -> m.remove(keys.get(0)),
                 (m, keys) -> m.put(keys.get(0), "new"), (m, keys) -> m.keySet().remove(keys.get(2)), (m, keys) -> m.entrySet().remove(m.entrySet().iterator().next()),
-                (m, keys) -> m.compute(keys.get(3), (k, v) -> {
+                (m, keys) -> m.compute(keys.get(3), Made.biFunction((k, v) -> {
                     keys.get(3).add("x");
                     m.containsKey(keys.get(1));
                     return "new";
-                }),
-                (m, keys) -> m.compute(keys.get(1), (k, v) -> {
+                })),
+                (m, keys) -> m.compute(keys.get(1), Made.biFunction((k, v) -> {
                     keys.get(1).add("x");
                     keys.get(1).add("x");
                     m.containsKey(keys.get(0));
                     return null;
-                }));
+                })));
         for (int grows = 0; grows < 6; grows++) {
             for (BiFunction<Map<Object, Object>, List<Collection<Object>>, Object> call : calls) {
                 List<Object> results = new ArrayList<>();
                 for (boolean isOurs : new boolean[] {true, false}) {
-                    Comparator<Object>  bySize = Comparator.comparing(c -> ((Collection<?>) c).size());
+                    Comparator<Object>  bySize = Made.comparator(Comparator.comparing(c -> ((Collection<?>) c).size()));
                     Map<Object, Object> map    = isOurs ? new ScriptTreeMap<>(values, bySize) : new TreeMap<>(bySize);
                     List<Collection<Object>> keys = new ArrayList<>();
                     for (int size : new int[] {1, 2, 3, 0}) {
@@ -405,7 +405,7 @@ class MapsLikeJavaTest extends LikeJava {
     void anOrderThatIsNone() {
         for (int seed = 0; seed < SEEDS; seed++) {
             List<Random>        random = List.of(new Random(seed), new Random(seed), new Random(seed));
-            Map<Object, Object> ours   = new ScriptTreeMap<>(values, (a, b) -> random.get(0).nextInt(3) - 1);
+            Map<Object, Object> ours   = new ScriptTreeMap<>(values, Made.comparator((a, b) -> random.get(0).nextInt(3) - 1));
             Map<Object, Object> java   = new TreeMap<>((a, b) -> random.get(1).nextInt(3) - 1);
             for (int i = 0; i < 30; i++) {
                 int key = i;

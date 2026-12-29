@@ -291,7 +291,7 @@ final class ScriptDeque<E> extends ScriptCollection<E> implements Deque<E> {
 
     @Override
     public boolean removeIf(Predicate<? super E> filter) {
-        Objects.requireNonNull(filter);
+        ScriptObjects.function(filter);
         return keep(element -> !filter.test(element), this);
     }
 

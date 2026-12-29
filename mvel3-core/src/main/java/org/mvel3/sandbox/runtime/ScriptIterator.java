@@ -19,7 +19,7 @@ abstract class ScriptIterator<E> implements Iterator<E> {
 
     @Override
     public final void forEachRemaining(Consumer<? super E> action) {
-        Objects.requireNonNull(action);
+        ScriptObjects.function(action);
         meter.step();
         while (hasNext()) {action.accept(next());}
     }

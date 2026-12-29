@@ -135,7 +135,7 @@ class ScriptCollectionsTest extends LikeJava {
                 List<Object> expected = new ArrayList<>(java);
                 same("min", () -> ScriptCollections.min(values, list), () -> Collections.min(ScriptMap.<Collection<Integer>>cast(java)));
                 same("max", () -> ScriptCollections.max(values, list), () -> Collections.max(ScriptMap.<Collection<Integer>>cast(java)));
-                Comparator<Object> byText = Comparator.comparing(String::valueOf);
+                Comparator<Object> byText = Made.comparator(Comparator.comparing(String::valueOf));
                 same("min", () -> ScriptCollections.min(values, list, byText), () -> Collections.min(java, byText));
                 same("max", () -> ScriptCollections.max(values, list, byText), () -> Collections.max(java, byText));
                 same("frequency", () -> ScriptCollections.frequency(values, list, one), () -> Collections.frequency(java, one));
@@ -197,23 +197,23 @@ class ScriptCollectionsTest extends LikeJava {
                         java = Comparator.nullsLast(java);
                         break;
                     case 4:
-                        ours = ScriptComparators.thenComparing(values, ours, String::valueOf, ScriptMap.<Comparator<String>>cast(o));
+                        ours = ScriptComparators.thenComparing(values, ours, Made.function(String::valueOf), ScriptMap.<Comparator<String>>cast(o));
                         java = java.thenComparing(String::valueOf, ScriptMap.<Comparator<String>>cast(j));
                         break;
                     case 5:
-                        ours = ScriptComparators.thenComparing(values, ours, String::valueOf);
+                        ours = ScriptComparators.thenComparing(values, ours, Made.function(String::valueOf));
                         java = java.thenComparing(String::valueOf);
                         break;
                     case 6:
-                        ours = ScriptComparators.thenComparingInt(values, ours, Object::hashCode);
+                        ours = ScriptComparators.thenComparingInt(values, ours, Made.toInt(Object::hashCode));
                         java = java.thenComparingInt(Object::hashCode);
                         break;
                     case 7:
-                        ours = ScriptComparators.thenComparingLong(values, ours, Object::hashCode);
+                        ours = ScriptComparators.thenComparingLong(values, ours, Made.toLong(Object::hashCode));
                         java = java.thenComparingLong(Object::hashCode);
                         break;
                     default:
-                        ours = ScriptComparators.thenComparingDouble(values, ours, Object::hashCode);
+                        ours = ScriptComparators.thenComparingDouble(values, ours, Made.toDouble(Object::hashCode));
                         java = java.thenComparingDouble(Object::hashCode);
                 }
             }
@@ -235,11 +235,11 @@ class ScriptCollectionsTest extends LikeJava {
             case 1: return isOurs ? ScriptComparators.reverseOrder(values) : Collections.reverseOrder();
             case 2: return isOurs ? ScriptComparators.reverseOrder(values, null) : Collections.reverseOrder(null);
             case 3: return isOurs ? ScriptComparators.nullsFirst(values, null) : Comparator.nullsFirst(null);
-            case 4: return isOurs ? ScriptComparators.comparing(values, String::valueOf) : Comparator.comparing(String::valueOf);
-            case 5: return isOurs ? ScriptComparators.comparing(values, String::valueOf, ScriptComparators.reverseOrder(values)) : Comparator.comparing(String::valueOf, Comparator.reverseOrder());
-            case 6: return isOurs ? ScriptComparators.comparingInt(values, Object::hashCode) : Comparator.comparingInt(Object::hashCode);
-            case 7: return isOurs ? ScriptComparators.comparingDouble(values, o -> ((Number) o).doubleValue()) : Comparator.comparingDouble(o -> ((Number) o).doubleValue());
-            default: return (l, r) -> String.valueOf(l).length() - String.valueOf(r).length();
+            case 4: return isOurs ? ScriptComparators.comparing(values, Made.function(String::valueOf)) : Comparator.comparing(String::valueOf);
+            case 5: return isOurs ? ScriptComparators.comparing(values, Made.function(String::valueOf), ScriptComparators.reverseOrder(values)) : Comparator.comparing(String::valueOf, Comparator.reverseOrder());
+            case 6: return isOurs ? ScriptComparators.comparingInt(values, Made.toInt(Object::hashCode)) : Comparator.comparingInt(Object::hashCode);
+            case 7: return isOurs ? ScriptComparators.comparingDouble(values, Made.toDouble(o -> ((Number) o).doubleValue())) : Comparator.comparingDouble(o -> ((Number) o).doubleValue());
+            default: return Made.comparator((l, r) -> String.valueOf(l).length() - String.valueOf(r).length());
         }
     }
 
@@ -252,7 +252,7 @@ class ScriptCollectionsTest extends LikeJava {
         Object[]                  pairs = {"b", 1, "a", 3, "c", 2};
         List<Map.Entry<?, ?>>     java  = new ArrayList<>(map(pairs).entrySet());
         List<Object>              ours  = list(new FixedMap<>(values, pairs, true, true).entrySet().toArray());
-        Comparator<Integer>       down  = Comparator.reverseOrder();
+        Comparator<Integer>       down  = Made.comparator(Comparator.<Integer>reverseOrder());
         ScriptCollections.sort(values, ours, ScriptComparators.comparingByKey(values));
         java.sort(ScriptMap.cast(Map.Entry.<String, Object>comparingByKey()));
         assertThat(ours.toString()).isEqualTo(java.toString());
@@ -268,8 +268,8 @@ class ScriptCollectionsTest extends LikeJava {
 
     @Test
     void nullIsRefusedAsInJava() {
-        for (Runnable code : List.<Runnable>of(() -> ScriptComparators.comparing(values, null), () -> ScriptComparators.comparing(values, x -> x, null), () -> ScriptComparators.comparingInt(values, null),
-                                               () -> ScriptComparators.reversed(values, null), () -> ScriptComparators.thenComparing(values, (l, r) -> 0, (Comparator<Object>) null),
+        for (Runnable code : List.<Runnable>of(() -> ScriptComparators.comparing(values, null), () -> ScriptComparators.comparing(values, Made.function(x -> x), null), () -> ScriptComparators.comparingInt(values, null),
+                                               () -> ScriptComparators.reversed(values, null), () -> ScriptComparators.thenComparing(values, Made.comparator((l, r) -> 0), (Comparator<Object>) null),
                                                () -> ScriptComparators.comparingByKey(values, null), () -> ScriptCollections.newArrayList(values, null), () -> ScriptCollections.newHashMap(values, null),
                                                () -> ScriptCollections.listOf(values, (Object[]) null), () -> ScriptCollections.asList(values, null), () -> ScriptCollections.mapOfEntries(values, (Object) null),
                                                () -> ScriptCollections.entryCopyOf(values, null), () -> ScriptCollections.sort(values, null), () -> ScriptCollections.min(values, null),
@@ -298,17 +298,17 @@ class ScriptCollectionsTest extends LikeJava {
     @Test
     void nothingGoesOnForLong() {
         for (BiFunction<Values, Comparator<Object>, Comparator<Object>> twice : List.<BiFunction<Values, Comparator<Object>, Comparator<Object>>>of(
-                (v, c) -> ScriptComparators.thenComparing(v, c, c), (v, c) -> ScriptComparators.thenComparing(v, ScriptComparators.nullsLast(v, c), c), (v, c) -> ScriptComparators.thenComparing(v, c, x -> x, c))) {
+                (v, c) -> ScriptComparators.thenComparing(v, c, c), (v, c) -> ScriptComparators.thenComparing(v, ScriptComparators.nullsLast(v, c), c), (v, c) -> ScriptComparators.thenComparing(v, c, Made.function(x -> x), c))) {
             Values             own   = ValuesTest.values(Limits.DEFAULT);
-            Comparator<Object> order = (l, r) -> 0;
+            Comparator<Object> order = Made.comparator((l, r) -> 0);
             for (int i = 0; i < 33; i++) {order = twice.apply(own, order);}
             Comparator<Object> last = order;
             assertThatThrownBy(() -> last.compare(1, 1)).isInstanceOf(LimitReached.class);
         }
         for (BiFunction<Values, Comparator<Object>, Comparator<Object>> deeper : List.<BiFunction<Values, Comparator<Object>, Comparator<Object>>>of(
-                (v, c) -> ScriptComparators.reversed(v, (l, r) -> c.compare(l, r)), ScriptComparators::nullsFirst, (v, c) -> ScriptComparators.comparing(v, x -> x, c), (v, c) -> ScriptComparators.thenComparing(v, c, c))) {
+                (v, c) -> ScriptComparators.reversed(v, Made.comparator((l, r) -> c.compare(l, r))), ScriptComparators::nullsFirst, (v, c) -> ScriptComparators.comparing(v, Made.function(x -> x), c), (v, c) -> ScriptComparators.thenComparing(v, c, c))) {
             Values             own   = ValuesTest.values(Limits.DEFAULT.withSteps(Long.MAX_VALUE));
-            Comparator<Object> order = (l, r) -> 1;
+            Comparator<Object> order = Made.comparator((l, r) -> 1);
             for (int i = 0; i < 100_000; i++) {order = deeper.apply(own, order);}
             Comparator<Object> last = order;
             MeterTest.assertOver(Limit.DEPTH, () -> last.compare(1, 2));
@@ -337,7 +337,7 @@ class ScriptCollectionsTest extends LikeJava {
         Object             right = new ValuesTest.Host("b");
         List<Object>       both  = list(left, right);
         Comparator<Object> up    = ScriptComparators.naturalOrder(values);
-        for (Runnable code : List.<Runnable>of(() -> up.compare(left, right), () -> ScriptComparators.reversed(values, up).compare(left, right), () -> ScriptComparators.comparing(values, x -> x).compare(left, right),
+        for (Runnable code : List.<Runnable>of(() -> up.compare(left, right), () -> ScriptComparators.reversed(values, up).compare(left, right), () -> ScriptComparators.comparing(values, Made.function(x -> x)).compare(left, right),
                                                () -> ScriptCollections.min(values, both), () -> ScriptCollections.sort(values, both), () -> ScriptCollections.frequency(values, both, new ValuesTest.Host("a")),
                                                () -> ScriptCollections.setOf(values, left, right), () -> ScriptCollections.disjoint(values, both, list(new ValuesTest.Host("c"))))) {
             assertThatThrownBy(code::run).isInstanceOf(SecurityException.class);
@@ -351,8 +351,8 @@ class ScriptCollectionsTest extends LikeJava {
     @Test
     void whatIsReadCannotBeChangedMeanwhile() {
         List<Object> list = list(1, 2, 3);
-        assertThatThrownBy(() -> ScriptCollections.min(values, list, (l, r) -> list.remove(0).hashCode())).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> ScriptCollections.sort(values, list, (l, r) -> list.remove(0).hashCode())).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> ScriptCollections.min(values, list, Made.comparator((l, r) -> list.remove(0).hashCode()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> ScriptCollections.sort(values, list, Made.comparator((l, r) -> list.remove(0).hashCode()))).isInstanceOf(IllegalStateException.class);
         list.add(4);
         assertThat(list.toString()).isEqualTo("[1, 2, 3, 4]");
     }

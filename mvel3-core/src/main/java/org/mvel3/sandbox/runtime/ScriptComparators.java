@@ -17,7 +17,7 @@ public final class ScriptComparators {
 
     private ScriptComparators() {}
 
-    private abstract static class Order implements Comparator<Object> {
+    private abstract static class Order implements Comparator<Object>, ScriptMade {
         final Values values;
 
         Order(Values values) {
@@ -154,6 +154,10 @@ public final class ScriptComparators {
         return Objects.requireNonNull(object);
     }
 
+    private static <T> Comparator<T> by(Values values, Function<Object, Object> key, Comparator<?> order) {
+        return ScriptMap.cast(new By(values, key, ScriptMap.cast(ScriptObjects.function(order))));
+    }
+
     /** Whether it is what {@link #naturalOrder} gives. */
     static boolean isNatural(Comparator<?> order) {
         return order instanceof Natural;
@@ -173,11 +177,11 @@ public final class ScriptComparators {
     }
 
     public static <T> Comparator<T> nullsFirst(Values values, Comparator<? super T> order) {
-        return ScriptMap.cast(new Nulls(values, true, ScriptMap.cast(order)));
+        return ScriptMap.cast(new Nulls(values, true, order == null ? null : ScriptMap.cast(ScriptObjects.function(order))));
     }
 
     public static <T> Comparator<T> nullsLast(Values values, Comparator<? super T> order) {
-        return ScriptMap.cast(new Nulls(values, false, ScriptMap.cast(order)));
+        return ScriptMap.cast(new Nulls(values, false, order == null ? null : ScriptMap.cast(ScriptObjects.function(order))));
     }
 
     public static <T, U> Comparator<T> comparing(Values values, Function<? super T, ? extends U> key) {
@@ -185,22 +189,22 @@ public final class ScriptComparators {
     }
 
     public static <T, U> Comparator<T> comparing(Values values, Function<? super T, ? extends U> key, Comparator<? super U> order) {
-        return ScriptMap.cast(new By(values, ScriptMap.cast(need(key)), ScriptMap.cast(need(order))));
+        return by(values, ScriptMap.cast(ScriptObjects.function(key)), order);
     }
 
     public static <T> Comparator<T> comparingInt(Values values, ToIntFunction<? super T> key) {
-        need(key);
-        return comparing(values, key::applyAsInt);
+        ToIntFunction<Object> known = ScriptMap.cast(ScriptObjects.function(key));
+        return by(values, known::applyAsInt, naturalOrder(values));
     }
 
     public static <T> Comparator<T> comparingLong(Values values, ToLongFunction<? super T> key) {
-        need(key);
-        return comparing(values, key::applyAsLong);
+        ToLongFunction<Object> known = ScriptMap.cast(ScriptObjects.function(key));
+        return by(values, known::applyAsLong, naturalOrder(values));
     }
 
     public static <T> Comparator<T> comparingDouble(Values values, ToDoubleFunction<? super T> key) {
-        need(key);
-        return comparing(values, key::applyAsDouble);
+        ToDoubleFunction<Object> known = ScriptMap.cast(ScriptObjects.function(key));
+        return by(values, known::applyAsDouble, naturalOrder(values));
     }
 
     public static <E> Comparator<E> comparingByKey(Values values) {
@@ -208,7 +212,7 @@ public final class ScriptComparators {
     }
 
     public static <E> Comparator<E> comparingByKey(Values values, Comparator<?> order) {
-        return comparing(values, entry -> ((ScriptEntry<?, ?>) need(entry)).key, ScriptMap.<Comparator<Object>>cast(order));
+        return by(values, entry -> ((ScriptEntry<?, ?>) need(entry)).key, order);
     }
 
     public static <E> Comparator<E> comparingByValue(Values values) {
@@ -216,16 +220,16 @@ public final class ScriptComparators {
     }
 
     public static <E> Comparator<E> comparingByValue(Values values, Comparator<?> order) {
-        return comparing(values, entry -> ((ScriptEntry<?, ?>) need(entry)).value(), ScriptMap.<Comparator<Object>>cast(order));
+        return by(values, entry -> ((ScriptEntry<?, ?>) need(entry)).value(), order);
     }
 
     public static <T> Comparator<T> reversed(Values values, Comparator<T> order) {
-        return ScriptMap.cast(need(order) instanceof Order known ? known.backwards() : new Reversed(values, ScriptMap.cast(order)));
+        return ScriptMap.cast(ScriptObjects.function(order) instanceof Order known ? known.backwards() : new Reversed(values, ScriptMap.cast(order)));
     }
 
     public static <T> Comparator<T> thenComparing(Values values, Comparator<T> order, Comparator<? super T> next) {
-        need(next);
-        return ScriptMap.cast(need(order) instanceof Order known ? known.then(ScriptMap.cast(next)) : new Then(values, ScriptMap.cast(order), ScriptMap.cast(next)));
+        ScriptObjects.function(next);
+        return ScriptMap.cast(ScriptObjects.function(order) instanceof Order known ? known.then(ScriptMap.cast(next)) : new Then(values, ScriptMap.cast(order), ScriptMap.cast(next)));
     }
 
     public static <T, U> Comparator<T> thenComparing(Values values, Comparator<T> order, Function<? super T, ? extends U> key, Comparator<? super U> next) {

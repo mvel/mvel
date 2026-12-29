@@ -112,7 +112,7 @@ abstract class MapPart<E> extends ScriptCollection<E> {
 
     @Override
     public final boolean removeIf(Predicate<? super E> filter) {
-        Objects.requireNonNull(filter);
+        ScriptObjects.function(filter);
         return removeWhere(filter, this);
     }
 

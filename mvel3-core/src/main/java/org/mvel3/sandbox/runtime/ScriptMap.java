@@ -297,7 +297,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     @Override
     public V computeIfAbsent(K key, Function<? super K, ? extends V> function) {
         checkChange();
-        Objects.requireNonNull(function);
+        ScriptObjects.function(function);
         Node<K, V> node = lookUp(key);
         if (node != null && node.value != null) {return cast(node.value);}
         long place = lastPlace;
@@ -308,7 +308,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     @Override
     public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> function) {
         checkChange();
-        Objects.requireNonNull(function);
+        ScriptObjects.function(function);
         Node<K, V> node = lookUp(key);
         return node == null || node.value == null ? null : store(node, key, lastPlace, locked(() -> function.apply(key, cast(node.value))));
     }
@@ -316,7 +316,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     @Override
     public V compute(K key, BiFunction<? super K, ? super V, ? extends V> function) {
         checkChange();
-        Objects.requireNonNull(function);
+        ScriptObjects.function(function);
         Node<K, V> node = lookUp(key);
         return store(node, key, lastPlace, locked(() -> function.apply(key, node == null ? null : cast(node.value))));
     }
@@ -325,7 +325,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     public V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> function) {
         checkChange();
         Objects.requireNonNull(value);
-        Objects.requireNonNull(function);
+        ScriptObjects.function(function);
         Node<K, V> node = lookUp(key);
         return store(node, key, lastPlace, node == null || node.value == null ? value : locked(() -> function.apply(cast(node.value), value)));
     }
@@ -333,7 +333,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
     /** Like a loop, so values can be replaced meanwhile. */
     @Override
     public void forEach(BiConsumer<? super K, ? super V> action) {
-        Objects.requireNonNull(action);
+        ScriptObjects.function(action);
         meter.step();
         int expected = changes();
         for (Iterator<Node<K, V>> all = nodes(); all.hasNext(); ) {
@@ -346,7 +346,7 @@ abstract class ScriptMap<K, V> implements Map<K, V>, ScriptValue {
 
     @Override
     public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
-        Objects.requireNonNull(function);
+        ScriptObjects.function(function);
         meter.step();
         checkChange();
         Object[] nodes = entries();

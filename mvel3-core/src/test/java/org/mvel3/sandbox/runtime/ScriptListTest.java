@@ -46,11 +46,11 @@ class ScriptListTest {
         calls.put("indexOf", l -> l.indexOf(-1));
         calls.put("lastIndexOf", l -> l.lastIndexOf(-1));
         calls.put("remove(Object)", l -> l.remove((Object) (-1)));
-        calls.put("removeIf", l -> l.removeIf(e -> false));
-        calls.put("replaceAll", l -> l.replaceAll(e -> e));
+        calls.put("removeIf", l -> l.removeIf(Made.predicate(e -> false)));
+        calls.put("replaceAll", l -> l.replaceAll(Made.operator(e -> e)));
         calls.put("sort", l -> l.sort(null));
-        calls.put("sort(Comparator)", l -> l.sort((a, b) -> 0));
-        calls.put("forEach", l -> l.forEach(e -> {}));
+        calls.put("sort(Comparator)", l -> l.sort(Made.comparator((a, b) -> 0)));
+        calls.put("forEach", l -> l.forEach(Made.consumer(e -> {})));
         calls.put("loop", l -> {for (Object ignored : l) {}});
         calls.put("hashCode", ScriptList::hashCode);
         calls.put("toString", ScriptList::toString);
@@ -153,16 +153,16 @@ class ScriptListTest {
     @Test
     void aListCannotBeChangedWhileItIsInUse() {
         List<Consumer<ScriptList<Object>>> changes = List.of(l -> l.add(1), l -> l.add(0, 1), l -> l.remove(0), l -> l.remove((Object) 1), l -> l.set(0, 1), List::clear,
-                l -> l.addAll(list(1)), l -> l.addAll(0, list(1)), l -> l.removeIf(e -> true), l -> l.replaceAll(e -> 5), l -> l.sort(null), l -> l.retainAll(list()),
+                l -> l.addAll(list(1)), l -> l.addAll(0, list(1)), l -> l.removeIf(Made.predicate(e -> true)), l -> l.replaceAll(Made.operator(e -> 5)), l -> l.sort(null), l -> l.retainAll(list()),
                 l -> l.removeAll(l), l -> l.subList(0, 1).clear(), l -> l.subList(0, 2).set(0, 1));
         for (Consumer<ScriptList<Object>> change : changes) {
             for (boolean isPart : new boolean[] {false, true}) {
                 ScriptArrayList<Object> whole = list(3, 2, 1);
                 ScriptList<Object>      list  = isPart ? (ScriptList<Object>) whole.subList(0, 3) : whole;
-                assertRefused(() -> list.removeIf(e -> run(() -> change.accept(whole))));
-                assertRefused(() -> list.replaceAll(e -> run(() -> change.accept(whole))));
-                assertRefused(() -> list.sort((a, b) -> run(() -> change.accept(whole)) ? 1 : 0));
-                assertRefused(() -> whole.sort((a, b) -> run(() -> change.accept(list)) ? 1 : 0));
+                assertRefused(() -> list.removeIf(Made.predicate(e -> run(() -> change.accept(whole)))));
+                assertRefused(() -> list.replaceAll(Made.operator(e -> run(() -> change.accept(whole)))));
+                assertRefused(() -> list.sort(Made.comparator((a, b) -> run(() -> change.accept(whole)) ? 1 : 0)));
+                assertRefused(() -> whole.sort(Made.comparator((a, b) -> run(() -> change.accept(list)) ? 1 : 0)));
 
                 assertThat(whole.toArray()).containsExactly(3, 2, 1);
                 whole.add(4); // it is open again
@@ -228,12 +228,12 @@ class ScriptListTest {
     @Test
     void anExceptionInACallbackChangesNothing() {
         ScriptArrayList<Object> list = list(3, 2, 1);
-        Comparator<Object> failing = (a, b) -> {throw new IllegalArgumentException("mine");};
+        Comparator<Object> failing = Made.comparator((a, b) -> {throw new IllegalArgumentException("mine");});
         int[] calls = {0};
 
         assertThatThrownBy(() -> list.sort(failing)).hasMessage("mine");
-        assertThatThrownBy(() -> list.replaceAll(e -> {if (calls[0]++ == 1) {throw new IllegalArgumentException("mine");} return 0;})).hasMessage("mine");
-        assertThatThrownBy(() -> list.removeIf(e -> {if (e.equals(1)) {throw new IllegalArgumentException("mine");} return true;})).hasMessage("mine");
+        assertThatThrownBy(() -> list.replaceAll(Made.operator(e -> {if (calls[0]++ == 1) {throw new IllegalArgumentException("mine");} return 0;}))).hasMessage("mine");
+        assertThatThrownBy(() -> list.removeIf(Made.predicate(e -> {if (e.equals(1)) {throw new IllegalArgumentException("mine");} return true;}))).hasMessage("mine");
 
         assertThat(list.toArray()).containsExactly(3, 2, 1);
         assertThat(list.locks).isZero();
@@ -248,12 +248,12 @@ class ScriptListTest {
     @Test
     void forEachIsLikeALoop() {
         ScriptArrayList<Object> list = list(1, 2);
-        list.forEach(e -> list.set(0, 5));
+        list.forEach(Made.consumer(e -> list.set(0, 5)));
         assertThat(list.toArray()).containsExactly(5, 2);
 
-        assertThatThrownBy(() -> list.forEach(e -> list.add(3))).isInstanceOf(ConcurrentModificationException.class);
+        assertThatThrownBy(() -> list.forEach(Made.consumer(e -> list.add(3)))).isInstanceOf(ConcurrentModificationException.class);
         assertThat(list.toArray()).containsExactly(5, 2, 3);
-        assertThatThrownBy(() -> list.forEach(e -> {if (e.equals(3)) {list.clear();}})).isInstanceOf(ConcurrentModificationException.class);
+        assertThatThrownBy(() -> list.forEach(Made.consumer(e -> {if (e.equals(3)) {list.clear();}}))).isInstanceOf(ConcurrentModificationException.class);
     }
 
     @Test
@@ -273,7 +273,7 @@ class ScriptListTest {
     /** At whatever step the limit comes, a list is as before a call or as after it. */
     @Test
     void theLimitComesBetweenChanges() {
-        List<Consumer<List<Object>>> script = List.of(l -> l.add(9), l -> l.addAll(0, new ArrayList<>()), l -> l.sort(null), l -> l.removeIf(e -> e.equals(3)), l -> l.replaceAll(e -> (Integer) e + 1),
+        List<Consumer<List<Object>>> script = List.of(l -> l.add(9), l -> l.addAll(0, new ArrayList<>()), l -> l.sort(null), l -> l.removeIf(Made.predicate(e -> e.equals(3))), l -> l.replaceAll(Made.operator(e -> (Integer) e + 1)),
                                                       l -> l.subList(1, 4).clear(), l -> l.remove((Object) 5), l -> l.set(0, 7), l -> l.add(1, 8), List::clear);
         List<Object>       java   = new ArrayList<>(List.of(5, 3, 4, 3, 2, 1));
         List<List<Object>> states = new ArrayList<>(List.of(new ArrayList<>(java)));

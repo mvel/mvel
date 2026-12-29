@@ -475,7 +475,8 @@ type java.util.Map
            computeIfPresent(Object,BiFunction) compute(Object,BiFunction) merge(Object,Object,BiFunction)
 
 type java.util.Map$Entry
-  direct   getKey() getValue() copyOf(Entry)
+  direct   getKey() getValue()
+  alloc    copyOf(Entry)
   elements setValue(Object)
   function comparingByKey() comparingByValue() comparingByKey(Comparator) comparingByValue(Comparator)
 
@@ -550,8 +551,7 @@ type java.util.Objects
   function compare(Object,Object,Comparator) requireNonNull(Object,Supplier) requireNonNullElseGet(Object,Supplier)
 
 type java.util.Collections
-  direct   emptySet() emptyList() emptyMap()
-  alloc    singleton(Object) singletonList(Object) singletonMap(Object,Object)
+  alloc    emptySet() emptyList() emptyMap() singleton(Object) singletonList(Object) singletonMap(Object,Object)
   elements sort(List) reverse(List) min(Collection) max(Collection) nCopies(int,Object) frequency(Collection,Object)
            disjoint(Collection,Collection) addAll(Collection,Object[])
   function sort(List,Comparator) min(Collection,Comparator) max(Collection,Comparator) reverseOrder()
@@ -855,14 +855,14 @@ type java.time.temporal.TemporalAdjusters
   refused  ofDateAdjuster  -- wraps a function that would run without being charged
 
 type java.lang.RuntimeException java.lang.IllegalArgumentException java.lang.IllegalStateException java.util.NoSuchElementException
-  direct   getMessage()
+  length   getMessage()
   alloc    new() new(String)
   refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace
            setStackTrace addSuppressed getSuppressed new(String,Throwable) new(Throwable)  -- causes, stack traces and
            default locale
 
 type java.lang.ArithmeticException
-  direct   getMessage()
+  length   getMessage()
   alloc    new() new(String)
   refused  getLocalizedMessage getCause initCause toString printStackTrace fillInStackTrace getStackTrace
            setStackTrace addSuppressed getSuppressed  -- causes, stack traces and default locale

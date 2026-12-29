@@ -294,6 +294,7 @@ public final class ScriptCollections {
     }
 
     private static <E> E first(Values values, Collection<? extends E> collection, Comparator<? super E> order, int sign) {
+        if (order != null) {ScriptObjects.function(order);}
         ScriptCollection<?> known    = ScriptCollection.known(collection);
         Object[]            elements = elements(values, collection);
         if (elements.length == 0) {throw new NoSuchElementException();}
