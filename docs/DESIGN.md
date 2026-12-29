@@ -166,6 +166,9 @@ Drools alpha-node masks for property-reactive dirty tracking.
 
 ### Public `ClassFilter` (issue #413)
 
+**Deprecated for removal.** A sandbox policy for all execution modes will
+replace it (issue #504).
+
 Opt-in compile-time restriction on the classes an expression may
 reference. Defense-in-depth, not a sandbox — source-level filtering
 cannot stop reflection (see `SECURITY.md`). Key decisions:
@@ -373,7 +376,7 @@ runtime configuration. DRLX's `noPersist()` facade requires
 
 MVEL3 assumes expression authors are trusted. `ClassFilter` reduces
 the blast radius of mistakes; it is not a boundary against adversarial
-input. See `SECURITY.md` for the full stance and reporting process.
+input, and is deprecated. See `SECURITY.md` for the full stance and reporting process.
 
 ## Known limitations
 

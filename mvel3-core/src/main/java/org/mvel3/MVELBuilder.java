@@ -358,9 +358,11 @@ public class MVELBuilder<C, W, O> {
     /**
      * Restricts which classes may be referenced by the compiled expression.
      * When {@code null} (the default), no class filtering is applied. See
-     * {@link ClassFilter} for factory methods and the {@code SAFE_PRESET}
-     * baseline.
+     * {@link ClassFilter} for factory methods. This is not a security boundary.
+     *
+     * @deprecated see {@link ClassFilter}.
      */
+    @Deprecated(since = "3.0.0", forRemoval = true)
     public MVELBuilder<C, W, O> classFilter(ClassFilter classFilter) {
         this.classFilter = classFilter;
         return this;

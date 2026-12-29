@@ -25,16 +25,18 @@ import java.util.Set;
  * Configured via {@link MVELBuilder#classFilter(ClassFilter)}; when not
  * configured, every class is accepted (default behavior).
  *
- * <p><b>Defense-in-depth, not a security boundary.</b> Expression authors are
- * trusted (see {@code SECURITY.md}). This filter operates on the generated
- * Java source and cannot stop reflection-based lookups
- * (e.g. {@code Class.forName}). It reduces the blast radius of mistakes, not
- * adversarial input.
+ * <p><b>Not a security boundary.</b> Do not rely on it to run expressions from
+ * untrusted authors, whichever classes it allows or blocks. Expression authors
+ * are trusted (see {@code SECURITY.md}); a filter only catches mistakes.
  *
  * <p>Filters compose via {@link #and}, {@link #or}, {@link #negate}. Typical
  * use: combine an {@link #allowlist} with a {@link #blocklistPackage}, or
  * start from {@link #SAFE_PRESET} and add further restrictions.
+ *
+ * @deprecated to be removed, together with {@link #SAFE_PRESET}, when a sandbox
+ * policy that covers all execution modes replaces it (issue #504).
  */
+@Deprecated(since = "3.0.0", forRemoval = true)
 @FunctionalInterface
 public interface ClassFilter {
 
@@ -135,9 +137,12 @@ public interface ClassFilter {
      * {@code java.lang.invoke}, {@code javax.script}, {@code sun.},
      * {@code jdk.internal.} packages.
      *
-     * <p>This is a reasonable baseline, not an exhaustive sandbox. Extend it
-     * based on your application's threat model.
+     * <p>Despite its name it does not make untrusted expressions safe, also not
+     * when extended. It is not a security boundary.
+     *
+     * @deprecated see {@link ClassFilter}.
      */
+    @Deprecated(since = "3.0.0", forRemoval = true)
     ClassFilter SAFE_PRESET =
             blocklistWithSubtypes(
                     Runtime.class,

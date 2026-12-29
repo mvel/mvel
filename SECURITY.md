@@ -29,13 +29,16 @@ If you embed MVEL in your application:
 - If untrusted input must be processed, validate and sanitize it before it
   reaches any MVEL compilation entry point, or run MVEL in an isolated
   environment (e.g., a sandboxed JVM or container).
+- **`ClassFilter` and `ClassFilter.SAFE_PRESET` are not a security boundary** in
+  any execution mode. Do not use them to run untrusted expressions. They catch
+  mistakes only, are deprecated, and will be removed (issue #504).
 
 ### What Qualifies as a Vulnerability
 
 We consider the following to be valid security reports:
 
-- Bugs that allow **bypassing a configured security mechanism** (e.g., a class
-  allowlist/blocklist, if such a feature is implemented)
+- Bugs that allow **bypassing a configured security mechanism**. MVEL has none at
+  present; the deprecated `ClassFilter` is not one
 - Vulnerabilities in MVEL's **build or distribution infrastructure**
 - Bugs that cause MVEL to behave **contrary to its documented security model**
 
@@ -46,6 +49,7 @@ functionality:
 
 - Ability to execute arbitrary code via MVEL expressions
 - Access to JDK APIs (file I/O, networking, reflection) from expressions
+- Reaching a class or member that a `ClassFilter` was meant to reject
 - Remote code execution when untrusted input is passed to the compiler without
   sanitization by the consuming application
 

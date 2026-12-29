@@ -40,7 +40,8 @@ Accepted by the owner, 2026-12-29. Compiled with `release 17` if the trial shows
 change what existing scripts mean.
 
 ## D11: `ClassFilter` is removed
-Accepted by the owner, 2026-12-29. It goes with `SAFE_PRESET` once `SandboxPolicy` works in every mode.
+Accepted by the owner, 2026-12-29. It goes with `SAFE_PRESET` once `SandboxPolicy` works in every mode. Until then it is
+deprecated, not hardened.
 **Alternative:** keep it as a layer over the policy (#504). A function cannot be turned into data.
 
 ## D12: Scripts get read-only views of host collections

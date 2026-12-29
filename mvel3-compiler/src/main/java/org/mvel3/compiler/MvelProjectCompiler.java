@@ -121,6 +121,12 @@ public class MvelProjectCompiler {
             return this;
         }
 
+        /**
+         * Not a security boundary.
+         *
+         * @deprecated see {@link org.mvel3.ClassFilter}.
+         */
+        @Deprecated(since = "3.0.0", forRemoval = true)
         public Builder classFilter(org.mvel3.ClassFilter classFilter) {
             this.classFilter = classFilter;
             return this;

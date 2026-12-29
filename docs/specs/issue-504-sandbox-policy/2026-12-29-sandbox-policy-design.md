@@ -35,7 +35,7 @@ way around a policy is a vulnerability. Exhausting the process is one only if th
 
 ## 3. What there is today
 
-`ClassFilter` is a check of classes, and its Javadoc calls the preset "not an exhaustive sandbox". It was tested in all three
+`ClassFilter` is a check of classes, and its Javadoc says that it is not a security boundary. It was tested in all three
 targets before this design. The findings go to the maintainers directly and are not listed here. What the design takes
 from them:
 
@@ -528,11 +528,12 @@ rules applied, and a review shows that they changed.
 | `allowPackage`, `denyClass`, `denyMethod` | Grants of members only |
 | Limits only in the interpreter | Limits in every environment |
 | Each path decides when to enforce | One check; environments add to it |
-| `ClassFilter` kept as a layer over the policy | Hardened first; removed with `SAFE_PRESET` when `SandboxPolicy` works in every mode |
+| `ClassFilter` kept as a layer over the policy | Deprecated now; removed with `SAFE_PRESET` when `SandboxPolicy` works in every mode |
 
 ## 15. Order of work
 
-1. **Now, without the IR:** harden `ClassFilter` and correct its documentation. The details go to the maintainers directly.
+1. **Now, without the IR:** deprecate `ClassFilter` and `SAFE_PRESET`, and say in the Javadoc and `SECURITY.md` that they are not a
+   security boundary. They are not hardened, since they will be removed.
 2. **GraalVM trial** (10.3). It needs neither the common IR nor the policy, and its answer shapes the rest.
 3. **Policy and description of types** (6.6), and the full list of `VALUES`, reviewed on its own.
 4. **Expressions with the bytecode target:** source check, IR check, guarded members, wrapping, sessions and limits, the policy
