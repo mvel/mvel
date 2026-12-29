@@ -1,0 +1,228 @@
+package org.mvel3.sandbox.runtime;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.math.MathContext;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.Period;
+import java.time.Year;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * {@code equals}, {@code hashCode}, {@code compareTo} and {@code toString} for a script. The results are those of Java, but each element, text and number that is touched is charged,
+ * also deep inside, and no code of the host runs that {@link Others} did not allow.
+ *
+ * <p>Where Java's hash differs from run to run, there is another one: enum constants have that of their name, objects without a {@code hashCode} of their own have a number, in order of first use.
+ */
+final class Values {
+
+    /** Classes of the JDK that never change, and whose work is small. Texts and large numbers are dealt with on their own. No subclass is meant. */
+    private static final Set<Class<?>> SMALL = Set.of(Boolean.class, Character.class, Byte.class, Short.class, Integer.class, Long.class, Float.class, Double.class, UUID.class,
+                                                      LocalDate.class, LocalTime.class, LocalDateTime.class, Instant.class, ZonedDateTime.class, OffsetDateTime.class, YearMonth.class, Year.class,
+                                                      Duration.class, Period.class, OptionalInt.class, OptionalLong.class, OptionalDouble.class);
+
+    /** Whether equals and hashCode of a class are those of {@link Object}, which run no code of the host. */
+    private static final ClassValue<Boolean> IS_IDENTITY = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return isOfObject(type, "equals", Object.class) && isOfObject(type, "hashCode");
+        }
+    };
+
+    final Meter meter;
+
+    private final Others               others;
+    private       Map<Object, Integer> numbers;
+
+    Values(Meter meter, Others others) {
+        this.meter  = meter;
+        this.others = others;
+    }
+
+    boolean equal(Object left, Object right) {
+        meter.step();
+        if (left == right) {return true;}
+        if (left == null || right == null) {return false;}
+        Class<?> type = left.getClass();
+        if (type == String.class) {
+            if (right.getClass() != String.class || ((String) left).length() != ((String) right).length()) {return false;}
+            meter.bulk(((String) left).length());
+            return left.equals(right);
+        }
+        if (isSmall(left)) {return isSmall(right) && left.equals(right);}
+        if (isNumber(type)) {
+            if (right.getClass() != type) {return false;}
+            meter.bulk(bytes(left));
+            return left.equals(right);
+        }
+        if (left instanceof Enum) {return false;}
+        meter.enter();
+        try {
+            if (left instanceof ScriptValue value) {return value.equalTo(right);}
+            if (left instanceof Optional<?> l) {
+                return right instanceof Optional<?> r && l.isPresent() == r.isPresent() && (l.isEmpty() || equal(l.get(), r.get()));
+            }
+            return !IS_IDENTITY.get(type) && others.equal(left, right);
+        } finally {
+            meter.exit();
+        }
+    }
+
+    int hash(Object object) {
+        meter.step();
+        if (object == null) {return 0;}
+        if (object instanceof String text) {
+            meter.bulk(text.length());
+            return text.hashCode();
+        }
+        if (object instanceof MathContext context) {return context.getPrecision() + 59 * context.getRoundingMode().name().hashCode();}
+        if (isSmall(object)) {return object.hashCode();}
+        if (isNumber(object.getClass())) {
+            meter.bulk(bytes(object));
+            return object.hashCode();
+        }
+        if (object instanceof Enum<?> constant) {return constant.name().hashCode();}
+        meter.enter();
+        try {
+            if (object instanceof ScriptValue value) {return value.hash();}
+            if (object instanceof Optional<?> optional) {return optional.isEmpty() ? 0 : hash(optional.get());}
+            return IS_IDENTITY.get(object.getClass()) ? number(object) : others.hash(object);
+        } finally {
+            meter.exit();
+        }
+    }
+
+    private int number(Object object) {
+        if (numbers == null) {numbers = new IdentityHashMap<>();}
+        Integer number = numbers.get(object);
+        if (number == null) {
+            meter.object(4);
+            number = numbers.size() + 1;
+            numbers.put(object, number);
+        }
+        return number;
+    }
+
+    /** The natural order. */
+    int compare(Object left, Object right) {
+        meter.step();
+        if (left == null || right == null) {throw new NullPointerException("null has no order");}
+        Class<?> type = left.getClass();
+        if (left instanceof Enum<?> l) {
+            if (!(right instanceof Enum<?> r) || l.getDeclaringClass() != r.getDeclaringClass()) {throw notComparable(left, right);}
+            return Integer.compare(l.ordinal(), r.ordinal());
+        }
+        if (type == String.class || isNumber(type) || isSmall(left)) {
+            if (right.getClass() != type || !(left instanceof Comparable)) {throw notComparable(left, right);}
+            if (type == String.class) {
+                meter.bulk(Math.min(((String) left).length(), ((String) right).length()));
+            } else if (isNumber(type)) {
+                meter.steps(square(left) + square(right)); // different scales have to be made equal
+            }
+            @SuppressWarnings("unchecked")
+            int result = ((Comparable<Object>) left).compareTo(right);
+            return result;
+        }
+        if (left instanceof ScriptValue || !(left instanceof Comparable)) {throw notComparable(left, right);}
+        meter.enter();
+        try {
+            return others.compare(left, right);
+        } finally {
+            meter.exit();
+        }
+    }
+
+    private static ClassCastException notComparable(Object left, Object right) {
+        return new ClassCastException(left.getClass().getName() + " cannot be compared with " + right.getClass().getName());
+    }
+
+    String text(Object object) {
+        if (object instanceof String text) {
+            meter.step();
+            return text;
+        }
+        Text out = new Text(meter);
+        print(object, out);
+        return out.toString();
+    }
+
+    void print(Object object, Text out) {
+        meter.step();
+        if (object == null) {
+            out.add("null");
+        } else if (object instanceof String text) {
+            out.add(text);
+        } else if (isSmall(object)) {
+            out.add(object.toString());
+        } else if (isNumber(object.getClass())) {
+            meter.steps(square(object));
+            out.add(object.toString());
+        } else {
+            meter.enter();
+            try {
+                if (object instanceof ScriptValue value) {
+                    value.print(out);
+                } else if (object instanceof Optional<?> optional) {
+                    if (optional.isEmpty()) {
+                        out.add("Optional.empty");
+                    } else {
+                        out.add("Optional[");
+                        print(optional.get(), out);
+                        out.add("]");
+                    }
+                } else if (object instanceof Enum<?> constant && isOfObject(constant.getDeclaringClass(), "toString")) {
+                    out.add(constant.name());
+                } else if (IS_IDENTITY.get(object.getClass()) && isOfObject(object.getClass(), "toString")) {
+                    out.add(object.getClass().getName() + "@" + Integer.toHexString(number(object)));
+                } else {
+                    out.add(others.text(object));
+                }
+            } finally {
+                meter.exit();
+            }
+        }
+    }
+
+    private static boolean isSmall(Object object) {
+        return SMALL.contains(object.getClass()) || object instanceof ZoneId || object.getClass() == MathContext.class;
+    }
+
+    private static boolean isNumber(Class<?> type) {
+        return type == BigDecimal.class || type == BigInteger.class;
+    }
+
+    private static long bytes(Object number) {
+        BigInteger digits = number instanceof BigDecimal decimal ? decimal.unscaledValue() : (BigInteger) number;
+        return digits.bitLength() >> 3;
+    }
+
+    /** For work that grows with the square of the digits. A scale counts as digits. */
+    private static long square(Object number) {
+        long size = (bytes(number) + (number instanceof BigDecimal decimal ? Math.abs((long) decimal.scale()) / 2 : 0)) >> 5;
+        return size * size;
+    }
+
+    private static boolean isOfObject(Class<?> type, String method, Class<?>... parameters) {
+        try {
+            Class<?> declaredBy = type.getMethod(method, parameters).getDeclaringClass();
+            return declaredBy == Object.class || declaredBy == Enum.class;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+}

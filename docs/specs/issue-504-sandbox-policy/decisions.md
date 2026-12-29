@@ -143,6 +143,14 @@ Agreed by the owner on 2026-12-29, with the [plan](../../plans/2026-12-29-sandbo
 Decided by the owner, 2026-12-29. Today compiled scripts compare objects of `Comparable` classes of the application with `compareTo`, interpreted ones with `equals`. In future both use
 `equals`; `<`, `<=`, `>` and `>=` go on using `compareTo`. Numbers, texts and `BigDecimal` keep MVEL's own rules. Done with the refactoring of the IR.
 
+## D18: Collections of a script
+
+Agreed by the owner, 2026-12-29; the [plan](../../plans/2026-12-29-sandbox-collections.md) has the reasons. Where the design and the values list say otherwise, this holds until they are changed (step 10 of the plan).
+
+1. MVEL's own classes behind `List`, `Map` and so on, not subclasses of `HashMap` and `ArrayList`.
+2. In a map or set of the host, a script can change only entries whose keys are `String`, `Integer`, `Long`, `UUID` or enum constants, all of one class, and only if it is a standard one of the JDK.
+3. The limit of memory counts all that a script made, also what is garbage by now.
+
 ## Reviews of draft 1
 
 | Finding | In draft 2 |
