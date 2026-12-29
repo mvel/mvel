@@ -236,6 +236,7 @@ class BytecodeBackendTest {
 
         Class<?> patientClass = loadClass(result.bytecode(), "com.example.Patient");
         assertThat(patientClass.getSuperclass()).isEqualTo(java.lang.Record.class);
+        assertThat(patientClass.isRecord()).isTrue();
 
         Object patient = patientClass.getDeclaredConstructor(String.class, int.class)
                                      .newInstance("Ada Lovelace", 36);

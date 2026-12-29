@@ -701,7 +701,7 @@ public final class IrBuilder {
     private void buildRecord(RecordDeclaration decl, String name) {
         Ir.ClassDef def = new Ir.ClassDef();
         def.name      = name;
-        def.access    = Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
+        def.access    = Opcodes.ACC_RECORD | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
         def.superName = Records.RECORD;
         ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
         host.components = decl.getParameters();
