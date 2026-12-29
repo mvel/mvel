@@ -150,7 +150,7 @@ The JDK's streams cannot be charged from outside: `sorted` and `distinct` call `
 - **Depth:** each stage calls the next one, so a stream with n stages takes n levels of depth while it runs. 10,000 times `s = s.map(f)` ends with the limit of depth, not with a `StackOverflowError`.
 - Lazy as in Java: nothing happens before the last operation, each stream can be used once, and a collection is read when the last operation starts. If it is changed meanwhile, a `ConcurrentModificationException` follows.
 - A stage that has said "no more" ignores what still comes, as `mapMulti` can go on pushing.
-- **Wanted differences:** that exception comes at the next element, where Java goes through all elements first. And `count()` always goes through all elements. Java leaves out `map` and `peek` if it knows the size, so there it depends on the source whether `peek` runs.
+- **Wanted differences:** that exception comes right after the element at which the change happened, where Java goes through all elements first. And `count()` always goes through all elements. Java leaves out `map` and `peek` if it knows the size, so there it depends on the source whether `peek` runs.
 
 **Collectors** are objects of our own class with three methods (start, add, finish), which can contain each other. They give our collections. The class also implements `Collector`, as `Stream.collect` takes that type, but its five methods refuse. `collect` takes no other `Collector`. A script cannot name the type, as it is not in `values.txt`. Sums and averages of `double` use `DoubleSummaryStatistics` of the JDK, which rounds like its streams.
 
@@ -264,6 +264,21 @@ calculating was far too low. **Draft 3 has not been reviewed again;** the points
   so each stage has at most two ways, one for objects and one for numbers. What is left is the charging, 2 to 3 ns for each element and stage. For functions that do next to nothing that is still more than three times what the JDK takes, whose loops the JIT compiler merges completely; with objects it is about 2 to 3 times.
 - **`mapMulti` can go on after the end.** A "no more" is final: a filter further on would say "more" again for an element it leaves out. The random chains found this.
 - **More wanted differences,** all in the comment of `StreamsLikeJavaTest`: `sorted()` always takes all elements, where Java does nothing if it knows that they are sorted, as with `range`; `concat` never reads ahead, as Java can if not all elements are wanted;
-  and Java 25 calls more functions than Java 21 if a `flatMap` follows a `mapMulti` that goes on after the end. Ours is as Java 21, on each version.
-- **`groupingBy` puts a holder into the map** that the script can see before the end, if the map is its own. It is of no use to the script. A map of the host is refused there.
-- **`Arrays`:** `toString` charges three steps for each element and more memory than planned; sorting `short`, `char` and `byte` charges the table that the JDK counts with.
+  and Java 25 calls more functions than Java 21 if a `flatMap` follows a `mapMulti` that goes on after the end.
+- **`groupingBy` puts a holder into the map** that the script can see before the end, if the map is its own. This was thought to be harmless, and was not: see the review below. A map of the host is refused there.
+- **`Arrays`:** `toString` charges three steps for each element and more memory than planned; sorting many `short`, `char` or `byte` charges the table that the JDK counts with.
+
+## What the review of steps 6 to 9 changed
+
+Two reviewers, one attacking and one comparing with Java. Each finding was shown by a program, and each is now a test.
+
+- **The holder of `groupingBy` (two blockers).** A script could take it out of its map and put it back under many keys: each was finished, and copied a text that was charged once (600 MB for 32 MB). And two collectors with the same map got each other's holders, so one took an object of the host for its own sum and called it.
+  Now a holder belongs to one run and is finished once. Collectors with nothing to do at the end, such as `toList`, need no holder: they collect in the map directly, as in Java, so a map with entries from before works too.
+- **The consumer of `mapMulti` (major).** It could be used after an exception, and by functions further on, and overflowed the Java stack before the limit of depth. It now ends with its stream in any case, and refuses a result while the one before is still under way. Java allows that.
+- **Nothing is called after "no more" (major).** With `mapMulti` inside a `flatMap` or `concat`, later functions still got elements, so a script could fail where Java gives a value. A second random test, with functions that throw and freely nested streams, now looks for that.
+- **An inner stream of the wrong kind** is a `ClassCastException`, as in Java. It gave wrong numbers without an error.
+- **Charges:** sorting a few `char` no longer costs 256 kB, and a boxed `long` or `double` costs 24 bytes instead of 16.
+- **For whoever writes `Others.leave`:** the consumer of `mapMulti` may only go to the host in a wrapper through which its arguments come in.
+
+**Open, for the owner: closing streams of the host.** In Java, `flatMap` closes each inner stream, so `flatMap(e -> host.lines(e))` frees the file. Ours never closes one, so such a file stays open. Closing runs code of the host (`onClose`), but only what the host itself put there. Proposal: do as Java does, and close streams of the host inside `flatMap`
+and `flatMapping` when they end, also after an exception. Elsewhere it stays with the host.

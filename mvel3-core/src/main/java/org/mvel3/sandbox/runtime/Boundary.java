@@ -271,7 +271,7 @@ final class Boundary {
 
     private Object leaveObject(Object object, To to) {
         if (object instanceof ScriptIterator) {throw new SecurityException("An iterator cannot be given to the application");}
-        if (object instanceof BaseStream || object instanceof ScriptCollector) {throw new SecurityException("A stream or collector cannot be given to the application. Collect the elements");}
+        if (object instanceof BaseStream || object instanceof ScriptCollector || object instanceof ScriptCollectors.Group) {throw new SecurityException("A stream, a collector or an unfinished group cannot be given to the application. Collect the elements");}
         if (to != To.KEY) {return values.others.leave(object);}
         values.others.checkKey(object);
         return object;

@@ -16,12 +16,16 @@ final class ScriptCollector implements Collector<Object, Object, Object> {
     private final BiConsumer<Object, Object> add;
     private final UnaryOperator<Object>      finish;
 
-    /** @param add gets what {@code start} gave, and an element */
-    ScriptCollector(Values values, Supplier<?> start, BiConsumer<Object, Object> add, UnaryOperator<Object> finish) {
+    /** Whether it collects in the collection that comes out, so that there is nothing to do at the end. Any collection of the script can then be gone on with, also one from before. */
+    final boolean isDirect;
+
+    /** @param add gets what {@code start} gave, and an element. What that is can only be known if nobody else can have changed it, or has to be checked */
+    ScriptCollector(Values values, Supplier<?> start, BiConsumer<Object, Object> add, UnaryOperator<Object> finish, boolean isDirect) {
         this.values = values;
         this.start  = start;
         this.add    = add;
         this.finish = finish;
+        this.isDirect = isDirect;
         values.meter.step();
         values.meter.object(20); // with its functions
     }
@@ -38,7 +42,7 @@ final class ScriptCollector implements Collector<Object, Object, Object> {
         values.meter.enter();
         try {
             values.meter.step();
-            values.meter.object(4);
+            values.meter.object(12);
             return start.get();
         } finally {
             values.meter.exit();

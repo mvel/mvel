@@ -126,10 +126,110 @@ class ScriptStreamsTest {
         })).count()).isInstanceOf(IllegalStateException.class);
 
         kept.clear();
-        assertOver(Limit.DEPTH, () -> of(1).mapMulti(Made.biConsumer((e, results) -> {
+        assertThatThrownBy(() -> of(1).mapMulti(Made.biConsumer((e, results) -> {
             kept.add(results);
             results.accept(e);
-        })).forEach(Made.consumer(e -> kept.get(0).accept(e))));
+        })).forEach(Made.consumer(e -> kept.get(0).accept(e)))).isInstanceOf(IllegalStateException.class).hasMessageContaining("busy");
+        assertThatThrownBy(() -> kept.get(0).accept(1)).as("after an exception").isInstanceOf(IllegalStateException.class).hasMessageContaining("ended");
+        assertThat(values.meter.takeDeepest()).isPositive();
+        values.meter.checkTime();
+    }
+
+    /** The map is one of the script, which puts a group under many keys. Each would be finished, and make a text of its own. */
+    @Test
+    void aGroupIsFinishedOnce() {
+        for (boolean isAtTheEnd : new boolean[] {false, true}) {
+            Map<Object, Object> map = ScriptCollections.newHashMap(values);
+            assertThatThrownBy(() -> of("a", "b").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> {
+                if (e.equals("b")) {
+                    for (int i = 2; i < 5; i++) {map.put(i, map.get(1));}
+                }
+                return isAtTheEnd ? 1 : e.equals("a") ? 1 : 2;
+            }), Made.supplier(() -> ScriptMap.cast(map)), ScriptMap.cast(ScriptCollectors.collectorsJoining(values))))).isInstanceOf(IllegalStateException.class).hasMessageContaining("while groups were collected");
+        }
+    }
+
+    /** Otherwise one collector gets what another one has so far, for instance an object of the host as its own sum. */
+    @Test
+    void aGroupBelongsToOneRun() {
+        class Host extends java.util.DoubleSummaryStatistics {
+            @Override
+            public void accept(double value) {
+                throw new AssertionError("called");
+            }
+        }
+        Object              host = enter(new Host());
+        Map<Object, Object> map  = ScriptCollections.newHashMap(values);
+        Supplier<Map<Object, Object>> same = Made.supplier(() -> map);
+        List<Object> got = new ArrayList<>();
+        of("k").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), same, ScriptCollectors.collectorsReducing(values, host, Made.binaryOperator((l, r) -> {
+            assertThatThrownBy(() -> of("k").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), same, ScriptCollectors.collectorsTeeing(values,
+                    ScriptCollectors.collectorsSummingDouble(values, Made.toDouble(e -> 42)), ScriptCollectors.collectorsCounting(values), Made.biFunction((a, b) -> a))))).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> of("k").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), same, ScriptMap.cast(ScriptCollectors.collectorsToList(values))))).isInstanceOf(ClassCastException.class);
+            got.add(l);
+            return l;
+        }))));
+        assertThat(got).containsExactly(host);
+        assertThat(map.get("k")).isSameAs(host);
+    }
+
+    @Test
+    void groupsWithoutALastStepCanBeGoneOnWith() {
+        Map<Object, List<Object>> all = ScriptCollections.newHashMap(values);
+        for (int i = 0; i < 2; i++) {
+            of("a", "b").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), Made.supplier(() -> all), ScriptCollectors.collectorsMapping(values, Made.function(e -> e + "x"), ScriptCollectors.collectorsToList(values))));
+        }
+        assertThat(all.toString()).isEqualTo("{a=[ax, ax], b=[bx, bx]}");
+    }
+
+    /** Numbers are all alike inside, so a script that gets round the types would read the bits of one kind as another. */
+    @Test
+    void eachKindOfStreamStaysWhatItIs() {
+        for (Executable code : List.<Executable>of(() -> of(1).flatMapToLong(ScriptMap.cast(Made.function(e -> ScriptStreams.doubleStreamOf(values, 1.5)))).sum(), () -> of(1).flatMapToInt(ScriptMap.cast(Made.function(e -> ScriptStreams.longStreamOf(values, 1L << 40)))).sum(),
+                                                   () -> of(1).flatMap(ScriptMap.cast(Made.function(e -> ScriptStreams.intStreamOf(values, 7)))).count(), () -> of(1).flatMapToDouble(ScriptMap.cast(Made.function(e -> of(1)))).sum(),
+                                                   () -> of(1).collect(ScriptCollectors.collectorsFlatMapping(values, ScriptMap.cast(Made.function(e -> ScriptStreams.intStreamOf(values, 7))), ScriptCollectors.collectorsToList(values))))) {
+            assertThatThrownBy(code::execute).isInstanceOf(ClassCastException.class);
+        }
+    }
+
+    @Test
+    void singleCasesThatRandomChainsMiss() {
+        assertThatThrownBy(() -> of(null, 1).findFirst()).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> of(1, 2).reduce(Made.binaryOperator((l, r) -> null))).isInstanceOf(NullPointerException.class);
+        List<Object> order = new ArrayList<>();
+        of(1, 2).collect(ScriptCollectors.collectorsPartitioningBy(values, Made.predicate(e -> e.equals(1)), ScriptCollectors.collectorsCollectingAndThen(values, ScriptCollectors.collectorsToList(values), Made.function(l -> order.add(l.get(0))))));
+        assertThat(order).as("true comes first").containsExactly(1, 2);
+        List<Object> changed = list(1, 2);
+        assertThatThrownBy(() -> changed.stream().anyMatch(Made.predicate(e -> changed.add(3)))).isInstanceOf(ConcurrentModificationException.class);
+        assertThat(ScriptStreams.stream(values, java.util.OptionalLong.of(5)).sum()).isEqualTo(5);
+        assertThat(ScriptStreams.stream(values, java.util.OptionalDouble.of(1.5)).sum()).isEqualTo(1.5);
+        assertThat(ScriptStreams.stream(values, java.util.OptionalInt.of(5)).sum()).isEqualTo(5);
+        assertThat(ScriptStreams.doubleStreamConcat(values, ScriptStreams.doubleStreamOf(values, 1.0), ScriptStreams.doubleStreamOf(values, 2.0)).toArray()).containsExactly(1.0, 2.0);
+        assertThat(ScriptStreams.arraysStream(values, new int[] {1, 2, 3}, 1, 2).toArray()).containsExactly(2);
+        assertThat(ScriptStreams.arraysStream(values, new long[] {1, 2, 3}, 1, 2).toArray()).containsExactly(2);
+        assertThat(ScriptStreams.arraysStream(values, new double[] {1, 2, 3}, 1, 2).toArray()).containsExactly(2);
+        for (int[] part : new int[][] {{0, 4}, {-1, 2}, {2, 1}}) {
+            for (Object array : List.of(new int[3], new long[3], new double[3], new Object[3])) {
+                assertThatThrownBy(() -> {
+                    if (array instanceof int[] a) {ScriptStreams.arraysStream(values, a, part[0], part[1]);}
+                    if (array instanceof long[] a) {ScriptStreams.arraysStream(values, a, part[0], part[1]);}
+                    if (array instanceof double[] a) {ScriptStreams.arraysStream(values, a, part[0], part[1]);}
+                    if (array instanceof Object[] a) {ScriptStreams.arraysStream(values, a, part[0], part[1]);}
+                }).isInstanceOf(ArrayIndexOutOfBoundsException.class);
+            }
+        }
+        assertThat(ScriptStreams.intStreamOf(values, 7).toArray()).containsExactly(7);
+        List<Object> seen = new ArrayList<>();
+        of(1).forEachOrdered(Made.consumer(seen::add));
+        ScriptStreams.intStreamOf(values, 2).forEachOrdered(Made.intConsumer(seen::add));
+        ScriptStreams.longStreamOf(values, 3).forEachOrdered(Made.longConsumer(seen::add));
+        ScriptStreams.doubleStreamOf(values, 4).forEachOrdered(Made.doubleConsumer(seen::add));
+        assertThat(seen).containsExactly(1, 2, 3L, 4.0);
+        assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsToUnmodifiableSet(values)).add(1)).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsToUnmodifiableList(values)).add(1)).isInstanceOf(UnsupportedOperationException.class);
+        Function<Object, Object> same = Made.function(e -> e);
+        assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsToUnmodifiableMap(values, same, same)).put(1, 1)).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsToUnmodifiableMap(values, same, same, Made.binaryOperator((l, r) -> l))).put(1, 1)).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test

@@ -78,22 +78,22 @@ final class ScriptStream<T> extends AnyStream<T, Stream<T>> implements Stream<T>
 
     @Override
     public <R> Stream<R> flatMap(Function<? super T, ? extends Stream<? extends R>> function) {
-        return new ScriptStream<>(pipe.flatMap(cast(function(function)), null));
+        return new ScriptStream<>(pipe.flatMap(cast(function(function)), null, cast(Stream.class)));
     }
 
     @Override
     public IntStream flatMapToInt(Function<? super T, ? extends IntStream> function) {
-        return new ScriptIntStream(pipe.flatMap(cast(function(function)), null));
+        return new ScriptIntStream(pipe.flatMap(cast(function(function)), null, IntStream.class));
     }
 
     @Override
     public LongStream flatMapToLong(Function<? super T, ? extends LongStream> function) {
-        return new ScriptLongStream(pipe.flatMap(cast(function(function)), null));
+        return new ScriptLongStream(pipe.flatMap(cast(function(function)), null, LongStream.class));
     }
 
     @Override
     public DoubleStream flatMapToDouble(Function<? super T, ? extends DoubleStream> function) {
-        return new ScriptDoubleStream(pipe.flatMap(cast(function(function)), null));
+        return new ScriptDoubleStream(pipe.flatMap(cast(function(function)), null, DoubleStream.class));
     }
 
     @Override

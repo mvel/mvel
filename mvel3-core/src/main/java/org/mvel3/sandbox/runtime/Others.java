@@ -15,7 +15,10 @@ public interface Others {
 
     String text(Object object);
 
-    /** What the host gets for an object that is no value and no collection. Refuses lambdas and objects of the script, unless the policy allows them. */
+    /**
+     * What the host gets for an object that is no value and no collection. Refuses lambdas and objects of the script, unless the policy allows them. A function can only go out in a wrapper through which its
+     * arguments come in, also one that MVEL made, such as what {@code mapMulti} gives results to.
+     */
     default Object leave(Object object) {
         throw refused("passing it to the application", object);
     }

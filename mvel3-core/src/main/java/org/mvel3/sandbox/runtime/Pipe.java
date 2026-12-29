@@ -28,8 +28,10 @@ import java.util.stream.BaseStream;
  */
 final class Pipe {
 
-    /** What a number takes when it becomes an object. */
-    static final int BOX = 16;
+    /** What a number takes when it becomes an object, at most. An {@code Integer} takes less. */
+    static final int BOX = 24;
+
+    static final int INTEGER = 16;
 
     /** Pushes all elements, until the answer is that no more are wanted. */
     interface Source {
@@ -78,6 +80,9 @@ final class Pipe {
         boolean accept(long number) {
             throw new IllegalStateException("The elements are objects");
         }
+
+        /** Is called once at the very end, also after an exception. A script can have caught that, and still hold something of this stream. */
+        void close() {}
 
         /** Is called once, after all elements. */
         void end() {
@@ -133,12 +138,12 @@ final class Pipe {
     }
 
     private <S extends Stage> S start(S last) {
-        int levels = 0;
+        int   levels = 0;
+        Stage first  = last;
         try {
             meter.enter();
             levels++;
-            Stage first = last;
-            Pipe  pipe  = this;
+            Pipe pipe = this;
             for (; pipe.source == null; pipe = pipe.previous) {
                 meter.enter();
                 levels++;
@@ -150,11 +155,12 @@ final class Pipe {
             first.end();
             return last;
         } finally {
+            for (Stage stage = first; stage != null; stage = stage.next) {stage.close();}
             for (; levels > 0; levels--) {meter.exit();}
         }
     }
 
-    /** Pushes the elements of other streams into a stage that has begun already. */
+    /** Pushes the elements of other streams into a stage that has begun already, and nothing after the end. */
     static final class Joint extends Stage {
         private final Stage target;
         boolean isMoreWanted = true;
@@ -171,13 +177,13 @@ final class Pipe {
 
         @Override
         boolean accept(Object element) {
-            isMoreWanted &= target.push(element);
+            isMoreWanted = isMoreWanted && target.push(element);
             return isMoreWanted;
         }
 
         @Override
         boolean accept(long number) {
-            isMoreWanted &= target.push(number);
+            isMoreWanted = isMoreWanted && target.push(number);
             return isMoreWanted;
         }
     }
@@ -257,9 +263,9 @@ final class Pipe {
         });
     }
 
-    Pipe boxed(LongFunction<Object> box) {
+    Pipe boxed(LongFunction<Object> box, int bytes) {
         return toObjects(number -> {
-            meter.memory(BOX);
+            meter.memory(bytes);
             return box.apply(number);
         });
     }
@@ -284,8 +290,12 @@ final class Pipe {
         });
     }
 
-    /** One of the functions is null. */
-    Pipe flatMap(Function<Object, ? extends BaseStream<?, ?>> ofObject, LongFunction<? extends BaseStream<?, ?>> ofNumber) {
+    /**
+     * One of the functions is null.
+     *
+     * @param type what the function has to give. A script that gets round the types could otherwise give the bits of a {@code double} as a {@code long}
+     */
+    Pipe flatMap(Function<Object, ?> ofObject, LongFunction<?> ofNumber, Class<? extends BaseStream<?, ?>> type) {
         return with(next -> new Stage(meter, next) {
             private final Joint joint = new Joint(next);
 
@@ -305,18 +315,28 @@ final class Pipe {
                 return pushAll(ofNumber.apply(number));
             }
 
-            private boolean pushAll(BaseStream<?, ?> inner) {
-                if (inner != null) {known(values, inner).run(joint);}
+            private boolean pushAll(Object stream) {
+                if (stream == null) {return joint.isMoreWanted;}
+                Pipe inner = known(values, type.cast(stream));
+                if (joint.isMoreWanted) {
+                    inner.run(joint);
+                } else {
+                    inner.use();
+                }
                 return joint.isMoreWanted;
             }
         });
     }
 
-    /** What the function of {@code mapMulti} gives its results to. A script can keep it, so it only works while the stream runs. */
+    /**
+     * What the function of {@code mapMulti} gives its results to. A script can keep it, so it only works while the stream runs. Nor can what is further on give it something: then the same stages would be on the
+     * stack many times, for which nobody has taken levels.
+     */
     static final class Results {
         private final Stage next;
         private boolean isMoreWanted;
         private boolean hasEnded;
+        private boolean isPushing;
 
         private Results(Stage next) {
             this.next = next;
@@ -324,7 +344,14 @@ final class Pipe {
 
         private void enter() {
             if (hasEnded) {throw new IllegalStateException("The stream has ended");}
+            if (isPushing) {throw new IllegalStateException("The stream is still busy with the result before");}
             next.meter.enter();
+            isPushing = true;
+        }
+
+        private void exit() {
+            isPushing = false;
+            next.meter.exit();
         }
 
         void push(Object element) {
@@ -332,7 +359,7 @@ final class Pipe {
             try {
                 isMoreWanted &= next.push(element);
             } finally {
-                next.meter.exit();
+                exit();
             }
         }
 
@@ -341,7 +368,7 @@ final class Pipe {
             try {
                 isMoreWanted &= next.push(number);
             } finally {
-                next.meter.exit();
+                exit();
             }
         }
     }
@@ -359,12 +386,14 @@ final class Pipe {
 
             @Override
             boolean accept(Object element) {
+                meter.memory(16);
                 ofObject.accept(element, results);
                 return results.isMoreWanted;
             }
 
             @Override
             boolean accept(long number) {
+                meter.memory(16);
                 ofNumber.accept(results, number);
                 return results.isMoreWanted;
             }
@@ -373,6 +402,11 @@ final class Pipe {
             void end() {
                 results.hasEnded = true;
                 super.end();
+            }
+
+            @Override
+            void close() {
+                results.hasEnded = true;
             }
         });
     }

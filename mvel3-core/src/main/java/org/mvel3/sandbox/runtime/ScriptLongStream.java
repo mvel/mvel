@@ -81,13 +81,13 @@ final class ScriptLongStream extends AnyStream<Long, LongStream> implements Long
 
     @Override
     public Stream<Long> boxed() {
-        return new ScriptStream<>(pipe.boxed(element -> element));
+        return new ScriptStream<>(pipe.boxed(element -> element, Pipe.BOX));
     }
 
     @Override
     public LongStream flatMap(LongFunction<? extends LongStream> function) {
         function(function);
-        return new ScriptLongStream(pipe.flatMap(null, element -> function.apply(element)));
+        return new ScriptLongStream(pipe.flatMap(null, element -> function.apply(element), LongStream.class));
     }
 
     @Override

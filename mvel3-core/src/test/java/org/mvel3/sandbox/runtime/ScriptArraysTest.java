@@ -117,6 +117,25 @@ class ScriptArraysTest {
         assertThatThrownBy(() -> ScriptArrays.arraysCopyOf(values, new int[1], -1)).isInstanceOf(NegativeArraySizeException.class);
     }
 
+    /** The JDK has a table of 256 kB for them, but only if there are many. */
+    @Test
+    void sortingAFewCharactersIsCheap() {
+        Values own = ValuesTest.values(Limits.DEFAULT);
+        for (int i = 0; i < 1_000; i++) {ScriptArrays.arraysSort(own, "listen".toCharArray());}
+        assertOver(Limit.MEMORY, () -> ScriptArrays.arraysSort(ValuesTest.values(Limits.DEFAULT.withAllocatedBytes(200_000)), new char[1_751]));
+    }
+
+    @Test
+    void whatIsAskedFirst() {
+        Object[] array = {1};
+        Comparator<Object> never = Made.comparator((l, r) -> {
+            throw new AssertionError("asked");
+        });
+        assertThat(ScriptArrays.arraysEquals(values, array, array, never)).as("the same array").isTrue();
+        assertThatThrownBy(() -> ScriptArrays.arraysSort(values, array, -1, -2)).isInstanceOf(IllegalArgumentException.class).isNotInstanceOf(IndexOutOfBoundsException.class);
+        assertThatThrownBy(() -> ScriptArrays.arraysSort(values, array, -1, 1)).isInstanceOf(ArrayIndexOutOfBoundsException.class);
+    }
+
     @Test
     void aComparatorCannotDisturbSorting() {
         Integer[] array = {3, 1, 2};

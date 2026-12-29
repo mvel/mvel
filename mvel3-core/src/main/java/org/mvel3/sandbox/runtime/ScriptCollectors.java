@@ -30,7 +30,25 @@ public final class ScriptCollectors {
     private ScriptCollectors() {}
 
     private static <T, R> Collector<T, ?, R> make(Values values, Supplier<?> start, BiConsumer<Object, Object> add, UnaryOperator<Object> finish) {
-        return cast(new ScriptCollector(values, start, add, finish));
+        return cast(new ScriptCollector(values, start, add, finish, false));
+    }
+
+    /** One that collects in what comes out. That can be in a map of the script meanwhile, so {@code add} has to check it. */
+    private static <T, R> Collector<T, ?, R> direct(Values values, Supplier<?> start, BiConsumer<Object, Object> add) {
+        return cast(new ScriptCollector(values, start, add, all -> all, true));
+    }
+
+    /** Around another one, whose state it uses. */
+    private static <T, R> Collector<T, ?, R> around(Values values, ScriptCollector inner, BiConsumer<Object, Object> add) {
+        return cast(new ScriptCollector(values, inner::start, add, inner::finish, inner.isDirect));
+    }
+
+    private static void addTo(Object collection, Object element) {
+        ScriptMap.<Collection<Object>>cast(ScriptCollection.known((Collection<?>) collection)).add(element);
+    }
+
+    private static Map<Object, Object> map(Object map) {
+        return cast(ScriptMap.known((Map<?, ?>) map));
     }
 
     private static ScriptCollector known(Values values, Collector<?, ?, ?> collector) {
@@ -41,19 +59,19 @@ public final class ScriptCollectors {
 
     public static <T, C extends Collection<T>> Collector<T, ?, C> collectorsToCollection(Values values, Supplier<C> factory) {
         function(factory);
-        return make(values, () -> ScriptCollection.known(factory.get()), (all, element) -> ScriptMap.<Collection<Object>>cast(all).add(element), all -> all);
+        return direct(values, () -> ScriptCollection.known(factory.get()), ScriptCollectors::addTo);
     }
 
     private static <T, R> Collector<T, ?, R> toList(Values values, UnaryOperator<Object> finish) {
-        return make(values, () -> new ScriptArrayList<>(values), (all, element) -> ScriptMap.<List<Object>>cast(all).add(element), finish);
+        return make(values, () -> new ScriptArrayList<>(values), ScriptCollectors::addTo, finish);
     }
 
     public static <T> Collector<T, ?, List<T>> collectorsToList(Values values) {
-        return toList(values, all -> all);
+        return direct(values, () -> new ScriptArrayList<>(values), ScriptCollectors::addTo);
     }
 
     public static <T> Collector<T, ?, Set<T>> collectorsToSet(Values values) {
-        return make(values, () -> new ScriptHashSet<>(values), (all, element) -> ScriptMap.<Set<Object>>cast(all).add(element), all -> all);
+        return direct(values, () -> new ScriptHashSet<>(values), ScriptCollectors::addTo);
     }
 
     public static <T> Collector<T, ?, List<T>> collectorsToUnmodifiableList(Values values) {
@@ -194,24 +212,24 @@ public final class ScriptCollectors {
     public static <T, U, A, R> Collector<T, ?, R> collectorsMapping(Values values, Function<? super T, ? extends U> function, Collector<? super U, A, R> next) {
         function(function);
         ScriptCollector inner = known(values, next);
-        return make(values, inner::start, (state, element) -> inner.add(state, function.apply(cast(element))), inner::finish);
+        return around(values, inner, (state, element) -> inner.add(state, function.apply(cast(element))));
     }
 
     public static <T, A, R> Collector<T, ?, R> collectorsFiltering(Values values, Predicate<? super T> filter, Collector<? super T, A, R> next) {
         function(filter);
         ScriptCollector inner = known(values, next);
-        return make(values, inner::start, (state, element) -> {
+        return around(values, inner, (state, element) -> {
             if (filter.test(cast(element))) {inner.add(state, element);}
-        }, inner::finish);
+        });
     }
 
     public static <T, U, A, R> Collector<T, ?, R> collectorsFlatMapping(Values values, Function<? super T, ? extends Stream<? extends U>> function, Collector<? super U, A, R> next) {
         function(function);
         ScriptCollector inner = known(values, next);
-        return make(values, inner::start, (state, element) -> {
+        return around(values, inner, (state, element) -> {
             Stream<?> stream = function.apply(cast(element));
             if (stream != null) {Pipe.known(values, stream).forEach((Object each) -> inner.add(state, each));}
-        }, inner::finish);
+        });
     }
 
     public static <T, A, R, RR> Collector<T, A, RR> collectorsCollectingAndThen(Values values, Collector<T, A, R> first, Function<R, RR> function) {
@@ -232,12 +250,56 @@ public final class ScriptCollectors {
 
     // Groups
 
-    /** Holds what another collector has so far. A script can see it, if it looks into its own map before the end, but can do nothing with it. */
-    private static final class Group {
-        final Object state;
+    /**
+     * Holds what another collector has so far, while that has to be in a map which the script may have made. The script could take it out, put it in again under other keys, or give it to another collector. So
+     * each belongs to one run, and is finished once. After an exception it can stay in the map, and is of no use there.
+     */
+    static final class Group {
+        private final Groups run;
+        private final Object state;
+        private boolean      isFinished;
 
-        Group(Object state) {
+        private Group(Groups run, Object state) {
+            this.run   = run;
             this.state = state;
+        }
+    }
+
+    /** What {@code groupingBy} works with if there is something to do at the end of each group. */
+    private static final class Groups {
+        private final Map<Object, Object>                map;
+        private final ScriptCollector                    inner;
+        private final Function<Object, Object>           open  = (Function<Object, Object> & ScriptMade) key -> newGroup();
+        private final BiFunction<Object, Object, Object> close = (BiFunction<Object, Object, Object> & ScriptMade) (key, group) -> finish(group);
+
+        Groups(Map<Object, Object> map, ScriptCollector inner) {
+            this.map   = map;
+            this.inner = inner;
+        }
+
+        private Group newGroup() {
+            return new Group(this, inner.start());
+        }
+
+        private Group known(Object value) {
+            Group group = (Group) value;
+            if (group.run != this || group.isFinished) {throw new IllegalStateException("The map was changed while groups were collected in it");}
+            return group;
+        }
+
+        void add(Object key, Object element) {
+            inner.add(known(map.computeIfAbsent(key, open)).state, element);
+        }
+
+        private Object finish(Object value) {
+            Group group = known(value);
+            group.isFinished = true;
+            return inner.finish(group.state);
+        }
+
+        Object finish() {
+            map.replaceAll(close);
+            return map;
         }
     }
 
@@ -251,28 +313,27 @@ public final class ScriptCollectors {
 
     public static <T, K, D, A, M extends Map<K, D>> Collector<T, ?, M> collectorsGroupingBy(Values values, Function<? super T, ? extends K> function, Supplier<M> factory, Collector<? super T, A, D> next) {
         function(factory);
-        return groupingBy(values, function, () -> map(factory.get()), next);
+        return groupingBy(values, function, factory::get, next);
     }
 
-    /** One of the host cannot take a {@link Group}. */
-    private static Map<?, ?> map(Map<?, ?> map) {
+    /** What is put into a map of the host is copied, so nothing could be added to a group any more. */
+    private static Map<Object, Object> mapOfScript(Map<?, ?> map) {
         if (ScriptMap.known(map) instanceof HostView) {throw new SecurityException("Elements cannot be collected in a map of the application");}
-        return map;
+        return cast(map);
     }
 
     private static <T, R> Collector<T, ?, R> groupingBy(Values values, Function<? super T, ?> function, Supplier<Map<?, ?>> factory, Collector<?, ?, ?> next) {
         function(function);
-        ScriptCollector          inner = known(values, next);
-        Function<Object, Object> open  = (Function<Object, Object> & ScriptMade) key -> new Group(inner.start());
-        BiFunction<Object, Object, Object> close = (BiFunction<Object, Object, Object> & ScriptMade) (key, group) -> inner.finish(((Group) group).state);
-        return make(values, factory, (state, element) -> {
-            Object key   = Objects.requireNonNull(function.apply(cast(element)), "element cannot be mapped to a null key");
-            Group  group = (Group) ScriptMap.<Map<Object, Object>>cast(state).computeIfAbsent(key, open);
-            inner.add(group.state, element);
-        }, state -> {
-            ScriptMap.<Map<Object, Object>>cast(state).replaceAll(close);
-            return state;
-        });
+        ScriptCollector inner = known(values, next);
+        if (inner.isDirect) {
+            Function<Object, Object> open = (Function<Object, Object> & ScriptMade) key -> inner.start();
+            return direct(values, () -> mapOfScript(factory.get()), (state, element) -> inner.add(map(state).computeIfAbsent(key(function, element), open), element));
+        }
+        return make(values, () -> new Groups(mapOfScript(factory.get()), inner), (state, element) -> ((Groups) state).add(key(function, element), element), state -> ((Groups) state).finish());
+    }
+
+    private static <T> Object key(Function<? super T, ?> function, Object element) {
+        return Objects.requireNonNull(function.apply(cast(element)), "element cannot be mapped to a null key");
     }
 
     public static <T> Collector<T, ?, Map<Boolean, List<T>>> collectorsPartitioningBy(Values values, Predicate<? super T> filter) {
@@ -291,13 +352,18 @@ public final class ScriptCollectors {
 
     // Maps
 
+    /** @param finish null if the map is what comes out */
+    private static <T, R> Collector<T, ?, R> collectInMap(Values values, Supplier<?> start, BiConsumer<Object, Object> add, UnaryOperator<Object> finish) {
+        return finish == null ? direct(values, start, add) : make(values, start, add, finish);
+    }
+
     private static <T, R> Collector<T, ?, R> toMap(Values values, Function<? super T, ?> keys, Function<? super T, ?> elements, UnaryOperator<Object> finish) {
         function(keys);
         function(elements);
-        return make(values, () -> new ScriptHashMap<>(values), (state, element) -> {
+        return collectInMap(values, () -> new ScriptHashMap<>(values), (state, element) -> {
             Object key   = keys.apply(cast(element));
             Object value = Objects.requireNonNull(elements.apply(cast(element)));
-            if (ScriptMap.<Map<Object, Object>>cast(state).putIfAbsent(key, value) != null) {throw ScriptErrors.newIllegalStateException(values, "Duplicate key. A third argument can say how to merge the values");}
+            if (map(state).putIfAbsent(key, value) != null) {throw ScriptErrors.newIllegalStateException(values, "Duplicate key. A third argument can say how to merge the values");}
         }, finish);
     }
 
@@ -305,10 +371,10 @@ public final class ScriptCollectors {
         function(keys);
         function(elements);
         BinaryOperator<Object> merging = cast(function(merge));
-        return make(values, factory, (state, element) -> {
+        return collectInMap(values, factory, (state, element) -> {
             Object key   = keys.apply(cast(element));
             Object value = elements.apply(cast(element));
-            ScriptMap.<Map<Object, Object>>cast(state).merge(key, Objects.requireNonNull(value), merging);
+            map(state).merge(key, Objects.requireNonNull(value), merging);
         }, finish);
     }
 
@@ -317,16 +383,16 @@ public final class ScriptCollectors {
     }
 
     public static <T, K, U> Collector<T, ?, Map<K, U>> collectorsToMap(Values values, Function<? super T, ? extends K> keys, Function<? super T, ? extends U> elements) {
-        return toMap(values, keys, elements, map -> map);
+        return toMap(values, keys, elements, null);
     }
 
     public static <T, K, U> Collector<T, ?, Map<K, U>> collectorsToMap(Values values, Function<? super T, ? extends K> keys, Function<? super T, ? extends U> elements, BinaryOperator<U> merge) {
-        return toMap(values, keys, elements, merge, () -> new ScriptHashMap<>(values), map -> map);
+        return toMap(values, keys, elements, merge, () -> new ScriptHashMap<>(values), null);
     }
 
     public static <T, K, U, M extends Map<K, U>> Collector<T, ?, M> collectorsToMap(Values values, Function<? super T, ? extends K> keys, Function<? super T, ? extends U> elements, BinaryOperator<U> merge, Supplier<M> factory) {
         function(factory);
-        return toMap(values, keys, elements, merge, () -> ScriptMap.known(factory.get()), map -> map);
+        return toMap(values, keys, elements, merge, () -> ScriptMap.known(factory.get()), null);
     }
 
     public static <T, K, U> Collector<T, ?, Map<K, U>> collectorsToUnmodifiableMap(Values values, Function<? super T, ? extends K> keys, Function<? super T, ? extends U> elements) {

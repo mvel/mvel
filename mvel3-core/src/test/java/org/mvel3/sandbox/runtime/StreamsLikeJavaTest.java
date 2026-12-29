@@ -45,9 +45,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Random chains of operations on a stream of ours and on one of the JDK: the same result, or the same exception, and the functions are called in the same order.
  *
- * <p>Wanted differences, which the chains avoid: {@code count()} calls all functions, where Java leaves some out if it knows the size; after {@code concat} Java can read ahead if not all elements are wanted;
+ * <p>Wanted differences, which the chains avoid: {@code count()} calls all functions, where Java leaves some out if it knows the size; after {@code concat}, and in nested streams, Java can read ahead if not all elements are wanted;
  * and {@code sorted()} takes all elements, where Java does nothing if it knows that they are sorted. When
  * {@code mapMulti} goes on after the last element that is wanted, Java 25 still calls functions in a {@code flatMap} behind it, which Java 21 and ours do not.
+ *
+ * <p>Others, for which there are no chains: {@code sorted().distinct()} looks at all elements, where Java only compares neighbours, so it differs if the order does not agree with {@code equals}. A null function
+ * or separator is refused when the collector is made, where Java often waits for the first element. A factory that gives null is refused also if there are no elements. A collection that is changed is noticed
+ * after the element at which that happened, also if it was the last one and where Java does not look. {@code unordered()} always gives a new stream.
  */
 class StreamsLikeJavaTest {
 
@@ -60,6 +64,8 @@ class StreamsLikeJavaTest {
         final Values       values = ValuesTest.values(LikeJava.MANY);
         final List<Object> log    = new ArrayList<>();
         final List<String> chain  = new ArrayList<>();
+        /** Functions throw now and then, and streams are put inside each other freely. The calls are not compared, as Java can read ahead. */
+        final boolean isFree;
         /** Not all elements may be read, so nothing that reads ahead can follow. */
         boolean hasConcat;
         boolean hasMulti;
@@ -67,7 +73,8 @@ class StreamsLikeJavaTest {
         boolean isSorted;
         int     nested;
 
-        Side(boolean isOurs, int seed) {
+        Side(boolean isOurs, int seed, boolean isFree) {
+            this.isFree = isFree;
             this.isOurs = isOurs;
             this.random = new Random(seed);
         }
@@ -79,6 +86,7 @@ class StreamsLikeJavaTest {
         void log(Object call) {
             log.add(call);
             if (log.size() > 20_000) {throw new IllegalStateException("endless");}
+            if (isFree && call.hashCode() % 23 == 0) {throw new ArithmeticException();}
         }
 
         /** A static member of the JDK, or what stands for it. */
@@ -228,7 +236,7 @@ class StreamsLikeJavaTest {
     private static BaseStream<?, ?> operation(Side side, BaseStream<?, ?> stream) {
         int kind = side.next(18);
         int n    = side.next(6);
-        if (side.hasConcat && Set.of(0, 1, 2, 14).contains(kind)) {kind = 3;} // these can end it early
+        if (!side.isFree && side.hasConcat && Set.of(0, 1, 2, 14).contains(kind)) {kind = 3;} // these can end it early
         if (kind == 11) {
             boolean isNatural = n == 0 || !(stream instanceof Stream);
             if (isNatural && side.isSorted) {kind = 3;}
@@ -246,7 +254,16 @@ class StreamsLikeJavaTest {
     private static Stream<Object> inner(Side side, Object e, int n) {
         if (n == 0) {return null;}
         Stream<Object> endless = side.call(Stream.class, "iterate", types(Object.class, UnaryOperator.class), 1, operator(side));
-        return n == 1 ? endless.limit(number(e) % 4) : n == 2 ? side.of(e, e).peek(Made.consumer(x -> side.log("in " + x))) : side.of(e, 1, 2).filter(side.predicate("inner"));
+        if (side.isFree && n > 3) {
+            Stream<Object> multi = side.of(e, 1).mapMulti(Made.biConsumer((x, results) -> {
+                for (int i = 0; i < 4; i++) {results.accept(number(x) + i);}
+            }));
+            return n == 4 ? multi : side.of(1, 2).flatMap(Made.function(x -> inner(side, x, number(x) % 2 == 0 ? 4 : 3))).sorted(Made.comparator((l, r) -> number(l) - number(r)));
+        }
+        return n == 1 ? endless.limit(number(e) % 4) : n == 2 ? side.of(e, e).peek(Made.consumer(x -> side.log("in " + x))) : side.of(e, 1, 2).filter(Made.predicate(x -> {
+            side.log("inner " + x);
+            return number(x) % 3 != 1;
+        }));
     }
 
     private static BaseStream<?, ?> ofObjects(Side side, Stream<Object> s, int kind, int n) {
@@ -441,7 +458,7 @@ class StreamsLikeJavaTest {
     private static Object last(Side side, BaseStream<?, ?> stream) {
         int kind = side.next(19);
         int n    = side.next(6);
-        if (side.hasConcat && Set.of(0, 1, 2, 3).contains(kind)) {kind = 4;}
+        if (!side.isFree && side.hasConcat && Set.of(0, 1, 2, 3).contains(kind)) {kind = 4;}
         side.chain.add("last " + kind + " " + n);
         if (stream instanceof IntStream ints) {return lastOfInts(side, ints, kind);}
         if (stream instanceof LongStream longs) {return lastOfLongs(side, longs, kind);}
@@ -558,12 +575,26 @@ class StreamsLikeJavaTest {
         }
     }
 
+    /** Ours never calls a function that Java does not need for a value, so it does not throw where Java gives one. */
+    @Test
+    void whatGivesAValueInJavaGivesTheSameHere() {
+        int found = 0;
+        for (int seed = 0; seed < SEEDS; seed++) {
+            Side   java     = new Side(false, seed, true);
+            Object expected = run(java);
+            if (expected instanceof Class) {continue;}
+            assertThat(run(new Side(true, seed, true))).as("%s %s", seed, java.chain).isEqualTo(expected);
+            found++;
+        }
+        assertThat(found).as("chains that give something").isGreaterThan(SEEDS / 3);
+    }
+
     @Test
     void randomChainsBehaveAsInJava() {
         int found = 0;
         for (int seed = 0; seed < SEEDS; seed++) {
-            Side   java     = new Side(false, seed);
-            Side   ours     = new Side(true, seed);
+            Side   java     = new Side(false, seed, false);
+            Side   ours     = new Side(true, seed, false);
             Object expected = run(java);
             Object result   = run(ours);
             assertThat(result).as("%s %s", seed, java.chain).isEqualTo(expected);

@@ -221,7 +221,7 @@ class CostTest {
             stream sorted: 79 13692
             stream distinct: 55 5476
             stream findFirst: 4 4
-            stream groupingBy: 105 8039
+            stream groupingBy: 88 8022
             stream joining: 36 3006
             range map sum: 23 2003
             range sorted toArray: 33 3072

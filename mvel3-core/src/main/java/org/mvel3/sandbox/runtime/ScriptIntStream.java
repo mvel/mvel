@@ -87,13 +87,13 @@ final class ScriptIntStream extends AnyStream<Integer, IntStream> implements Int
 
     @Override
     public Stream<Integer> boxed() {
-        return new ScriptStream<>(pipe.boxed(element -> (int) element));
+        return new ScriptStream<>(pipe.boxed(element -> (int) element, Pipe.INTEGER));
     }
 
     @Override
     public IntStream flatMap(IntFunction<? extends IntStream> function) {
         function(function);
-        return new ScriptIntStream(pipe.flatMap(null, element -> function.apply((int) element)));
+        return new ScriptIntStream(pipe.flatMap(null, element -> function.apply((int) element), IntStream.class));
     }
 
     @Override

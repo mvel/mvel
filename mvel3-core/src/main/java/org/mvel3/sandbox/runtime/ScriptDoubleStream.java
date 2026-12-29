@@ -76,13 +76,13 @@ final class ScriptDoubleStream extends AnyStream<Double, DoubleStream> implement
 
     @Override
     public Stream<Double> boxed() {
-        return new ScriptStream<>(pipe.boxed(element -> Double.longBitsToDouble(element)));
+        return new ScriptStream<>(pipe.boxed(element -> Double.longBitsToDouble(element), Pipe.BOX));
     }
 
     @Override
     public DoubleStream flatMap(DoubleFunction<? extends DoubleStream> function) {
         function(function);
-        return new ScriptDoubleStream(pipe.flatMap(null, element -> function.apply(Double.longBitsToDouble(element))));
+        return new ScriptDoubleStream(pipe.flatMap(null, element -> function.apply(Double.longBitsToDouble(element)), DoubleStream.class));
     }
 
     @Override
