@@ -11,7 +11,7 @@ for the steps that use them: `allowOperator`, `allowSchema`, `SandboxListener`, 
 > **Danger: a policy that does nothing looks like protection.** So nothing in this step takes a policy and runs a script. The Javadoc
 > of `SandboxPolicy` starts with "Not enforced yet", and `SECURITY.md` stays as it is.
 
-**Status:** second draft, after one review.
+**Status:** third draft, after two rounds of review. The changes since the second round are not reviewed. Waits for the owner.
 
 ## Rules for all tasks
 
@@ -28,8 +28,9 @@ The design leaves these open, or differs. They need the owner's agreement.
 1. **How `read("total")` finds its member.** Today the modes differ: compiled scripts take a public field first (`MVELToJavaRewriter`,
    `ClassUtils.getFieldOrAccessor`), the interpreter the getter. The policy looks for a record component, `getTotal()`, `isTotal()` if it returns
    `boolean` or `Boolean`, and a public field. **If there is more than one, `build()` fails and names them,** since any choice would give a script
-   another meaning in one of the modes. The author can grant the method with `call`. `total()` on a class that is not a record is not
-   a property.
+   another meaning in one of the modes. The author then names the member: `readFrom("active", "isActive")`; a public field is named by its
+   own name. The script still writes `order.active`. The same holds for `write`, with a setter and a public field, and
+   `writeTo("active", "setActive")`. An `is` method with another result type is no candidate, nor is `total()` on a class that is not a record.
 2. **Members of types in `VALUES`, and of all their supertypes, cannot be granted.** `allow(String.class, m -> m.call("getBytes"))` would run
    without being charged, and so would `contains` of `AbstractCollection` on a script's list. The message suggests a member of the host.
 3. **Never granted, besides 6.2 of the design:** `getClass`, `wait`, `notify`, `notifyAll`, `sun.misc.Unsafe`, and every type that has a class or
@@ -45,7 +46,7 @@ The design leaves these open, or differs. They need the owner's agreement.
 | Class | What it is |
 |---|---|
 | `SandboxPolicy`, `SandboxPolicy.Builder` | The policy: immutable, safe to share. `named`, `VALUES`, `HOSTILE` |
-| `MemberGrants` | The `m` in `allow(Order.class, m -> ..)`: `read`, `readMutable`, `write`, `call`, `construct`, `constant`, `implement` |
+| `MemberGrants` | The `m` in `allow(Order.class, m -> ..)`: `read`, `readFrom`, `readMutable`, `write`, `writeTo`, `call`, `construct`, `constant`, `implement` |
 | `Limits` | A record: all limits of 8.1, and those for values: digits of a number (1,000), scale (±10,000), length of a text that becomes a number or date (1,000), number of tokens, nesting of a result |
 | `Feature`, `Guarantee`, `Charge` | Enums: 6.5 and 10.1 of the design, and the words of the values list |
 | `TypeDescriptions` | All types of a policy, by name. Finds properties, methods, constructors and constants, also those granted on supertypes |
@@ -82,26 +83,31 @@ cannot name them. `LocalDate.isAfter(ChronoLocalDate)` could not be resolved oth
 
 ### Task 2: Which types can be allowed
 
-- [ ] The example of 6.1 builds, still without `VALUES`.
+- [ ] `allow(Order.class)` without members builds: the type can be named, and has no members.
 - [ ] These fail: primitives, arrays, `void`, anonymous and hidden classes, a class that is not public or is nested in one that is not, a
       package that its module does not export, two classes with the same name from different loaders.
-- [ ] What can never be granted (decision 3): a parameterised test with one grant for each class and package of 6.2, `Object.getClass` as `call`
-      and as `read("class")`, and subclasses of `ClassLoader` and `Thread` with an overridden method. The message names the reason.
-- [ ] **No host class is initialised:** a class with a static initialiser that sets a flag is granted, and the flag stays unset. So the
-      value of a constant is not read either.
+- [ ] What can never be granted (decision 3): a parameterised test with one type for each class and package of 6.2, and subclasses of
+      `ClassLoader` and `Thread`. The message names the reason.
+- [ ] **No host class is initialised:** a class with a static initialiser that sets a flag is allowed, and the flag stays unset.
 
 ### Task 3: Members of a host type
 
+- [ ] The example of 6.1 builds, still without `VALUES`.
+- [ ] `Object.getClass` as `call` and as `read("class")` fails (decision 3).
 - [ ] `read`: getter, `is` method, record component, public field, a getter inherited from a class or an interface, a name that does not
-      exist, and several candidates (decision 1).
-- [ ] `write`: setter, public field; a final field fails; overloaded setters fail unless one takes the type that `read` gives.
+      exist, and several candidates: `isActive()` with `getActive()`, and a public field with a getter. Both fail with `read` and work with `readFrom`.
+- [ ] `write`: setter, public field; a final field fails; a setter with a public field fails, and works with `writeTo`;
+      overloaded setters fail unless one takes the type that `read` gives.
 - [ ] `call` and `construct`: the exact erased signature. A wrong one fails, and the message lists the signatures that exist.
-- [ ] `constant` (decision 6).
+- [ ] `constant` (decision 6). Its value is not read here, as that initialises the class. It is read when the policy is first used to compile
+      (8.4), since `case` labels need it. The flag of Task 2 stays unset.
 - [ ] **Bridge methods.** One is skipped only if the same class declares the method that it leads to: with `StringBox extends Box<String>`,
       `call("set", Object.class)` fails and names `set(String)`. A public class that inherits `getTotal()` from a class that is not public has *only* a
-      bridge, which is accepted. A public field declared in a class that is not public fails.
+      bridge, which is accepted. A public field or method that is declared in a type that is not public, and has no bridge,
+      fails. Default methods of an interface that is not public are such a case.
 - [ ] On an interface, `toString`, `equals` and `hashCode` are looked up on `Object`, as `getMethod` does not find them there.
-- [ ] **Collections (6.4):** `ArrayList`, `HashMap` and the like are described as `List` and `Map`, also inside type arguments. `readMutable`
+- [ ] **Collections (6.4):** a class in `java.*` that implements `List`, `Set`, `Deque` or `Map` is described as the first of these that fits,
+      also inside type arguments. Classes of the host stay as they are. `readMutable`
       fails unless the result is a collection or map.
 - [ ] `implement()` fails without `Feature.HOST_CALLBACKS`. Abstract methods of the type are described, but cannot be called without a grant.
 - [ ] `warnings()` lists members that take or return a type of 6.2, also inside arrays and type arguments (`List<Class<?>>`).
@@ -160,8 +166,9 @@ The two checks that were done by hand become tests.
 - [ ] A parameterised test changes one thing at a time: each kind of grant, `readMutable` for `read`, a feature, a guarantee, each limit,
       `writeVariables`, the SHA-256 of `values.txt`, the version of the defaults. Each gives another fingerprint.
 - [ ] One policy has a stored fingerprint, compared on all JDKs. If it changes, someone has to mean it. Supertypes from the JDK are left
-      out, since `List` has another one on Java 21 than on 17.
+      out of it, though the message `compile` will have them, since `List` has another one on Java 21 than on 17.
 - [ ] The Javadoc says that it holds names of classes, not their loaders. A cache has to use the loader as well.
+- [ ] Line ends become `\n` before anything is hashed or compared, here and in Task 7, since Git may check files out differently on Windows.
 - [ ] Names cannot run into each other: `call("a", "b,c")` and `call("a,b", "c")` differ in the text.
 
 ### Task 9: Documents
