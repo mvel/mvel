@@ -25,7 +25,7 @@ type java.lang.String
            lastIndexOf(int,int) substring(int) substring(int,int) concat(String) replace(char,char) toLowerCase()
            toUpperCase() trim() toCharArray() valueOf(char[]) valueOf(char[],int,int) copyValueOf(char[],int,int)
            copyValueOf(char[]) strip() stripLeading() stripTrailing() isBlank() repeat(int) indent(int) stripIndent()
-           translateEscapes()
+           translateEscapes() split(String) split(String,int)
   search   indexOf(String) indexOf(String,int) lastIndexOf(String) lastIndexOf(String,int) contains(CharSequence)
            replace(CharSequence,CharSequence)
   elements join(CharSequence,CharSequence[]) join(CharSequence,Iterable) valueOf(Object)
@@ -35,7 +35,7 @@ type java.lang.String
            new(byte[],int,int) new(byte[]) new(StringBuffer) new(StringBuilder) getChars getBytes contentEquals
            toLowerCase(Locale) toUpperCase(Locale) new(byte[],int,int,int) new(byte[],int) describeConstable
            resolveConstantDesc  -- takes a type that is not in the list, or works on bytes
-  refused  matches replaceFirst replaceAll split  -- regular expression
+  refused  matches replaceFirst replaceAll  -- regular expression
   refused  format formatted  -- width in the format makes gigabytes; default locale
   refused  intern  -- shared by the whole JVM
 

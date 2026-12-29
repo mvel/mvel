@@ -59,6 +59,17 @@ public final class ScriptComparators {
         }
     }
 
+    private static final class IgnoringCase extends Order {
+        IgnoringCase(Values values) {
+            super(values);
+        }
+
+        @Override
+        int order(Object left, Object right) {
+            return ScriptTexts.compareToIgnoreCase(values, (String) left, (String) right);
+        }
+    }
+
     private static final class Reversed extends Order {
         private final Comparator<Object> order;
 
@@ -161,6 +172,10 @@ public final class ScriptComparators {
     /** Whether it is what {@link #naturalOrder} gives. */
     static boolean isNatural(Comparator<?> order) {
         return order instanceof Natural;
+    }
+
+    static Comparator<String> ignoringCase(Values values) {
+        return ScriptMap.cast(new IgnoringCase(values));
     }
 
     public static <T> Comparator<T> naturalOrder(Values values) {

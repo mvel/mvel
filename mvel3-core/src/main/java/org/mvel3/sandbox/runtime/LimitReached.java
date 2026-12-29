@@ -10,8 +10,17 @@ public final class LimitReached extends Error {
     private final Limit limit;
 
     LimitReached(Limit limit) {
-        super("The script went over its limit of " + limit.name().toLowerCase(java.util.Locale.ROOT), null, false, false);
+        this(limit, "");
+    }
+
+    private LimitReached(Limit limit, String hint) {
+        super("The script went over its limit of " + limit.name().toLowerCase(java.util.Locale.ROOT) + hint, null, false, false);
         this.limit = limit;
+    }
+
+    /** The same, with what the author of the script can do about it. */
+    LimitReached with(String hint) {
+        return new LimitReached(limit, ". " + hint);
     }
 
     public Limit limit() {
