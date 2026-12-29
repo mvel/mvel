@@ -35,13 +35,15 @@ public final class ParametersConverter {
     }
 
     public static Node convertFormalParameter(final Mvel3Parser.FormalParameterContext ctx,
-            final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
+                                              final Mvel3ToJavaParserVisitor mvel3toJavaParserVisitor) {
         ModifiersAnnotations modifiersAnnotations = VariableParser.parseVariableModifiers(ctx.variableModifier());
-        Type type = (Type) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
-        Type adjustedType = ArrayConverter.applyArrayDimensions(type, ctx.variableDeclaratorId());
-        SimpleName name = createSimpleName(ctx.variableDeclaratorId().identifier());
+        Type                 type                 = (Type) TypeConverter.convertTypeType(ctx.typeType(), mvel3toJavaParserVisitor);
+        Type                 adjustedType         = ArrayConverter.applyArrayDimensions(type, ctx.variableDeclaratorId());
+        SimpleName name = ctx.variableDeclaratorId() != null
+                          ? createSimpleName(ctx.variableDeclaratorId().identifier())
+                          : new SimpleName("$param");
 
-        boolean isVarArgs = ctx.ELLIPSIS() != null;
+        boolean                  isVarArgs          = ctx.ELLIPSIS() != null;
         NodeList<AnnotationExpr> varArgsAnnotations = new NodeList<>();
         if (isVarArgs && ctx.annotation() != null) {
             for (Mvel3Parser.AnnotationContext annotationContext : ctx.annotation()) {
@@ -50,11 +52,11 @@ public final class ParametersConverter {
         }
 
         Parameter parameter = new Parameter(modifiersAnnotations.modifiers(),
-                modifiersAnnotations.annotations(),
-                adjustedType,
-                isVarArgs,
-                varArgsAnnotations,
-                name);
+                                            modifiersAnnotations.annotations(),
+                                            adjustedType,
+                                            isVarArgs,
+                                            varArgsAnnotations,
+                                            name);
         parameter.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
         return parameter;
     }
