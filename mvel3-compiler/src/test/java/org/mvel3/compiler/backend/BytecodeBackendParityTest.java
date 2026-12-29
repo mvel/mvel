@@ -6,6 +6,7 @@ import org.mvel3.compiler.ProjectCompilationResult;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
+import java.lang.reflect.TypeVariable;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -195,6 +196,285 @@ class BytecodeBackendParityTest {
         assertThat(firstIngredient.invoke(instance, (Object) null))
                 .as(backend + ": firstIngredient null").isEqualTo("none");
     }
+
+
+    @Test
+    void explicitImportAcrossPackagesProducesSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("crossfile-explicit-import");
+
+        TranspileBackend.Result javacResult    = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result  bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback()).isEqualTo(0);
+
+        verifyExplicitImport(javacResult.bytecode(), "javac");
+        verifyExplicitImport(bytecodeResult.bytecode(), "bytecode");
+    }
+
+    private void verifyExplicitImport(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
+
+        Class<?> gradeClass      = loader.loadClass("com.example.school.grades.LetterGrade");
+        Class<?> transcriptClass = loader.loadClass("com.example.school.Transcript");
+
+        Object gradeA = gradeClass.getDeclaredConstructor(String.class, double.class)
+                                  .newInstance("A", 4.0);
+        Object gradeB = gradeClass.getDeclaredConstructor(String.class, double.class)
+                                  .newInstance("B", 3.0);
+
+        Method display = gradeClass.getDeclaredMethod("display");
+        assertThat(display.invoke(gradeA)).as(backend + ": display A").isEqualTo("A (4.0)");
+
+        Object transcript = transcriptClass.getDeclaredConstructor(String.class)
+                                           .newInstance("Alice");
+
+        Method formatGrade = transcriptClass.getDeclaredMethod("formatGrade", gradeClass);
+        assertThat(formatGrade.invoke(transcript, gradeA))
+                .as(backend + ": formatGrade").isEqualTo("Alice: A (4.0)");
+
+        Object grades = Array.newInstance(gradeClass, 2);
+        Array.set(grades, 0, gradeA);
+        Array.set(grades, 1, gradeB);
+        Method gpa = transcriptClass.getDeclaredMethod("gpa", grades.getClass());
+        assertThat(gpa.invoke(transcript, grades))
+                .as(backend + ": gpa").isEqualTo(3.5);
+    }
+
+    @Test
+    void wildcardImportAcrossPackagesProducesSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("crossfile-wildcard-import");
+
+        TranspileBackend.Result javacResult    = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result  bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback()).isEqualTo(0);
+
+        verifyWildcardImport(javacResult.bytecode(), "javac");
+        verifyWildcardImport(bytecodeResult.bytecode(), "bytecode");
+    }
+
+    private void verifyWildcardImport(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
+
+        Class<?> chickenClass = loader.loadClass("com.example.farm.animals.Chicken");
+        Class<?> cowClass     = loader.loadClass("com.example.farm.animals.Cow");
+        Class<?> reportClass  = loader.loadClass("com.example.farm.FarmReport");
+
+        Object hen = chickenClass.getDeclaredConstructor(String.class, int.class)
+                                 .newInstance("Henrietta", 3);
+        Object rooster = chickenClass.getDeclaredConstructor(String.class, int.class)
+                                     .newInstance("Rex", 0);
+
+        Method weeklyEggs = chickenClass.getDeclaredMethod("weeklyEggs");
+        assertThat(weeklyEggs.invoke(hen)).as(backend + ": weeklyEggs").isEqualTo(21);
+
+        Object daisy = cowClass.getDeclaredConstructor(String.class, double.class)
+                               .newInstance("Daisy", 25.0);
+
+        Object chickens = Array.newInstance(chickenClass, 2);
+        Array.set(chickens, 0, hen);
+        Array.set(chickens, 1, rooster);
+
+        Object cows = Array.newInstance(cowClass, 1);
+        Array.set(cows, 0, daisy);
+
+        Object report = reportClass.getDeclaredConstructor(String.class)
+                                   .newInstance("Green Acres");
+
+        Method totalWeeklyEggs = reportClass.getDeclaredMethod("totalWeeklyEggs", chickens.getClass());
+        assertThat(totalWeeklyEggs.invoke(report, chickens))
+                .as(backend + ": totalWeeklyEggs").isEqualTo(21);
+
+        Method summary = reportClass.getDeclaredMethod("summary", chickens.getClass(), cows.getClass());
+        assertThat(summary.invoke(report, chickens, cows))
+                .as(backend + ": summary").isEqualTo("Green Acres: 2 chickens, 1 cows");
+    }
+
+    @Test
+    void genericClassCrossFileProducesSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("crossfile-generics");
+
+        TranspileBackend.Result javacResult    = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result  bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback()).isEqualTo(0);
+
+        verifyGenericsCrossFile(javacResult.bytecode(), "javac");
+        verifyGenericsCrossFile(bytecodeResult.bytecode(), "bytecode");
+
+        Class<?> javacCrate = new MapClassLoader(javacResult.bytecode(), getClass().getClassLoader())
+                .loadClass("com.example.logistics.Crate");
+        TypeVariable<?>[] typeParams = javacCrate.getTypeParameters();
+        assertThat(typeParams).as("javac: Crate has type parameter").hasSize(1);
+        assertThat(typeParams[0].getName()).as("javac: type param name").isEqualTo("T");
+    }
+
+    private void verifyGenericsCrossFile(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
+
+        Class<?> crateClass     = loader.loadClass("com.example.logistics.Crate");
+        Class<?> warehouseClass = loader.loadClass("com.example.logistics.Warehouse");
+
+        Object crate = crateClass.getDeclaredConstructor(Object.class)
+                                 .newInstance("Electronics");
+        Method label = crateClass.getDeclaredMethod("label");
+        assertThat(label.invoke(crate)).as(backend + ": crate label").isEqualTo("Crate: Electronics");
+        Method contents = crateClass.getDeclaredMethod("contents");
+        assertThat(contents.invoke(crate)).as(backend + ": crate contents").isEqualTo("Electronics");
+
+        Object warehouse = warehouseClass.getDeclaredConstructor(String.class)
+                                         .newInstance("Denver");
+        Method shipItem = warehouseClass.getDeclaredMethod("shipItem", String.class);
+        assertThat(shipItem.invoke(warehouse, "Laptop"))
+                .as(backend + ": shipItem").isEqualTo("Denver ships Crate: Laptop");
+    }
+
+    @Test
+    void interfaceImplementationCrossFileProducesSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("crossfile-interface-impl");
+
+        TranspileBackend.Result javacResult    = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result  bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback()).isEqualTo(0);
+
+        verifyInterfaceImpl(javacResult.bytecode(), "javac");
+        verifyInterfaceImpl(bytecodeResult.bytecode(), "bytecode");
+    }
+
+    private void verifyInterfaceImpl(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
+
+        Class<?> vehicleClass = loader.loadClass("com.example.fleet.Vehicle");
+        Class<?> truckClass   = loader.loadClass("com.example.fleet.Truck");
+
+        assertThat(vehicleClass.isInterface()).as(backend + ": Vehicle is interface").isTrue();
+        assertThat(vehicleClass.isAssignableFrom(truckClass))
+                .as(backend + ": Truck implements Vehicle").isTrue();
+
+        Object truck = truckClass.getDeclaredConstructor(String.class, int.class)
+                                 .newInstance("Volvo FH16", 25);
+
+        assertThat(vehicleClass.isInstance(truck))
+                .as(backend + ": truck instanceof Vehicle").isTrue();
+
+        Method type = truckClass.getDeclaredMethod("type");
+        assertThat(type.invoke(truck)).as(backend + ": type").isEqualTo("truck");
+
+        Method capacity = truckClass.getDeclaredMethod("capacity");
+        assertThat(capacity.invoke(truck)).as(backend + ": capacity").isEqualTo(25);
+
+        Method describe = truckClass.getDeclaredMethod("describe");
+        assertThat(describe.invoke(truck)).as(backend + ": describe").isEqualTo("Volvo FH16 (25t)");
+
+        Method vehicleDescribe = vehicleClass.getDeclaredMethod("describe");
+        assertThat(vehicleDescribe.invoke(truck))
+                .as(backend + ": polymorphic dispatch via interface").isEqualTo("Volvo FH16 (25t)");
+    }
+
+    @Test
+    void enumWithMethodsCrossFileProducesSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("crossfile-enum-methods");
+
+        TranspileBackend.Result javacResult    = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result  bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback()).isEqualTo(0);
+
+        verifyEnumMethods(javacResult.bytecode(), "javac");
+        verifyEnumMethods(bytecodeResult.bytecode(), "bytecode");
+    }
+
+    private void verifyEnumMethods(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
+
+        Class<?> seasonClass   = loader.loadClass("com.example.weather.Season");
+        Class<?> forecastClass = loader.loadClass("com.example.weather.Forecast");
+
+        assertThat(seasonClass.isEnum()).as(backend + ": Season is enum").isTrue();
+
+        Object summer = seasonClass.getDeclaredMethod("valueOf", String.class).invoke(null, "SUMMER");
+        Object winter = seasonClass.getDeclaredMethod("valueOf", String.class).invoke(null, "WINTER");
+
+        Method isWarm = seasonClass.getDeclaredMethod("isWarm");
+        assertThat(isWarm.invoke(summer)).as(backend + ": SUMMER isWarm").isEqualTo(true);
+        assertThat(isWarm.invoke(winter)).as(backend + ": WINTER isWarm").isEqualTo(false);
+
+        Method opposite = seasonClass.getDeclaredMethod("opposite");
+        assertThat(opposite.invoke(summer)).as(backend + ": SUMMER opposite").isEqualTo("WINTER");
+        assertThat(opposite.invoke(winter)).as(backend + ": WINTER opposite").isEqualTo("SUMMER");
+
+        Object forecast = forecastClass.getDeclaredConstructor(seasonClass, int.class)
+                                       .newInstance(summer, 32);
+
+        Method summary = forecastClass.getDeclaredMethod("summary");
+        assertThat(summary.invoke(forecast))
+                .as(backend + ": summer forecast").isEqualTo("SUMMER: 32 degrees (warm)");
+
+        Method oppositeSeason = forecastClass.getDeclaredMethod("oppositeSeason");
+        assertThat(oppositeSeason.invoke(forecast))
+                .as(backend + ": opposite season").isEqualTo("WINTER");
+    }
+
+    @Test
+    void circularGenericsCrossFileProducesSameBehavior() throws Exception {
+        ProjectCompilationResult frontEnd = compile("crossfile-circular-generics");
+
+        TranspileBackend.Result javacResult    = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result  bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback()).isEqualTo(0);
+
+        verifyCircularGenerics(javacResult.bytecode(), "javac");
+        verifyCircularGenerics(bytecodeResult.bytecode(), "bytecode");
+
+        MapClassLoader javacLoader = new MapClassLoader(javacResult.bytecode(), getClass().getClassLoader());
+        Class<?> javacNode = javacLoader.loadClass("com.example.graph.GraphNode");
+        Class<?> javacEdge = javacLoader.loadClass("com.example.graph.GraphEdge");
+
+        TypeVariable<?>[] nodeTypeParams = javacNode.getTypeParameters();
+        assertThat(nodeTypeParams).as("javac: GraphNode has type parameter").hasSize(1);
+        assertThat(nodeTypeParams[0].getName()).as("javac: node type param name").isEqualTo("E");
+        assertThat(nodeTypeParams[0].getBounds()[0])
+                .as("javac: E bound is GraphEdge").isEqualTo(javacEdge);
+
+        TypeVariable<?>[] edgeTypeParams = javacEdge.getTypeParameters();
+        assertThat(edgeTypeParams).as("javac: GraphEdge has type parameter").hasSize(1);
+        assertThat(edgeTypeParams[0].getName()).as("javac: edge type param name").isEqualTo("N");
+        assertThat(edgeTypeParams[0].getBounds()[0])
+                .as("javac: N bound is GraphNode").isEqualTo(javacNode);
+    }
+
+    private void verifyCircularGenerics(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader = new MapClassLoader(bytecode, getClass().getClassLoader());
+
+        Class<?> nodeClass = loader.loadClass("com.example.graph.GraphNode");
+        Class<?> edgeClass = loader.loadClass("com.example.graph.GraphEdge");
+
+        Object nodeA = nodeClass.getDeclaredConstructor(String.class).newInstance("A");
+        Object nodeB = nodeClass.getDeclaredConstructor(String.class).newInstance("B");
+
+        Method nodeName = nodeClass.getDeclaredMethod("name");
+        assertThat(nodeName.invoke(nodeA)).as(backend + ": node name").isEqualTo("A");
+
+        Object edge = edgeClass.getDeclaredConstructor(nodeClass, nodeClass)
+                               .newInstance(nodeA, nodeB);
+        Method edgeLabel = edgeClass.getDeclaredMethod("label");
+        assertThat(edgeLabel.invoke(edge)).as(backend + ": edge label").isEqualTo("A -> B");
+    }
+
 
     private Class<?> loadClass(Map<String, byte[]> bytecode, String name) throws Exception {
         return new MapClassLoader(bytecode, getClass().getClassLoader()).loadClass(name);

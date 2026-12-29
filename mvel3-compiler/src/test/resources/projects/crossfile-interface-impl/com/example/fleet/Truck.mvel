@@ -1,0 +1,23 @@
+package com.example.fleet;
+
+public class Truck implements Vehicle {
+    String model;
+    int tonnage;
+
+    public Truck(String model, int tonnage) {
+        this.model = model;
+        this.tonnage = tonnage;
+    }
+
+    public String type() {
+        return "truck";
+    }
+
+    public int capacity() {
+        return tonnage;
+    }
+
+    public String describe() {
+        return model + " (" + tonnage + "t)";
+    }
+}

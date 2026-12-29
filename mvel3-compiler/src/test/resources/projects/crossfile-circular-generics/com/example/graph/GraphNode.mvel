@@ -1,0 +1,13 @@
+package com.example.graph;
+
+public class GraphNode<E extends GraphEdge> {
+    String name;
+
+    public GraphNode(String name) {
+        this.name = name;
+    }
+
+    public String name() {
+        return name;
+    }
+}

@@ -1,0 +1,15 @@
+package com.example.graph;
+
+public class GraphEdge<N extends GraphNode> {
+    N source;
+    N target;
+
+    public GraphEdge(N source, N target) {
+        this.source = source;
+        this.target = target;
+    }
+
+    public String label() {
+        return source.name() + " -> " + target.name();
+    }
+}
