@@ -12,7 +12,7 @@ final class Forbidden {
             // classes, modules, processes, threads
             "java.lang.Class", "java.lang.ClassLoader", "java.lang.Module", "java.lang.ModuleLayer", "java.lang.System", "java.lang.Runtime",
             "java.lang.Process", "java.lang.ProcessBuilder", "java.lang.ProcessHandle", "java.lang.Thread", "java.lang.ThreadGroup",
-            "java.lang.StackWalker", "java.util.ServiceLoader", "sun.misc.Unsafe",
+            "java.lang.StackWalker", "java.util.ServiceLoader", "sun.misc.Unsafe", "org.mvel3.units.ReifiedType",
             // deserialisation, also when it is hidden in another object
             "java.io.ObjectInput", "java.io.ObjectInputStream", "java.io.ObjectStreamClass", "java.rmi.MarshalledObject",
             "java.security.SignedObject", "javax.crypto.SealedObject",

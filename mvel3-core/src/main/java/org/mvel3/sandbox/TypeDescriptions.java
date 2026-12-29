@@ -115,12 +115,17 @@ public final class TypeDescriptions {
                && !(member.kind() == Kind.METHOD && member.has(MemberDescription.Flag.STATIC) && owner.kind() == TypeDescription.Kind.INTERFACE);
     }
 
-    /** Properties and constants that a type gets from two supertypes with two meanings. A method has only one, as the object decides. */
+    /** The members that the type gets from its supertypes. */
+    List<MemberDescription> inherited(TypeDescription type) {
+        return allMembers(type, m -> true).stream().filter(m -> !m.owner().equals(type.name())).toList();
+    }
+
+    /** Members that a type gets from two supertypes with two meanings. One method that both declare has only one, as the object decides. */
     List<String> conflicts() {
         List<String> result = new ArrayList<>();
         for (TypeDescription type : types.values()) {
             if (type.has(TypeDescription.Flag.VALUE)) {continue;}
-            List<MemberDescription> all = allMembers(type, m -> m.kind() != Kind.METHOD && m.kind() != Kind.CONSTRUCTOR);
+            List<MemberDescription> all = allMembers(type, m -> m.kind() != Kind.CONSTRUCTOR);
             for (int i = 0; i < all.size(); i++) {
                 for (MemberDescription other : all.subList(i + 1, all.size())) {
                     if (all.get(i).sameCall(other) && !sameMeaning(all.get(i), other)) {
@@ -136,6 +141,11 @@ public final class TypeDescriptions {
     private static boolean sameMeaning(MemberDescription a, MemberDescription b) {
         boolean field = a.has(MemberDescription.Flag.FIELD) || b.has(MemberDescription.Flag.FIELD);
         return a.javaName().equals(b.javaName()) && a.flags().contains(MemberDescription.Flag.MUTABLE) == b.flags().contains(MemberDescription.Flag.MUTABLE)
-               && (!field || a.flags().equals(b.flags()) && a.declaredBy().equals(b.declaredBy()));
+               && (field ? a.flags().equals(b.flags()) && a.declaredBy().equals(b.declaredBy()) : parameters(a).equals(parameters(b)));
+    }
+
+    /** The real types: save(ArrayList) and save(LinkedList) are both described as save(List). The result may differ, as an override can narrow it. */
+    private static String parameters(MemberDescription method) {
+        return method.descriptor().substring(0, method.descriptor().indexOf(')'));
     }
 }

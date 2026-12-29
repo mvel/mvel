@@ -272,7 +272,11 @@ final class HostMembers {
                        .flatMap(t -> Arrays.stream(t.getDeclaredMethods()))
                        .filter(m -> !m.isBridge() && m.getName().equals(bridge.getName()))
                        .filter(m -> Arrays.equals(m.getParameterTypes(), bridge.getParameterTypes()))
-                       .anyMatch(m -> !(m.getGenericParameterTypes()[parameter] instanceof Class));
+                       .anyMatch(m -> isTypeVariable(m.getGenericParameterTypes()[parameter]));
+    }
+
+    private static boolean isTypeVariable(Type type) {
+        return type instanceof TypeVariable || type instanceof GenericArrayType array && isTypeVariable(array.getGenericComponentType());
     }
 
     /** The type and all its supertypes, the nearest first. Interfaces have {@code Object} as well, as they have its methods. */
@@ -371,7 +375,7 @@ final class HostMembers {
         return name + parameterTypes.stream().map(Class::getSimpleName).collect(Collectors.joining(", ", "(", ")"));
     }
 
-    private static String shown(Member member) {
+    static String shown(Member member) {
         return member instanceof Executable e ? signature(e instanceof Constructor ? "new" : e.getName(), List.of(e.getParameterTypes()))
                                               : "the field " + member.getName();
     }

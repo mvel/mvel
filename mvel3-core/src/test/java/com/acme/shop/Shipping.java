@@ -63,6 +63,37 @@ public final class Shipping {
         void on(Integer event);
     }
 
+    public interface Labelled {
+        void setLabel(String label);
+
+        void archive(java.util.ArrayList<String> labels);
+    }
+
+    public interface Numbered {
+        void setLabel(Integer number);
+
+        void archive(java.util.LinkedList<String> labels);
+    }
+
+    public abstract static class Labels implements Labelled, Numbered {}
+
+    public static class Depot {
+        public String place = "depot";
+
+        public static String kind() {
+            return "depot";
+        }
+    }
+
+    /** Hides both. */
+    public static class Harbour extends Depot {
+        public String place = "harbour";
+
+        public static String kind() {
+            return "harbour";
+        }
+    }
+
     public interface Extension {
         void install(ClassLoader loader);
     }

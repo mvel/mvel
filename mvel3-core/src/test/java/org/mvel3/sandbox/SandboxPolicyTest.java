@@ -155,7 +155,7 @@ class SandboxPolicyTest {
             "javax.management.MBeanServerFactory", "javax.naming.spi.NamingManager", "java.lang.foreign.Linker", "java.lang.instrument.Instrumentation",
             "javax.tools.ToolProvider", "com.sun.tools.attach.VirtualMachine", "jdk.internal.misc.Unsafe", "jdk.jshell.JShell", "sun.reflect.ReflectionFactory",
             "javax.script.ScriptEngineManager", "sun.misc.Unsafe", "java.net.URLClassLoader", "org.mvel3.MVEL", "org.mvel3.sandbox.SandboxPolicy",
-            "org.mvel3.interpreter.Mvel3InterpreterVisitor", "org.mvel3.trait.ReflectiveDataAccessor", "org.mvel3.oopath.OOPathRuntime", "com.acme.shop.Plugins$Loader", "com.acme.shop.Plugins$Worker"})
+            "org.mvel3.interpreter.Mvel3InterpreterVisitor", "org.mvel3.trait.ReflectiveDataAccessor", "org.mvel3.oopath.OOPathRuntime", "org.mvel3.units.ReifiedType", "com.acme.shop.Plugins$Loader", "com.acme.shop.Plugins$Worker"})
     void whatLeadsOutOfEverySandboxCanNeverBeGranted(String name) {
         Class<?> type;
         try {
@@ -328,7 +328,8 @@ class SandboxPolicyTest {
 
     @Test
     void methodsThatLookTheSameToAScriptCannotBothBeGranted() {
-        assertRefused(Archive.class, m -> m.call("save", ArrayList.class).call("save", LinkedList.class), "save is granted twice");
+        assertRefused(Archive.class, m -> m.call("save", ArrayList.class).call("save", LinkedList.class),
+                      "save is granted twice, as save(ArrayList) and save(LinkedList)");
 
         SandboxPolicy array  = forType(Archive.class, m -> m.call("save", ArrayList.class));
         SandboxPolicy linked = forType(Archive.class, m -> m.call("save", LinkedList.class));
@@ -391,6 +392,7 @@ class SandboxPolicyTest {
     void anOverloadBesideAnInheritedMethodDoesNotHideIt() {
         assertThat(forType(Letterbox.class, m -> m.call("put", Object.class).call("put", String.class)).types()
                            .methods("com.acme.shop.Letterbox", "put")).hasSize(2);
+        assertThat(forType(Letterbox.class, m -> m.call("putAll", List.class)).types().methods("com.acme.shop.Letterbox", "putAll")).hasSize(1);
     }
 
     @Test
@@ -504,6 +506,29 @@ class SandboxPolicyTest {
         assertThat(builder.build().types().property("com.acme.shop.Shipping$Tracked", "name")).as("not known to the policy").isEmpty();
         assertThat(builder.allow(Shipping.Tracked.class).build().types().property("com.acme.shop.Shipping$Tracked", "name").orElseThrow().javaName())
                 .isEqualTo("getReceiver");
+    }
+
+    @Test
+    void twoSupertypesCannotGiveACallTwoMeanings() {
+        assertThatThrownBy(() -> SandboxPolicy.named("shop").allow(Shipping.Labels.class).allow(Shipping.Labelled.class, m -> m.write("label"))
+                                              .allow(Shipping.Numbered.class, m -> m.write("label")).build())
+                .hasMessageContaining("Shipping$Labels: 'label' has two meanings");
+        assertThatThrownBy(() -> SandboxPolicy.named("shop").allow(Shipping.Labels.class)
+                                              .allow(Shipping.Labelled.class, m -> m.call("archive", ArrayList.class))
+                                              .allow(Shipping.Numbered.class, m -> m.call("archive", LinkedList.class)).build())
+                .hasMessageContaining("Shipping$Labels: 'archive' has two meanings");
+    }
+
+    @Test
+    void aHiddenStaticMethodOrFieldNeedsAGrantOfItsOwn() {
+        SandboxPolicy.Builder method = SandboxPolicy.named("shop").allow(Shipping.Harbour.class).allow(Shipping.Depot.class, m -> m.call("kind"));
+        SandboxPolicy.Builder field  = SandboxPolicy.named("shop").allow(Shipping.Harbour.class).allow(Shipping.Depot.class, m -> m.read("place"));
+
+        assertThatThrownBy(method::build).hasMessageContaining("Shipping$Harbour: 'kind' is granted for com.acme.shop.Shipping$Depot");
+        assertThatThrownBy(field::build).hasMessageContaining("Shipping$Harbour: 'place' is granted for com.acme.shop.Shipping$Depot");
+
+        assertThat(field.allow(Shipping.Harbour.class, m -> m.read("place")).build().types()
+                        .property("com.acme.shop.Shipping$Harbour", "place").orElseThrow().declaredBy()).isEqualTo("com.acme.shop.Shipping$Harbour");
     }
 
     @Test

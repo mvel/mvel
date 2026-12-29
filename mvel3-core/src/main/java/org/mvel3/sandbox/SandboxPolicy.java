@@ -285,9 +285,31 @@ public final class SandboxPolicy {
             new ArrayList<>(types.values()).forEach(type -> grants.put(type.getName(), new TypeGrants(type, implementable.contains(type.getName()),
                                                                                                       List.copyOf(membersOf(type).values()))));
             HostTypes host = describe(grants.values());
-            mistakes.addAll(new TypeDescriptions(host.types().values()).conflicts());
+            TypeDescriptions described = new TypeDescriptions(host.types().values());
+            mistakes.addAll(described.conflicts());
+            for (TypeDescription type : described.all()) {
+                for (MemberDescription member : described.inherited(type)) {checkNotHidden(types.get(type.name()), member, host.members().get(member));}
+            }
             failOnMistakes();
             return new SandboxPolicy(builder, grants, host, List.copyOf(warnings));
+        }
+
+        /** A static method or field is not overridden but hidden: a subtype that declares the same one has another, which nobody granted. */
+        private void checkNotHidden(Class<?> type, MemberDescription inherited, Member member) {
+            if (!(member instanceof Field) && !Modifier.isStatic(member.getModifiers())) {return;}
+            Class<?> owner = types.get(inherited.owner());
+            for (Class<?> c : HostMembers.hierarchy(type)) {
+                if (c == owner || !owner.isAssignableFrom(c)) {continue;}
+                boolean hidden = member instanceof Method method
+                                 ? Arrays.stream(c.getDeclaredMethods()).anyMatch(m -> m.getName().equals(method.getName())
+                                                                                      && Arrays.equals(m.getParameterTypes(), method.getParameterTypes()))
+                                 : Arrays.stream(c.getDeclaredFields()).anyMatch(f -> f.getName().equals(member.getName()));
+                if (hidden) {
+                    mistakes.add(type.getName() + ": '" + inherited.name() + "' is granted for " + owner.getName() + ", but " + c.getName()
+                                 + " has one of its own that hides it. Grant it for " + type.getName() + " as well");
+                    return;
+                }
+            }
         }
 
         private void failOnMistakes() {
@@ -427,7 +449,7 @@ public final class SandboxPolicy {
             Found other = membersOf(type).putIfAbsent(found.call(), found);
             if (other == null || other.equals(found)) {return;}
             if (!other.member().equals(found.member())) {
-                mistakes.add(type.getName() + ": " + found.name() + " is granted twice, as " + other.member().getName() + " and " + found.member().getName());
+                mistakes.add(type.getName() + ": " + found.name() + " is granted twice, as " + HostMembers.shown(other.member()) + " and " + HostMembers.shown(found.member()));
                 return;
             }
             membersOf(type).put(found.call(), new Found(found.kind(), found.name(), found.member(), true));
