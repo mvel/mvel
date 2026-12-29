@@ -159,7 +159,6 @@ class ScriptListTest {
             for (boolean isPart : new boolean[] {false, true}) {
                 ScriptArrayList<Object> whole = list(3, 2, 1);
                 ScriptList<Object>      list  = isPart ? (ScriptList<Object>) whole.subList(0, 3) : whole;
-                assertRefused(() -> list.forEach(e -> change.accept(whole)));
                 assertRefused(() -> list.removeIf(e -> run(() -> change.accept(whole))));
                 assertRefused(() -> list.replaceAll(e -> run(() -> change.accept(whole))));
                 assertRefused(() -> list.sort((a, b) -> run(() -> change.accept(whole)) ? 1 : 0));
@@ -238,6 +237,17 @@ class ScriptListTest {
 
         assertThat(list.toArray()).containsExactly(3, 2, 1);
         assertThat(list.locks).isZero();
+    }
+
+    @Test
+    void forEachIsLikeALoop() {
+        ScriptArrayList<Object> list = list(1, 2);
+        list.forEach(e -> list.set(0, 5));
+        assertThat(list.toArray()).containsExactly(5, 2);
+
+        assertThatThrownBy(() -> list.forEach(e -> list.add(3))).isInstanceOf(ConcurrentModificationException.class);
+        assertThat(list.toArray()).containsExactly(5, 2, 3);
+        assertThatThrownBy(() -> list.forEach(e -> {if (e.equals(3)) {list.clear();}})).isInstanceOf(ConcurrentModificationException.class);
     }
 
     @Test

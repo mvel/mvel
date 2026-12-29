@@ -107,7 +107,8 @@ final class Values {
         }
     }
 
-    private int number(Object object) {
+    /** Stands for the hash that differs from run to run in Java. */
+    int number(Object object) {
         if (numbers == null) {numbers = new IdentityHashMap<>();}
         Integer number = numbers.get(object);
         if (number == null) {

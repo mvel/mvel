@@ -78,24 +78,28 @@ abstract class ScriptCollection<E> implements Collection<E>, ScriptValue {
         }
     }
 
+    /** Like a loop, so elements can be replaced meanwhile, but not added or removed. */
     @Override
     public void forEach(Consumer<? super E> action) {
         Objects.requireNonNull(action);
         meter.step();
-        lock();
-        try {
-            for (Iterator<E> all = iterator(); all.hasNext(); ) {action.accept(all.next());}
-        } finally {
-            unlock();
+        int expected = changes();
+        for (Iterator<E> all = iterator(); all.hasNext(); ) {
+            action.accept(all.next());
+            checkChanges(expected);
         }
     }
 
-    final IllegalStateException inUse() {
+    static IllegalStateException inUse() {
         return new IllegalStateException("A collection cannot be changed while one of its methods goes through it");
     }
 
     final void checkChanges(int expected) {
-        if (changes() != expected) {throw new ConcurrentModificationException("The collection was changed while a loop goes through it");}
+        if (changes() != expected) {throw changedInLoop();}
+    }
+
+    static ConcurrentModificationException changedInLoop() {
+        return new ConcurrentModificationException("The collection was changed while a loop goes through it");
     }
 
     @Override

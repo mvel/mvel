@@ -1,9 +1,7 @@
 package org.mvel3.sandbox.runtime;
 
 import org.junit.jupiter.api.Test;
-import org.mvel3.sandbox.Limits;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -23,22 +21,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Differences that are wanted, and so not tried here:
  * <ul>
- *     <li>A change from inside {@code removeIf}, {@code forEach} or a comparator is refused at once, not noticed afterwards.</li>
+ *     <li>A change from inside {@code removeIf} or a comparator is refused at once, not noticed afterwards.</li>
  *     <li>If an operator of {@code replaceAll} throws, nothing is replaced. The JDK keeps what was done so far.</li>
  *     <li>A list that cannot be changed refuses each attempt. Some of the JDK's accept {@code clear()} if they are empty, or {@code remove(x)} if there is no x, or name another mistake first.</li>
  *     <li>{@code addAll} of nothing is no change. For an {@code ArrayList} it is one, and ends loops and parts that are in use.</li>
  *     <li>{@code nCopies(1_000_000_000, x)} needs memory for that many.</li>
  * </ul>
  */
-class ListsLikeJavaTest {
-
-    private static final Limits MANY = Limits.DEFAULT.withSteps(Long.MAX_VALUE).withAllocatedBytes(Long.MAX_VALUE).withTime(java.time.Duration.ofMinutes(5));
-
-    private static final Object[] POOL = {null, 0, 1, 2, 1L, "Aa", "BB", "a", Double.NaN, 0.0, -0.0, new BigDecimal("1.0"), BigDecimal.ONE, 'a'};
-
-    private final Values values = ValuesTest.values(MANY);
-
-    private boolean isFixed;
+class ListsLikeJavaTest extends LikeJava {
 
     /** One list, twice. */
     private record Pair(List<Object> ours, List<Object> java) {}
@@ -49,8 +39,7 @@ class ListsLikeJavaTest {
 
     @Test
     void arrayListsBehaveAsInJava() {
-        int seeds = Integer.getInteger("mvel3.sandbox.seeds", 300);
-        for (int seed = 0; seed < seeds; seed++) {compare(new Random(seed), arrayList(), 150);}
+        for (int seed = 0; seed < SEEDS; seed++) {compare(new Random(seed), arrayList(), 150);}
     }
 
     @Test
@@ -75,10 +64,6 @@ class ListsLikeJavaTest {
             Object[] noNulls = Arrays.stream(elements).filter(e -> e != null).toArray();
             compare(random, new Pair(new FixedList<>(values, noNulls.clone(), true), List.of(noNulls)), 40);
         }
-    }
-
-    private static Object[] some(Random random, int most) {
-        return random.ints(random.nextInt(most + 1), 0, POOL.length).mapToObj(i -> POOL[i]).toArray();
     }
 
     private void compare(Random random, Pair list, int calls) {
@@ -179,17 +164,6 @@ class ListsLikeJavaTest {
 
     private String same(String call, Pair pair, Function<List<Object>, Object> code) {
         return check(call, ValuesTest.outcome(() -> code.apply(pair.ours)), ValuesTest.outcome(() -> code.apply(pair.java)));
-    }
-
-    /** The content is compared afterwards, so what a fixed list of the JDK accepts must have changed nothing. */
-    private String check(String call, Object ours, Object java) {
-        boolean isRefused = isFixed && ours == UnsupportedOperationException.class;
-        if (!isRefused) {assertThat(kind(ours)).as(call).isEqualTo(kind(java));}
-        return call;
-    }
-
-    private static Object kind(Object outcome) {
-        return outcome instanceof Class<?> c && IndexOutOfBoundsException.class.isAssignableFrom(c) ? IndexOutOfBoundsException.class : outcome;
     }
 
     private String both(String call, Pair pair, Pair argument, java.util.function.BiFunction<List<Object>, Collection<Object>, Object> code) {

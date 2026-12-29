@@ -1,6 +1,6 @@
 # Plan: the collections of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 4 are done.
+**Issue:** mvel/mvel#504. **Status:** agreed by the owner on 2026-12-29, after two reviews. Steps 1 to 5 are done.
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md),
 rules 2 to 5 and 7.
 
@@ -121,7 +121,7 @@ public final class Meter {
 1. **Charge, then work, then change.** If the limit is reached, the collection is as it was before. For a host collection this matters most, as it lives on.
 2. **Whatever may run code of the script or the host locks the collections it reads:** receiver, arguments, both sides of `equals`. Changing a locked collection is an `IllegalStateException`. A `finally` unlocks. The lock is a
    number, as callbacks can nest, and belongs to the collection itself, not to a view of it. This covers
-   `removeIf`, `sort`, `computeIfAbsent`, `forEach`, and `contains` with a key whose `equals` is script code.
+   `removeIf`, `sort`, `computeIfAbsent`, and `contains` with a key whose `equals` is script code.
 3. **An iterator notices changes** as in Java, with a `ConcurrentModificationException`.
 4. **Nothing of the JDK is handed a collection or function of the script,** with two exceptions, in which all work goes through a comparator of ours that charges:
    `Arrays.sort` on a private array, and a private `java.util.TreeMap` in `ScriptTreeMap`. Host collections get only what went through `Boundary.leave`.
@@ -190,7 +190,7 @@ Each step ends with its tests passing and a commit. The review of the code comes
 2. **`Values`, `Others`** for scalars and host objects. Done.
 3. **`ScriptList`** and its subclasses, with iterator and sorting; `Values` for lists. Done.
 4. **Measure a loop over a list** against `ArrayList`. If it is much more than 10 % slower, the way of charging changes now, before anything else is built on it. Done, see "What was measured".
-5. **`Table`, maps, sets**, with the views `keySet`, `values`, `entrySet`; `ScriptTreeMap`, `ScriptDeque`.
+5. **`Table`, maps, sets**, with the views `keySet`, `values`, `entrySet`; `ScriptTreeMap`, `ScriptDeque`. Done.
 6. **`Boundary`, `HostObjects`,** leaving.
 7. **Host views for reading.**
 8. **Host views for changing:** lists, then maps and sets with decision 2.
@@ -248,7 +248,7 @@ A list of 1,000 `Integer`, Java 21, each case in a JVM of its own, median of 15 
 
 So an element costs about 3 ns more, on Java 17 and 25 as well. **The aim of 10 % is met as soon as the loop does something, and missed by far for a loop that only adds up numbers:** there it is 3 µs more for each 1,000 elements. We leave it so. Charging in blocks of 64
 saved 0.9 ns, but then a loop that ends early is charged too much, and an iterator would go on for a while after its evaluation has ended.
-The IR's own check in each loop turn is not in these numbers.
+The IR's own check in each loop turn is not in these numbers. **When the IR builds a for-each loop over a list of ours, it should charge the turn and the element together,** as one step instead of two.
 
 ## Where the code differs from the plan
 
@@ -256,6 +256,9 @@ The IR's own check in each loop turn is not in these numbers.
 - A list that cannot be changed refuses each attempt, also one that would change nothing.
 - Adding nothing with `addAll` is no change, so it does not end a loop that is in use.
 - If an operator of `replaceAll` throws, nothing is replaced.
+- **`forEach` locks nothing.** It is like a loop: elements can be replaced meanwhile, and adding or removing ends it with a `ConcurrentModificationException`. The plan had a lock, but `map.entrySet().forEach(e -> e.setValue(..))` is common in Java.
+- `Table` and `ScriptSet` have other names: `TableMap` is the base of the maps that hash, and a set is the `keySet` of a map of its own (`KeySet`), so there is only one way to search.
+- `addAll` and `putAll` make one change after the other, so a limit or an exception can leave some of them made, as in Java. For host collections rule 5 still holds.
 
 ## Agreed before building
 
