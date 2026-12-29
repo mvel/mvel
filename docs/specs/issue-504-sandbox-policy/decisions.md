@@ -23,6 +23,9 @@ The interpreter runs in the JVM or on GraalVM, each with what it does best (owne
 ## D6: Truffle isolate or own process is decided by a trial
 Nothing was found on isolates for languages other than JavaScript, Python and Wasm.
 **If the trial fails:** an ordinary JVM as a separate process. It needs no native image, so it does not fail for the same reason.
+**Result, 2026-12-29:** the internal isolate cannot be stopped during a long JDK call. The JVM process passed all attacks, and an
+external isolate read host objects no faster. **Recommended for day 0: the JVM process.** To be confirmed by the owner. An isolate
+can be added later as another `SandboxEnvironment` (D14).
 
 ## D7: What leaves an evaluation is data
 **Trade-off:** lazy results have to be consumed by the script.

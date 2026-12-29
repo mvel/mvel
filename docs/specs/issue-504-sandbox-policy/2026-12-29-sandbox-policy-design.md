@@ -341,11 +341,15 @@ and granted host classes are initialised when the policy is first used to compil
 | Verdict on a script | The same | The same | The same, except for features it lacks |
 | Lacks | Nothing | Nothing | `HOST_CALLBACKS`; others until solved (10.3) |
 | Second, independent check | Class file, restricted loader | Calls only members bound from the checked IR | The host checks each call that comes out of the isolate |
-| Stopping a script | At its next check | At its next check | At once, also inside a long operation in the isolate |
+| Stopping a script | At its next check | At its next check | At its next check. Only an environment in a process of its own can stop one long call into the JDK, by killing the process |
 | Memory | Estimate | Estimate | Limit on the heap. GraalVM calls it soft |
 | Host classes | In the same JVM | In the same JVM | Not there |
 | Cost | Fastest to run | No compile step | Slower access to host objects; JDK 22+ |
-| Meant for | Trusted, careless | Trusted, careless | Hostile, if the trial in 10.3 succeeds |
+| Meant for | Trusted, careless | Trusted, careless | Not for hostile scripts inside the host's process (trial) |
+
+**For hostile scripts** the trial recommends a fourth environment, an ordinary JVM as a separate process: see
+`graalvm-trial-results.md`. The owner has not decided yet. If accepted, it takes the place of GraalVM in section 10, and
+`HARD_STOP` means a process that can be killed.
 
 ### 9.1 Compiled
 
@@ -447,7 +451,7 @@ GraalVM's documentation describes this for JavaScript, Python and Wasm:
 - GraalVM's `ISOLATED` is meant for trusted code with bugs, and only `UNTRUSTED` for untrusted code. A separate process for
   the isolate exists as an experimental feature.
 
-So a **trial** comes first (`docs/plans/2026-12-29-graalvm-isolate-trial.md`), with MVEL's parser and type solver, and a Truffle interpreter for a handful of IR nodes:
+**The trial has been run: `graalvm-trial-results.md`.** What follows is what was asked before it (`docs/plans/2026-12-29-graalvm-isolate-trial.md`), with MVEL's parser and type solver, and a Truffle interpreter for a handful of IR nodes:
 
 | Question | If not |
 |---|---|
@@ -551,7 +555,7 @@ rules applied, and a review shows that they changed.
 
 1. **Now, without the IR:** deprecate `ClassFilter` and `SAFE_PRESET`, and say in the Javadoc and `SECURITY.md` that they are not a
    security boundary. They are not hardened, since they will be removed.
-2. **GraalVM trial** (10.3). It needs neither the common IR nor the policy, and its answer shapes the rest.
+2. **GraalVM trial** (10.3): done.
 3. **Policy and description of types** (6.6), and the full list of `VALUES`, reviewed on its own.
 4. **Expressions with the bytecode target:** source check, IR check, guarded members, wrapping, sessions and limits, the policy
    in all cache keys, violations and `describe()`. These belong together: `VALUES` is not safe without guards and limits.
