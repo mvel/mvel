@@ -10,8 +10,8 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: issue-768-negative-it-require-mode-failure
-covers: mvel/mvel#768
+branch: issue-773-annotation-preservation-tests
+covers: mvel/mvel#773
 
 ## Queue
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
@@ -166,8 +166,8 @@ covers: mvel/mvel#768
 - [x] mvel/mvel#770 — top-level-record-declarations (M/Med)
 - [x] mvel/mvel#774 — sealed-class-interface-support (M/Med)
 - [ ] mvel/mvel#776 — cross-file-verification-tests (S/Med) ← done on issue-776-cross-file-verification-tests
-- [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low) ← active
-- [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low)
+- [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low) ← done on issue-768-negative-it-require-mode-failure
+- [ ] mvel/mvel#773 — annotation-preservation-tests (S/Low) ← active
 - [ ] mvel/mvel#775 — multi-file-error-recovery (M/High)
 - [ ] mvel/mvel#771 — fallback-report-file (S/Low)
 - [ ] mvel/mvel#772 — incremental-compilation (M/High)

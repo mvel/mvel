@@ -5,6 +5,7 @@ import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
 
 import java.lang.reflect.Array;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.TypeVariable;
 import java.nio.file.Path;
@@ -473,6 +474,97 @@ class BytecodeBackendParityTest {
                                .newInstance(nodeA, nodeB);
         Method edgeLabel = edgeClass.getDeclaredMethod("label");
         assertThat(edgeLabel.invoke(edge)).as(backend + ": edge label").isEqualTo("A -> B");
+    }
+
+
+    @Test
+    void annotationPreservationInDirectCompilation() throws Exception {
+        ProjectCompilationResult frontEnd = compile("annotation-preservation");
+
+        TranspileBackend.Result javacResult = new TranspileBackend().compile(frontEnd);
+        BytecodeBackend.Result bytecodeResult = new BytecodeBackend().compile(frontEnd);
+
+        assertThat(javacResult.hasErrors()).as("javac errors: " + javacResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.hasErrors()).as("bytecode errors: " + bytecodeResult.diagnostics()).isFalse();
+        assertThat(bytecodeResult.stats().fallback())
+                .as("bytecode compiles directly despite annotations").isEqualTo(0);
+
+        verifyAnnotationBehavior(javacResult.bytecode(), "javac");
+        verifyAnnotationBehavior(bytecodeResult.bytecode(), "bytecode");
+
+        verifyJavacAnnotations(javacResult.bytecode());
+        verifyBytecodeAnnotationGap(bytecodeResult.bytecode());
+    }
+
+    private void verifyAnnotationBehavior(Map<String, byte[]> bytecode, String backend) throws Exception {
+        MapClassLoader loader      = new MapClassLoader(bytecode, getClass().getClassLoader());
+        Class<?>       clinicClass = loader.loadClass("com.example.clinic.AnnotatedClinic");
+
+        Object clinic = clinicClass.getDeclaredConstructor(String.class)
+                                   .newInstance("St Mary's");
+
+        Method legacyName = clinicClass.getDeclaredMethod("legacyName");
+        assertThat(legacyName.invoke(clinic)).as(backend + ": legacyName").isEqualTo("St Mary's");
+
+        Method currentName = clinicClass.getDeclaredMethod("currentName");
+        assertThat(currentName.invoke(clinic)).as(backend + ": currentName").isEqualTo("St Mary's");
+
+        Method toString = clinicClass.getDeclaredMethod("toString");
+        assertThat(toString.invoke(clinic)).as(backend + ": toString").isEqualTo("Clinic: St Mary's");
+
+        Method format = clinicClass.getDeclaredMethod("format", String.class);
+        assertThat(format.invoke(clinic, "Ward"))
+                .as(backend + ": format").isEqualTo("Ward: St Mary's");
+    }
+
+    private void verifyJavacAnnotations(Map<String, byte[]> bytecode) throws Exception {
+        Class<?> cls = new MapClassLoader(bytecode, getClass().getClassLoader())
+                               .loadClass("com.example.clinic.AnnotatedClinic");
+
+        assertThat(cls.isAnnotationPresent(Deprecated.class))
+                .as("javac: @Deprecated on class").isTrue();
+
+        Field field = cls.getDeclaredField("name");
+        assertThat(field.isAnnotationPresent(Deprecated.class))
+                .as("javac: @Deprecated on field").isTrue();
+
+        Method legacy = cls.getDeclaredMethod("legacyName");
+        assertThat(legacy.isAnnotationPresent(Deprecated.class))
+                .as("javac: @Deprecated on method").isTrue();
+
+        Method current = cls.getDeclaredMethod("currentName");
+        assertThat(current.isAnnotationPresent(SuppressWarnings.class))
+                .as("javac: @SuppressWarnings is SOURCE retention — not in bytecode").isFalse();
+
+        Method toString = cls.getDeclaredMethod("toString");
+        assertThat(toString.isAnnotationPresent(Override.class))
+                .as("javac: @Override is SOURCE retention — not in bytecode").isFalse();
+
+        Method format = cls.getDeclaredMethod("format", String.class);
+        assertThat(format.getParameterAnnotations()[0])
+                .as("javac: @Deprecated on parameter").hasSize(1);
+        assertThat(format.getParameterAnnotations()[0][0].annotationType())
+                .as("javac: parameter annotation type").isEqualTo(Deprecated.class);
+    }
+
+    private void verifyBytecodeAnnotationGap(Map<String, byte[]> bytecode) throws Exception {
+        Class<?> cls = new MapClassLoader(bytecode, getClass().getClassLoader())
+                               .loadClass("com.example.clinic.AnnotatedClinic");
+
+        assertThat(cls.isAnnotationPresent(Deprecated.class))
+                .as("bytecode: @Deprecated on class not preserved (see #773)").isFalse();
+
+        Field field = cls.getDeclaredField("name");
+        assertThat(field.isAnnotationPresent(Deprecated.class))
+                .as("bytecode: @Deprecated on field not preserved").isFalse();
+
+        Method legacy = cls.getDeclaredMethod("legacyName");
+        assertThat(legacy.isAnnotationPresent(Deprecated.class))
+                .as("bytecode: @Deprecated on method not preserved").isFalse();
+
+        Method format = cls.getDeclaredMethod("format", String.class);
+        assertThat(format.getParameterAnnotations()[0])
+                .as("bytecode: @Deprecated on parameter not preserved").isEmpty();
     }
 
 

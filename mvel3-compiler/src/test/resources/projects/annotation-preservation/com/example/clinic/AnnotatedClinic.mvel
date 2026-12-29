@@ -1,0 +1,31 @@
+package com.example.clinic;
+
+@Deprecated
+public class AnnotatedClinic {
+
+    @Deprecated
+    public String name;
+
+    public AnnotatedClinic(String name) {
+        this.name = name;
+    }
+
+    @Deprecated
+    public String legacyName() {
+        return name;
+    }
+
+    @SuppressWarnings("unchecked")
+    public String currentName() {
+        return name;
+    }
+
+    @Override
+    public String toString() {
+        return "Clinic: " + name;
+    }
+
+    public String format(@Deprecated String prefix) {
+        return prefix + ": " + name;
+    }
+}
