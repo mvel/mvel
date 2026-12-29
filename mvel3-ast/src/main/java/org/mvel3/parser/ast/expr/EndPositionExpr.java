@@ -9,6 +9,7 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import org.mvel3.parser.ast.metamodel.EndPositionExprMetaModel;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
+import com.github.javaparser.ast.Node;
 
 public class EndPositionExpr extends Expression {
 

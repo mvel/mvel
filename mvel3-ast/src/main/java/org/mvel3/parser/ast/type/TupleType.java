@@ -11,6 +11,8 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import org.mvel3.parser.ast.metamodel.TupleTypeMetaModel;
+import com.github.javaparser.ast.visitor.CloneVisitor;
+import static com.github.javaparser.utils.Utils.assertNotNull;
 
 public class TupleType extends Type {
 
@@ -46,6 +48,7 @@ public class TupleType extends Type {
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
     public TupleType setElementTypes(final NodeList<Type> elementTypes) {
+        assertNotNull(elementTypes);
         if (elementTypes == this.elementTypes) {
             return this;
         }
@@ -72,14 +75,14 @@ public class TupleType extends Type {
         return super.replace(node, replacementNode);
     }
 
+    // Written by hand: it also works where MvelCloneVisitor is not registered
     @Override
-    @Generated("org.mvel3.generator.ExtensionNodeMethodsGenerator")
     public TupleType clone() {
-        NodeList<Type> clonedElements = new NodeList<>();
-        for (Type t : elementTypes) {
-            clonedElements.add(t.clone());
+        NodeList<Type> cloned = new NodeList<>();
+        for (Type element : elementTypes) {
+            cloned.add(element.clone());
         }
-        return new TupleType(getTokenRange().orElse(null), clonedElements);
+        return new TupleType(getTokenRange().orElse(null), cloned);
     }
 
     @Override
@@ -92,7 +95,8 @@ public class TupleType extends Type {
     public String asString() {
         StringBuilder sb = new StringBuilder("(");
         for (int i = 0; i < elementTypes.size(); i++) {
-            if (i > 0) sb.append(", ");
+            if (i > 0)
+                sb.append(", ");
             sb.append(elementTypes.get(i).asString());
         }
         sb.append(")");
@@ -114,5 +118,18 @@ public class TupleType extends Type {
         throw new UnsupportedOperationException("TupleType must be lowered to ClassOrInterfaceType before resolution");
     }
 
-
+    @Override
+    @Generated("org.mvel3.generator.ExtensionRemoveMethodGenerator")
+    public boolean remove(Node node) {
+        if (node == null) {
+            return false;
+        }
+        for (int i = 0; i < elementTypes.size(); i++) {
+            if (elementTypes.get(i) == node) {
+                elementTypes.remove(i);
+                return true;
+            }
+        }
+        return super.remove(node);
+    }
 }

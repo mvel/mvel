@@ -83,6 +83,7 @@ public class RuleJoinedPatterns extends RuleItem {
         if (items == this.items) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ELEMENTS, this.items, items);
         if (this.items != null)
             this.items.setParentNode(null);
         this.items = items;

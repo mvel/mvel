@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ExtensionPropertyGeneratorTest {
 
@@ -60,6 +61,52 @@ class ExtensionPropertyGeneratorTest {
         assertThat(result).contains("ObservableProperty.OPERATOR");
         assertThat(result).contains("ObservableProperty.ARGUMENTS");
         assertThat(result).doesNotContain("ObservableProperty.IMPERFECT");
+    }
+
+    @Test
+    void notifiesThePropertiesThatJavaParserDoesNotKnow() throws Exception {
+        BaseNodeMetaModel meta = MvelMetaModel.getNodeMetaModels().stream()
+                .filter(m -> m.getTypeName().equals("InfixOperatorExpr"))
+                .findFirst().orElseThrow();
+
+        Path sourceFile = writeInfixOperatorExprSource(tempDir, meta);
+        SourceRoot sr = new SourceRoot(tempDir);
+
+        new ExtensionPropertyGenerator(sr, List.of(meta)).generate();
+        sr.saveAll();
+
+        assertThat(Files.readString(sourceFile))
+                .contains("notifyPropertyChange(ObservableProperty.OPERATOR, this.imperfect, imperfect);");
+    }
+
+    @Test
+    void aPropertyWithoutAnythingToNotifyIsAnError() {
+        ExtensionPropertyGenerator generator = new ExtensionPropertyGenerator(new SourceRoot(tempDir), List.of());
+
+        assertThat(generator.observableProperty("Patient", "name")).isEqualTo("NAME");
+        assertThatThrownBy(() -> generator.observableProperty("Patient", "bloodPressure"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Patient.bloodPressure")
+                .hasMessageContaining("BLOOD_PRESSURE");
+    }
+
+    @Test
+    void keepsWhatWasWrittenByHand() throws Exception {
+        BaseNodeMetaModel meta = MvelMetaModel.getNodeMetaModels().stream()
+                .filter(m -> m.getTypeName().equals("InfixOperatorExpr"))
+                .findFirst().orElseThrow();
+
+        Path sourceFile = writeInfixOperatorExprSource(tempDir, meta);
+        String source = Files.readString(sourceFile);
+        Files.writeString(sourceFile, source.substring(0, source.lastIndexOf('}'))
+                + "    public Expression getLeft() { return byHand(left); }\n"
+                + "    @Generated(\"before\") public Expression getRight() { return outdated(right); }\n}\n");
+        SourceRoot sr = new SourceRoot(tempDir);
+
+        new ExtensionPropertyGenerator(sr, List.of(meta)).generate();
+        sr.saveAll();
+
+        assertThat(Files.readString(sourceFile)).contains("return byHand(left);").doesNotContain("outdated");
     }
 
     @Test

@@ -34,6 +34,7 @@ import org.mvel3.parser.ast.metamodel.DrlMetaModel;
 import org.mvel3.parser.ast.metamodel.RuleDeclarationMetaModel;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import static com.github.javaparser.utils.Utils.assertNotNull;
+import com.github.javaparser.ast.observer.ObservableProperty;
 
 /**
  * Represents a rule declaration in a DRL (Drools Rule Language) file.
@@ -92,6 +93,7 @@ public class RuleDeclaration extends TypeDeclaration<RuleDeclaration> {
         if (ruleBody == this.ruleBody) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.BODY, this.ruleBody, ruleBody);
         if (this.ruleBody != null)
             this.ruleBody.setParentNode(null);
         this.ruleBody = ruleBody;

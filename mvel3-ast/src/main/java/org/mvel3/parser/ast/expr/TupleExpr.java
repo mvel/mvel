@@ -11,6 +11,8 @@ import com.github.javaparser.ast.visitor.GenericVisitor;
 import com.github.javaparser.ast.visitor.VoidVisitor;
 import org.mvel3.parser.ast.metamodel.MvelMetaModel;
 import org.mvel3.parser.ast.metamodel.TupleExprMetaModel;
+import com.github.javaparser.ast.visitor.CloneVisitor;
+import static com.github.javaparser.utils.Utils.assertNotNull;
 
 public class TupleExpr extends Expression {
 
@@ -46,10 +48,11 @@ public class TupleExpr extends Expression {
 
     @Generated("org.mvel3.generator.ExtensionPropertyGenerator")
     public TupleExpr setElements(final NodeList<Expression> elements) {
+        assertNotNull(elements);
         if (elements == this.elements) {
             return this;
         }
-        notifyPropertyChange(ObservableProperty.ARGUMENTS, this.elements, elements);
+        notifyPropertyChange(ObservableProperty.ELEMENTS, this.elements, elements);
         if (this.elements != null)
             this.elements.setParentNode(null);
         this.elements = elements;
@@ -72,19 +75,34 @@ public class TupleExpr extends Expression {
         return super.replace(node, replacementNode);
     }
 
+    // Written by hand: it also works where MvelCloneVisitor is not registered
     @Override
-    @Generated("org.mvel3.generator.ExtensionNodeMethodsGenerator")
     public TupleExpr clone() {
-        NodeList<Expression> clonedElements = new NodeList<>();
-        for (Expression e : elements) {
-            clonedElements.add(e.clone());
+        NodeList<Expression> cloned = new NodeList<>();
+        for (Expression element : elements) {
+            cloned.add(element.clone());
         }
-        return new TupleExpr(getTokenRange().orElse(null), clonedElements);
+        return new TupleExpr(getTokenRange().orElse(null), cloned);
     }
 
     @Override
     @Generated("org.mvel3.generator.ExtensionNodeMethodsGenerator")
     public TupleExprMetaModel getMetaModel() {
         return MvelMetaModel.tupleExprMetaModel;
+    }
+
+    @Override
+    @Generated("org.mvel3.generator.ExtensionRemoveMethodGenerator")
+    public boolean remove(Node node) {
+        if (node == null) {
+            return false;
+        }
+        for (int i = 0; i < elements.size(); i++) {
+            if (elements.get(i) == node) {
+                elements.remove(i);
+                return true;
+            }
+        }
+        return super.remove(node);
     }
 }

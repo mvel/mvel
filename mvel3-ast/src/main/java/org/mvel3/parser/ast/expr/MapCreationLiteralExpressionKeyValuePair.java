@@ -64,6 +64,7 @@ public class MapCreationLiteralExpressionKeyValuePair extends Expression {
         if (key == this.key) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.EXPRESSION, this.key, key);
         if (this.key != null)
             this.key.setParentNode(null);
         this.key = key;

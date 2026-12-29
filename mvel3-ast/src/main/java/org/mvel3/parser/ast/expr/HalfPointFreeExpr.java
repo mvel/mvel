@@ -124,6 +124,7 @@ public class HalfPointFreeExpr extends Expression {
         if (arg1 == this.arg1) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ARGUMENTS, this.arg1, arg1);
         if (this.arg1 != null)
             this.arg1.setParentNode(null);
         this.arg1 = arg1;
@@ -137,6 +138,7 @@ public class HalfPointFreeExpr extends Expression {
         if (arg2 == this.arg2) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ARGUMENTS, this.arg2, arg2);
         if (this.arg2 != null)
             this.arg2.setParentNode(null);
         this.arg2 = arg2;
@@ -150,6 +152,7 @@ public class HalfPointFreeExpr extends Expression {
         if (arg3 == this.arg3) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ARGUMENTS, this.arg3, arg3);
         if (this.arg3 != null)
             this.arg3.setParentNode(null);
         this.arg3 = arg3;
@@ -163,6 +166,7 @@ public class HalfPointFreeExpr extends Expression {
         if (arg4 == this.arg4) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ARGUMENTS, this.arg4, arg4);
         if (this.arg4 != null)
             this.arg4.setParentNode(null);
         this.arg4 = arg4;
@@ -175,6 +179,7 @@ public class HalfPointFreeExpr extends Expression {
         if (negated == this.negated) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.OPERATOR, this.negated, negated);
         this.negated = negated;
         return this;
     }

@@ -18,11 +18,45 @@ import com.github.javaparser.utils.SourceRoot;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class ExtensionPropertyGenerator extends ExtensionGenerator {
+
+    /**
+     * What to notify for the properties whose name JavaParser does not know: the constant that is closest in meaning.
+     */
+    private static final Map<String, ObservableProperty> CLOSEST_PROPERTIES = Map.ofEntries(
+            Map.entry("arg1", ObservableProperty.ARGUMENTS),
+            Map.entry("arg2", ObservableProperty.ARGUMENTS),
+            Map.entry("arg3", ObservableProperty.ARGUMENTS),
+            Map.entry("arg4", ObservableProperty.ARGUMENTS),
+            Map.entry("assignments", ObservableProperty.ELEMENTS),
+            Map.entry("backReferencesCount", ObservableProperty.OPERATOR),
+            Map.entry("bind", ObservableProperty.NAME),
+            Map.entry("chunks", ObservableProperty.ELEMENTS),
+            Map.entry("elementTypes", ObservableProperty.ARGUMENTS),
+            Map.entry("enumDeclaration", ObservableProperty.CLASS_DECLARATION),
+            Map.entry("expr", ObservableProperty.EXPRESSION),
+            Map.entry("expressions", ObservableProperty.ELEMENTS),
+            Map.entry("field", ObservableProperty.NAME),
+            Map.entry("imperfect", ObservableProperty.OPERATOR),
+            Map.entry("inclusive", ObservableProperty.OPERATOR),
+            Map.entry("inlineCast", ObservableProperty.TYPE),
+            Map.entry("items", ObservableProperty.ELEMENTS),
+            Map.entry("key", ObservableProperty.EXPRESSION),
+            Map.entry("negated", ObservableProperty.OPERATOR),
+            Map.entry("numericLiteral", ObservableProperty.EXPRESSION),
+            Map.entry("operand", ObservableProperty.EXPRESSION),
+            Map.entry("passive", ObservableProperty.OPERATOR),
+            Map.entry("root", ObservableProperty.SCOPE),
+            Map.entry("ruleBody", ObservableProperty.BODY),
+            Map.entry("singleValue", ObservableProperty.OPERATOR),
+            Map.entry("step", ObservableProperty.VALUE),
+            Map.entry("tag", ObservableProperty.NAME),
+            Map.entry("unitName", ObservableProperty.NAME));
 
     private final List<BaseNodeMetaModel> extensionNodes;
     private final Set<String> knownObservableProperties;
@@ -91,11 +125,9 @@ public class ExtensionPropertyGenerator extends ExtensionGenerator {
             body.addStatement(f("if (%s == this.%s) { return this; }", name, name));
         }
 
-        String observableName = camelCaseToScreaming(name.startsWith("is") ? name.substring(2) : name);
-        if (knownObservableProperties.contains(observableName)) {
-            cu.addImport(ObservableProperty.class);
-            body.addStatement(f("notifyPropertyChange(ObservableProperty.%s, this.%s, %s);", observableName, name, name));
-        }
+        cu.addImport(ObservableProperty.class);
+        body.addStatement(f("notifyPropertyChange(ObservableProperty.%s, this.%s, %s);",
+                observableProperty(nodeMetaModel.getTypeName(), name), name, name));
 
         if (property.isNode()) {
             body.addStatement(f("if (this.%s != null) this.%s.setParentNode(null);", name, name));
@@ -107,6 +139,24 @@ public class ExtensionPropertyGenerator extends ExtensionGenerator {
         body.addStatement("return this;");
 
         addOrReplaceWhenSameSignature(clazz, setter);
+    }
+
+    /**
+     * Without a notification, observers do not see the change, and types that depend on it stay in the cache. So a
+     * property that is not known is an error.
+     */
+    String observableProperty(String nodeName, String propertyName) {
+        String ownName = camelCaseToScreaming(propertyName.startsWith("is") ? propertyName.substring(2) : propertyName);
+        if (knownObservableProperties.contains(ownName)) {
+            return ownName;
+        }
+        ObservableProperty closest = CLOSEST_PROPERTIES.get(propertyName);
+        if (closest == null) {
+            throw new IllegalStateException(f(
+                    "%s.%s: ObservableProperty has no %s. Add the closest constant to CLOSEST_PROPERTIES in %s.",
+                    nodeName, propertyName, ownName, ExtensionPropertyGenerator.class.getSimpleName()));
+        }
+        return closest.name();
     }
 
     static String camelCaseToScreaming(String s) {

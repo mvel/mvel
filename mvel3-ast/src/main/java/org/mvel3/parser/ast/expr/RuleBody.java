@@ -28,6 +28,7 @@ import com.github.javaparser.ast.visitor.CloneVisitor;
 import com.github.javaparser.ast.Generated;
 import org.mvel3.parser.ast.metamodel.RuleBodyMetaModel;
 import org.mvel3.parser.ast.metamodel.DrlMetaModel;
+import com.github.javaparser.ast.observer.ObservableProperty;
 
 public class RuleBody extends Node {
 
@@ -71,6 +72,7 @@ public class RuleBody extends Node {
         if (items == this.items) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.ELEMENTS, this.items, items);
         if (this.items != null)
             this.items.setParentNode(null);
         this.items = items;

@@ -135,6 +135,7 @@ public class OOPathChunk extends Expression {
         if (field == this.field) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.NAME, this.field, field);
         if (this.field != null)
             this.field.setParentNode(null);
         this.field = field;
@@ -147,6 +148,7 @@ public class OOPathChunk extends Expression {
         if (inlineCast == this.inlineCast) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.TYPE, this.inlineCast, inlineCast);
         if (this.inlineCast != null)
             this.inlineCast.setParentNode(null);
         this.inlineCast = inlineCast;
@@ -159,6 +161,7 @@ public class OOPathChunk extends Expression {
         if (passive == this.passive) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.OPERATOR, this.passive, passive);
         this.passive = passive;
         return this;
     }
@@ -168,6 +171,7 @@ public class OOPathChunk extends Expression {
         if (singleValue == this.singleValue) {
             return this;
         }
+        notifyPropertyChange(ObservableProperty.OPERATOR, this.singleValue, singleValue);
         this.singleValue = singleValue;
         return this;
     }

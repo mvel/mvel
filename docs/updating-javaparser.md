@@ -170,10 +170,24 @@ This does not need a change of the fork.
 
 `ExtensionGeneratorRunner` can also write `accept`, `clone`, getters, setters,
 `remove` and `replace` into the nodes, if it gets the source directory of
-`mvel3-ast` as its second argument. **Look at the difference before you commit
-it, and keep only the node that you added:** it also rewrites existing nodes,
-and removes the calls of `notifyPropertyChange` that were written by hand. The
-cache of resolved types needs these to notice a change.
+`mvel3-ast` as its second argument:
+
+```bash
+mvn install -pl mvel3-generators -am -DskipTests
+mkdir -p mvel3-generators/target/visitors
+mvn org.codehaus.mojo:exec-maven-plugin:3.5.0:java -pl mvel3-generators \
+    -Dexec.mainClass=org.mvel3.generator.ExtensionGeneratorRunner \
+    -Dexec.args="mvel3-generators/target/visitors mvel3-ast/src/main/java"
+```
+
+- It replaces the methods with `@Generated` only. **A method that you edit by
+  hand must lose its `@Generated`**, or the next run undoes the edit.
+  `GeneratedNodesTest` fails if the nodes differ from what is generated.
+- Each setter has to call `notifyPropertyChange`: without it, observers do not
+  see the change, and for a property that is not a node, neither does the cache
+  of resolved types. If JavaParser's `ObservableProperty` has no constant with
+  the name of a property, the generator fails until the closest one is added to
+  `CLOSEST_PROPERTIES` in `ExtensionPropertyGenerator`.
 
 ## Checklist
 
