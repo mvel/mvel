@@ -1,12 +1,19 @@
 package org.mvel3.compiler;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mvel3.compiler.typesolver.MvelSourceTypeSolver;
 import org.mvel3.compiler.typesolver.MvelTypeSolver;
 import org.mvel3.trait.MetaModel;
+import org.mvel3.trait.TypeDescriptor;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -90,5 +97,58 @@ class TwoPassCompilerTest {
         List<MvelCompilationUnit> units = compiler.compile(List.of());
 
         assertThat(units).isEmpty();
+    }
+
+    @Test
+    void resolvesSchemaTypeReferencedThroughSingleTypeImport() {
+        assertThat(referencedSchemaTypes("import com.example.model.Employee;"))
+                .containsExactly("com.example.model.Employee");
+    }
+
+    @Test
+    void resolvesSchemaTypeReferencedThroughOnDemandImport() {
+        assertThat(referencedSchemaTypes("import com.example.model.*;"))
+                .containsExactly("com.example.model.Employee");
+    }
+
+    @Test
+    void resolvesSchemaTypeFromTheSamePackage() {
+        assertThat(referencedSchemaTypes("", "com.example.model"))
+                .containsExactly("com.example.model.Employee");
+    }
+
+    @Test
+    void singleTypeImportShadowsSchemaTypeFromTheSamePackage() {
+        assertThat(referencedSchemaTypes("import org.other.Employee;", "com.example.model"))
+                .isEmpty();
+    }
+
+    @TempDir
+    Path tempDir;
+
+    private Set<String> referencedSchemaTypes(String imports) {
+        return referencedSchemaTypes(imports, "com.example.service");
+    }
+
+    private Set<String> referencedSchemaTypes(String imports, String packageName) {
+        MetaModel metaModel = new MetaModel();
+        metaModel.register(new TypeDescriptor("com.example.model.Employee", null,
+                Map.of(), List.of()));
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                getClass().getClassLoader());
+
+        Path file = tempDir.resolve("Payroll.mvel");
+        try {
+            Files.writeString(file, "package " + packageName + ";\n" + imports + "\n"
+                    + "class Payroll { void pay(Employee emp) { } }\n");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
+        List<MvelCompilationUnit> units = new TwoPassCompiler(typeSolver, mvelSources)
+                .compile(List.of(file));
+        assertThat(units).hasSize(1);
+        return units.get(0).referencedSchemaTypes();
     }
 }
