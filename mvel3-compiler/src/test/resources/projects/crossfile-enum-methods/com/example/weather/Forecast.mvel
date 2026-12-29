@@ -1,0 +1,20 @@
+package com.example.weather;
+
+public class Forecast {
+    Season season;
+    int temperature;
+
+    public Forecast(Season season, int temperature) {
+        this.season = season;
+        this.temperature = temperature;
+    }
+
+    public String summary() {
+        String warmth = season.isWarm() ? "warm" : "cold";
+        return season.name() + ": " + temperature + " degrees (" + warmth + ")";
+    }
+
+    public String oppositeSeason() {
+        return season.opposite();
+    }
+}

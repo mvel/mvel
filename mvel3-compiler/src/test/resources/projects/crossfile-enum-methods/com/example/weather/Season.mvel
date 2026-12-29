@@ -1,0 +1,16 @@
+package com.example.weather;
+
+public enum Season {
+    SPRING, SUMMER, AUTUMN, WINTER;
+
+    public boolean isWarm() {
+        return this == SPRING || this == SUMMER;
+    }
+
+    public String opposite() {
+        if (this == SPRING) return "AUTUMN";
+        if (this == SUMMER) return "WINTER";
+        if (this == AUTUMN) return "SPRING";
+        return "SUMMER";
+    }
+}

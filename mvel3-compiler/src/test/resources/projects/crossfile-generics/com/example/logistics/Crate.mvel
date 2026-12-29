@@ -1,0 +1,17 @@
+package com.example.logistics;
+
+public class Crate<T> {
+    T contents;
+
+    public Crate(T contents) {
+        this.contents = contents;
+    }
+
+    public T contents() {
+        return contents;
+    }
+
+    public String label() {
+        return "Crate: " + contents.toString();
+    }
+}

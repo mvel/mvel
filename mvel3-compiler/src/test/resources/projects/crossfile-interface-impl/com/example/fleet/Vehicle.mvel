@@ -1,0 +1,7 @@
+package com.example.fleet;
+
+public interface Vehicle {
+    String type();
+    int capacity();
+    String describe();
+}

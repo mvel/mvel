@@ -1,0 +1,23 @@
+package com.example.farm;
+
+import com.example.farm.animals.*;
+
+public class FarmReport {
+    String farmName;
+
+    public FarmReport(String farmName) {
+        this.farmName = farmName;
+    }
+
+    public int totalWeeklyEggs(Chicken[] chickens) {
+        int total = 0;
+        for (Chicken c : chickens) {
+            total = total + c.weeklyEggs();
+        }
+        return total;
+    }
+
+    public String summary(Chicken[] chickens, Cow[] cows) {
+        return farmName + ": " + chickens.length + " chickens, " + cows.length + " cows";
+    }
+}

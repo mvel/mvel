@@ -1,0 +1,14 @@
+package com.example.logistics;
+
+public class Warehouse {
+    String location;
+
+    public Warehouse(String location) {
+        this.location = location;
+    }
+
+    public String shipItem(String item) {
+        Crate<String> crate = new Crate<>(item);
+        return location + " ships " + crate.label();
+    }
+}

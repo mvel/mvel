@@ -1,0 +1,23 @@
+package com.example.school;
+
+import com.example.school.grades.LetterGrade;
+
+public class Transcript {
+    String studentName;
+
+    public Transcript(String studentName) {
+        this.studentName = studentName;
+    }
+
+    public String formatGrade(LetterGrade grade) {
+        return studentName + ": " + grade.display();
+    }
+
+    public double gpa(LetterGrade[] grades) {
+        double sum = 0;
+        for (LetterGrade g : grades) {
+            sum = sum + g.points();
+        }
+        return sum / grades.length;
+    }
+}

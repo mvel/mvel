@@ -1,0 +1,23 @@
+package com.example.school.grades;
+
+public class LetterGrade {
+    String letter;
+    double points;
+
+    public LetterGrade(String letter, double points) {
+        this.letter = letter;
+        this.points = points;
+    }
+
+    public String letter() {
+        return letter;
+    }
+
+    public double points() {
+        return points;
+    }
+
+    public String display() {
+        return letter + " (" + points + ")";
+    }
+}

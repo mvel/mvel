@@ -1,0 +1,19 @@
+package com.example.farm.animals;
+
+public class Chicken {
+    String name;
+    int eggsPerDay;
+
+    public Chicken(String name, int eggsPerDay) {
+        this.name = name;
+        this.eggsPerDay = eggsPerDay;
+    }
+
+    public int weeklyEggs() {
+        return eggsPerDay * 7;
+    }
+
+    public String label() {
+        return name + " (chicken)";
+    }
+}

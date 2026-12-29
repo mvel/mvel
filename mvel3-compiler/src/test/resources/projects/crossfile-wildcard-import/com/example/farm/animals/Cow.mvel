@@ -1,0 +1,19 @@
+package com.example.farm.animals;
+
+public class Cow {
+    String name;
+    double milkLitersPerDay;
+
+    public Cow(String name, double milkLitersPerDay) {
+        this.name = name;
+        this.milkLitersPerDay = milkLitersPerDay;
+    }
+
+    public double weeklyMilk() {
+        return milkLitersPerDay * 7;
+    }
+
+    public String label() {
+        return name + " (cow)";
+    }
+}
