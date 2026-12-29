@@ -161,9 +161,9 @@ covers: mvel/mvel#500
 - [x] mvel/mvel#735 — mvel-file-interpreter (L/High) ← done on issue-735-mvel-file-interpreter
 - [x] mvel/mvel#736 — mvel3-maven-plugin (L/Med) ← done on issue-736-mvel3-maven-plugin
 - [x] mvel/mvel#731 — direct-to-bytecode-backend (L/High) ← done on issue-731-direct-to-bytecode
-- [ ] mvel/mvel#500 — mvel-repl (L/High) ← active
-- [ ] mvel/mvel#737 — mvel-lsp-server (XL/High)
 - [ ] mvel/mvel#767 — irbuilder-static-nested-class-support (M/Med)
+- [ ] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
+- [ ] mvel/mvel#500 — mvel-repl (L/High)
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
