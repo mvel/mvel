@@ -38,6 +38,9 @@ public final class Values {
                                                       LocalDate.class, LocalTime.class, LocalDateTime.class, Instant.class, ZonedDateTime.class, OffsetDateTime.class, YearMonth.class, Year.class,
                                                       Duration.class, Period.class, OptionalInt.class, OptionalLong.class, OptionalDouble.class);
 
+    /** Whose texts are made in one piece. */
+    private static final Set<Class<?>> IS_SHORT = Set.of(Boolean.class, Character.class, Byte.class, Short.class, Integer.class, Long.class, UUID.class);
+
     /** Whether equals and hashCode of a class are those of {@link Object}, which run no code of the host. */
     private static final ClassValue<Boolean> IS_IDENTITY = new ClassValue<>() {
         @Override
@@ -179,11 +182,18 @@ public final class Values {
         } else if (object instanceof String text) {
             out.add(text);
         } else if (isSmall(object)) {
-            meter.object(4); // the text of its own
+            if (IS_SHORT.contains(object.getClass())) {
+                meter.object(4); // the text of its own
+            } else {
+                meter.memory(1_100); // and what it is put together in
+            }
             out.add(object.toString());
         } else if (isNumber(object.getClass())) {
             NumberWork.PRINT.charge(this, digits(object));
             out.add(object.toString());
+        } else if (object instanceof Throwable error && ScriptErrors.print(error) != null) {
+            meter.object(4);
+            out.add(ScriptErrors.print(error));
         } else {
             meter.enter();
             try {

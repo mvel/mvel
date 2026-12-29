@@ -1,5 +1,6 @@
 package org.mvel3.sandbox.runtime;
 
+import java.time.format.DateTimeParseException;
 import java.util.NoSuchElementException;
 
 /**
@@ -16,6 +17,7 @@ public final class ScriptErrors {
     private static final int FRAMES_OF_LEVEL = 10;
     /** The JVM keeps no more. */
     private static final int MOST_FRAMES     = 1024;
+    private static final int MOST_TRACES     = 4;
 
     /** Made by a script or by one of our classes, with a message that contains nothing of the host. */
     private interface OfScript {}
@@ -37,8 +39,17 @@ public final class ScriptErrors {
     public static String getMessage(Values values, Throwable error) {
         values.meter.step();
         if (error instanceof OfScript) {return error.getMessage();}
-        String name = error.getClass().getName();
-        return error.getClass().getClassLoader() == null ? name : "An error of the application";
+        return isOfJava(error) ? error.getClass().getName() : "An error of the application";
+    }
+
+    private static boolean isOfJava(Throwable error) {
+        ClassLoader loader = error.getClass().getClassLoader();
+        return loader == null || loader == ClassLoader.getPlatformClassLoader();
+    }
+
+    /** For {@code "failed: " + e}: the class, and the message if the script or a class of ours made it. Null for one of the host, as only a grant allows to ask that. */
+    static String print(Throwable error) {
+        return error instanceof OfScript ? text(error) : isOfJava(error) ? error.getClass().getName() : null;
     }
 
     /** Called when a script catches an exception, and before each {@code finally} that one goes through, as nothing could charge for it when it was thrown. */
@@ -46,8 +57,13 @@ public final class ScriptErrors {
         if (error instanceof LimitReached) {return;}
         values.meter.step();
         if (error instanceof OfScript) {return;}
-        values.meter.steps(STEPS);
-        values.meter.memory(BYTES + BYTES_OF_FRAME * (long) Math.min(MOST_FRAMES, FRAMES_OF_LEVEL * values.meter.depth()));
+        int       traces = 1;
+        Throwable cause  = error;
+        // the JDK often wraps one exception in another, and each has a trace. Those of the host are not asked
+        while (traces < MOST_TRACES && isOfJava(cause) && (cause = cause.getCause()) != null) {traces++;}
+        values.meter.steps(STEPS * traces);
+        // it may have been thrown much deeper than here
+        values.meter.memory(traces * (BYTES + BYTES_OF_FRAME * Math.min(MOST_FRAMES, FRAMES_OF_LEVEL * (long) values.meter.takeDeepest())));
     }
 
     // For our own classes. The message says nothing about the values, and the script may read it.
@@ -62,6 +78,15 @@ public final class ScriptErrors {
 
     static NumberFormatException numberFormat(String message) {
         return new NumberFormat(message);
+    }
+
+    static NullPointerException nullPointer(Values values, String message) {
+        made(values);
+        return new NullPointer(message);
+    }
+
+    static DateTimeParseException dateTime(String message) {
+        return new DateTime(message);
     }
 
     public static RuntimeException newRuntimeException(Values values) {
@@ -204,6 +229,42 @@ public final class ScriptErrors {
 
         NumberFormat(String message) {
             super(message);
+        }
+
+        @Override
+        public Throwable fillInStackTrace() {
+            return this;
+        }
+
+        @Override
+        public String toString() {
+            return text(this);
+        }
+    }
+
+    private static final class NullPointer extends NullPointerException implements OfScript {
+        private static final long serialVersionUID = 1L;
+
+        NullPointer(String message) {
+            super(message);
+        }
+
+        @Override
+        public Throwable fillInStackTrace() {
+            return this;
+        }
+
+        @Override
+        public String toString() {
+            return text(this);
+        }
+    }
+
+    private static final class DateTime extends DateTimeParseException implements OfScript {
+        private static final long serialVersionUID = 1L;
+
+        DateTime(String message) {
+            super(message, "", 0);
         }
 
         @Override

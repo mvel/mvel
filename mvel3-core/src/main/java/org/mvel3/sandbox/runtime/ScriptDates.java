@@ -40,8 +40,9 @@ public final class ScriptDates {
     /** A text that something is made of. Null passes, so that Java's own exception follows. */
     private static String text(Values values, CharSequence text) {
         String result = (String) ScriptObjects.value(text);
+        if (result != null && result.length() > values.meter.limits.numberTextLength()) {throw ScriptErrors.dateTime("The text is too long for a date");}
         values.meter.steps(3 + (result == null ? 0 : result.length() >> 4));
-        values.meter.memory(2_000 + (result == null ? 0 : 8L * result.length()));
+        values.meter.memory(3_000 + (result == null ? 0 : 8L * result.length()));
         return result;
     }
 
@@ -94,14 +95,21 @@ public final class ScriptDates {
     }
 
     public static UUID uuidFromString(Values values, String text) {
+        if (text != null && text.length() > values.meter.limits.numberTextLength()) {throw ScriptErrors.illegalArgument("The text is too long for a UUID");}
         return UUID.fromString(text(values, text));
     }
 
     /** Java calculates with a {@code BigDecimal} here. */
     public static long dividedBy(Values values, Duration duration, Duration other) {
-        values.meter.steps(2);
-        values.meter.memory(2_000);
+        // more than 18 digits, of which Java takes off the zeros one by one
+        boolean isLong = isLong(duration) || isLong(other);
+        values.meter.steps(isLong ? 8 : 2);
+        values.meter.memory(isLong ? 36_000 : 2_000);
         return duration.dividedBy(other);
+    }
+
+    private static boolean isLong(Duration duration) {
+        return duration.getSeconds() >= 1_000_000_000 || duration.getSeconds() <= -1_000_000_000;
     }
 
     private static TemporalAdjuster adjuster(Values values, TemporalAdjuster adjuster) {

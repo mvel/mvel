@@ -255,4 +255,4 @@ calculating was far too low. **Draft 3 has not been reviewed again;** the points
 - **Comparing decimals** depends on the digits only: Java sees from the scales which is larger.
 - **Reading dates** took 1.2 µs at most, so it costs 3 steps instead of 10.
 - **Changing the case** is done by our own loop where the text has a letter that the JDK is slow for. The JDK misses a letter outside the first 65,536 in front of a `Σ`; ours does not. This is a wanted difference.
-- **Still open: exceptions.** Java makes a stack trace for each exception that the JDK throws, which takes some µs and depends on the depth. Whoever catches one has to pay for it: a step for `catch` is not enough. To be measured with step 10, as a point for the IR.
+- **Exceptions** are charged for the greatest depth since the last one that was caught, not for the depth of the `catch`, and for each cause, as each has a trace of its own. `"failed: " + e` gives the class and, if the script made it, the message.

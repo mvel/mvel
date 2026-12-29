@@ -60,6 +60,12 @@ public final class ScriptObjects {
         values.meter.step();
     }
 
+    /** Java refuses null here only when it needs the function. */
+    private static void beginIfAny(Values values, Object function) {
+        if (function != null) {function(function);}
+        values.meter.step();
+    }
+
     // Object and Comparable
 
     public static boolean equals(Values values, Object left, Object right) {
@@ -139,7 +145,13 @@ public final class ScriptObjects {
     public static <T> T objectsRequireNonNull(Values values, T object, Supplier<String> message) {
         values.meter.step();
         if (object != null) {return object;}
-        throw new NullPointerException(message == null ? null : function(message).get());
+        throw ScriptErrors.nullPointer(values, message == null ? null : function(message).get());
+    }
+
+    public static <T> T objectsRequireNonNull(Values values, T object, String message) {
+        values.meter.step();
+        if (object != null) {return object;}
+        throw ScriptErrors.nullPointer(values, message);
     }
 
     public static <T> T objectsRequireNonNullElseGet(Values values, T object, Supplier<? extends T> other) {
@@ -150,13 +162,13 @@ public final class ScriptObjects {
     // Optional
 
     public static <T> void ifPresent(Values values, Optional<T> optional, Consumer<? super T> action) {
-        begin(values, action);
+        beginIfAny(values, action);
         optional.ifPresent(action);
     }
 
     public static <T> void ifPresentOrElse(Values values, Optional<T> optional, Consumer<? super T> action, Runnable otherwise) {
-        begin(values, action);
-        function(otherwise);
+        beginIfAny(values, action);
+        if (otherwise != null) {function(otherwise);}
         optional.ifPresentOrElse(action, otherwise);
     }
 
@@ -182,75 +194,75 @@ public final class ScriptObjects {
     }
 
     public static <T> T orElseGet(Values values, Optional<T> optional, Supplier<? extends T> other) {
-        begin(values, other);
+        beginIfAny(values, other);
         return optional.orElseGet(other);
     }
 
     public static <T, X extends Throwable> T orElseThrow(Values values, Optional<T> optional, Supplier<? extends X> error) throws X {
-        begin(values, error);
+        beginIfAny(values, error);
         return optional.orElseThrow(error);
     }
 
     public static void ifPresent(Values values, OptionalInt optional, IntConsumer action) {
-        begin(values, action);
+        beginIfAny(values, action);
         optional.ifPresent(action);
     }
 
     public static void ifPresentOrElse(Values values, OptionalInt optional, IntConsumer action, Runnable otherwise) {
-        begin(values, action);
-        function(otherwise);
+        beginIfAny(values, action);
+        if (otherwise != null) {function(otherwise);}
         optional.ifPresentOrElse(action, otherwise);
     }
 
     public static int orElseGet(Values values, OptionalInt optional, IntSupplier other) {
-        begin(values, other);
+        beginIfAny(values, other);
         return optional.orElseGet(other);
     }
 
     public static <X extends Throwable> int orElseThrow(Values values, OptionalInt optional, Supplier<? extends X> error) throws X {
-        begin(values, error);
+        beginIfAny(values, error);
         return optional.orElseThrow(error);
     }
 
     public static void ifPresent(Values values, OptionalLong optional, LongConsumer action) {
-        begin(values, action);
+        beginIfAny(values, action);
         optional.ifPresent(action);
     }
 
     public static void ifPresentOrElse(Values values, OptionalLong optional, LongConsumer action, Runnable otherwise) {
-        begin(values, action);
-        function(otherwise);
+        beginIfAny(values, action);
+        if (otherwise != null) {function(otherwise);}
         optional.ifPresentOrElse(action, otherwise);
     }
 
     public static long orElseGet(Values values, OptionalLong optional, LongSupplier other) {
-        begin(values, other);
+        beginIfAny(values, other);
         return optional.orElseGet(other);
     }
 
     public static <X extends Throwable> long orElseThrow(Values values, OptionalLong optional, Supplier<? extends X> error) throws X {
-        begin(values, error);
+        beginIfAny(values, error);
         return optional.orElseThrow(error);
     }
 
     public static void ifPresent(Values values, OptionalDouble optional, DoubleConsumer action) {
-        begin(values, action);
+        beginIfAny(values, action);
         optional.ifPresent(action);
     }
 
     public static void ifPresentOrElse(Values values, OptionalDouble optional, DoubleConsumer action, Runnable otherwise) {
-        begin(values, action);
-        function(otherwise);
+        beginIfAny(values, action);
+        if (otherwise != null) {function(otherwise);}
         optional.ifPresentOrElse(action, otherwise);
     }
 
     public static double orElseGet(Values values, OptionalDouble optional, DoubleSupplier other) {
-        begin(values, other);
+        beginIfAny(values, other);
         return optional.orElseGet(other);
     }
 
     public static <X extends Throwable> double orElseThrow(Values values, OptionalDouble optional, Supplier<? extends X> error) throws X {
-        begin(values, error);
+        beginIfAny(values, error);
         return optional.orElseThrow(error);
     }
 

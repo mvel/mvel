@@ -87,6 +87,52 @@ class ScriptErrorsTest {
         assertThat(bytesOfOne(200)).isEqualTo(1500 + 25 * 1024);
     }
 
+    @Test
+    void aTraceIsAsLongAsWhereItWasThrown() {
+        long shallow = used(values -> {});
+        long deep = used(values -> {
+            for (int i = 0; i < 100; i++) {values.meter.enter();}
+            for (int i = 0; i < 100; i++) {values.meter.exit();}
+        });
+        assertThat(shallow).isEqualTo(1500);
+        assertThat(deep).isEqualTo(1500 + 25 * 1000);
+    }
+
+    private static long used(java.util.function.Consumer<Values> before) {
+        Values values = ValuesTest.values(Limits.DEFAULT);
+        before.accept(values);
+        long left = values.meter.memoryLeft();
+        ScriptErrors.caught(values, new IllegalStateException());
+        long used = left - values.meter.memoryLeft();
+        long again = values.meter.memoryLeft();
+        ScriptErrors.caught(values, new IllegalStateException());
+        assertThat(again - values.meter.memoryLeft()).as("only once").isEqualTo(1500);
+        return used;
+    }
+
+    @Test
+    void eachCauseHasATrace() {
+        long before = values.meter.steps();
+        ScriptErrors.caught(values, new IllegalStateException(new IllegalArgumentException()));
+        assertThat(values.meter.steps() - before).isEqualTo(81);
+        class Host extends RuntimeException {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public synchronized Throwable getCause() {
+                throw new AssertionError("called");
+            }
+        }
+        ScriptErrors.caught(values, new IllegalStateException(new Host()));
+    }
+
+    @Test
+    void asPartOfAText() {
+        assertThat(values.text(ScriptErrors.newIllegalStateException(values, "closed"))).isEqualTo("java.lang.IllegalStateException: closed");
+        assertThat(values.text(new IllegalStateException("secret"))).isEqualTo("java.lang.IllegalStateException");
+        assertThat(ScriptErrors.getMessage(values, ScriptErrors.nullPointer(values, "missing"))).isEqualTo("missing");
+    }
+
     private static long bytesOfOne(int depth) {
         for (long bytes = 1; ; bytes++) {
             Values own = ValuesTest.values(Limits.DEFAULT.withAllocatedBytes(bytes));

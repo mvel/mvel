@@ -207,19 +207,24 @@ public final class ScriptComparators {
         return by(values, ScriptMap.cast(ScriptObjects.function(key)), order);
     }
 
+    private static Object boxed(Values values, Object number) {
+        values.meter.memory(24);
+        return number;
+    }
+
     public static <T> Comparator<T> comparingInt(Values values, ToIntFunction<? super T> key) {
         ToIntFunction<Object> known = ScriptMap.cast(ScriptObjects.function(key));
-        return by(values, known::applyAsInt, naturalOrder(values));
+        return by(values, object -> boxed(values, known.applyAsInt(object)), naturalOrder(values));
     }
 
     public static <T> Comparator<T> comparingLong(Values values, ToLongFunction<? super T> key) {
         ToLongFunction<Object> known = ScriptMap.cast(ScriptObjects.function(key));
-        return by(values, known::applyAsLong, naturalOrder(values));
+        return by(values, object -> boxed(values, known.applyAsLong(object)), naturalOrder(values));
     }
 
     public static <T> Comparator<T> comparingDouble(Values values, ToDoubleFunction<? super T> key) {
         ToDoubleFunction<Object> known = ScriptMap.cast(ScriptObjects.function(key));
-        return by(values, known::applyAsDouble, naturalOrder(values));
+        return by(values, object -> boxed(values, known.applyAsDouble(object)), naturalOrder(values));
     }
 
     public static <E> Comparator<E> comparingByKey(Values values) {

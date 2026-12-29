@@ -542,12 +542,13 @@ type java.util.UUID
   refused  randomUUID  -- random numbers
 
 type java.util.Objects
-  direct   requireNonNull(Object) requireNonNull(Object,String) isNull(Object) nonNull(Object)
+  direct   requireNonNull(Object) isNull(Object) nonNull(Object)
            requireNonNullElse(Object,Object) checkIndex(int,int) checkFromToIndex(int,int,int)
            checkFromIndexSize(int,int,int) checkIndex(long,long) checkFromToIndex(long,long,long)
            checkFromIndexSize(long,long,long)
   elements equals(Object,Object) deepEquals(Object,Object) hashCode(Object) hash(Object[]) toString(Object)
            toString(Object,String)
+  length   requireNonNull(Object,String)
   function compare(Object,Object,Comparator) requireNonNull(Object,Supplier) requireNonNullElseGet(Object,Supplier)
 
 type java.util.Collections

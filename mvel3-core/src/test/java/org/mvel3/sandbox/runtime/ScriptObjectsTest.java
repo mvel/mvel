@@ -219,4 +219,15 @@ class ScriptObjectsTest {
         assertThatThrownBy(() -> ScriptObjects.monthValueOf(values, "a".repeat(10_000))).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ScriptObjects.monthValueOf(values, null)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void nullIsRefusedWhenItIsNeeded() {
+        Values values = ValuesTest.values(Limits.DEFAULT);
+        assertThat(ScriptObjects.<Object>orElseGet(values, Optional.of(1), null)).isEqualTo(1);
+        ScriptObjects.ifPresent(values, Optional.empty(), null);
+        ScriptObjects.ifPresentOrElse(values, Optional.of(1), Made.consumer(x -> {}), null);
+        assertThatThrownBy(() -> ScriptObjects.orElseGet(values, Optional.empty(), null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> ScriptObjects.filter(values, Optional.empty(), null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> ScriptObjects.objectsRequireNonNull(values, null, "missing")).isInstanceOf(NullPointerException.class).hasMessage("missing");
+    }
 }

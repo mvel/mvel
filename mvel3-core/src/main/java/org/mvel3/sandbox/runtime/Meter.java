@@ -41,6 +41,7 @@ public final class Meter implements AutoCloseable {
     private long   told;
     private long   memoryLeft;
     private int    depth;
+    private int    deepest;
     private long   usedWhenOver;
     /** In the outermost meter: who changed a map or set of the host last, and how often that was another one than before. */
     private Meter  lastTurn;
@@ -141,6 +142,10 @@ public final class Meter implements AutoCloseable {
         memory(slots < 0 || slots > (Long.MAX_VALUE >> 4) ? Long.MAX_VALUE : OBJECT + SLOT * slots);
     }
 
+    long memoryLeft() {
+        return memoryLeft;
+    }
+
     void memory(long bytes) {
         check();
         if (bytes < 0 || bytes > memoryLeft) {throw over(Limit.MEMORY);}
@@ -166,6 +171,7 @@ public final class Meter implements AutoCloseable {
             }
         }
         depth++;
+        if (depth > deepest) {deepest = depth;}
     }
 
     public void exit() {
@@ -176,6 +182,14 @@ public final class Meter implements AutoCloseable {
     /** How deep it is, with the evaluations around this one. */
     int depth() {
         return outermost().depth;
+    }
+
+    /** The greatest depth since this was last called, or since the start: an exception that was thrown in between cannot come from deeper. */
+    int takeDeepest() {
+        Meter outermost = outermost();
+        int   result    = outermost.deepest;
+        outermost.deepest = outermost.depth;
+        return result;
     }
 
     /** Throws if a limit was reached before, or if this is not the evaluation of this meter. */

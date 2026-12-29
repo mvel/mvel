@@ -32,7 +32,7 @@ class ScriptDatesTest {
 
     private static final String[] TEXTS = {"2024-02-29", "2023-02-29", "10:15", "10:15:30.123456789", "2024-02-29T10:15", "2024-02-29T10:15:30Z", "2024-03-31T02:30+01:00[Europe/Berlin]", "2024-02-29T10:15+02:00", "2024-02", "2024", "+999999999-12-31",
                                           "PT1H30M", "P2DT-3.5S", "PT999999999999999999999999S", "P1Y2M3D", "P-5W", "Europe/Berlin", "Z", "GMT+2", "+02:30", "+19:00", "Europe/Nowhere", "../etc", "123e4567-e89b-12d3-a456-426614174000", "1-2-3-4-5",
-                                          "", " ", "x", "1".repeat(3_000), "PT" + "1".repeat(3_000) + "S", "2024-03-31T02:30+01:00[" + "a".repeat(3_000)};
+                                          "", " ", "x", "1".repeat(900), "PT" + "1".repeat(900) + "S", "2024-03-31T02:30+01:00[" + "a".repeat(900)};
 
     private static final List<Class<?>> TYPES = List.of(LocalDateTime.class, LocalDate.class, LocalTime.class, Instant.class, ZonedDateTime.class, OffsetDateTime.class, YearMonth.class, Year.class, Duration.class, Period.class, ZoneId.class, ZoneOffset.class, UUID.class);
 
@@ -135,7 +135,17 @@ class ScriptDatesTest {
         assertThat(values.meter.steps()).isEqualTo(3);
         assertThat(ScriptDates.dividedBy(values, Duration.ofDays(1), Duration.ofHours(5))).isEqualTo(4);
         assertThat(values.meter.steps()).isEqualTo(5);
-        assertThatThrownBy(() -> ScriptDates.uuidFromString(values, "1".repeat(16_000))).isInstanceOf(IllegalArgumentException.class);
-        assertThat(values.meter.steps()).isEqualTo(1_008);
+        assertThatThrownBy(() -> ScriptDates.uuidFromString(values, "1".repeat(992))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(values.meter.steps()).isEqualTo(70);
+        ScriptDates.dividedBy(values, Duration.ofSeconds(Long.MAX_VALUE, 999_999_999), Duration.ofSeconds(Long.MIN_VALUE, 1));
+        assertThat(values.meter.steps()).as("many zeros to take off").isEqualTo(78);
+    }
+
+    @Test
+    void longTextsAreRefused() {
+        String text = "P" + "0".repeat(100_000) + "1D";
+        assertThatThrownBy(() -> ScriptDates.periodParse(values(), text)).isInstanceOf(java.time.format.DateTimeParseException.class).hasMessage("The text is too long for a date");
+        assertThatThrownBy(() -> ScriptDates.zoneIdOf(values(), text)).isInstanceOf(java.time.DateTimeException.class);
+        assertThatThrownBy(() -> ScriptDates.uuidFromString(values(), text)).isInstanceOf(IllegalArgumentException.class);
     }
 }
