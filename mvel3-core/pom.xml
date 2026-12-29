@@ -246,6 +246,8 @@
                             </execution>
                         </executions>
                         <configuration>
+                            <!-- The javadoc of the other modules is not published, hence there is nothing to link to -->
+                            <detectOfflineLinks>false</detectOfflineLinks>
                             <additionalOptions>
                                 <additionalOption>-Xdoclint:none</additionalOption>
                             </additionalOptions>
