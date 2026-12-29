@@ -60,8 +60,24 @@ from them:
 | CEL in Kubernetes: cost in units that do not depend on the machine | Steps are the main limit, not time (8) |
 
 The advisories and GraalVM's sandbox guide and changelogs were read on GitHub. JEP 486 and the Elastic and Kubernetes facts
-are from search summaries, as those sites could not be reached. OWASP's entry on this risk for agentic applications (ASI05,
-2026) has to be read before this is final.
+are from search summaries, as those sites could not be reached.
+
+**OWASP, Top 10 for Agentic Applications 2026, ASI05 "Unexpected Code Execution"** was read in full on genai.owasp.org. It names
+JIT, deserialised objects, template engines and in-memory evaluation as ways to run code. What it asks for:
+
+| ASI05 | Here |
+|---|---|
+| No `eval` in production agents without a safe interpreter | The policy; for hostile scripts the GraalVM environment |
+| Taint tracking on generated code | Not in the first version (15, later) |
+| Isolation for each session, least privilege, fail secure | Sessions (8.3), grants of members, refusal by default |
+| Static scan before execution; generation separated from execution by a gate | Source check and IR check in `compile`, before anything runs (7) |
+| Strict limits, restricted network and files, never as root | Limits (8). Scripts have no network or files except through granted members. For a separate process: 10.3 |
+| Log and audit all generation and runs | `SandboxListener` (12) |
+| Human approval for elevated runs | By the application, between `compile` and running. For single calls: 15, later |
+| Allowlist under version control | A policy is written in code, and has a fingerprint (12) |
+
+Its neighbour ASI02 is about harm done with permitted tools. **A policy does not prevent that:** a script that may call
+`transfer` may call it with the wrong amount. Limits on such calls belong in the host member.
 
 ## 5. What the sandbox needs from the common IR
 
@@ -426,7 +442,8 @@ So a **trial** comes first, with MVEL's parser and type solver, and a Truffle in
 
 **Second route:** an ordinary JVM as a separate process, with limits by the operating system, and the same messages over a socket.
 It needs neither Truffle nor a native image, can define classes, and separates more strongly. It starts more slowly, and each
-message costs more. 10.1 and 10.2 are the same for both, apart from the name `GraalIsolate`. A native image would then be an
+message costs more. 10.1 and 10.2 are the same for both, apart from the name `GraalIsolate`. The process runs as a user
+of its own, never as root, without network and with no files to write. A native image would then be an
 optimisation of the start-up time.
 
 ### 10.4 Building it
@@ -479,6 +496,14 @@ BigDecimal bonus = (BigDecimal) project.invoke("acme.PayrollService", "bonus", e
   the host, which can look it up afterwards without initialising the class.
 - **`policy.describe()`** prints what a script may write, in MVEL's syntax, to put into the prompt. The model is told what is
   enforced.
+
+**Audit.** A `SandboxListener` on the builder hears of each script that is accepted or refused, and of each run that ends or hits
+a limit. It gets the hash of the source, the fingerprint of the policy, the environment, the violations and the steps
+used. It gets the source only if the application asks, since a script may contain personal data. It runs in the host after
+the event, cannot change a verdict, and if it throws, that is reported and nothing else changes.
+
+`policy.fingerprint()` is a hash of all grants, features and limits, and of the version of `VALUES`. So a log shows which
+rules applied, and a review shows that they changed.
 
 ## 13. How it is tested
 

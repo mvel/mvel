@@ -47,6 +47,10 @@ Accepted by the owner, 2026-12-29. It goes with `SAFE_PRESET` once `SandboxPolic
 Accepted by the owner, 2026-12-29. `readMutable` gives a view that can be written.
 **Alternative:** the collection itself. Reading a list would then allow changing it.
 
+## D13: Audit listener and policy fingerprint (proposed)
+From reading OWASP ASI05, which asks to log generation and runs. Not yet reviewed, nor confirmed by the owner.
+**Alternative:** leave logging to the application. It does not see steps, limits or which policy applied.
+
 ## Review of draft 3
 
 No blockers. Mutable views for `readMutable`, how views leave, mutable JDK objects, owners in the class file check, charging of
