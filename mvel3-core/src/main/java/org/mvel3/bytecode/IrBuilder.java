@@ -678,7 +678,7 @@ public final class IrBuilder {
 
     private void buildClass(ClassOrInterfaceDeclaration decl, String name) {
         Ir.ClassDef def = new Ir.ClassDef();
-        def.name = name;
+        def.name   = name;
         def.access = Opcodes.ACC_SUPER | accessFlags(decl.getModifiers());
         ClassContext host = new ClassContext(def, decl.getNameAsString(), null, null);
         enter(host);
@@ -688,6 +688,7 @@ public final class IrBuilder {
         for (ClassOrInterfaceType i : decl.getImplementedTypes()) {
             cls.interfaces.add(resolve(i).getInternalName());
         }
+        permittedSubclasses(decl, def);
         if (!isNest) {
             hierarchy.register(cls.name, cls.superName, false);
         }
@@ -733,6 +734,7 @@ public final class IrBuilder {
         for (ClassOrInterfaceType i : decl.getExtendedTypes()) {
             cls.interfaces.add(resolve(i).getInternalName());
         }
+        permittedSubclasses(decl, def);
         hierarchy.register(cls.name, cls.superName, true);
         List<ResolvedReferenceType> ancestors;
         try {
@@ -1194,19 +1196,45 @@ public final class IrBuilder {
 
     static int accessFlag(Modifier m) {
         switch (m.getKeyword()) {
-            case PUBLIC: return Opcodes.ACC_PUBLIC;
-            case PROTECTED: return Opcodes.ACC_PROTECTED;
-            case PRIVATE: return Opcodes.ACC_PRIVATE;
-            case STATIC: return Opcodes.ACC_STATIC;
-            case FINAL: return Opcodes.ACC_FINAL;
-            case ABSTRACT: return Opcodes.ACC_ABSTRACT;
-            case SYNCHRONIZED: return Opcodes.ACC_SYNCHRONIZED;
-            case VOLATILE: return Opcodes.ACC_VOLATILE;
-            case TRANSIENT: return Opcodes.ACC_TRANSIENT;
-            case STRICTFP: return 0;
-            default: throw new UnsupportedConstructException("modifier", m.getKeyword().asString());
+            case PUBLIC:
+                return Opcodes.ACC_PUBLIC;
+            case PROTECTED:
+                return Opcodes.ACC_PROTECTED;
+            case PRIVATE:
+                return Opcodes.ACC_PRIVATE;
+            case STATIC:
+                return Opcodes.ACC_STATIC;
+            case FINAL:
+                return Opcodes.ACC_FINAL;
+            case ABSTRACT:
+                return Opcodes.ACC_ABSTRACT;
+            case SYNCHRONIZED:
+                return Opcodes.ACC_SYNCHRONIZED;
+            case VOLATILE:
+                return Opcodes.ACC_VOLATILE;
+            case TRANSIENT:
+                return Opcodes.ACC_TRANSIENT;
+            case STRICTFP:
+                return 0;
+            case SEALED:
+                return 0;
+            case NON_SEALED:
+                return 0;
+            default:
+                throw new UnsupportedConstructException("modifier", m.getKeyword().asString());
         }
     }
+
+    private void permittedSubclasses(ClassOrInterfaceDeclaration decl, Ir.ClassDef def) {
+        if (decl.getPermittedTypes().isEmpty()) {
+            return;
+        }
+        def.permittedSubclasses = new ArrayList<>();
+        for (ClassOrInterfaceType permitted : decl.getPermittedTypes()) {
+            def.permittedSubclasses.add(JvmTypes.internalName(permitted.resolve().asReferenceType().getTypeDeclaration().orElseThrow()));
+        }
+    }
+
 
     /** {@code var}, which the parser hands over either as its own kind of type or as a class named var. */
     private static boolean isVar(com.github.javaparser.ast.type.Type t) {
@@ -1754,19 +1782,17 @@ public final class IrBuilder {
     }
 
     private Ir.Stmt localClass(ClassOrInterfaceDeclaration decl) {
-        if (!decl.getPermittedTypes().isEmpty()) {
-            throw unsupported(decl, "a sealed type");
-        }
         if (decl.isInterface()) {
             return localInterface(decl);
         }
         ClassRules.annotations(decl.getAnnotations(), false);
-        int modifiers = ClassRules.modifiers(decl.getModifiers(), Modifier.Keyword.FINAL, Modifier.Keyword.ABSTRACT);
-        ClassContext context = declareClass(decl, decl.getNameAsString(), modifiers, modifiers);
+        int          modifiers = ClassRules.modifiers(decl.getModifiers(), Modifier.Keyword.FINAL, Modifier.Keyword.ABSTRACT);
+        ClassContext context   = declareClass(decl, decl.getNameAsString(), modifiers, modifiers);
         context.hasOuterInstance = belongsToObject();
-        List<String> parameters = typeParameters(decl);
-        List<com.github.javaparser.ast.type.TypeParameter> rawParams = rawTypeParameters(decl);
-        ClassOrInterfaceType parent = decl.getExtendedTypes().isEmpty() ? null : decl.getExtendedTypes(0);
+        permittedSubclasses(decl, context.def);
+        List<String>                                       parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
+        ClassOrInterfaceType                               parent     = decl.getExtendedTypes().isEmpty() ? null : decl.getExtendedTypes(0);
         inherit(context, parent, decl.getImplementedTypes(), parameters, rawParams, variablesInSight(decl));
         if (!parameters.isEmpty() && hierarchy.isSubtype(context.def.superName, "java/lang/Throwable")) {
             throw unsupported(decl, "generic exception");
@@ -1851,10 +1877,11 @@ public final class IrBuilder {
 
     private Ir.Stmt localInterface(ClassOrInterfaceDeclaration decl) {
         ClassRules.annotations(decl.getAnnotations(), false);
-        int modifiers = Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
-        ClassContext context = declareClass(decl, decl.getNameAsString(), modifiers, modifiers | Opcodes.ACC_STATIC);
-        List<String> parameters = typeParameters(decl);
-        List<com.github.javaparser.ast.type.TypeParameter> rawParams = rawTypeParameters(decl);
+        int          modifiers = Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        ClassContext context   = declareClass(decl, decl.getNameAsString(), modifiers, modifiers | Opcodes.ACC_STATIC);
+        permittedSubclasses(decl, context.def);
+        List<String>                                       parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
         inherit(context, null, decl.getExtendedTypes(), parameters, rawParams, variablesInSight(decl));
         capture(context, decl, decl.getMembers());
         if (!context.captured.isEmpty()) {
@@ -1881,6 +1908,7 @@ public final class IrBuilder {
         context.hasOuterInstance = !isStatic;
         classesInMethods.put(def.name, context);
 
+        permittedSubclasses(decl, def);
         List<String>                                       parameters = typeParameters(decl);
         List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
         ClassOrInterfaceType                               parent     = decl.getExtendedTypes().isEmpty() ? null : decl.getExtendedTypes(0);
@@ -1904,6 +1932,7 @@ public final class IrBuilder {
         ClassContext context = new ClassContext(def, decl.getNameAsString(), current, null);
         classesInMethods.put(def.name, context);
 
+        permittedSubclasses(decl, def);
         List<String>                                       parameters = typeParameters(decl);
         List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
         inherit(context, null, decl.getExtendedTypes(), parameters, rawParams, variablesInSight(decl));

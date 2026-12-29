@@ -321,13 +321,16 @@ final class ClassRules {
     static int modifiers(NodeList<Modifier> modifiers, Modifier.Keyword... allowed) {
         int flags = 0;
         for (Modifier m : modifiers) {
+            if (m.getKeyword() == Modifier.Keyword.SEALED || m.getKeyword() == Modifier.Keyword.NON_SEALED) {
+                continue;
+            }
             int flag = Arrays.asList(allowed).contains(m.getKeyword()) ? IrBuilder.accessFlag(m) : 0;
             if (flag == 0 || (flags & flag) != 0) {
                 throw broken("modifier " + m.getKeyword().asString());
             }
             flags |= flag;
         }
-        int access = flags & ACCESS;
+        int access          = flags & ACCESS;
         int notWithAbstract = Opcodes.ACC_FINAL | Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNCHRONIZED;
         if (Integer.bitCount(access) > 1
             || (flags & Opcodes.ACC_ABSTRACT) != 0 && (flags & notWithAbstract) != 0
