@@ -1,12 +1,5 @@
 package org.mvel3.javacompiler;
 
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.CompilationUnit;
@@ -16,20 +9,27 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 import org.junit.jupiter.api.Test;
-import org.mvel3.test.res.Address;
 import org.mvel3.ClassManager;
 import org.mvel3.CompilerParameters;
 import org.mvel3.ContentType;
 import org.mvel3.ContextType;
 import org.mvel3.MVELBuilder;
-import org.mvel3.test.res.Person;
 import org.mvel3.Type;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.printer.PrintUtil;
+import org.mvel3.test.res.Address;
+import org.mvel3.test.res.Person;
 import org.mvel3.transpiler.CompilationUnitTranspilerTest;
 import org.mvel3.transpiler.MVELToJavaRewriter;
 import org.mvel3.transpiler.context.Declaration;
 import org.mvel3.transpiler.context.TranspilerContext;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static com.github.javaparser.ParserConfiguration.LanguageLevel.JAVA_15;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -114,6 +114,82 @@ public class CompilationUnitCompilerTest {
         assertThat(invoke(service, "inlineCast", List.class, list)).isEqualTo("hello");
     }
 
+    @Test
+    void testMemberRecordDeclaration() throws Exception {
+        String code = """
+                      package com.example;
+                      
+                      public class Hospital {
+                          public record Patient(String name, int age) {
+                              public String summary() {
+                                  return name + " (age " + age + ")";
+                              }
+                          }
+                      
+                          public static Patient admit(String name, int age) {
+                              return new Patient(name, age);
+                          }
+                      }
+                      """;
+        Map<String, byte[]> bytecode = compileBytecode(code);
+        assertThat(bytecode).containsKey("com.example.Hospital");
+        assertThat(bytecode).containsKey("com.example.Hospital$Patient");
+
+        var      loader       = new BytecodeClassLoader(getClass().getClassLoader(), bytecode);
+        Class<?> patientClass = loader.define("com.example.Hospital$Patient");
+        loader.define("com.example.Hospital");
+
+        Object patient = patientClass.getConstructor(String.class, int.class).newInstance("Alice", 30);
+        assertThat(patientClass.getMethod("name").invoke(patient)).isEqualTo("Alice");
+        assertThat(patientClass.getMethod("age").invoke(patient)).isEqualTo(30);
+        assertThat(patientClass.getMethod("summary").invoke(patient)).isEqualTo("Alice (age 30)");
+        assertThat(patientClass.getMethod("toString").invoke(patient)).isEqualTo("Patient[name=Alice, age=30]");
+        assertThat(patientClass.getMethod("hashCode").invoke(patient)).isNotNull();
+
+        Object same = patientClass.getConstructor(String.class, int.class).newInstance("Alice", 30);
+        assertThat(patientClass.getMethod("equals", Object.class).invoke(patient, same)).isEqualTo(true);
+    }
+
+    @Test
+    void testMemberRecordWithInterface() throws Exception {
+        String code = """
+                      package com.example;
+                      
+                      public class Warehouse {
+                          public interface Describable {
+                              String describe();
+                          }
+                      
+                          public record Item(String sku, int quantity) implements Describable {
+                              public String describe() {
+                                  return sku + ": " + quantity + " units";
+                              }
+                          }
+                      
+                          public static Describable createItem(String sku, int qty) {
+                              return new Item(sku, qty);
+                          }
+                      }
+                      """;
+        Map<String, byte[]> bytecode = compileBytecode(code);
+        assertThat(bytecode).containsKey("com.example.Warehouse");
+        assertThat(bytecode).containsKey("com.example.Warehouse$Item");
+        assertThat(bytecode).containsKey("com.example.Warehouse$Describable");
+
+        var      loader           = new BytecodeClassLoader(getClass().getClassLoader(), bytecode);
+        Class<?> describableClass = loader.define("com.example.Warehouse$Describable");
+        Class<?> itemClass        = loader.define("com.example.Warehouse$Item");
+        loader.define("com.example.Warehouse");
+
+        assertThat(describableClass.isAssignableFrom(itemClass)).isTrue();
+
+        Object item = itemClass.getConstructor(String.class, int.class).newInstance("WDG-100", 42);
+        assertThat(itemClass.getMethod("describe").invoke(item)).isEqualTo("WDG-100: 42 units");
+        assertThat(itemClass.getMethod("sku").invoke(item)).isEqualTo("WDG-100");
+        assertThat(itemClass.getMethod("quantity").invoke(item)).isEqualTo(42);
+    }
+
+
     private Class<?> compilePersonService() {
         String input = ("""
                 import %s;
@@ -165,6 +241,24 @@ public class CompilationUnitCompilerTest {
 
         return defineClass(className, byteCode);
     }
+
+    private Map<String, byte[]> compileBytecode(String code) {
+        JavaSymbolSolver symbolSolver = new JavaSymbolSolver(new ReflectionTypeSolver(false));
+
+        ParserConfiguration conf = new ParserConfiguration();
+        conf.setLanguageLevel(JAVA_15);
+        conf.setSymbolResolver(symbolSolver);
+
+        Antlr4MvelParser             parser      = new Antlr4MvelParser(conf);
+        ParseResult<CompilationUnit> parseResult = parser.parse(code);
+        assertThat(parseResult.isSuccessful()).isTrue();
+        CompilationUnit cu = parseResult.getResult().get();
+
+        symbolSolver.inject(cu);
+
+        return org.mvel3.bytecode.BytecodeCompiler.compile(cu, getClass().getClassLoader(), null);
+    }
+
 
     private String transpileCompilationUnit(String code) {
         TypeSolver typeSolver = new ReflectionTypeSolver(false);
@@ -241,6 +335,20 @@ public class CompilationUnitCompilerTest {
             return method.invoke(target, arg);
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private static class BytecodeClassLoader extends ClassLoader {
+        private final Map<String, byte[]> bytecode;
+
+        BytecodeClassLoader(ClassLoader parent, Map<String, byte[]> bytecode) {
+            super(parent);
+            this.bytecode = bytecode;
+        }
+
+        Class<?> define(String fqn) {
+            byte[] bytes = bytecode.get(fqn);
+            return defineClass(fqn, bytes, 0, bytes.length);
         }
     }
 }
