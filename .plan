@@ -196,6 +196,7 @@ covers: mvel/mvel#786
 - [x] mvel/mvel#775 — multi-file-error-recovery (M/High)
 - [x] mvel/mvel#771 — fallback-report-file (S/Low)
 - [x] mvel/mvel#772 — incremental-compilation (M/High)
+- [ ] mvel/mvel#798 — maven-apt-artifact-resolution
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
