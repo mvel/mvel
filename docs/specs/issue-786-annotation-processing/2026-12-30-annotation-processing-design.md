@@ -91,6 +91,11 @@ New class in `org.mvel3.compiler`. Responsibilities:
 The phase returns an enriched `ProjectCompilationResult` that the backend
 compiles as usual — it never knows APT was involved.
 
+When APT has run, backends must not re-run processors. TranspileBackend
+passes `-proc:none` to its javac invocation to suppress the default
+processor discovery. BytecodeBackend and the interpreter don't invoke
+javac, so no action is needed for them.
+
 ### AnnotationProcessingConfig
 
 New record in `org.mvel3.compiler`:
@@ -234,21 +239,27 @@ GraalVM native-image, and other non-javac compilation environments. Java
 records (JDK 16+) are the recommended replacement for Lombok's most
 common use cases.
 
-### Processor-generated types at MVEL compile time
+### MVEL files cannot reference processor-generated types at compile time
 
-If a processor generates `FooImpl.java` and another `.mvel` file tries
-to reference `FooImpl` at compile time, this works because
-processor-generated files re-enter the pipeline as first-class units
-(D5) — their types are registered in the type solver before backend
-compilation.
+TwoPassCompiler runs before APT — it resolves types using
+`MvelSourceTypeSolver` and the classpath. Processor-generated types
+don't exist yet at that point. If an MVEL file imports a
+processor-generated type (e.g., `import com.example.FooImpl`), pass 2
+will fail to resolve it.
 
-However, on the **first build** (no incremental cache), the type won't
-exist until after APT runs. The pipeline ordering handles this correctly:
-TwoPassCompiler runs first (without the generated types), then APT
-generates new files, then those files are parsed and their types
-registered, then the backend compiles everything. Any MVEL file that
-references a processor-generated type will resolve it correctly because
-APT runs before the backend.
+This is the same limitation Kotlin has with kapt: source files cannot
+directly reference processor-generated types. In practice this rarely
+matters — the common patterns use indirection:
+
+- **CDI**: inject the interface (`@Inject MyService service`), the
+  container provides the generated proxy at runtime
+- **MapStruct**: inject the mapper interface, CDI provides the generated
+  impl
+- **Dagger**: generated components are accessed via factory methods
+
+Processor-generated files still re-enter the pipeline as first-class
+units (D5) for compilation by the backend — they just can't be
+referenced by other MVEL files during type resolution.
 
 ### Round complexity
 
