@@ -42,6 +42,6 @@ public class GeneratingProcessor extends AbstractProcessor {
                         javax.tools.Diagnostic.Kind.ERROR, "Failed to generate: " + e.getMessage(), element);
             }
         }
-        return true;
+        return false;
     }
 }
