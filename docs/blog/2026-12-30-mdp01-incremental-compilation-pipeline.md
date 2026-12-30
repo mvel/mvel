@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Five Layers of Incremental"
+title: "Six Layers of Incremental"
 date: 2026-12-30
 entry_type: note
 subtype: diary
@@ -8,11 +8,11 @@ projects: [mvel/mvel]
 tags: [compiler, incremental-compilation, mvel3-compiler, architecture]
 ---
 
-# Five Layers of Incremental
+# Six Layers of Incremental
 
 The MVEL3 compiler recompiles everything from scratch on every invocation. For a project with twenty files, that's fine. For a project with two hundred, it's a wall. I'd been putting off incremental compilation because the prerequisites didn't exist — the compiler had no concept of which file depends on which, no way to tell whether a file's public API had changed, and nowhere to store that information between runs.
 
-This session built all five layers, bottom-up.
+This session built all six layers, bottom-up.
 
 ## The Dependency Graph
 
@@ -58,4 +58,16 @@ The final layer wires it together. `TwoPassCompiler.compileIncremental()` runs P
 
 A fresh review of the whole pipeline found a nasty bug: `saveIncrementalState` was only saving dirty file entries, discarding clean file state. The next build would see every clean file as "added" and do a full rebuild — incremental compilation that works exactly once. The fix merges previous state with dirty file updates, preserving clean file entries. The same review caught that the dependency graph for ABI propagation was built from dirty-only units, missing clean→clean and clean→dirty edges. Both are the kind of bug you don't catch in unit tests because each test starts from scratch.
 
-The incremental pipeline is infrastructure. It doesn't change what the compiler can do — it changes how fast it does it. The next two issues (#792 stale output cleanup, #793 Maven plugin wiring) connect it to the build system. After that, the compiler recompiles what changed and nothing more.
+## Stale Output Cleanup
+
+Incremental compilation that only recompiles dirty files has a silent failure mode: when a source file is deleted or a type is renamed, the old `.class` files stay behind. The output directory no longer matches what a clean build would produce. The build appears to work — until something classpath-scans the output directory and picks up a class that no longer has a source.
+
+The fix uses the data the state model already tracks. `FileState.outputClassNames()` records which FQNs each source file produced. When `DirtySetComputer.detectChanges()` reports a deleted file, every class name in its output set is stale. When a recompiled file produces different type names than it did last time (a rename inside the file), the old-minus-new set is also stale.
+
+![Stale output detection — deleted and renamed sources](images/2026-12-30-mdp01-stale-cleanup.svg)
+
+`KieMemoryCompiler.deleteStaleClasses()` is the inverse of `persist()` — it maps class names to file paths and removes them. The Maven mojo calls it before writing new bytecode, so stale classes are gone before new ones land.
+
+A subtle correctness issue: when a deleted file has no dependents, the dirty set is empty and the early return skipped saving state. The deleted file's entries persisted, causing every subsequent build to re-detect the same deletion and re-attempt the same cleanup. The fix saves state on the delete-only path, pruning the entries once.
+
+The incremental pipeline is infrastructure. It doesn't change what the compiler can do — it changes how fast it does it. One gap remains: the Maven plugin doesn't set `incrementalCacheDir` yet, so the pipeline runs only when invoked programmatically. Wiring it into the mojo is next.

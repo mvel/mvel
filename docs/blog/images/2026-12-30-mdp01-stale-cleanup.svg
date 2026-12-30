@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#334155" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="680" height="320" rx="8" fill="#f8fafc"/>
+
+  <!-- Title -->
+  <text x="340" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Stale Output Detection</text>
+
+  <!-- Previous State box -->
+  <rect x="20" y="50" width="180" height="100" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="110" y="70" text-anchor="middle" font-weight="600" fill="#0c4a6e" font-size="12">Previous State</text>
+  <text x="110" y="90" text-anchor="middle" fill="#334155" font-size="11">A.mvel → {com.ex.A}</text>
+  <text x="110" y="106" text-anchor="middle" fill="#334155" font-size="11">B.mvel → {com.ex.B}</text>
+  <text x="110" y="122" text-anchor="middle" fill="#334155" font-size="11">C.mvel → {com.ex.C}</text>
+  <text x="110" y="140" text-anchor="middle" fill="#64748b" font-size="10">outputClassNames per file</text>
+
+  <!-- Current Files box -->
+  <rect x="20" y="175" width="180" height="80" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="110" y="195" text-anchor="middle" font-weight="600" fill="#92400e" font-size="12">Current Files</text>
+  <text x="110" y="215" text-anchor="middle" fill="#334155" font-size="11">B.mvel (modified)</text>
+  <text x="110" y="233" text-anchor="middle" fill="#334155" font-size="11">C.mvel (unchanged)</text>
+  <text x="110" y="248" text-anchor="middle" fill="#dc2626" font-size="11">A.mvel — deleted</text>
+
+  <!-- detectChanges arrow -->
+  <line x1="200" y1="150" x2="265" y2="150" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="232" y="142" text-anchor="middle" fill="#64748b" font-size="10">detect</text>
+
+  <!-- Deleted box -->
+  <rect x="275" y="50" width="160" height="60" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2"/>
+  <text x="355" y="70" text-anchor="middle" font-weight="600" fill="#991b1b" font-size="12">Deleted Files</text>
+  <text x="355" y="90" text-anchor="middle" fill="#334155" font-size="11">A.mvel → stale: {com.ex.A}</text>
+
+  <!-- Renamed box -->
+  <rect x="275" y="130" width="160" height="75" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.2"/>
+  <text x="355" y="150" text-anchor="middle" font-weight="600" fill="#854d0e" font-size="12">Recompiled Files</text>
+  <text x="355" y="170" text-anchor="middle" fill="#334155" font-size="11">B.mvel recompiled</text>
+  <text x="355" y="186" text-anchor="middle" fill="#334155" font-size="11">old: {com.ex.B}</text>
+  <text x="355" y="198" text-anchor="middle" fill="#334155" font-size="11">new: {com.ex.B2}</text>
+
+  <!-- Stale set merge arrow -->
+  <line x1="435" y1="80" x2="490" y2="120" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="435" y1="165" x2="490" y2="135" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="470" y="102" text-anchor="middle" fill="#64748b" font-size="10">old − new</text>
+
+  <!-- Stale Output Classes result -->
+  <rect x="500" y="95" width="160" height="75" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="1.2"/>
+  <text x="580" y="115" text-anchor="middle" font-weight="600" fill="#9d174d" font-size="12">Stale Outputs</text>
+  <text x="580" y="135" text-anchor="middle" fill="#334155" font-size="11">com.ex.A  (deleted)</text>
+  <text x="580" y="153" text-anchor="middle" fill="#334155" font-size="11">com.ex.B  (renamed)</text>
+
+  <!-- Delete arrow -->
+  <line x1="580" y1="170" x2="580" y2="225" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- Delete action -->
+  <rect x="500" y="230" width="160" height="50" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="580" y="252" text-anchor="middle" font-weight="600" fill="#166534" font-size="12">deleteStaleClasses</text>
+  <text x="580" y="270" text-anchor="middle" fill="#334155" font-size="11">removes .class files</text>
+
+  <!-- Clean build equivalence note -->
+  <text x="340" y="308" text-anchor="middle" fill="#64748b" font-size="11" font-style="italic">Output directory matches clean build</text>
+</svg>
