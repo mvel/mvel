@@ -16,8 +16,18 @@ public class MvelRunner {
 
     public static void main(String[] args) {
         if (args.length == 0) {
-            System.err.println("Usage: mvel3 <script.mvel> [args...]");
+            System.err.println("Usage: mvel3 <script.mvel> [args...] | mvel3 repl");
             System.exit(1);
+        }
+
+        if ("repl".equals(args[0])) {
+            try {
+                new org.mvel3.repl.JLineReplView(new org.mvel3.repl.ReplSession()).run();
+            } catch (IOException e) {
+                System.err.println("REPL error: " + e.getMessage());
+                System.exit(1);
+            }
+            return;
         }
 
         Path scriptPath = Path.of(args[0]).toAbsolutePath();
