@@ -228,7 +228,15 @@ public class JLineReplView {
             out.println("Usage: :load <file.mvel|vars.json>");
             return;
         }
-        out.println("Loading " + path + " — not yet implemented");
+        try {
+            LoadResult result = session.loadFile(Path.of(path));
+            out.println("Loaded " + result.loaded() + " item(s) from " + path);
+            for (String error : result.errors()) {
+                out.println("  Error: " + error);
+            }
+        } catch (ReplException e) {
+            out.println("Error: " + e.getMessage());
+        }
     }
 
     private void handleReset() {

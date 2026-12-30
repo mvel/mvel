@@ -1,0 +1,5 @@
+{
+  "department": "Engineering",
+  "headcount": 42,
+  "teams": ["backend", "frontend", "infra"]
+}

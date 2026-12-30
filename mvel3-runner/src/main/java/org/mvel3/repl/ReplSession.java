@@ -8,6 +8,13 @@ import org.mvel3.interpreter.ReflectivePropertyResolver;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -245,6 +252,156 @@ public class ReplSession {
         imports.addAll(List.of("java.util.*", "java.lang.*"));
         rootContext = buildContext(new HashMap<>());
     }
+
+    public LoadResult loadFile(Path path) {
+        String name = path.getFileName().toString().toLowerCase();
+        if (name.endsWith(".json")) {
+            return loadJson(path);
+        } else if (name.endsWith(".mvel")) {
+            return loadMvel(path);
+        }
+        throw new ReplException("Unsupported file type: " + path.getFileName()
+                                + " (expected .json or .mvel)", path.toString(), null);
+    }
+
+    public LoadResult loadJson(Path path) {
+        String content;
+        try {
+            content = Files.readString(path);
+        } catch (IOException e) {
+            throw new ReplException("Cannot read file: " + path, path.toString(), e);
+        }
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode     root;
+        try {
+            root = mapper.readTree(content);
+        } catch (JsonProcessingException e) {
+            throw new ReplException("Failed to parse JSON: " + e.getMessage(), path.toString(), e);
+        }
+        if (!root.isObject()) {
+            throw new ReplException("JSON must be a root object, not " + root.getNodeType(), path.toString(), null);
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> vars = mapper.convertValue(root, Map.class);
+        for (var entry : vars.entrySet()) {
+            rootContext.getVariables().put(entry.getKey(), entry.getValue());
+        }
+        return new LoadResult(vars.size(), List.of());
+    }
+
+    public LoadResult loadMvel(Path path) {
+        String content;
+        try {
+            content = Files.readString(path);
+        } catch (IOException e) {
+            throw new ReplException("Cannot read file: " + path, path.toString(), e);
+        }
+        List<int[]>  stmtRanges = new ArrayList<>();
+        List<String> stmtTexts  = new ArrayList<>();
+        splitStatements(content, stmtTexts, stmtRanges);
+
+        int          loaded = 0;
+        List<String> errors = new ArrayList<>();
+        for (int i = 0; i < stmtTexts.size(); i++) {
+            int lineNumber = stmtRanges.get(i)[0];
+            try {
+                submit(stmtTexts.get(i));
+                loaded++;
+            } catch (ReplException e) {
+                errors.add("line " + lineNumber + ": " + e.getMessage());
+            }
+        }
+        return new LoadResult(loaded, errors);
+    }
+
+    private void splitStatements(String content, List<String> texts, List<int[]> ranges) {
+        StringBuilder current       = new StringBuilder();
+        int           braceDepth    = 0;
+        boolean       inString      = false;
+        char          stringChar    = 0;
+        int           currentLine   = 1;
+        int           stmtStartLine = 1;
+        boolean       stmtStarted   = false;
+
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+
+            if (c == '\n') {currentLine++;}
+
+            if (inString) {
+                current.append(c);
+                if (c == '\\' && i + 1 < content.length()) {
+                    char next = content.charAt(++i);
+                    if (next == '\n') {currentLine++;}
+                    current.append(next);
+                } else if (c == stringChar) {
+                    inString = false;
+                }
+                continue;
+            }
+
+            if (c == '"' || c == '\'') {
+                if (!stmtStarted) {
+                    stmtStartLine = c == '\n' ? currentLine - 1 : currentLine;
+                    stmtStarted   = true;
+                }
+                inString   = true;
+                stringChar = c;
+                current.append(c);
+                continue;
+            }
+
+            if (c == '{') {
+                if (!stmtStarted) {
+                    stmtStartLine = currentLine;
+                    stmtStarted   = true;
+                }
+                braceDepth++;
+                current.append(c);
+                continue;
+            }
+
+            if (c == '}') {
+                braceDepth--;
+                current.append(c);
+                if (braceDepth == 0) {
+                    String stmt = current.toString().trim();
+                    if (!stmt.isEmpty()) {
+                        texts.add(stmt);
+                        ranges.add(new int[]{stmtStartLine});
+                    }
+                    current.setLength(0);
+                    stmtStarted = false;
+                }
+                continue;
+            }
+
+            if (c == ';' && braceDepth == 0) {
+                current.append(c);
+                String stmt = current.toString().trim();
+                if (!stmt.isEmpty()) {
+                    texts.add(stmt);
+                    ranges.add(new int[]{stmtStartLine});
+                }
+                current.setLength(0);
+                stmtStarted = false;
+                continue;
+            }
+
+            if (!Character.isWhitespace(c) && !stmtStarted) {
+                stmtStartLine = currentLine;
+                stmtStarted   = true;
+            }
+            current.append(c);
+        }
+
+        String remaining = current.toString().trim();
+        if (!remaining.isEmpty()) {
+            texts.add(remaining);
+            ranges.add(new int[]{stmtStartLine});
+        }
+    }
+
 
     private void rebuildContext() {
         Map<String, Object> vars = new HashMap<>(rootContext.getVariables());
