@@ -46,21 +46,26 @@ public class TranspileBackend {
             return new Result(Map.of(), Set.of(), sourceMaps, diagnostics);
         }
 
+        JavaCompilerSettings settings = new JavaCompilerSettings();
+        if (frontEnd.aptRan()) {
+            settings.addOption("-proc:none");
+        }
+
         try {
             Map<String, byte[]> bytecode = KieMemoryCompiler.compileNoLoad(
                     allSources,
                     classLoader,
-                    new JavaCompilerSettings());
+                    settings);
 
             injectSmaps(bytecode, sourceMaps);
 
             return new Result(bytecode, companionFqns, sourceMaps, diagnostics);
         } catch (KieMemoryCompilerException e) {
             return retryIndividually(allSources, companionFqns,
-                    sourceMaps, diagnostics, classLoader);
+                    sourceMaps, diagnostics, classLoader, frontEnd.aptRan());
         } catch (Exception e) {
             return retryIndividually(allSources, companionFqns,
-                    sourceMaps, diagnostics, classLoader);
+                    sourceMaps, diagnostics, classLoader, frontEnd.aptRan());
         }
     }
 
@@ -69,17 +74,22 @@ public class TranspileBackend {
                                      Set<String> companionFqns,
                                      Map<String, SourcePositionMap> sourceMaps,
                                      List<MvelDiagnostic> diagnostics,
-                                     ClassLoader classLoader) {
+                                     ClassLoader classLoader,
+                                     boolean aptRan) {
         Map<String, byte[]> bytecode            = new LinkedHashMap<>();
         Set<String>         resultCompanionFqns = new LinkedHashSet<>();
 
         for (Map.Entry<String, String> entry : allSources.entrySet()) {
             String fqn = entry.getKey();
             try {
+                JavaCompilerSettings retrySettings = new JavaCompilerSettings();
+                if (aptRan) {
+                    retrySettings.addOption("-proc:none");
+                }
                 Map<String, byte[]> single = KieMemoryCompiler.compileNoLoad(
                         Map.of(fqn, entry.getValue()),
                         classLoader,
-                        new JavaCompilerSettings());
+                        retrySettings);
                 bytecode.putAll(single);
                 if (companionFqns.contains(fqn)) {
                     resultCompanionFqns.add(fqn);
