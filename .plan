@@ -189,6 +189,8 @@ covers: mvel/mvel#792
     - [x] Task 5: End-to-end integration tests
 - [ ] mvel/mvel#771 — fallback-report-file (S/Low) ← done on issue-771-fallback-report-file
 - [ ] mvel/mvel#772 — incremental-compilation (M/High) ← done on issue-772-incremental-compilation
+- [ ] mvel/mvel#796 — feat(maven) enable incremental compilation in Maven plugin
+- [ ] mvel/mvel#797 — fix(compiler) track inner/nested class output names for stale cleanup
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
