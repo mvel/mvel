@@ -14,7 +14,7 @@ branch:
 covers: mvel/mvel#797
 
 ## Queue
-- [ ] mvel/mvel#793 — maven-plugin-wire-incremental ← done on issue-793-maven-plugin-wire-incremental
+- [x] mvel/mvel#793 — maven-plugin-wire-incremental
 - [ ] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med) ← active
 - [ ] mvel/mvel#786 — annotation-processing-support
 - [x] mvel/mvel#787 — extract-file-level-dependency-graph
