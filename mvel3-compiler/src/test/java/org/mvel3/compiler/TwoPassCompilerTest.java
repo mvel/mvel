@@ -275,6 +275,82 @@ class TwoPassCompilerTest {
         assertThat(units.get(0).abiHash())
                 .isNotEqualTo(units.get(1).abiHash());
     }
+// Test cases for #791 incremental TwoPassCompiler:
+// 1. incrementalCompilesOnlyDirtyFiles — correctness  [ ]
+// 2. incrementalResolvesTypesFromCleanFiles — cross-file  [ ]
+// 3. incrementalWithAllDirtyMatchesFullCompile — equivalence  [ ]
+
+    @Test
+    void incrementalCompilesOnlyDirtyFiles() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        Path warehouseFile   = Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel");
+        Path stockReportFile = Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel");
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compileIncremental(
+                List.of(warehouseFile, stockReportFile),
+                Set.of(warehouseFile));
+
+        assertThat(units).hasSize(1);
+        assertThat(units.get(0).mvelFile()).isEqualTo(warehouseFile);
+    }
+
+    @Test
+    void incrementalResolvesTypesFromCleanFiles() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        Path warehouseFile   = Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel");
+        Path stockReportFile = Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel");
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        // Only Warehouse is dirty, but it references StockReport (clean)
+        List<MvelCompilationUnit> units = compiler.compileIncremental(
+                List.of(warehouseFile, stockReportFile),
+                Set.of(warehouseFile));
+
+        assertThat(units).hasSize(1);
+        // Warehouse should still resolve its dep on StockReport
+        assertThat(units.get(0).referencedMvelSourceTypes())
+                .contains("com.example.StockReport");
+    }
+
+    @Test
+    void incrementalWithAllDirtyMatchesFullCompile() {
+        Path       warehouseFile   = Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel");
+        Path       stockReportFile = Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel");
+        List<Path> allFiles        = List.of(warehouseFile, stockReportFile);
+
+        // Full compile
+        MetaModel            metaModel1   = new MetaModel();
+        MvelSourceTypeSolver mvelSources1 = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver1 = new MvelTypeSolver(metaModel1, mvelSources1,
+                                                        getClass().getClassLoader());
+        List<MvelCompilationUnit> fullUnits = new TwoPassCompiler(typeSolver1, mvelSources1)
+                                                      .compile(allFiles);
+
+        // Incremental with all dirty
+        MetaModel            metaModel2   = new MetaModel();
+        MvelSourceTypeSolver mvelSources2 = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver2 = new MvelTypeSolver(metaModel2, mvelSources2,
+                                                        getClass().getClassLoader());
+        List<MvelCompilationUnit> incrUnits = new TwoPassCompiler(typeSolver2, mvelSources2)
+                                                      .compileIncremental(allFiles, Set.copyOf(allFiles));
+
+        assertThat(incrUnits).hasSameSizeAs(fullUnits);
+        for (int i = 0; i < fullUnits.size(); i++) {
+            assertThat(incrUnits.get(i).mvelFile()).isEqualTo(fullUnits.get(i).mvelFile());
+            assertThat(incrUnits.get(i).abiHash()).isEqualTo(fullUnits.get(i).abiHash());
+            assertThat(incrUnits.get(i).referencedMvelSourceTypes())
+                    .isEqualTo(fullUnits.get(i).referencedMvelSourceTypes());
+        }
+    }
 
 
 }

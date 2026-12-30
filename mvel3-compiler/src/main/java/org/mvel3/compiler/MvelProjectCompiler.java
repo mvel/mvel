@@ -20,6 +20,7 @@ public class MvelProjectCompiler {
     private final BiFunction<Path, String, TypeDescriptor> schemaParser;
     private final org.mvel3.Mode                           mode;
     private final org.mvel3.ClassFilter                    classFilter;
+    private final Path                                     incrementalCacheDir;
 
 
     private MvelProjectCompiler(Builder builder) {
@@ -30,6 +31,7 @@ public class MvelProjectCompiler {
         this.schemaParser = builder.schemaParser;
         this.mode = builder.mode;
         this.classFilter = builder.classFilter;
+        this.incrementalCacheDir = builder.incrementalCacheDir;
     }
 
     public static Builder builder() {
@@ -56,13 +58,120 @@ public class MvelProjectCompiler {
 
         MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
         MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources, classLoader);
-
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
-        List<MvelCompilationUnit> units = compiler.compile(discovered.mvelFiles());
-        Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
 
+        List<Path> allFiles = discovered.mvelFiles();
+        List<MvelCompilationUnit> units;
+
+        if (incrementalCacheDir != null) {
+            units = compileIncrementally(compiler, allFiles, mvelSources, diagnostics);
+        } else {
+            units = compiler.compile(allFiles);
+        }
+
+        Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
         return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph);
     }
+
+    private List<MvelCompilationUnit> compileIncrementally(
+            TwoPassCompiler compiler, List<Path> allFiles,
+            MvelSourceTypeSolver mvelSources, List<MvelDiagnostic> diagnostics) {
+
+        Path                                 sourceRoot  = sourceRoots.get(0);
+        java.util.Optional<IncrementalState> previousOpt = IncrementalStateStore.load(incrementalCacheDir);
+
+        if (previousOpt.isEmpty()) {
+            List<MvelCompilationUnit> units = compiler.compile(allFiles);
+            saveIncrementalState(units, allFiles, sourceRoot, mvelSources);
+            return units;
+        }
+
+        IncrementalState previous = previousOpt.get();
+        DirtySetComputer.ChangeResult changes = DirtySetComputer.detectChanges(
+                previous, allFiles, sourceRoot);
+
+        Set<Path> dirtyFiles = new java.util.HashSet<>(changes.dirty());
+
+        // Deleted file dependents become dirty
+        for (String deletedPath : changes.deleted()) {
+            FileState deletedState = previous.files().get(deletedPath);
+            if (deletedState != null) {
+                dirtyFiles.addAll(previousUnitsReferencingFqns(previous, deletedState, allFiles, sourceRoot));
+            }
+        }
+
+        if (dirtyFiles.isEmpty()) {
+            return List.of();
+        }
+
+        if (DirtySetComputer.exceedsThreshold(dirtyFiles, allFiles, 0.5)) {
+            List<MvelCompilationUnit> units = compiler.compile(allFiles);
+            saveIncrementalState(units, allFiles, sourceRoot, mvelSources);
+            return units;
+        }
+
+        List<MvelCompilationUnit> units = compiler.compileIncremental(allFiles, dirtyFiles);
+
+        // ABI propagation: check if dirty files' ABIs changed
+        Map<Path, String> previousAbis = new java.util.HashMap<>();
+        for (var entry : previous.files().entrySet()) {
+            previousAbis.put(sourceRoot.resolve(entry.getKey()), entry.getValue().abiHash());
+        }
+        Map<Path, String> newAbis = new java.util.HashMap<>();
+        for (MvelCompilationUnit unit : units) {
+            newAbis.put(unit.mvelFile(), unit.abiHash());
+        }
+        Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
+
+        Set<Path> propagated = DirtySetComputer.propagate(dirtyFiles, previousAbis, newAbis, depGraph);
+        Set<Path> newlyDirty = new java.util.HashSet<>(propagated);
+        newlyDirty.removeAll(dirtyFiles);
+
+        if (!newlyDirty.isEmpty()) {
+            dirtyFiles.addAll(newlyDirty);
+            units = compiler.compileIncremental(allFiles, dirtyFiles);
+        }
+
+        saveIncrementalState(units, allFiles, sourceRoot, mvelSources);
+        return units;
+    }
+
+    private Set<Path> previousUnitsReferencingFqns(IncrementalState previous, FileState deletedState,
+                                                   List<Path> allFiles, Path sourceRoot) {
+        Set<String> deletedOutputs = deletedState.outputClassNames();
+        Set<Path>   dependents     = new java.util.HashSet<>();
+        for (var entry : previous.files().entrySet()) {
+            if (entry.getValue().referencedFqns().stream().anyMatch(deletedOutputs::contains)) {
+                Path filePath = sourceRoot.resolve(entry.getKey());
+                if (allFiles.contains(filePath)) {
+                    dependents.add(filePath);
+                }
+            }
+        }
+        return dependents;
+    }
+
+    private void saveIncrementalState(List<MvelCompilationUnit> units, List<Path> allFiles,
+                                      Path sourceRoot, MvelSourceTypeSolver mvelSources) {
+        try {
+            Map<String, FileState> files = new java.util.HashMap<>();
+            for (MvelCompilationUnit unit : units) {
+                String relativePath = sourceRoot.relativize(unit.mvelFile()).toString();
+                long   lastModified = java.nio.file.Files.getLastModifiedTime(unit.mvelFile()).toMillis();
+                String contentHash  = DirtySetComputer.sha256File(unit.mvelFile());
+                Set<String> outputClassNames = Set.of(
+                        unit.packageName().isEmpty() ? unit.ast().getType(0).getNameAsString()
+                                                     : unit.packageName() + "." + unit.ast().getType(0).getNameAsString());
+                files.put(relativePath, new FileState(relativePath, lastModified, contentHash,
+                                                      unit.abiHash(), outputClassNames, unit.referencedMvelSourceTypes()));
+            }
+            IncrementalState state = new IncrementalState(IncrementalState.CURRENT_VERSION, files);
+            IncrementalStateStore.save(incrementalCacheDir, state);
+        } catch (java.io.IOException e) {
+            // Best-effort: state save failure is non-fatal
+        }
+    }
+
 
     private MvelSourceDiscovery.Result discoverMvelFilesOnly() {
         List<Path> mvelFiles = new ArrayList<>();
@@ -92,6 +201,7 @@ public class MvelProjectCompiler {
         private BiFunction<Path, String, TypeDescriptor> schemaParser;
         private org.mvel3.Mode                           mode = org.mvel3.Mode.COMPILED;
         private org.mvel3.ClassFilter                    classFilter;
+        private Path                                     incrementalCacheDir;
 
 
         public Builder sourceRoot(Path root) {
@@ -126,6 +236,11 @@ public class MvelProjectCompiler {
 
         public Builder classFilter(org.mvel3.ClassFilter classFilter) {
             this.classFilter = classFilter;
+            return this;
+        }
+
+        public Builder incrementalCacheDir(Path cacheDir) {
+            this.incrementalCacheDir = cacheDir;
             return this;
         }
 

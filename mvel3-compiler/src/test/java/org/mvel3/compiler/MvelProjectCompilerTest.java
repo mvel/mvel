@@ -3,6 +3,7 @@ package org.mvel3.compiler;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mvel3.trait.TypeDescriptor;
 import org.mvel3.trait.jackson.JacksonSchemaAdapter;
 
@@ -122,5 +123,46 @@ class MvelProjectCompilerTest {
                                  .anyMatch(p -> p.toString().endsWith("StockReport.mvel")))
                 .as("Warehouse depends on StockReport").isTrue();
     }
+
+    @Test
+    void incrementalCompileSkipsCleanFiles(@TempDir Path cacheDir) throws IOException {
+        Path sourceRoot = Path.of("src/test/resources/projects/crossfile");
+
+        // First compile: full build, saves state
+        ProjectCompilationResult first = MvelProjectCompiler.builder()
+                                                            .sourceRoot(sourceRoot)
+                                                            .incrementalCacheDir(cacheDir)
+                                                            .build()
+                                                            .compile();
+
+        assertThat(first.units()).hasSize(2);
+        assertThat(cacheDir.resolve("mvel-ic-state.json")).exists();
+
+        // Second compile: nothing changed, no files should be recompiled
+        ProjectCompilationResult second = MvelProjectCompiler.builder()
+                                                             .sourceRoot(sourceRoot)
+                                                             .incrementalCacheDir(cacheDir)
+                                                             .build()
+                                                             .compile();
+
+        // With no changes, dirty set is empty → no units recompiled
+        assertThat(second.units()).isEmpty();
+    }
+
+    @Test
+    void incrementalCompileFallsBackOnMissingState() {
+        Path sourceRoot       = Path.of("src/test/resources/projects/crossfile");
+        Path nonExistentCache = Path.of("/tmp/mvel-test-nonexistent-" + System.nanoTime());
+
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(sourceRoot)
+                                                             .incrementalCacheDir(nonExistentCache)
+                                                             .build()
+                                                             .compile();
+
+        // Falls back to full build — all files compiled
+        assertThat(result.units()).hasSize(2);
+    }
+
 
 }

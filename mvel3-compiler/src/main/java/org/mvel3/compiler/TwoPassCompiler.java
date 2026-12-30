@@ -43,6 +43,19 @@ public class TwoPassCompiler {
         return pass2(parsed, diagnostics);
     }
 
+    public List<MvelCompilationUnit> compileIncremental(List<Path> allFiles, Set<Path> dirtyFiles) {
+        List<MvelDiagnostic> diagnostics = new ArrayList<>();
+
+        List<ParsedFile> allParsed = pass1(allFiles, diagnostics);
+
+        List<ParsedFile> dirtyParsed = allParsed.stream()
+                                                .filter(pf -> dirtyFiles.contains(pf.file()))
+                                                .toList();
+
+        return pass2(dirtyParsed, diagnostics);
+    }
+
+
     private List<ParsedFile> pass1(List<Path> mvelFiles, List<MvelDiagnostic> diagnostics) {
         ParserConfiguration conf = new ParserConfiguration();
         conf.setLanguageLevel(JAVA_17);
