@@ -10,13 +10,13 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#730
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: issue-797-track-inner-class-output
-covers: mvel/mvel#797
+branch: 
+covers: mvel/mvel#786
 
 ## Queue
 - [x] mvel/mvel#793 — maven-plugin-wire-incremental
-- [ ] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med) ← active
-- [ ] mvel/mvel#786 — annotation-processing-support
+- [ ] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med) ← done on issue-797-track-inner-class-output
+- [ ] mvel/mvel#786 — annotation-processing-support ← active
 - [x] mvel/mvel#787 — extract-file-level-dependency-graph
 - [x] mvel/mvel#788 — abi-snapshot-pass1-signatures
 - [x] mvel/mvel#789 — incremental-state-model-persistence
