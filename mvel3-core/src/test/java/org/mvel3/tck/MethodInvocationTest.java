@@ -43,29 +43,29 @@ public class MethodInvocationTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void methodCallNoArgs(ExecutionMode mode) {
         Foo foo = new Foo();
-        foo.setName("test");
-        assertEval(mode, "foo.getName()", Map.of("foo", foo), "test");
+        foo.setName("Dune");
+        assertEval(mode, "foo.getName()", Map.of("foo", foo), "Dune");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodCallWithArg(ExecutionMode mode) {
         Foo foo = new Foo();
-        assertEval(mode, "foo.toUC(\"hello\")", Map.of("foo", foo), "HELLO");
+        assertEval(mode, "foo.toUC(\"dune\")", Map.of("foo", foo), "DUNE");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void chainedMethodAndConcat(ExecutionMode mode) {
         Foo foo = new Foo();
-        foo.setName("xxx");
+        foo.setName("Dune");
         Bar bar = new Bar();
-        bar.setName("yyy");
-        assertEval(mode, "foo.getName() + bar.getName()", Map.of("foo", foo, "bar", bar), "xxxyyy");
+        bar.setName("Foundation");
+        assertEval(mode, "foo.getName() + bar.getName()", Map.of("foo", foo, "bar", bar), "DuneFoundation");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void methodOnStringVariable(ExecutionMode mode) {
-        assertEval(mode, "name.length()", Map.of("name", "hello"), 5);
-        assertEval(mode, "name.toUpperCase()", Map.of("name", "hello"), "HELLO");
+        assertEval(mode, "title.length()", Map.of("title", "atlas"), 5);
+        assertEval(mode, "title.toUpperCase()", Map.of("title", "atlas"), "ATLAS");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -98,21 +98,21 @@ public class MethodInvocationTest implements DualModeTest {
     void newWithConstructorArgs(ExecutionMode mode) {
         Foo                 foo  = new Foo();
         Map<String, Object> vars = new HashMap<>(Map.of("foo", foo));
-        assertThat(eval(mode, "new String(\"hello\")", vars))
-                .isEqualTo("hello");
+        assertThat(eval(mode, "new String(\"Dune\")", vars))
+                .isEqualTo("Dune");
     }
 // --- Object instantiation (from PropertyAccessTest) ---
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void objectInstantiation(ExecutionMode mode) {
-        assertEval(mode, "new java.lang.String(\"foobie\")", "foobie");
+        assertEval(mode, "new java.lang.String(\"bradbury\")", "bradbury");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void objectInstantiationWithMethodCall(ExecutionMode mode) {
-        assertEval(mode, "new String(\"foobie\")  . toUpperCase()", "FOOBIE");
+        assertEval(mode, "new String(\"bradbury\")  . toUpperCase()", "BRADBURY");
     }
 
     @ParameterizedTest
@@ -143,8 +143,8 @@ public class MethodInvocationTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void staticMethodCallMathMax(ExecutionMode mode) {
-        assertThat(eval(mode, "Math.max(a, b)",
-                                                  new HashMap<>(Map.of("a", 10, "b", 20))))
+        assertThat(eval(mode, "Math.max(shelfCapacity, currentStock)",
+                                                  new HashMap<>(Map.of("shelfCapacity", 10, "currentStock", 20))))
                 .isEqualTo(20);
     }
     @ParameterizedTest
@@ -170,20 +170,20 @@ public class MethodInvocationTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void listContainsMethodCall(ExecutionMode mode) {
         Map<String, Object> vars1 = new HashMap<>();
-        vars1.put("list", new ArrayList<>(List.of("hello", "world")));
-        assertThat(eval(mode, "list.contains(\"hello\")", vars1)).isEqualTo(true);
+        vars1.put("catalog", new ArrayList<>(List.of("Dune", "Foundation")));
+        assertThat(eval(mode, "catalog.contains(\"Dune\")", vars1)).isEqualTo(true);
 
         Map<String, Object> vars2 = new HashMap<>();
-        vars2.put("list", new ArrayList<>(List.of("foo", "bar")));
-        assertThat(eval(mode, "list.contains(\"hello\")", vars2)).isEqualTo(false);
+        vars2.put("catalog", new ArrayList<>(List.of("Neuromancer", "Hyperion")));
+        assertThat(eval(mode, "catalog.contains(\"Dune\")", vars2)).isEqualTo(false);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringMatchesMethodCall(ExecutionMode mode) {
-        assertThat(eval(mode, "s.matches(\"[a-z]+\")", new HashMap<>(Map.of("s", "hello"))))
+        assertThat(eval(mode, "isbn.matches(\"[a-z]+\")", new HashMap<>(Map.of("isbn", "abcde"))))
                 .isEqualTo(true);
-        assertThat(eval(mode, "s.matches(\"[a-z]+\")", new HashMap<>(Map.of("s", "HELLO"))))
+        assertThat(eval(mode, "isbn.matches(\"[a-z]+\")", new HashMap<>(Map.of("isbn", "ABCDE"))))
                 .isEqualTo(false);
     }
 
@@ -553,8 +553,8 @@ void chainedMethodCallsWithParams(ExecutionMode mode) {
 @EnumSource(ExecutionMode.class)
 void contextObjMethodCall(ExecutionMode mode) {
     Bar bar = new Bar();
-    bar.setName("bob");
-    assertEval(mode, "bar.getName() == \"bob\"", Map.of("bar", bar), true);
+    bar.setName("Tolkien");
+    assertEval(mode, "bar.getName() == \"Tolkien\"", Map.of("bar", bar), true);
 }
 
 @Test
@@ -573,7 +573,7 @@ void setAccessorOverloadedEqualsStrictMode(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void characterLiteralMethodCall(ExecutionMode mode) {
-    assertEval(mode, "java.lang.Character.toLowerCase(name.charAt(0)) == 'a'", new HashMap<>(Map.of("name", "Adam")), true);
+    assertEval(mode, "java.lang.Character.toLowerCase(author.charAt(0)) == 'a'", new HashMap<>(Map.of("author", "Asimov")), true);
 }
 
 @ParameterizedTest
@@ -928,16 +928,16 @@ void varargCtor() {
     @Test
     void toStringOnStronglyTyped() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", "hello");
-        assertThat(executeExpression("a.toString()", vars)).isEqualTo("hello");
+        vars.put("title", "Dune");
+        assertThat(executeExpression("title.toString()", vars)).isEqualTo("Dune");
     }
 
     @Test
     void equalsMethodCall() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", "hello");
-        vars.put("var2", "hello");
-        assertThat(executeExpression("var1.equals(var2)", vars)).isEqualTo(true);
+        vars.put("title", "Dune");
+        vars.put("titleCopy", "Dune");
+        assertThat(executeExpression("title.equals(titleCopy)", vars)).isEqualTo(true);
     }
 
     @Test
@@ -1183,31 +1183,31 @@ public static class RegressionMvelContext {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void primitiveIntToStringE2E(ExecutionMode mode) {
-        assertEval(mode, "int x = 42; return x.toString();", "42");
+        assertEval(mode, "int pageCount = 42; return pageCount.toString();", "42");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void primitiveDoubleToStringE2E(ExecutionMode mode) {
-        assertEval(mode, "double x = 3.14; return x.toString();", "3.14");
+        assertEval(mode, "double rating = 3.14; return rating.toString();", "3.14");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void primitiveIntCompareToE2E(ExecutionMode mode) {
-        assertEval(mode, "int x = 42; int y = 10; return x.compareTo(y);", 1);
+        assertEval(mode, "int pageCount = 42; int minPages = 10; return pageCount.compareTo(minPages);", 1);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void primitiveIntHashCodeE2E(ExecutionMode mode) {
-        assertEval(mode, "int x = 42; return x.hashCode();", 42);
+        assertEval(mode, "int pageCount = 42; return pageCount.hashCode();", 42);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void primitiveIntEqualsE2E(ExecutionMode mode) {
-        assertEval(mode, "int x = 42; return x.equals(42);", true);
+        assertEval(mode, "int pageCount = 42; return pageCount.equals(42);", true);
     }
 
 

@@ -43,13 +43,13 @@ public class MapTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringKeyMapLiteral(ExecutionMode mode) {
-        assertEval(mode, "[\"a\": 1, \"b\": 2]", Map.of("a", 1, "b", 2));
+        assertEval(mode, "[\"apples\": 1, \"bread\": 2]", Map.of("apples", 1, "bread", 2));
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intKeyMapLiteral(ExecutionMode mode) {
-        assertEval(mode, "[1: \"one\", 2: \"two\"]", Map.of(1, "one", 2, "two"));
+        assertEval(mode, "[1: \"January\", 2: \"February\"]", Map.of(1, "January", 2, "February"));
     }
 
     @ParameterizedTest
@@ -67,7 +67,7 @@ public class MapTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void singleEntryMapLiteral(ExecutionMode mode) {
-        assertEval(mode, "[\"x\": 1]", Map.of("x", 1));
+        assertEval(mode, "[\"score\": 1]", Map.of("score", 1));
     }
 
     // --- Map access (key) ---
@@ -139,7 +139,7 @@ public class MapTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compiledMapStructures(ExecutionMode mode) {
-        assertEval(mode, "var m = [\"foo\":\"bar\"]; return m.containsKey(\"foo\");", true);
+        assertEval(mode, "var m = [\"city\":\"London\"]; return m.containsKey(\"city\");", true);
     }
 
     @ParameterizedTest
@@ -155,8 +155,8 @@ public class MapTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void inlineCollectionNestedObjectCreation1(ExecutionMode mode) {
-        Map<?, ?> m = (Map<?, ?>) eval(mode, "[new String(\"foo\") : new String(\"bar\")]");
-        assertThat(m.get("foo")).isEqualTo("bar");
+        Map<?, ?> m = (Map<?, ?>) eval(mode, "[new String(\"city\") : new String(\"Paris\")]");
+        assertThat(m.get("city")).isEqualTo("Paris");
     }
 
     @ParameterizedTest

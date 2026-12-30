@@ -30,6 +30,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Scripts that once worked, or gave the same answer, in only one of the two modes. The variables have declared types,
  * as in rules.
  */
+/**
+ * Scripts that once worked, or gave the same answer, in only one of the two modes — verified with
+ * shipping and logistics scenarios: parcels, weights, carrier rates, and warehouse inventory.
+ */
 public class ModeParityTest {
 
     public static class Person {
@@ -112,12 +116,12 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void bigNumbersAreComparedExactly(Mode mode) {
-        variable("a", BigDecimal.class, new BigDecimal("100000000000000000001"));
-        variable("b", BigDecimal.class, new BigDecimal("100000000000000000000"));
+        variable("shipmentCost", BigDecimal.class, new BigDecimal("100000000000000000001"));
+        variable("budgetLimit", BigDecimal.class, new BigDecimal("100000000000000000000"));
 
-        check(mode, "a > b", true);
-        check(mode, "a == b", false);
-        check(mode, "a <= b", false);
+        check(mode, "shipmentCost > budgetLimit", true);
+        check(mode, "shipmentCost == budgetLimit", false);
+        check(mode, "shipmentCost <= budgetLimit", false);
         check(mode, "0.0 == -0.0", true);
         check(mode, "Double.NaN == Double.NaN", false);
         check(mode, "Double.NaN >= 1.0", false);
@@ -136,28 +140,28 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void charactersCountAsNumbers(Mode mode) {
-        variable("ch", char.class, 'a');
+        variable("gradeCode", char.class, 'a');
 
-        check(mode, "ch + 1", 98);
-        check(mode, "ch < 98", true);
-        check(mode, "ch == 97", true);
-        check(mode, "ch == \"a\"", true);
-        check(mode, "ch == \"b\"", false);
-        check(mode, "-ch", -97);
-        check(mode, "ch + \"b\"", "ab");
-        check(mode, "ch++; return ch;", 'b');
+        check(mode, "gradeCode + 1", 98);
+        check(mode, "gradeCode < 98", true);
+        check(mode, "gradeCode == 97", true);
+        check(mode, "gradeCode == \"a\"", true);
+        check(mode, "gradeCode == \"b\"", false);
+        check(mode, "-gradeCode", -97);
+        check(mode, "gradeCode + \"b\"", "ab");
+        check(mode, "gradeCode++; return gradeCode;", 'b');
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void bitOperators(Mode mode) {
-        variable("i", int.class, 5);
-        variable("n", long.class, 2L);
+        variable("flags", int.class, 5);
+        variable("shift", long.class, 2L);
 
-        check(mode, "i << n", 20);
-        check(mode, "i <<= 2; return i;", 20);
-        check(mode, "i = 5; i >>= 1; return i;", 2);
-        check(mode, "i = -5; i >>>= 28; return i;", 15);
+        check(mode, "flags << shift", 20);
+        check(mode, "flags <<= 2; return flags;", 20);
+        check(mode, "flags = 5; flags >>= 1; return flags;", 2);
+        check(mode, "flags = -5; flags >>>= 28; return flags;", 15);
         check(mode, "true & false", false);
         check(mode, "true | false", true);
         check(mode, "true ^ true", false);
@@ -168,16 +172,16 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void numbersInStrings(Mode mode) {
-        variable("i", int.class, 5);
+        variable("parcels", int.class, 5);
         variable("amount", BigDecimal.class, new BigDecimal("2.50"));
 
-        check(mode, "i == \"5\"", true);
-        check(mode, "\"5\" == i", true);
-        check(mode, "i != \"5\"", false);
+        check(mode, "parcels == \"5\"", true);
+        check(mode, "\"5\" == parcels", true);
+        check(mode, "parcels != \"5\"", false);
         check(mode, "amount == \"2.5\"", true);
-        check(mode, "int x = \"5\"; return x;", 5);
-        check(mode, "i += \"8\"; return i;", 13);
-        check(mode, "i = \"8\"; return i;", 8);
+        check(mode, "int units = \"5\"; return units;", 5);
+        check(mode, "parcels += \"8\"; return parcels;", 13);
+        check(mode, "parcels = \"8\"; return parcels;", 8);
         check(mode, "amount = \"8.5\"; return amount;", new BigDecimal("8.5"));
     }
 
@@ -186,16 +190,16 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void declaredTypesConvert(Mode mode) {
-        variable("i", int.class, 5);
+        variable("parcels", int.class, 5);
 
-        check(mode, "long x = 5; return x;", 5L);
-        check(mode, "double x = i; return x;", 5.0);
-        check(mode, "int x = 1; x += 1.7; return x;", 2);
-        check(mode, "BigDecimal x = 5; return x;", new BigDecimal("5"));
-        check(mode, "String x = 5; return x;", "5");
+        check(mode, "long weight = 5; return weight;", 5L);
+        check(mode, "double weight = parcels; return weight;", 5.0);
+        check(mode, "int weight = 1; weight += 1.7; return weight;", 2);
+        check(mode, "BigDecimal weight = 5; return weight;", new BigDecimal("5"));
+        check(mode, "String label = 5; return label;", "5");
         check(mode, "(int) 2.7", 2);
-        assertThat(eval(mode, "i + 1", Long.class)).isEqualTo(6L);
-        assertThat(eval(mode, "i + 1", Double.class)).isEqualTo(6.0);
+        assertThat(eval(mode, "parcels + 1", Long.class)).isEqualTo(6L);
+        assertThat(eval(mode, "parcels + 1", Double.class)).isEqualTo(6.0);
     }
 
     @ParameterizedTest
@@ -212,12 +216,12 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void listLiteralsWithOneElement(Mode mode) {
-        variable("a", String[].class, new String[] {"x", "y"});
+        variable("labels", String[].class, new String[] {"x", "y"});
 
         check(mode, "[null].size()", 1);
-        check(mode, "[a].size()", 1);
-        check(mode, "int x = 0; for (int i : [4]) { x += i; } return x;", 4);
-        check(mode, "int x = 0; for (int i : [1, 2]) { x += i; } return x;", 3);
+        check(mode, "[labels].size()", 1);
+        check(mode, "int total = 0; for (int weight : [4]) { total += weight; } return total;", 4);
+        check(mode, "int total = 0; for (int weight : [1, 2]) { total += weight; } return total;", 3);
     }
 
     @ParameterizedTest
@@ -254,29 +258,29 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void orderOfStringsAndDates(Mode mode) {
-        variable("s", String.class, "b");
-        variable("none", String.class, null);
-        variable("from", java.time.LocalDate.class, java.time.LocalDate.of(2026, 1, 1));
-        variable("to", java.time.LocalDate.class, java.time.LocalDate.of(2026, 2, 1));
-        variable("o", Object.class, "a");
+        variable("carrier", String.class, "b");
+        variable("unassigned", String.class, null);
+        variable("shipDate", java.time.LocalDate.class, java.time.LocalDate.of(2026, 1, 1));
+        variable("deliveryDate", java.time.LocalDate.class, java.time.LocalDate.of(2026, 2, 1));
+        variable("origin", Object.class, "a");
 
-        check(mode, "s > \"a\"", true);
-        check(mode, "s <= \"a\"", false);
-        check(mode, "o < s", true);
-        check(mode, "none < s", false);
-        check(mode, "s >= none", false);
-        check(mode, "from < to", true);
+        check(mode, "carrier > \"a\"", true);
+        check(mode, "carrier <= \"a\"", false);
+        check(mode, "origin < carrier", true);
+        check(mode, "unassigned < carrier", false);
+        check(mode, "carrier >= unassigned", false);
+        check(mode, "shipDate < deliveryDate", true);
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void orderWithNullIsFalse(Mode mode) {
         variable("amount", BigDecimal.class, null);
-        variable("o", Object.class, null);
+        variable("payload", Object.class, null);
 
         check(mode, "amount > 1", false);
         check(mode, "amount < 1", false);
-        check(mode, "o < 1", false);
+        check(mode, "payload < 1", false);
     }
 
     @ParameterizedTest
@@ -322,37 +326,37 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void differentTypesOfNumbersAreCompared(Mode mode) {
-        variable("i", int.class, 1);
-        variable("n", Integer.class, 1);
-        variable("l", Long.class, 1L);
-        variable("s", Short.class, (short) 1);
-        variable("d", Double.class, 1.5);
-        variable("o", Object.class, 1L);
+        variable("parcels", int.class, 1);
+        variable("boxCount", Integer.class, 1);
+        variable("trackingId", Long.class, 1L);
+        variable("priority", Short.class, (short) 1);
+        variable("weight", Double.class, 1.5);
+        variable("payload", Object.class, 1L);
         variable("amount", BigDecimal.class, new BigDecimal("1.0"));
-        variable("big", BigInteger.class, BigInteger.ONE);
+        variable("bulkQty", BigInteger.class, BigInteger.ONE);
 
-        check(mode, "i == d", false);
-        check(mode, "i < d", true);
-        check(mode, "d > n", true);
-        check(mode, "l == s", true);
-        check(mode, "n != l", false);
-        check(mode, "o == i", true);
-        check(mode, "amount == o", true);
-        check(mode, "amount == big", true);
-        check(mode, "big < d", true);
-        check(mode, "i == \"abc\"", false);
+        check(mode, "parcels == weight", false);
+        check(mode, "parcels < weight", true);
+        check(mode, "weight > boxCount", true);
+        check(mode, "trackingId == priority", true);
+        check(mode, "boxCount != trackingId", false);
+        check(mode, "payload == parcels", true);
+        check(mode, "amount == payload", true);
+        check(mode, "amount == bulkQty", true);
+        check(mode, "bulkQty < weight", true);
+        check(mode, "parcels == \"abc\"", false);
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void in(Mode mode) {
-        variable("i", int.class, 5);
-        variable("l", List.class, "<Integer>", List.of(5, 6));
+        variable("zone", int.class, 5);
+        variable("activeZones", List.class, "<Integer>", List.of(5, 6));
 
-        check(mode, "i in l", true);
-        check(mode, "7 in l", false);
-        check(mode, "i in [1, 5]", true);
-        check(mode, "i in 1..10", true);
+        check(mode, "zone in activeZones", true);
+        check(mode, "7 in activeZones", false);
+        check(mode, "zone in [1, 5]", true);
+        check(mode, "zone in 1..10", true);
     }
 
     // --- statements ---
@@ -360,23 +364,23 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void severalLabelsForOneCase(Mode mode) {
-        variable("i", int.class, 5);
+        variable("parcels", int.class, 5);
 
-        check(mode, "switch (i) { case 4: case 5: i = 1; break; default: i = 0; } return i;", 1);
-        variable("i", int.class, 5);
+        check(mode, "switch (parcels) { case 4: case 5: parcels = 1; break; default: parcels = 0; } return parcels;", 1);
+        variable("parcels", int.class, 5);
         check(mode, "switch (\"q\") { case \"x\": case \"y\": case \"q\": return 1; } return 0;", 1);
-        check(mode, "switch (i) { case 1: return 1; case 5: return 2; default: return 3; }", 2);
+        check(mode, "switch (parcels) { case 1: return 1; case 5: return 2; default: return 3; }", 2);
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void endlessLoops(Mode mode) {
-        variable("i", int.class, 5);
+        variable("retries", int.class, 5);
 
-        check(mode, "int x = 0; for (;;) { x++; if (x > 3) { break; } } return x;", 4);
-        check(mode, "int x = 0; for (;;) { x++; if (x > 3) { return x; } }", 4);
-        check(mode, "while (true) { i++; if (i > 8) return i; }", 9);
-        check(mode, "i = 5; do { i++; if (i > 8) return i; } while (true);", 9);
+        check(mode, "int attempts = 0; for (;;) { attempts++; if (attempts > 3) { break; } } return attempts;", 4);
+        check(mode, "int attempts = 0; for (;;) { attempts++; if (attempts > 3) { return attempts; } }", 4);
+        check(mode, "while (true) { retries++; if (retries > 8) return retries; }", 9);
+        check(mode, "retries = 5; do { retries++; if (retries > 8) return retries; } while (true);", 9);
     }
 
     @ParameterizedTest
@@ -392,11 +396,11 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void throwAnything(Mode mode) {
-        variable("i", int.class, 5);
+        variable("errorCode", int.class, 5);
 
         check(mode, "try { throw \"boom\"; } catch (RuntimeException e) { return e.getMessage(); }", "boom");
-        assertThatThrownBy(() -> eval(mode, "throw i;")).hasMessageContaining("5");
-        assertThatThrownBy(() -> eval(mode, "Object o = new IllegalStateException(\"q\"); throw o;")).hasMessageContaining("q");
+        assertThatThrownBy(() -> eval(mode, "throw errorCode;")).hasMessageContaining("5");
+        assertThatThrownBy(() -> eval(mode, "Object fault = new IllegalStateException(\"q\"); throw fault;")).hasMessageContaining("q");
     }
 
     @ParameterizedTest
@@ -411,12 +415,12 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void otherStatements(Mode mode) {
-        variable("i", int.class, 5);
+        variable("parcels", int.class, 5);
 
-        check(mode, "synchronized (\"lock\") { i = 2; } return i;", 2);
-        check(mode, "if (i == 2) return; return 1;", null);
+        check(mode, "synchronized (\"lock\") { parcels = 2; } return parcels;", 2);
+        check(mode, "if (parcels == 2) return; return 1;", null);
         check(mode, "; return 1;", 1);
-        assertThatThrownBy(() -> eval(mode, "assert i == 6 : \"bad\"; return 1;")).isInstanceOf(AssertionError.class).hasMessage("bad");
+        assertThatThrownBy(() -> eval(mode, "assert parcels == 6 : \"bad\"; return 1;")).isInstanceOf(AssertionError.class).hasMessage("bad");
     }
 
     // --- variables ---
@@ -424,32 +428,32 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void scriptVariablesStayInTheScript(Mode mode) {
-        variable("i", int.class, 5);
+        variable("parcels", int.class, 5);
 
-        check(mode, "int x = 1; y = 2; i = 6; return x + y + i;", 9);
-        assertThat(values).containsOnlyKeys("i").containsEntry("i", 6);
+        check(mode, "int local = 1; temp = 2; parcels = 6; return local + temp + parcels;", 9);
+        assertThat(values).containsOnlyKeys("parcels").containsEntry("parcels", 6);
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void unchangedVariablesAreNotWritten(Mode mode) {
-        var evaluator = MVEL.<Object>map(Declaration.of("i", int.class)).out(Object.class)
-                            .block("int x = i + 1; return x;").compile(mode);
-        assertThat((Object) evaluator.eval(Map.of("i", 5))).isEqualTo(6);
+        var evaluator = MVEL.<Object>map(Declaration.of("parcels", int.class)).out(Object.class)
+                            .block("int next = parcels + 1; return next;").compile(mode);
+        assertThat((Object) evaluator.eval(Map.of("parcels", 5))).isEqualTo(6);
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void lambdas(Mode mode) {
-        variable("i", int.class, 5);
-        variable("l", List.class, "<Integer>", new ArrayList<>(List.of(3, 1, 2)));
-        variable("p", Person.class, new Person());
+        variable("parcels", int.class, 5);
+        variable("weights", List.class, "<Integer>", new ArrayList<>(List.of(3, 1, 2)));
+        variable("sender", Person.class, new Person());
 
-        check(mode, "java.util.function.Function<Integer, Integer> g = x -> x + 1; return g.apply(1);", 2);
-        check(mode, "java.util.function.Supplier<Integer> g = () -> i; return g.get();", 5);
-        check(mode, "Runnable r = () -> p.setAge(8); r.run(); return p.age;", 8);
-        check(mode, "java.util.Comparator<Integer> c = (a, b) -> b - a; l.sort(c); return l;", List.of(3, 2, 1));
-        check(mode, "l.stream().map(x -> { if (x > 2) return 0; return x; }).toList()", List.of(0, 2, 1));
+        check(mode, "java.util.function.Function<Integer, Integer> addSurcharge = w -> w + 1; return addSurcharge.apply(1);", 2);
+        check(mode, "java.util.function.Supplier<Integer> getParcels = () -> parcels; return getParcels.get();", 5);
+        check(mode, "Runnable updateAge = () -> sender.setAge(8); updateAge.run(); return sender.age;", 8);
+        check(mode, "java.util.Comparator<Integer> heaviestFirst = (w1, w2) -> w2 - w1; weights.sort(heaviestFirst); return weights;", List.of(3, 2, 1));
+        check(mode, "weights.stream().map(w -> { if (w > 2) return 0; return w; }).toList()", List.of(0, 2, 1));
     }
 
     // --- calls ---
@@ -547,9 +551,9 @@ public class ModeParityTest {
 
         check(mode, "Runnable r = () -> { }; r.run(); return 1;", 1);
         check(mode, "Runnable r = () -> {}; r.run(); return 1;", 1);
-        check(mode, "java.util.function.Consumer<String> c = s -> { }; c.accept(\"a\"); return 1;", 1);
-        check(mode, "java.util.function.BiConsumer<String, String> c = (s, t) -> { }; c.accept(\"a\", \"b\"); return 1;", 1);
-        check(mode, "java.util.List.of(1, 2).forEach(n -> { }); return 1;", 1);
+        check(mode, "java.util.function.Consumer<String> handler = label -> { }; handler.accept(\"a\"); return 1;", 1);
+        check(mode, "java.util.function.BiConsumer<String, String> handler = (from, to) -> { }; handler.accept(\"a\", \"b\"); return 1;", 1);
+        check(mode, "java.util.List.of(1, 2).forEach(item -> { }); return 1;", 1);
         check(mode, "Runnable r = () -> { }; r = () -> { log.add(\"ran\"); }; r.run(); return log.size();", 1);
     }
 
@@ -572,31 +576,31 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void castBeforeAnOperator(Mode mode) {
-        variable("o", Object.class, 41);
-        variable("s", Object.class, "ab");
-        variable("rows", List.class, "<Object>", List.of(10, 20));
-        variable("n", int.class, 7);
-        variable("m", int.class, 2);
+        variable("payload", Object.class, 41);
+        variable("label", Object.class, "ab");
+        variable("manifest", List.class, "<Object>", List.of(10, 20));
+        variable("weight", int.class, 7);
+        variable("divisor", int.class, 2);
 
-        check(mode, "return (Integer) o + 1;", 42);
-        check(mode, "return (Integer) o - 1;", 40);
-        check(mode, "return (Integer) o * 2;", 82);
-        check(mode, "return (Integer) o > 40;", true);
-        check(mode, "return (Integer) o == 41;", true);
-        check(mode, "return 1 + (Integer) o + 1;", 43);
-        check(mode, "return (String) s + 1;", "ab1");
-        check(mode, "return (java.lang.Integer) o + 1;", 42);
-        check(mode, "return (Integer) rows[1] + 1;", 21);
-        check(mode, "return (Integer) rows.get(1) - 1;", 19);
-        check(mode, "return -(Integer) o + 1;", -40);
-        check(mode, "return (Integer) (o) + 1;", 42);
-        check(mode, "return (int) n + 1;", 8);
-        check(mode, "return (double) n / m;", 3.5);
-        check(mode, "int i = (Integer) o + 1; return i;", 42);
-        check(mode, "return (n) + 1;", 8);
-        check(mode, "return (n) - 1;", 6);
-        check(mode, "return (n) - (m);", 5);
-        check(mode, "return (n) * -m;", -14);
+        check(mode, "return (Integer) payload + 1;", 42);
+        check(mode, "return (Integer) payload - 1;", 40);
+        check(mode, "return (Integer) payload * 2;", 82);
+        check(mode, "return (Integer) payload > 40;", true);
+        check(mode, "return (Integer) payload == 41;", true);
+        check(mode, "return 1 + (Integer) payload + 1;", 43);
+        check(mode, "return (String) label + 1;", "ab1");
+        check(mode, "return (java.lang.Integer) payload + 1;", 42);
+        check(mode, "return (Integer) manifest[1] + 1;", 21);
+        check(mode, "return (Integer) manifest.get(1) - 1;", 19);
+        check(mode, "return -(Integer) payload + 1;", -40);
+        check(mode, "return (Integer) (payload) + 1;", 42);
+        check(mode, "return (int) weight + 1;", 8);
+        check(mode, "return (double) weight / divisor;", 3.5);
+        check(mode, "int result = (Integer) payload + 1; return result;", 42);
+        check(mode, "return (weight) + 1;", 8);
+        check(mode, "return (weight) - 1;", 6);
+        check(mode, "return (weight) - (divisor);", 5);
+        check(mode, "return (weight) * -divisor;", -14);
     }
 
     @ParameterizedTest
@@ -650,20 +654,20 @@ public class ModeParityTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void propertyOfAHiddenClass(Mode mode) {
-        variable("l", List.class, "<Integer>", List.of());
-        variable("a", List.class, "<Integer>", Arrays.asList(1, 2));
+        variable("emptyManifest", List.class, "<Integer>", List.of());
+        variable("loadedManifest", List.class, "<Integer>", Arrays.asList(1, 2));
 
-        check(mode, "l.empty", true);
-        check(mode, "a.empty", false);
+        check(mode, "emptyManifest.empty", true);
+        check(mode, "loadedManifest.empty", false);
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void classFilterAppliesToValues(Mode mode) {
         ClassFilter noFiles = ClassFilter.blocklist(java.io.File.class);
-        Map<String, Object> vars = new HashMap<>(Map.of("f", new java.io.File("x")));
-        for (String script : List.of("f.delete()", "f.name", "f.getName()")) {
-            assertThatThrownBy(() -> MVEL.<Object>map(Declaration.of("f", java.io.File.class)).out(Object.class)
+        Map<String, Object> vars = new HashMap<>(Map.of("manifest", new java.io.File("x")));
+        for (String script : List.of("manifest.delete()", "manifest.name", "manifest.getName()")) {
+            assertThatThrownBy(() -> MVEL.<Object>map(Declaration.of("manifest", java.io.File.class)).out(Object.class)
                                          .expression(script).classFilter(noFiles).compile(mode).eval(vars))
                     .as("%s: %s", mode, script).isInstanceOf(ClassFilterException.class);
         }

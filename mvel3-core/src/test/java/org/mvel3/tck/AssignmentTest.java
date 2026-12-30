@@ -41,156 +41,156 @@ class AssignmentTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void variableAssignmentReturnsValue(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 0);
-        Object result = eval(mode, "x = 5", vars);
+        vars.put("stock", 0);
+        Object result = eval(mode, "stock = 5", vars);
         assertThat(result).isEqualTo(5);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void variableAssignmentMutatesMap(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 0);
-        eval(mode, "x = 5", vars);
-        assertThat(vars.get("x")).isEqualTo(5);
+        vars.put("stock", 0);
+        eval(mode, "stock = 5", vars);
+        assertThat(vars.get("stock")).isEqualTo(5);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void variableAssignmentCreatesNewVariable(ExecutionMode mode) {
         Map<String, Object> vars   = new HashMap<>();
-        Object              result = eval(mode, "x = 10", vars);
+        Object              result = eval(mode, "stock = 10", vars);
         assertThat(result).isEqualTo(10);
-        assertThat(vars.get("x")).isEqualTo(10);
+        assertThat(vars.get("stock")).isEqualTo(10);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void variableAssignmentWithExpression(ExecutionMode mode) {
-        Map<String, Object> vars   = new HashMap<>(Map.of("a", 3, "b", 4));
-        Object              result = eval(mode, "x = a + b", vars);
+        Map<String, Object> vars   = new HashMap<>(Map.of("itemCount", 3, "batchSize", 4));
+        Object              result = eval(mode, "totalItems = itemCount + batchSize", vars);
         assertThat(result).isEqualTo(7);
-        assertThat(vars.get("x")).isEqualTo(7);
+        assertThat(vars.get("totalItems")).isEqualTo(7);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundAddAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        assertThat(eval(mode, "{ x += 5; x; }", vars)).isEqualTo(15);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 10));
+        assertThat(eval(mode, "{ stock += 5; stock; }", vars)).isEqualTo(15);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundSubtractAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        assertThat(eval(mode, "{ x -= 3; x; }", vars)).isEqualTo(7);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 10));
+        assertThat(eval(mode, "{ stock -= 3; stock; }", vars)).isEqualTo(7);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundMultiplyAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 4));
-        assertThat(eval(mode, "{ x *= 3; x; }", vars)).isEqualTo(12);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 4));
+        assertThat(eval(mode, "{ stock *= 3; stock; }", vars)).isEqualTo(12);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundBitwiseAndAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0xFF));
-        assertThat(eval(mode, "{ x &= 0x0F; x; }", vars)).isEqualTo(0x0F);
+        Map<String, Object> vars = new HashMap<>(Map.of("permissions", 0xFF));
+        assertThat(eval(mode, "{ permissions &= 0x0F; permissions; }", vars)).isEqualTo(0x0F);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundBitwiseOrAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0x0F));
-        assertThat(eval(mode, "{ x |= 0xF0; x; }", vars)).isEqualTo(0xFF);
+        Map<String, Object> vars = new HashMap<>(Map.of("permissions", 0x0F));
+        assertThat(eval(mode, "{ permissions |= 0xF0; permissions; }", vars)).isEqualTo(0xFF);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundBitwiseXorAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0xFF));
-        assertThat(eval(mode, "{ x ^= 0x0F; x; }", vars)).isEqualTo(0xF0);
+        Map<String, Object> vars = new HashMap<>(Map.of("permissions", 0xFF));
+        assertThat(eval(mode, "{ permissions ^= 0x0F; permissions; }", vars)).isEqualTo(0xF0);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundStringConcatAssignment(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("s", "hello"));
-        assertThat(eval(mode, "{ s += \" world\"; s; }", vars)).isEqualTo("hello world");
+        Map<String, Object> vars = new HashMap<>(Map.of("label", "aisle"));
+        assertThat(eval(mode, "{ label += \" seven\"; label; }", vars)).isEqualTo("aisle seven");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundDivideAssignment(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 20));
-        assertThat(eval(mode, "{ x /= 4; x; }", vars)).isEqualTo(5);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 20));
+        assertThat(eval(mode, "{ stock /= 4; stock; }", vars)).isEqualTo(5);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundModuloAssignment(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        assertThat(eval(mode, "{ x %= 3; x; }", vars)).isEqualTo(1);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 10));
+        assertThat(eval(mode, "{ stock %= 3; stock; }", vars)).isEqualTo(1);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void preIncrement(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(eval(mode, "++x", vars)).isEqualTo(6);
-        assertThat(vars.get("x")).isEqualTo(6);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 5));
+        assertThat(eval(mode, "++stock", vars)).isEqualTo(6);
+        assertThat(vars.get("stock")).isEqualTo(6);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void preDecrement(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(eval(mode, "--x", vars)).isEqualTo(4);
-        assertThat(vars.get("x")).isEqualTo(4);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 5));
+        assertThat(eval(mode, "--stock", vars)).isEqualTo(4);
+        assertThat(vars.get("stock")).isEqualTo(4);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void postIncrementReturnsOldValue(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(eval(mode, "x++", vars)).isEqualTo(5);
-        assertThat(vars.get("x")).isEqualTo(6);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 5));
+        assertThat(eval(mode, "stock++", vars)).isEqualTo(5);
+        assertThat(vars.get("stock")).isEqualTo(6);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void postDecrementReturnsOldValue(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(eval(mode, "x--", vars)).isEqualTo(5);
-        assertThat(vars.get("x")).isEqualTo(4);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 5));
+        assertThat(eval(mode, "stock--", vars)).isEqualTo(5);
+        assertThat(vars.get("stock")).isEqualTo(4);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void incrementInExpression(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        assertThat(eval(mode, "{ int y = x++; y + x; }", vars)).isEqualTo(11);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 5));
+        assertThat(eval(mode, "{ int previousStock = stock++; previousStock + stock; }", vars)).isEqualTo(11);
     }
 // --- Increment/decrement mutation (from PropertyAccessTest) ---
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void postIncrementMutatesVariable(ExecutionMode mode) {
-        assertEval(mode, "var x = 1; x++; return x;", 2);
+        assertEval(mode, "var stock = 1; stock++; return stock;", 2);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void postDecrementMutatesVariable(ExecutionMode mode) {
-        assertEval(mode, "var x = 2; x--; return x;", 1);
+        assertEval(mode, "var stock = 2; stock--; return stock;", 1);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void preIncrementLocalVarReturn(ExecutionMode mode) {
-        assertEval(mode, "var x = 1; return ++x;", 2);
+        assertEval(mode, "var stock = 1; return ++stock;", 2);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void preDecrementLocalVarReturn(ExecutionMode mode) {
-        assertEval(mode, "var x = 2; return --x;", 1);
+        assertEval(mode, "var stock = 2; return --stock;", 1);
     }
 
 
@@ -238,7 +238,7 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void multiVarDeclarationWithReturn() {
-        String expr = "var message = \"Hello\"; int b = 7; return b;";
+        String expr = "var label = \"Warehouse\"; int shelfNumber = 7; return shelfNumber;";
         assertThat(executeExpression(expr, Collections.emptyMap())).isEqualTo(7);
     }
 
@@ -269,7 +269,7 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void bigDecimalAssignment() {
-        String expr   = "BigDecimal bd = new BigDecimal(\"5\"); return bd;";
+        String expr   = "BigDecimal price = new BigDecimal(\"5\"); return price;";
         Object result = executeExpression(expr, Collections.emptyMap());
         assertThat(result).isEqualTo(new BigDecimal("5"));
         assertThat(result).isInstanceOf(BigDecimal.class);
@@ -277,7 +277,7 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void collectionVariableAssignment() {
-        String expr   = "java.util.Collection c = new ArrayList(); c = new java.util.HashSet(); return c;";
+        String expr   = "java.util.Collection categories = new ArrayList(); categories = new java.util.HashSet(); return categories;";
         Object result = executeExpression(expr, Collections.emptyMap());
         assertThat(result).isInstanceOf(java.util.HashSet.class);
     }
@@ -386,17 +386,17 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void shiftRightAssign() {
-        assertThat(executeExpression("var _zZz = 5; return _zZz >>= 2;", Collections.emptyMap())).isEqualTo(5 >> 2);
+        assertThat(executeExpression("var shelfCode = 5; return shelfCode >>= 2;", Collections.emptyMap())).isEqualTo(5 >> 2);
     }
 
     @Test
     void shiftLeftAssign() {
-        assertThat(executeExpression("var _yYy = 10; return _yYy <<= 2;", Collections.emptyMap())).isEqualTo(10 << 2);
+        assertThat(executeExpression("var binCode = 10; return binCode <<= 2;", Collections.emptyMap())).isEqualTo(10 << 2);
     }
 
     @Test
     void unsignedShiftRightAssign() {
-        assertThat(executeExpression("var _xXx = -5; return _xXx >>>= 2;", Collections.emptyMap())).isEqualTo(-5 >>> 2);
+        assertThat(executeExpression("var zoneCode = -5; return zoneCode >>>= 2;", Collections.emptyMap())).isEqualTo(-5 >>> 2);
     }
 
     @Test
@@ -406,57 +406,57 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void operativeAssignMod() {
-        assertThat(executeExpression("int val = 5; val %= 2; return val;", Collections.emptyMap())).isEqualTo(1);
+        assertThat(executeExpression("int stock = 5; stock %= 2; return stock;", Collections.emptyMap())).isEqualTo(1);
     }
 
     @Test
     void operativeAssignDiv() {
-        assertThat(executeExpression("int val = 10; val /= 2; return val;", Collections.emptyMap())).isEqualTo(5);
+        assertThat(executeExpression("int stock = 10; stock /= 2; return stock;", Collections.emptyMap())).isEqualTo(5);
     }
 
     @Test
     void operativeAssignShiftLeft() {
-        assertThat(executeExpression("int val = 5; val <<= 2; return val;", Collections.emptyMap())).isEqualTo(20);
+        assertThat(executeExpression("int flags = 5; flags <<= 2; return flags;", Collections.emptyMap())).isEqualTo(20);
     }
 
     @Test
     void operativeAssignShiftRight() {
-        assertThat(executeExpression("int val = 5; val >>= 2; return val;", Collections.emptyMap())).isEqualTo(1);
+        assertThat(executeExpression("int flags = 5; flags >>= 2; return flags;", Collections.emptyMap())).isEqualTo(1);
     }
 
     @Test
     void operativeAssignUnsignedShiftRight() {
-        assertThat(executeExpression("int val = -5; val >>>= 2; return val;", Collections.emptyMap())).isEqualTo(-5 >>> 2);
+        assertThat(executeExpression("int flags = -5; flags >>>= 2; return flags;", Collections.emptyMap())).isEqualTo(-5 >>> 2);
     }
 
     @Test
     void assignPlus() {
-        assertThat(executeExpression("var xx0 = 5; xx0 += 4; return xx0 + 1;", Collections.emptyMap())).isEqualTo(10);
+        assertThat(executeExpression("var stock = 5; stock += 4; return stock + 1;", Collections.emptyMap())).isEqualTo(10);
     }
 
     @Test
     void assignPlusCompound() {
-        assertThat(executeExpression("var xx0 = 5; xx0 += 4; return xx0 += 1;", Collections.emptyMap())).isEqualTo(10);
+        assertThat(executeExpression("var stock = 5; stock += 4; return stock += 1;", Collections.emptyMap())).isEqualTo(10);
     }
 
     @Test
     void assignDiv() {
-        assertThat(executeExpression("var xx0 = 20; return (xx0 /= 10);", Collections.emptyMap())).isEqualTo(2);
+        assertThat(executeExpression("var stock = 20; return (stock /= 10);", Collections.emptyMap())).isEqualTo(2);
     }
 
     @Test
     void assignMult() {
-        assertThat(executeExpression("var xx0 = 6; xx0 *= 6; return xx0;", Collections.emptyMap())).isEqualTo(36);
+        assertThat(executeExpression("var stock = 6; stock *= 6; return stock;", Collections.emptyMap())).isEqualTo(36);
     }
 
     @Test
     void assignSub() {
-        assertThat(executeExpression("var xx0 = 15; xx0 -= 4; return xx0;", Collections.emptyMap())).isEqualTo(11);
+        assertThat(executeExpression("var stock = 15; stock -= 4; return stock;", Collections.emptyMap())).isEqualTo(11);
     }
 
     @Test
     void assignSubNeg() {
-        assertThat(executeExpression("var xx0 = 5; return xx0 =- 100;", Collections.emptyMap())).isEqualTo(-100);
+        assertThat(executeExpression("var stock = 5; return stock =- 100;", Collections.emptyMap())).isEqualTo(-100);
     }
 
 
@@ -465,15 +465,15 @@ class AssignmentTest implements DualModeTest {
     @Test
     void useOfVarKeyword() {
         Evaluator<Map<String, Object>, Void, String> eval = new MVEL().compileMapBlock(
-                "var barfoo = \"FOO_BAR\"; return barfoo;",
+                "var skuCode = \"SKU-12345\"; return skuCode;",
                 String.class, Set.of(), Map.of());
-        assertThat(eval.eval(Map.of())).isEqualTo("FOO_BAR");
+        assertThat(eval.eval(Map.of())).isEqualTo("SKU-12345");
     }
 
     @Test
     void assignExpressionWithParens() {
         Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapBlock(
-                "var x = (10) + (5); return x;",
+                "var totalItems = (10) + (5); return totalItems;",
                 Integer.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isEqualTo(15);
     }
@@ -481,7 +481,7 @@ class AssignmentTest implements DualModeTest {
     @Test
     void duplicateVariableDeclaration() {
         assertThatThrownBy(() -> new MVEL().compileMapBlock(
-                "String x = \"abc\"; Integer x = new Integer(10); return x;",
+                "String sku = \"abc\"; Integer sku = new Integer(10); return sku;",
                 Object.class, Set.of(), Map.of()))
                 .isInstanceOf(Exception.class);
     }
@@ -490,19 +490,19 @@ class AssignmentTest implements DualModeTest {
 
     @Test
     void invalidCompoundOperatorThrows() {
-        assertThatThrownBy(() -> new MVEL().compileMapBlock("a = 0; a =+++ 5;", Object.class, Set.of(), Collections.emptyMap()))
+        assertThatThrownBy(() -> new MVEL().compileMapBlock("stock = 0; stock =+++ 5;", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 
     @Test
     void emptyAssignmentThrows() {
-        assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = ", Object.class, Set.of(), Collections.emptyMap()))
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("item = ", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 
     @Test
     void undefinedVarsInListLiteralThrows() {
-        assertThatThrownBy(() -> new MVEL().compileMapExpression("foo = [1,1,qq,zz]", Object.class, Set.of(), Collections.emptyMap()))
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("crate = [1,1,qq,zz]", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 

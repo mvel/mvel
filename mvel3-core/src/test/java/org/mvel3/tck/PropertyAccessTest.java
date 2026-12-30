@@ -33,6 +33,10 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Property access, null-safety, and elvis operators — tested through real estate listings
+ * where properties have addresses, prices, and agent details that may be missing.
+ */
 public class PropertyAccessTest implements DualModeTest {
 
     @BeforeAll
@@ -42,12 +46,12 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intVariableAccess(ExecutionMode mode) {
-        assertEval(mode, "x", Map.of("x", 42), 42);
+        assertEval(mode, "bedrooms", Map.of("bedrooms", 42), 42);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringVariableAccess(ExecutionMode mode) {
-        assertEval(mode, "name", Map.of("name", "hello"), "hello");
+        assertEval(mode, "neighborhood", Map.of("neighborhood", "hello"), "hello");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -77,12 +81,12 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void complexPropertyTernary(ExecutionMode mode) {
-        Foo foo = new Foo();
-        foo.setName("test");
+        Foo listing = new Foo();
+        listing.setName("test");
         Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", foo);
-        vars.put("threshold", 3);
-        assertEval(mode, "foo.name.length() > threshold ? \"long\" : \"short\"", vars, "long");
+        vars.put("listing", listing);
+        vars.put("minLength", 3);
+        assertEval(mode, "listing.name.length() > minLength ? \"long\" : \"short\"", vars, "long");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -112,15 +116,15 @@ public class PropertyAccessTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void nullSafeMethodOnNull(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("str", null);
-        Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
-        assertThat(eval(mode, "str?.length()", types, vars)).isNull();
+        vars.put("zipCode", null);
+        Map<String, Type<?>> types = Map.of("zipCode", Type.type(String.class));
+        assertThat(eval(mode, "zipCode?.length()", types, vars)).isNull();
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullSafeMethodOnNonNull(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
-        assertThat(eval(mode, "str?.length()", vars)).isEqualTo(5);
+        Map<String, Object> vars = new HashMap<>(Map.of("zipCode", "hello"));
+        assertThat(eval(mode, "zipCode?.length()", vars)).isEqualTo(5);
     }
 
     @ParameterizedTest
@@ -145,9 +149,9 @@ public class PropertyAccessTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void nullSafeInTernary(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("str", null);
-        Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
-        assertThat(eval(mode, "str?.length() != null ? str?.length() : -1", types, vars))
+        vars.put("zipCode", null);
+        Map<String, Type<?>> types = Map.of("zipCode", Type.type(String.class));
+        assertThat(eval(mode, "zipCode?.length() != null ? zipCode?.length() : -1", types, vars))
                 .isEqualTo(-1);
     }
     @ParameterizedTest
@@ -211,17 +215,17 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullAssertMethodOnNonNull(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("str", "hello"));
-        assertThat(eval(mode, "str!.length()", vars)).isEqualTo(5);
+        Map<String, Object> vars = new HashMap<>(Map.of("zipCode", "hello"));
+        assertThat(eval(mode, "zipCode!.length()", vars)).isEqualTo(5);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nullAssertMethodOnNull(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("str", null);
-        Map<String, Type<?>> types = Map.of("str", Type.type(String.class));
-        assertThatThrownBy(() -> eval(mode, "str!.length()", types, vars))
+        vars.put("zipCode", null);
+        Map<String, Type<?>> types = Map.of("zipCode", Type.type(String.class));
+        assertThatThrownBy(() -> eval(mode, "zipCode!.length()", types, vars))
                 .isInstanceOf(RuntimeException.class);
     }
 
@@ -574,15 +578,15 @@ public class PropertyAccessTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringAsCollectionCharAt(ExecutionMode mode) {
-        assertEval(mode, "var abc = \"foo\"; return abc.charAt(1);", 'o');
+        assertEval(mode, "var zipCode = \"foo\"; return zipCode.charAt(1);", 'o');
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void virtProperty(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("mp", new HashMap<>(Map.of("test", "foo")));
-        assertEval(mode, "mp.put(\"test\", \"bar\"); return mp.get(\"test\");", vars, "bar");
+        vars.put("config", new HashMap<>(Map.of("test", "foo")));
+        assertEval(mode, "config.put(\"test\", \"bar\"); return config.get(\"test\");", vars, "bar");
     }
 
     @ParameterizedTest
@@ -625,16 +629,16 @@ public class PropertyAccessTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void infiniteLoopMapAccess(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", new HashMap<String, Object>());
-        assertThatThrownBy(() -> eval(mode, "a[\"b\"][\"c\"]", vars)).isInstanceOf(RuntimeException.class);
+        vars.put("details", new HashMap<String, Object>());
+        assertThatThrownBy(() -> eval(mode, "details[\"b\"][\"c\"]", vars)).isInstanceOf(RuntimeException.class);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void infiniteLoopNullMap(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", new A226());
-        assertThatThrownBy(() -> eval(mode, "a.map[\"foo\"]", vars)).isInstanceOf(RuntimeException.class);
+        vars.put("record", new A226());
+        assertThatThrownBy(() -> eval(mode, "record.map[\"foo\"]", vars)).isInstanceOf(RuntimeException.class);
     }
 
     @ParameterizedTest
@@ -878,7 +882,7 @@ public class PropertyAccessTest implements DualModeTest {
 
     @Test
     void complexExpressionWithList() {
-        assertThat(executeExpression("var a = \"foo\"; var b = \"bar\"; var c = \"jim\"; var list = [a, b, c]; return list.get(1);", new HashMap<>()))
+        assertThat(executeExpression("var street = \"foo\"; var city = \"bar\"; var state = \"jim\"; var parts = [street, city, state]; return parts.get(1);", new HashMap<>()))
                 .isEqualTo("bar");
     }
 
@@ -905,7 +909,7 @@ public class PropertyAccessTest implements DualModeTest {
 
     @Test
     void mutationAssignment4() {
-        assertThat(executeExpression("var a = 100 + 1 + 1; return a;", new HashMap<>())).isEqualTo(102);
+        assertThat(executeExpression("var sqft = 100 + 1 + 1; return sqft;", new HashMap<>())).isEqualTo(102);
     }
 
     @Test
@@ -962,7 +966,7 @@ public class PropertyAccessTest implements DualModeTest {
 
     @Test
     void constructorSubstring() {
-        assertThat(executeExpression("var a = \"foobar\"; return new String(a.toCharArray(), 0, 3);", new HashMap<>())).isEqualTo("foo");
+        assertThat(executeExpression("var address = \"foobar\"; return new String(address.toCharArray(), 0, 3);", new HashMap<>())).isEqualTo("foo");
     }
 
     @Test
@@ -977,19 +981,19 @@ public class PropertyAccessTest implements DualModeTest {
 
     @Test
     void qualifiedStaticTyping() {
-        Object val = executeExpression("java.math.BigDecimal a = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal b = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal c = a + b; return c; ", new HashMap<>());
+        Object val = executeExpression("java.math.BigDecimal askingPrice = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal closingCost = new java.math.BigDecimal( 10.0 ); java.math.BigDecimal totalCost = askingPrice + closingCost; return totalCost; ", new HashMap<>());
         assertThat(val).isEqualTo(new java.math.BigDecimal(20));
     }
 
     @Test
     void unQualifiedStaticTyping() {
-        Object val = executeExpression("BigDecimal a = new BigDecimal( 10.0 ); BigDecimal b = new BigDecimal( 10.0 ); BigDecimal c = a + b; return c; ", new HashMap<>());
+        Object val = executeExpression("BigDecimal askingPrice = new BigDecimal( 10.0 ); BigDecimal closingCost = new BigDecimal( 10.0 ); BigDecimal totalCost = askingPrice + closingCost; return totalCost; ", new HashMap<>());
         assertThat(val).isEqualTo(new java.math.BigDecimal(20));
     }
 
     @Test
     void subExpressionIndexer() {
-        assertThat(executeExpression("var xx = new HashMap<String, String>(); xx.put(\"foo\", \"bar\"); var prop = \"foo\"; return xx[prop];", new HashMap<>()))
+        assertThat(executeExpression("var listings = new HashMap<String, String>(); listings.put(\"foo\", \"bar\"); var key = \"foo\"; return listings[key];", new HashMap<>()))
                 .isEqualTo("bar");
     }
 
@@ -1195,19 +1199,19 @@ public class PropertyAccessTest implements DualModeTest {
 @Test
 void differentImplSameCompile() {
     Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
-            "a.funMap[\"hello\"]",
-            Object.class, Set.of(), Map.of("a", Type.type(Base.class)));
+            "record.funMap[\"hello\"]",
+            Object.class, Set.of(), Map.of("record", Type.type(Base.class)));
     Map<String, Object> testMap = new HashMap<>();
 
-    for (int i = 0; i < 100; i++) {
-        Base b = new Base();
-        b.funMap.put("hello", "dog");
-        testMap.put("a", b);
+    for (int idx = 0; idx < 100; idx++) {
+        Base entry = new Base();
+        entry.funMap.put("hello", "dog");
+        testMap.put("record", entry);
         assertThat(eval.eval(testMap)).isEqualTo("dog");
 
-        b = new Base();
-        b.funMap.put("hello", "cat");
-        testMap.put("a", b);
+        entry = new Base();
+        entry.funMap.put("hello", "cat");
+        testMap.put("record", entry);
         assertThat(eval.eval(testMap)).isEqualTo("cat");
     }
 }
