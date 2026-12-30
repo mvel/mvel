@@ -4,6 +4,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Type;
 import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
+import org.mvel3.imperfect.AggregationStrategy;
 import org.mvel3.imperfect.Defuzzifier;
 import org.mvel3.imperfect.FuzzyProfile;
 import org.mvel3.imperfect.fuzzy.FuzzyValue;
@@ -16,6 +17,7 @@ import org.mvel3.units.Quantity;
 import org.mvel3.units.temperature.Celsius;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -72,6 +74,7 @@ public class FuzzyTest implements DualModeTest {
         imports.add("org.mvel3.imperfect.FuzzyProfile");
         imports.add("org.mvel3.imperfect.Defuzzifier");
         imports.add("org.mvel3.imperfect.TriangularMembership");
+        imports.add("org.mvel3.imperfect.AggregationStrategy");
         return imports;
     }
 
@@ -374,5 +377,87 @@ public class FuzzyTest implements DualModeTest {
             "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.largestOfMaximum())", 27.5);
         assertThat(som).isLessThanOrEqualTo(mom);
         assertThat(mom).isLessThanOrEqualTo(lom);
+    }
+
+    // ================================================================
+    // Theme 7: Rule Aggregation — combining multiple rules in MVEL
+    // ================================================================
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final Map<String, Type<?>> AGG_TYPES = Map.of(
+        "temperature", Type.type(Quantity.class, "<Temperature>"),
+        "ruleOutputs", Type.type(List.class)
+    );
+
+    private Map<String, Object> aggVars(double degree1, double degree2) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("temperature", Quantity.of("27.5", new Celsius()));
+        vars.put("ruleOutputs", List.of(
+                new FuzzyValue(degree1, "high", FAN_HIGH),
+                new FuzzyValue(degree2, "high", FAN_HIGH)));
+        return vars;
+    }
+
+    private Object evalAgg(ExecutionMode mode, String expr, double d1, double d2) {
+        return eval(mode, expr, AGG_TYPES, aggVars(d1, d2));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aggregate_max_picksDominantRule(ExecutionMode mode) {
+        // Two rules activate "high" fan speed — max picks the stronger
+        FuzzyValue result = (FuzzyValue) evalAgg(mode,
+            "AggregationStrategy.max().aggregate(ruleOutputs)", 0.7, 0.4);
+        assertThat(result.degree()).isEqualTo(0.7);
+        assertThat(result.setName()).isEqualTo("high");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aggregate_probabilisticOr_combinesRules(ExecutionMode mode) {
+        // P(A or B) = 1 - (1-0.7)(1-0.4) = 0.82
+        FuzzyValue result = (FuzzyValue) evalAgg(mode,
+            "AggregationStrategy.probabilisticOr().aggregate(ruleOutputs)", 0.7, 0.4);
+        assertThat(result.degree()).isCloseTo(0.82, within(1e-10));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aggregate_allFourStrategies_returnValidResults(ExecutionMode mode) {
+        String[] strategies = {"max", "probabilisticOr", "boundedSum", "normalizedSum"};
+        for (String strategy : strategies) {
+            FuzzyValue result = (FuzzyValue) evalAgg(mode,
+                "AggregationStrategy." + strategy + "().aggregate(ruleOutputs)", 0.7, 0.4);
+            assertThat(result.degree())
+                .as("AggregationStrategy.%s()", strategy)
+                .isGreaterThan(0.0)
+                .isLessThanOrEqualTo(1.0);
+            assertThat(result.setName()).isEqualTo("high");
+            assertThat(result.source()).isSameAs(FAN_HIGH);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aggregate_probabilisticOr_greaterThanOrEqualMax(ExecutionMode mode) {
+        // Probabilistic OR always >= max for independent events
+        FuzzyValue maxResult = (FuzzyValue) evalAgg(mode,
+            "AggregationStrategy.max().aggregate(ruleOutputs)", 0.7, 0.4);
+        FuzzyValue probResult = (FuzzyValue) evalAgg(mode,
+            "AggregationStrategy.probabilisticOr().aggregate(ruleOutputs)", 0.7, 0.4);
+        assertThat(probResult.degree()).isGreaterThanOrEqualTo(maxResult.degree());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void aggregate_thenDefuzzify_fullPipeline(ExecutionMode mode) {
+        // Aggregate two rule outputs, build a profile, defuzzify — complete pipeline
+        FuzzyValue aggregated = (FuzzyValue) evalAgg(mode,
+            "AggregationStrategy.max().aggregate(ruleOutputs)", 0.7, 0.4);
+        // Use the aggregated result to defuzzify via Java (the pipeline chain)
+        var profile = new FuzzyProfile(List.of(aggregated));
+        double fanSpeed = profile.defuzzify(Defuzzifier.centroid());
+        assertThat(fanSpeed).isGreaterThan(FAN_HIGH.domain()[0]);
+        assertThat(fanSpeed).isLessThan(FAN_HIGH.domain()[1]);
     }
 }
