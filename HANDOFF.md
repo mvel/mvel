@@ -1,57 +1,46 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-30 — incremental compilation pipeline complete)
+## Last Session (2026-12-30 — REPL Phase 1 complete)
 
-Built the full incremental compilation pipeline across 5 issues (#787–#791):
+Implemented the `:load` command, completing Phase 1 of the MVEL REPL (#500).
 
-1. **#787 — File-level dependency graph**: `MvelSourceTypeSolver` tracks FQN→Path, `referencedMvelSourceTypes` on `MvelCompilationUnit`, `buildFileDependencyGraph` produces `Map<Path, Set<Path>>`. Resolves simple names via same-package, explicit imports, and wildcard imports.
+### What was built
 
-2. **#788 — ABI snapshot**: `AbiSnapshot` class computes deterministic SHA-256 of public API surface (type kind, modifiers, supertypes, fields, methods, constructors, enum constants, record components). Private members excluded. Sorted for determinism. Stored as `abiHash` on `MvelCompilationUnit`.
+- **`LoadResult` record** — reports loaded count and error list
+- **`ReplSession.loadJson(Path)`** — parses JSON object via Jackson, injects key-value pairs as session variables
+- **`ReplSession.loadMvel(Path)`** — splits `.mvel` file into statements (brace-depth/string-aware), executes each via `submit()`, continues past errors with line-numbered reporting
+- **`ReplSession.loadFile(Path)`** — routes by extension (`.json` or `.mvel`)
+- **`splitStatements()`** — character-walking splitter tracking brace depth, string literals, and line numbers
+- **`JLineReplView.handleLoad()`** — wired to call `session.loadFile()` with result display
+- **20 tests** in `ReplLoadTest` — JSON seeding, MVEL execution, error handling, merge behavior, edge cases
 
-3. **#789 — Incremental state model**: `FileState` and `IncrementalState` records, `IncrementalStateStore` with Jackson JSON persistence, atomic writes, graceful fallback. Promoted Jackson from test to compile scope.
+### Review findings
 
-4. **#790 — Dirty set computation**: `DirtySetComputer` with timestamp-then-hash change detection, deletion/addition handling, ABI-aware fixpoint propagation via reverse dependency graph, 50% safety threshold.
+- **Comment/text block gaps in `splitStatements`** — filed as #810, queued. Low impact for Phase 1 (ANTLR catches downstream), matters when REPL becomes a script runner.
+- **Dead ternary** in string detection — fixed and committed.
 
-5. **#791 — Incremental TwoPassCompiler**: `compileIncremental(allFiles, dirtyFiles)` runs Pass 1 on all files, Pass 2 on dirty only. `MvelProjectCompiler.incrementalCacheDir(Path)` wires the full flow. Review caught and fixed state-merge bug (clean files were being overwritten).
+### Phase 1 status
 
-### Review and fixes
-
-- **State-merge bug fixed**: `saveIncrementalState` now merges previous state with dirty updates instead of overwriting
-- **Multi-type support**: output class names capture all types per file, not just the first
-- **Merged dep graph**: ABI propagation uses edges from both previous state and dirty files
-- **Filed #794**: TwoPassCompiler diagnostics discarded (pre-existing, not from this session)
-
-### Rebase resolved
-
-`issue-775-multi-file-error-recovery` rebased onto main with this session's changes. `TwoPassCompiler.compile()` now returns `Result` record (from #775) containing both units and diagnostics. `compileIncremental` updated to match.
-
-### Landing blocked
-
-Work-end's landing step failed: done items span branches from multiple sessions. 8 items waiting to land. Need a fresh session to land them in order.
+All Phase 1 spec items from #500 are complete:
+- Persistent `EvalContext` across inputs
+- Snippet model with dependency graph and impact analysis
+- JLine3 view with all commands (`:vars`, `:methods`, `:types`, `:imports`, `:snippets`, `:remove`, `:deps`, `:load`, `:reset`, `:help`, `:exit`)
+- Multi-line input, history
+- Error display with source position
+- File loading (JSON and MVEL)
 
 ### Queue state
 
-Branch: `issue-791-incremental-twopass`
-Active: #792 — stale output cleanup (not started)
+Branch: `issue-500-mvel-repl`
+Active: #500 — mvel-repl (Phase 1 done, Phases 2–5 remain)
 
-Queue order:
-1. #792 — stale output cleanup ← **next**
-2. #793 — Maven plugin wire incremental
-3. #786 — annotation processing support
-4. #777 — member record declarations
-5. #500 — mvel-repl
+Queue (remaining open items after #500):
+- #810 — splitStatements comment/textblock gaps (new, queued)
 
-Done items waiting to land (8): #787, #788, #789, #790, #791, #775, #771, #772
+### Key files modified this session
 
-### Key files modified
-
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/TwoPassCompiler.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelProjectCompiler.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/AbiSnapshot.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/DirtySetComputer.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/FileState.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/IncrementalState.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/IncrementalStateStore.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelCompilationUnit.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/ProjectCompilationResult.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/typesolver/MvelSourceTypeSolver.java`
+- `mvel3-runner/src/main/java/org/mvel3/repl/LoadResult.java` (new)
+- `mvel3-runner/src/main/java/org/mvel3/repl/ReplSession.java` (loadJson, loadMvel, loadFile, splitStatements)
+- `mvel3-runner/src/main/java/org/mvel3/repl/JLineReplView.java` (handleLoad wired)
+- `mvel3-runner/src/test/java/org/mvel3/repl/ReplLoadTest.java` (new, 20 tests)
+- `mvel3-runner/src/test/resources/repl/` (5 test resource files)
