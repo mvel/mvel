@@ -97,11 +97,31 @@ public class MvelProjectCompiler {
         Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
         ProjectCompilationResult frontEnd = new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph, staleOutputClasses);
 
-        if (annotationProcessingConfig != null && annotationProcessingConfig.isConfigured()) {
+        if (annotationProcessingConfig != null && annotationProcessingConfig.isConfigured() && !units.isEmpty()) {
+            ProjectCompilationResult aptInput = frontEnd;
+            if (incrementalCacheDir != null) {
+                MvelSourceTypeSolver fullSources = new MvelSourceTypeSolver();
+                MvelTypeSolver fullTypeSolver = new MvelTypeSolver(metaModel, fullSources, classLoader);
+                TwoPassCompiler fullCompiler = new TwoPassCompiler(fullTypeSolver, fullSources);
+                TwoPassCompiler.Result fullResult = fullCompiler.compile(allFiles);
+                Map<Path, Set<Path>> fullDepGraph = TwoPassCompiler.buildFileDependencyGraph(fullResult.units(), fullSources);
+                aptInput = new ProjectCompilationResult(fullResult.units(), metaModel, fullTypeSolver,
+                        new java.util.ArrayList<>(diagnostics), mode, classFilter, fullDepGraph, staleOutputClasses);
+                mvelSources = fullSources;
+                typeSolver = fullTypeSolver;
+            }
+
             AnnotationProcessingPhase aptPhase = new AnnotationProcessingPhase(annotationProcessingConfig, classLoader);
-            AnnotationProcessingPhase.Result aptResult = aptPhase.process(frontEnd, typeSolver, mvelSources);
+            AnnotationProcessingPhase.Result aptResult = aptPhase.process(aptInput, typeSolver, mvelSources);
             ProjectCompilationResult enriched = aptResult.enrichedResult();
             Map<Path, Set<Path>> enrichedDepGraph = TwoPassCompiler.buildFileDependencyGraph(enriched.units(), mvelSources);
+
+            if (incrementalCacheDir != null) {
+                java.util.Optional<IncrementalState> prevOpt = IncrementalStateStore.load(incrementalCacheDir);
+                saveIncrementalState(aptInput.units(), filesToCompile, sourceRoots.get(0), mvelSources,
+                        prevOpt.orElse(null), aptResult.generatedFqns());
+            }
+
             return new ProjectCompilationResult(enriched.units(), enriched.metaModel(), enriched.typeSolver(),
                     enriched.diagnostics(), enriched.mode(), enriched.classFilter(), enrichedDepGraph,
                     enriched.staleOutputClasses(), aptResult.generatedFqns(), aptResult.generatedResources(), true);
@@ -119,7 +139,7 @@ public class MvelProjectCompiler {
 
         if (previousOpt.isEmpty()) {
             TwoPassCompiler.Result result = compiler.compile(allFiles);
-            saveIncrementalState(result.units(), allFiles, sourceRoot, mvelSources, null);
+            saveIncrementalState(result.units(), allFiles, sourceRoot, mvelSources, null, Set.of());
             return new IncrementalResult(result.units(), Set.of());
         }
 
@@ -140,16 +160,21 @@ public class MvelProjectCompiler {
             }
         }
 
+        // Coarse APT invalidation: if any file changed and APT is configured, stale all APT outputs
+        if (!dirtyFiles.isEmpty() && annotationProcessingConfig != null && annotationProcessingConfig.isConfigured()) {
+            staleOutputClasses.addAll(previous.processorGeneratedOutputs());
+        }
+
         if (dirtyFiles.isEmpty()) {
             if (!staleOutputClasses.isEmpty()) {
-                saveIncrementalState(List.of(), allFiles, sourceRoot, mvelSources, previous);
+                saveIncrementalState(List.of(), allFiles, sourceRoot, mvelSources, previous, previous.processorGeneratedOutputs());
             }
             return new IncrementalResult(List.of(), staleOutputClasses);
         }
 
         if (DirtySetComputer.exceedsThreshold(dirtyFiles, allFiles, 0.5)) {
             TwoPassCompiler.Result result = compiler.compile(allFiles);
-            saveIncrementalState(result.units(), allFiles, sourceRoot, mvelSources, null);
+            saveIncrementalState(result.units(), allFiles, sourceRoot, mvelSources, null, Set.of());
             return new IncrementalResult(result.units(), staleOutputClasses);
         }
 
@@ -189,7 +214,7 @@ public class MvelProjectCompiler {
             units = compiler.compileIncremental(allFiles, dirtyFiles).units();
         }
 
-        saveIncrementalState(units, allFiles, sourceRoot, mvelSources, previous);
+        saveIncrementalState(units, allFiles, sourceRoot, mvelSources, previous, Set.of());
         return new IncrementalResult(units, staleOutputClasses);
     }
 
@@ -230,7 +255,8 @@ public class MvelProjectCompiler {
 
     private void saveIncrementalState(List<MvelCompilationUnit> units, List<Path> allFiles,
                                       Path sourceRoot, MvelSourceTypeSolver mvelSources,
-                                      IncrementalState previousState) {
+                                      IncrementalState previousState,
+                                      Set<String> processorGeneratedOutputs) {
         try {
             Map<String, FileState> files = new java.util.HashMap<>();
 
@@ -254,7 +280,7 @@ public class MvelProjectCompiler {
                 files.put(relativePath, new FileState(relativePath, lastModified, contentHash,
                                                       unit.abiHash(), outputClassNames, unit.referencedMvelSourceTypes()));
             }
-            IncrementalState state = new IncrementalState(IncrementalState.CURRENT_VERSION, files);
+            IncrementalState state = new IncrementalState(IncrementalState.CURRENT_VERSION, files, processorGeneratedOutputs);
             IncrementalStateStore.save(incrementalCacheDir, state);
         } catch (java.io.IOException e) {
             // Best-effort: state save failure is non-fatal

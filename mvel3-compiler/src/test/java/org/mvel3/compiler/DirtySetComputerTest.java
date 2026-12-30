@@ -54,7 +54,7 @@ class DirtySetComputerTest {
         IncrementalState previous = new IncrementalState(1, Map.of(
                 "A.mvel", new FileState("A.mvel", timestamp,
                         sha256("class A {}"), "abi1",
-                        Set.of("A"), Set.of())));
+                        Set.of("A"), Set.of())), Set.of());
 
         DirtySetComputer.ChangeResult result = DirtySetComputer.detectChanges(
                 previous, List.of(file), sourceRoot);
@@ -71,7 +71,7 @@ class DirtySetComputerTest {
         IncrementalState previous = new IncrementalState(1, Map.of(
                 "A.mvel", new FileState("A.mvel", 0L,
                         sha256("class A {}"), "abi1",
-                        Set.of("A"), Set.of())));
+                        Set.of("A"), Set.of())), Set.of());
 
         DirtySetComputer.ChangeResult result = DirtySetComputer.detectChanges(
                 previous, List.of(file), sourceRoot);
@@ -87,7 +87,7 @@ class DirtySetComputerTest {
         IncrementalState previous = new IncrementalState(1, Map.of(
                 "A.mvel", new FileState("A.mvel", 0L,
                         sha256("class A {}"), "abi1",
-                        Set.of("A"), Set.of())));
+                        Set.of("A"), Set.of())), Set.of());
 
         DirtySetComputer.ChangeResult result = DirtySetComputer.detectChanges(
                 previous, List.of(file), sourceRoot);
@@ -99,7 +99,7 @@ class DirtySetComputerTest {
     void deletedFileDetected(@TempDir Path sourceRoot) throws IOException {
         IncrementalState previous = new IncrementalState(1, Map.of(
                 "A.mvel", new FileState("A.mvel", 1000L,
-                        "hash1", "abi1", Set.of("A"), Set.of())));
+                        "hash1", "abi1", Set.of("A"), Set.of())), Set.of());
 
         DirtySetComputer.ChangeResult result = DirtySetComputer.detectChanges(
                 previous, List.of(), sourceRoot);
@@ -113,7 +113,7 @@ class DirtySetComputerTest {
         Path file = sourceRoot.resolve("B.mvel");
         Files.writeString(file, "class B {}");
 
-        IncrementalState previous = new IncrementalState(1, Map.of());
+        IncrementalState previous = new IncrementalState(1, Map.of(), Set.of());
 
         DirtySetComputer.ChangeResult result = DirtySetComputer.detectChanges(
                 previous, List.of(file), sourceRoot);
