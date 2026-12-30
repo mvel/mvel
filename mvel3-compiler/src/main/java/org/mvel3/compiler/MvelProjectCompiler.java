@@ -82,7 +82,7 @@ public class MvelProjectCompiler {
 
         if (previousOpt.isEmpty()) {
             List<MvelCompilationUnit> units = compiler.compile(allFiles);
-            saveIncrementalState(units, allFiles, sourceRoot, mvelSources);
+            saveIncrementalState(units, allFiles, sourceRoot, mvelSources, null);
             return units;
         }
 
@@ -106,7 +106,7 @@ public class MvelProjectCompiler {
 
         if (DirtySetComputer.exceedsThreshold(dirtyFiles, allFiles, 0.5)) {
             List<MvelCompilationUnit> units = compiler.compile(allFiles);
-            saveIncrementalState(units, allFiles, sourceRoot, mvelSources);
+            saveIncrementalState(units, allFiles, sourceRoot, mvelSources, null);
             return units;
         }
 
@@ -121,7 +121,7 @@ public class MvelProjectCompiler {
         for (MvelCompilationUnit unit : units) {
             newAbis.put(unit.mvelFile(), unit.abiHash());
         }
-        Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
+        Map<Path, Set<Path>> depGraph = buildMergedDepGraph(units, mvelSources, previous, sourceRoot);
 
         Set<Path> propagated = DirtySetComputer.propagate(dirtyFiles, previousAbis, newAbis, depGraph);
         Set<Path> newlyDirty = new java.util.HashSet<>(propagated);
@@ -132,7 +132,7 @@ public class MvelProjectCompiler {
             units = compiler.compileIncremental(allFiles, dirtyFiles);
         }
 
-        saveIncrementalState(units, allFiles, sourceRoot, mvelSources);
+        saveIncrementalState(units, allFiles, sourceRoot, mvelSources, previous);
         return units;
     }
 
@@ -151,17 +151,53 @@ public class MvelProjectCompiler {
         return dependents;
     }
 
+    private Map<Path, Set<Path>> buildMergedDepGraph(
+            List<MvelCompilationUnit> dirtyUnits, MvelSourceTypeSolver mvelSources,
+            IncrementalState previous, Path sourceRoot) {
+        Map<Path, Set<Path>> graph = new java.util.HashMap<>();
+        for (var entry : previous.files().entrySet()) {
+            Path      filePath = sourceRoot.resolve(entry.getKey());
+            Set<Path> deps     = new java.util.HashSet<>();
+            for (String fqn : entry.getValue().referencedFqns()) {
+                mvelSources.getFileForType(fqn).ifPresent(dep -> {
+                    if (!dep.equals(filePath)) {deps.add(dep);}
+                });
+            }
+            graph.put(filePath, deps);
+        }
+        Map<Path, Set<Path>> dirtyGraph = TwoPassCompiler.buildFileDependencyGraph(dirtyUnits, mvelSources);
+        graph.putAll(dirtyGraph);
+        return graph;
+    }
+
+
     private void saveIncrementalState(List<MvelCompilationUnit> units, List<Path> allFiles,
-                                      Path sourceRoot, MvelSourceTypeSolver mvelSources) {
+                                      Path sourceRoot, MvelSourceTypeSolver mvelSources,
+                                      IncrementalState previousState) {
         try {
             Map<String, FileState> files = new java.util.HashMap<>();
+
+            if (previousState != null) {
+                Set<String> currentRelativePaths = new java.util.HashSet<>();
+                for (Path f : allFiles) {
+                    currentRelativePaths.add(sourceRoot.relativize(f).toString());
+                }
+                for (var entry : previousState.files().entrySet()) {
+                    if (currentRelativePaths.contains(entry.getKey())) {
+                        files.put(entry.getKey(), entry.getValue());
+                    }
+                }
+            }
+
             for (MvelCompilationUnit unit : units) {
                 String relativePath = sourceRoot.relativize(unit.mvelFile()).toString();
                 long   lastModified = java.nio.file.Files.getLastModifiedTime(unit.mvelFile()).toMillis();
                 String contentHash  = DirtySetComputer.sha256File(unit.mvelFile());
-                Set<String> outputClassNames = Set.of(
-                        unit.packageName().isEmpty() ? unit.ast().getType(0).getNameAsString()
-                                                     : unit.packageName() + "." + unit.ast().getType(0).getNameAsString());
+                Set<String> outputClassNames = new java.util.HashSet<>();
+                String pkg = unit.packageName();
+                for (var td : unit.ast().getTypes()) {
+                    outputClassNames.add(pkg.isEmpty() ? td.getNameAsString() : pkg + "." + td.getNameAsString());
+                }
                 files.put(relativePath, new FileState(relativePath, lastModified, contentHash,
                                                       unit.abiHash(), outputClassNames, unit.referencedMvelSourceTypes()));
             }
