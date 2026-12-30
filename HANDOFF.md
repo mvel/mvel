@@ -1,55 +1,57 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-30 — #772 design complete, #787 ready)
+## Last Session (2026-12-30 — incremental compilation pipeline complete)
 
-Designed the incremental compilation epic (#772) through collaborative brainstorm. Key decisions:
+Built the full incremental compilation pipeline across 5 issues (#787–#791):
 
-1. **Engine in `mvel3-compiler`**, not Maven plugin — LSP is primary consumer
-2. **Compiler-owns-state, caller-provides-directory** (Kotlin model)
-3. **Timestamp-first, hash-on-mismatch** change detection
-4. **ABI = Pass 1 signatures** — if a file's registered types don't change, dependents stay clean
-5. **Iterative fixpoint propagation** — recompile dirty files, diff ABI, propagate if changed
-6. **File-level deps initially**, designed for name-level later
+1. **#787 — File-level dependency graph**: `MvelSourceTypeSolver` tracks FQN→Path, `referencedMvelSourceTypes` on `MvelCompilationUnit`, `buildFileDependencyGraph` produces `Map<Path, Set<Path>>`. Resolves simple names via same-package, explicit imports, and wildcard imports.
 
-Created 7 sub-issues (#787–#793) plus #786 (APT support, after the epic).
+2. **#788 — ABI snapshot**: `AbiSnapshot` class computes deterministic SHA-256 of public API surface (type kind, modifiers, supertypes, fields, methods, constructors, enum constants, record components). Private members excluded. Sorted for determinism. Stored as `abiHash` on `MvelCompilationUnit`.
+
+3. **#789 — Incremental state model**: `FileState` and `IncrementalState` records, `IncrementalStateStore` with Jackson JSON persistence, atomic writes, graceful fallback. Promoted Jackson from test to compile scope.
+
+4. **#790 — Dirty set computation**: `DirtySetComputer` with timestamp-then-hash change detection, deletion/addition handling, ABI-aware fixpoint propagation via reverse dependency graph, 50% safety threshold.
+
+5. **#791 — Incremental TwoPassCompiler**: `compileIncremental(allFiles, dirtyFiles)` runs Pass 1 on all files, Pass 2 on dirty only. `MvelProjectCompiler.incrementalCacheDir(Path)` wires the full flow. Review caught and fixed state-merge bug (clean files were being overwritten).
+
+### Review and fixes
+
+- **State-merge bug fixed**: `saveIncrementalState` now merges previous state with dirty updates instead of overwriting
+- **Multi-type support**: output class names capture all types per file, not just the first
+- **Merged dep graph**: ABI propagation uses edges from both previous state and dirty files
+- **Filed #794**: TwoPassCompiler diagnostics discarded (pre-existing, not from this session)
+
+### Rebase resolved
+
+`issue-775-multi-file-error-recovery` rebased onto main with this session's changes. `TwoPassCompiler.compile()` now returns `Result` record (from #775) containing both units and diagnostics. `compileIncremental` updated to match.
+
+### Landing blocked
+
+Work-end's landing step failed: done items span branches from multiple sessions. 8 items waiting to land. Need a fresh session to land them in order.
 
 ### Queue state
 
-Branch: `issue-787-file-level-dependency-graph` (stacked on `issue-772-incremental-compilation`)
-Active: #787 — extract file-level dependency graph (S/Low)
+Branch: `issue-791-incremental-twopass`
+Active: #792 — stale output cleanup (not started)
 
 Queue order:
-1. #787 — extract file-level dependency graph ← **active, ready to implement**
-2. #788 — ABI snapshot from Pass 1 signatures
-3. #789 — incremental state model and persistence
-4. #790 — dirty set computation and fixpoint
-5. #791 — incremental TwoPassCompiler — partial recompilation
-6. #792 — stale output cleanup
-7. #793 — Maven plugin wire incremental
-8. #786 — annotation processing support
-9. #777 — member record declarations
-10. #500 — mvel-repl
+1. #792 — stale output cleanup ← **next**
+2. #793 — Maven plugin wire incremental
+3. #786 — annotation processing support
+4. #777 — member record declarations
+5. #500 — mvel-repl
 
-### What #787 needs
+Done items waiting to land (8): #787, #788, #789, #790, #791, #775, #771, #772
 
-Extend `TwoPassCompiler` Pass 2 to track all MVEL-source type references (not just schema types). The `MvelSourceTypeSolver` already knows what types each file defines (Pass 1 registrations). During Pass 2, when the symbol solver resolves a type through `MvelSourceTypeSolver`, record the edge. Result: a `Map<Path, Set<String>>` of file → referenced FQNs.
+### Key files modified
 
-Key files:
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/TwoPassCompiler.java` — the two-pass pipeline
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelCompilationUnit.java` — compilation unit record (has `referencedSchemaTypes`, needs broadening)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/typesolver/MvelSourceTypeSolver.java` — type solver with FQN→TypeDeclaration registry
-
-### Done items waiting to land
-
-3 done items on branches: #775 (multi-file-error-recovery), #771 (fallback-report-file), #772 (incremental-compilation design)
-Plus 8 from prior sessions: #730, #733, #734, #735, #736, #731, #767, #769
-
-## Design artifacts
-
-- Decisions: `.notes/specs/issue-772-incremental-compilation/decisions.md`
-- Epic issue: https://github.com/mvel/mvel/issues/772
-
-## References
-
-- #786 — APT support (filed during design, comes after epic)
-- Kotlin IC research informed decisions D3 (state ownership), D5 (fixpoint propagation), D6 (granularity)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/TwoPassCompiler.java`
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelProjectCompiler.java`
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/AbiSnapshot.java` (new)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/DirtySetComputer.java` (new)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/FileState.java` (new)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/IncrementalState.java` (new)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/IncrementalStateStore.java` (new)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelCompilationUnit.java`
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/ProjectCompilationResult.java`
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/typesolver/MvelSourceTypeSolver.java`
