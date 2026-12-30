@@ -16,21 +16,7 @@ covers: mvel/mvel#777
 ## Queue
 - [x] mvel/mvel#793 — maven-plugin-wire-incremental
 - [x] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med)
-- [ ] mvel/mvel#786 — annotation-processing-support ← done on issue-786-annotation-processing
-  - [x] Batch 1: Foundation
-    - [x] Task 1: Config record and test processors
-  - [x] Batch 2: Core
-    - [x] Task 2: AnnotationProcessingPhase
-  - [x] Batch 3: Wiring
-    - [x] Task 3: MvelProjectCompiler and TranspileBackend
-  - [x] Batch 4: Incremental
-    - [x] Task 4: APT output tracking
-  - [x] Batch 5: Maven
-    - [x] Task 5: Plugin APT passthrough
-  - [x] Batch 6: Robustness
-    - [x] Task 6: Failure and cleanup tests
-  - [x] Batch 7: Verification
-    - [x] Task 7: Full system check
+- [x] mvel/mvel#786 — annotation-processing-support
 - [x] mvel/mvel#787 — extract-file-level-dependency-graph
 - [x] mvel/mvel#788 — abi-snapshot-pass1-signatures
 - [x] mvel/mvel#789 — incremental-state-model-persistence
