@@ -46,34 +46,36 @@ public class JLineReplView {
 
         out.println("MVEL3 REPL (type :help for commands, :exit to quit)");
 
-        while (true) {
-            String input;
-            try {
-                input = reader.readLine("> ");
-            } catch (UserInterruptException e) {
-                continue;
-            } catch (EndOfFileException e) {
-                break;
-            }
+        try {
+            while (true) {
+                String input;
+                try {
+                    input = reader.readLine("> ");
+                } catch (UserInterruptException e) {
+                    continue;
+                } catch (EndOfFileException e) {
+                    break;
+                }
 
-            if (input == null || input.isBlank()) continue;
+                if (input == null || input.isBlank()) continue;
 
-            ReplCommand cmd = ReplCommand.parse(input);
-            if (cmd != null) {
-                if (cmd == ReplCommand.EXIT) break;
-                handleCommand(cmd, input);
-                continue;
-            }
+                ReplCommand cmd = ReplCommand.parse(input);
+                if (cmd != null) {
+                    if (cmd == ReplCommand.EXIT) break;
+                    handleCommand(cmd, input);
+                    continue;
+                }
 
-            try {
-                SnippetResult result = session.submit(input);
-                displayResult(result);
-            } catch (ReplException e) {
-                displayError(e);
+                try {
+                    SnippetResult result = session.submit(input);
+                    displayResult(result);
+                } catch (ReplException e) {
+                    displayError(e);
+                }
             }
+        } finally {
+            terminal.close();
         }
-
-        terminal.close();
     }
 
     private void handleCommand(ReplCommand cmd, String input) {

@@ -1,6 +1,7 @@
 package org.mvel3.repl;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -19,11 +20,11 @@ public class DependencyGraph {
     }
 
     public Set<SnippetId> dependentsOf(SnippetId id) {
-        return dependedBy.getOrDefault(id, Set.of());
+        return Collections.unmodifiableSet(dependedBy.getOrDefault(id, Set.of()));
     }
 
     public Set<SnippetId> dependenciesOf(SnippetId id) {
-        return dependsOn.getOrDefault(id, Set.of());
+        return Collections.unmodifiableSet(dependsOn.getOrDefault(id, Set.of()));
     }
 
     public ImpactReport impactOf(SnippetId id) {

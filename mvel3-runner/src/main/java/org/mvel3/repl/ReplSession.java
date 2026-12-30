@@ -63,12 +63,13 @@ public class ReplSession {
         if (stripped.startsWith("import ")) return SnippetKind.IMPORT;
         if (stripped.matches("(?s)\\b(class|enum|record|interface)\\s+\\w+.*")) return SnippetKind.TYPE;
         if (stripped.startsWith("var ") || stripped.matches("(?s)(int|long|double|float|boolean|char|byte|short|String|[A-Z]\\w*)\\s+\\w+\\s*=.*")) return SnippetKind.VARIABLE;
-        if (stripped.matches("(?s)(int|long|double|float|boolean|char|byte|short|void|String|[A-Z]\\w*)\\s+\\w+\\s*\\(.*")) {
+        if (stripped.matches("(?s)(int|long|double|float|boolean|char|byte|short|void|String|[A-Z]\\w*)\\s+\\w+\\s*\\(.*\\)\\s*\\{.*")) {
             try {
-                Antlr4MvelParser.parseReplSnippet(input.endsWith("}") ? input : input);
+                String methodInput = stripped.endsWith("}") ? stripped : stripped + "}";
+                Antlr4MvelParser.parseReplSnippet(methodInput);
                 return SnippetKind.METHOD;
             } catch (Exception e) {
-                // not a method
+                // not a method — fall through to expression/statement check
             }
         }
         try {
