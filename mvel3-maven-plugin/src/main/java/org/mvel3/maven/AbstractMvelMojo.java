@@ -7,6 +7,7 @@ import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 import org.mvel3.bytecode.DirectBytecode;
+import org.mvel3.compiler.AnnotationProcessingConfig;
 import org.mvel3.compiler.MvelDiagnostic;
 import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
@@ -44,6 +45,15 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
     @Parameter(property = "mvel.incrementalCacheDir", defaultValue = "${project.build.directory}/mvel3/ic-cache")
     protected File                 incrementalCacheDir;
 
+    @Parameter
+    protected List<org.apache.maven.model.Dependency> annotationProcessorPaths;
+
+    @Parameter
+    protected List<String> annotationProcessors;
+
+    @Parameter
+    protected List<String> compilerArgs;
+
 
     protected abstract Path getDefaultSourceRoot();
     protected abstract Path getOutputDirectory();
@@ -68,12 +78,26 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
             roots.forEach(builder::sourceRoot);
             builder.schemaParser(schemaParser);
 
+            AnnotationProcessingConfig aptConfig = buildAptConfig();
+            if (aptConfig != null) {
+                builder.annotationProcessing(aptConfig);
+            }
+
             ProjectCompilationResult result = builder.build().compile();
             checkErrors(result);
 
             Map<String, byte[]> bytecode = runBackend(result, projectClassLoader);
             Path outputDir = getOutputDirectory();
             Files.createDirectories(outputDir);
+
+            if (!result.aptGeneratedResources().isEmpty()) {
+                for (var entry : result.aptGeneratedResources().entrySet()) {
+                    Path resourcePath = outputDir.resolve(entry.getKey());
+                    Files.createDirectories(resourcePath.getParent());
+                    Files.write(resourcePath, entry.getValue());
+                }
+                getLog().info("Wrote " + result.aptGeneratedResources().size() + " processor-generated resource(s)");
+            }
 
             if (!result.staleOutputClasses().isEmpty()) {
                 KieMemoryCompiler.DeletionResult deletion = KieMemoryCompiler.deleteStaleClasses(
@@ -131,6 +155,33 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
     private static String extractReason(String message) {
         int colonIdx = message.lastIndexOf(": ");
         return colonIdx >= 0 ? message.substring(colonIdx + 2) : message;
+    }
+
+    private AnnotationProcessingConfig buildAptConfig() {
+        if (annotationProcessorPaths == null || annotationProcessorPaths.isEmpty()) {
+            return null;
+        }
+        List<Path> processorJars = new ArrayList<>();
+        for (org.apache.maven.model.Dependency dep : annotationProcessorPaths) {
+            String localRepoPath = System.getProperty("user.home") + "/.m2/repository/"
+                    + dep.getGroupId().replace('.', '/') + "/"
+                    + dep.getArtifactId() + "/" + dep.getVersion() + "/"
+                    + dep.getArtifactId() + "-" + dep.getVersion() + ".jar";
+            processorJars.add(Path.of(localRepoPath));
+        }
+        Map<String, String> options = new java.util.LinkedHashMap<>();
+        if (compilerArgs != null) {
+            for (String arg : compilerArgs) {
+                if (arg.startsWith("-A") && arg.contains("=")) {
+                    String kv = arg.substring(2);
+                    int eq = kv.indexOf('=');
+                    options.put(kv.substring(0, eq), kv.substring(eq + 1));
+                }
+            }
+        }
+        return new AnnotationProcessingConfig(
+                annotationProcessors != null ? annotationProcessors : List.of(),
+                processorJars, options);
     }
 
     private void validateBackend() throws MojoFailureException {
