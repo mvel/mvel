@@ -8,10 +8,16 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-active: mvel/mvel#730
+active: mvel/mvel#798
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
 ## Queue
+- [ ] mvel/mvel#798 — maven-apt-artifact-resolution ← active
+- [ ] mvel/mvel#800 — upgrade-tck-themed-tutorials
+- [ ] mvel/mvel#801 — defuzzification-methods
+- [ ] mvel/mvel#802 — fuzzy-rule-aggregation
+- [ ] mvel/mvel#799 — tuple-type-registry-lazy-reification
+- [ ] mvel/mvel#500 — mvel-repl (L/High)
 - [x] mvel/mvel#793 — maven-plugin-wire-incremental
 - [x] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med)
 - [x] mvel/mvel#786 — annotation-processing-support
@@ -22,7 +28,6 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#791 — incremental-twopass-partial-recompilation
 - [x] mvel/mvel#792 — stale-output-cleanup
 - [x] mvel/mvel#777 — member-record-declarations-inside-classes
-- [ ] mvel/mvel#500 — mvel-repl (L/High) ← active
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
@@ -180,7 +185,6 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#775 — multi-file-error-recovery (M/High)
 - [x] mvel/mvel#771 — fallback-report-file (S/Low)
 - [x] mvel/mvel#772 — incremental-compilation (M/High)
-- [ ] mvel/mvel#798 — maven-apt-artifact-resolution
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
@@ -194,3 +198,4 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [ ] PredicateConsumer-combinators-and-Tuple-bridge (S / Med) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#148 — annotations not processed on interface default methods; Tuple bridge methods also need verification
 - [ ] PathBuilder-inline-false-migration (S / Low) [mvel/mvel, mvel/permuplate] — blocked by mvel/permuplate#149 — @PermuteReturn/@PermuteBody not processed with inline=false
 - [ ] Batch class loading for circular references in interpreted file-mode (M / Med) [] — InterpretedClass eagerly resolves field types during define() — needs lifecycle split for batch loading. Filed as #759.
+- [ ] mvel/mvel#500 — mvel-repl (L / High) []
