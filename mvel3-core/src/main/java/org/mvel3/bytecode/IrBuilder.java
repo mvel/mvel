@@ -646,6 +646,11 @@ public final class IrBuilder {
             inside = around + "$" + ((com.github.javaparser.ast.body.EnumDeclaration) node).getNameAsString();
             node.setData(JvmTypes.NAME_OF_CLASS, inside);
             isNest = true;
+        } else if (node instanceof RecordDeclaration && node.getParentNode().orElse(null) instanceof TypeDeclaration
+                   && !(node.getParentNode().get() instanceof CompilationUnit)) {
+            inside = around + "$" + ((RecordDeclaration) node).getNameAsString();
+            node.setData(JvmTypes.NAME_OF_CLASS, inside);
+            isNest = true;
         } else {
             // Local/anonymous classes: Host$1Name (numbered)
             String simple = node instanceof LocalClassDeclarationStmt ? ((LocalClassDeclarationStmt) node).getClassDeclaration().getNameAsString()
@@ -926,6 +931,7 @@ public final class IrBuilder {
         List<MethodDeclaration> methods = new ArrayList<>();
         List<ClassOrInterfaceDeclaration> memberTypes = new ArrayList<>();
         List<com.github.javaparser.ast.body.EnumDeclaration> memberEnums = new ArrayList<>();
+        List<RecordDeclaration> memberRecords = new ArrayList<>();
         for (BodyDeclaration<?> member : members) {
             if (isInMethod) {
                 ClassRules.annotations(member.getAnnotations(), member instanceof MethodDeclaration);
@@ -965,6 +971,8 @@ public final class IrBuilder {
                 memberTypes.add((ClassOrInterfaceDeclaration) member);
             } else if (member instanceof com.github.javaparser.ast.body.EnumDeclaration) {
                 memberEnums.add((com.github.javaparser.ast.body.EnumDeclaration) member);
+            } else if (member instanceof RecordDeclaration) {
+                memberRecords.add((RecordDeclaration) member);
             } else {
                 throw unsupported(member, "member of a class");
             }
@@ -1034,6 +1042,9 @@ public final class IrBuilder {
         }
         for (com.github.javaparser.ast.body.EnumDeclaration nested : memberEnums) {
             memberEnum(nested);
+        }
+        for (RecordDeclaration nested : memberRecords) {
+            memberRecord(nested);
         }
 
         findConstants(members);
@@ -1997,6 +2008,30 @@ public final class IrBuilder {
 
         build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
         Enums.addSynthetics(def, constantNames);
+    }
+
+    private void memberRecord(RecordDeclaration decl) {
+        String name      = decl.getData(JvmTypes.NAME_OF_CLASS);
+        int    modifiers = Opcodes.ACC_RECORD | Opcodes.ACC_FINAL | accessFlags(decl.getModifiers());
+
+        Ir.ClassDef def = new Ir.ClassDef();
+        def.name        = name;
+        def.access      = Opcodes.ACC_SUPER | modifiers;
+        def.innerAccess = modifiers | Opcodes.ACC_STATIC;
+        def.simpleName  = decl.getNameAsString();
+        def.outerName   = cls.name;
+        def.isMember    = true;
+        def.superName   = Records.RECORD;
+
+        ClassContext context = new ClassContext(def, decl.getNameAsString(), current, null);
+        context.components = decl.getParameters();
+        classesInMethods.put(def.name, context);
+
+        List<String>                                       parameters = typeParameters(decl);
+        List<com.github.javaparser.ast.type.TypeParameter> rawParams  = rawTypeParameters(decl);
+        inherit(context, null, decl.getImplementedTypes(), parameters, rawParams, variablesInSight(decl));
+
+        build(context, decl, decl.getMembers(), allAncestors(decl.resolve()));
     }
 
 
