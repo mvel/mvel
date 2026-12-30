@@ -75,8 +75,11 @@ New class in `org.mvel3.compiler`. Responsibilities:
    capture all processor output (source files, class files, resource
    files).
 3. **Harvest**: collect generated source files. Parse each into a
-   JavaParser AST. Run TwoPassCompiler pass 1 (register signatures) and
-   pass 2 (resolve types) on the generated ASTs.
+   JavaParser AST using the standard `Antlr4MvelParser`. Register type
+   signatures in `MvelSourceTypeSolver` (same registration logic as
+   TwoPassCompiler pass 1). Resolve types with the existing
+   `MvelTypeSolver` (same as pass 2). This reuses the type solver
+   infrastructure without re-invoking TwoPassCompiler.
 4. **Merge**: add the generated `MvelCompilationUnit`s to the
    `ProjectCompilationResult`. Update the dependency graph to include
    edges from/to generated types.
