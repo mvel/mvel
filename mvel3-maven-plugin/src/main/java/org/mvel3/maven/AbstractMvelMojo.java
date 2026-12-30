@@ -68,6 +68,15 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
             Map<String, byte[]> bytecode = runBackend(result, projectClassLoader);
             Path outputDir = getOutputDirectory();
             Files.createDirectories(outputDir);
+
+            if (!result.staleOutputClasses().isEmpty()) {
+                List<Path> removed = KieMemoryCompiler.deleteStaleClasses(
+                        result.staleOutputClasses(), outputDir);
+                if (!removed.isEmpty()) {
+                    getLog().info("Removed " + removed.size() + " stale class file(s)");
+                }
+            }
+
             KieMemoryCompiler.persist(bytecode, outputDir);
 
             getLog().info("Compiled " + result.units().size() + " .mvel file(s)"
