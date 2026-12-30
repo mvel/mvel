@@ -76,6 +76,7 @@
         <module>mvel3-tinkerpop</module>
         <module>mvel3-jgrapht</module>
         <module>mvel3-maven-plugin</module>
+        <module>mvel3-runner</module>
     </modules>
 
     <properties>
