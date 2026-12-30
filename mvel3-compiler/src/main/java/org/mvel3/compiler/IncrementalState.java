@@ -4,13 +4,19 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.Map;
+import java.util.Set;
 
 public record IncrementalState(
         @JsonProperty("version") int version,
-        @JsonProperty("files") Map<String, FileState> files
+        @JsonProperty("files") Map<String, FileState> files,
+        @JsonProperty("processorGeneratedOutputs") Set<String> processorGeneratedOutputs
 ) {
-    public static final int CURRENT_VERSION = 1;
+    public static final int CURRENT_VERSION = 2;
 
     @JsonCreator
-    public IncrementalState {}
+    public IncrementalState {
+        if (processorGeneratedOutputs == null) {
+            processorGeneratedOutputs = Set.of();
+        }
+    }
 }

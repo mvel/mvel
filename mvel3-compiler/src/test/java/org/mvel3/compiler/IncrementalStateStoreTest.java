@@ -36,7 +36,8 @@ class IncrementalStateStoreTest {
 
         IncrementalState state = new IncrementalState(
                 IncrementalState.CURRENT_VERSION,
-                Map.of("com/example/Warehouse.mvel", fileState));
+                Map.of("com/example/Warehouse.mvel", fileState),
+                Set.of());
 
         IncrementalStateStore.save(cacheDir, state);
         Optional<IncrementalState> loaded = IncrementalStateStore.load(cacheDir);
@@ -86,7 +87,7 @@ class IncrementalStateStoreTest {
     @Test
     void atomicWriteProducesCompleteFile(@TempDir Path cacheDir) throws IOException {
         IncrementalState state = new IncrementalState(
-                IncrementalState.CURRENT_VERSION, Map.of());
+                IncrementalState.CURRENT_VERSION, Map.of(), Set.of());
 
         IncrementalStateStore.save(cacheDir, state);
 
@@ -117,7 +118,8 @@ class IncrementalStateStoreTest {
         IncrementalState state = new IncrementalState(
                 IncrementalState.CURRENT_VERSION,
                 Map.of("com/example/Warehouse.mvel", warehouse,
-                        "com/example/StockReport.mvel", stockReport));
+                        "com/example/StockReport.mvel", stockReport),
+                Set.of());
 
         IncrementalStateStore.save(cacheDir, state);
         Optional<IncrementalState> loaded = IncrementalStateStore.load(cacheDir);
@@ -131,7 +133,7 @@ class IncrementalStateStoreTest {
     @Test
     void emptyFilesMapRoundTrips(@TempDir Path cacheDir) throws IOException {
         IncrementalState state = new IncrementalState(
-                IncrementalState.CURRENT_VERSION, Map.of());
+                IncrementalState.CURRENT_VERSION, Map.of(), Set.of());
 
         IncrementalStateStore.save(cacheDir, state);
         Optional<IncrementalState> loaded = IncrementalStateStore.load(cacheDir);

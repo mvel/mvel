@@ -22,7 +22,7 @@ public class IncrementalStateStore {
         }
         try {
             IncrementalState state = MAPPER.readValue(stateFile.toFile(), IncrementalState.class);
-            if (state.version() != IncrementalState.CURRENT_VERSION) {
+            if (state.version() < 1 || state.version() > IncrementalState.CURRENT_VERSION) {
                 return Optional.empty();
             }
             return Optional.of(state);
