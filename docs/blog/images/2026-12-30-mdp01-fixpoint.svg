@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 280">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <marker id="arr-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#ef4444"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, system-ui, sans-serif; font-size: 12px; fill: #1e293b; }
+      .title { font-size: 14px; font-weight: 600; }
+      .small { font-size: 10px; fill: #64748b; }
+      .wave { font-size: 11px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="650" height="280" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="325" y="25" text-anchor="middle" class="title">Fixpoint Propagation — Chain Example</text>
+
+  <!-- Files -->
+  <circle cx="120" cy="90" r="30" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+  <text x="120" y="94" text-anchor="middle" font-weight="600">A.mvel</text>
+  <text x="120" y="135" text-anchor="middle" class="small">source changed</text>
+
+  <circle cx="320" cy="90" r="30" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="94" text-anchor="middle" font-weight="600">B.mvel</text>
+  <text x="320" y="135" text-anchor="middle" class="small">depends on A</text>
+
+  <circle cx="520" cy="90" r="30" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="520" y="94" text-anchor="middle" font-weight="600">C.mvel</text>
+  <text x="520" y="135" text-anchor="middle" class="small">depends on B</text>
+
+  <!-- Dep arrows -->
+  <line x1="150" y1="90" x2="290" y2="90" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="220" y="82" text-anchor="middle" class="small">uses types from</text>
+  <line x1="350" y1="90" x2="490" y2="90" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="420" y="82" text-anchor="middle" class="small">uses types from</text>
+
+  <!-- Wave 1 -->
+  <rect x="20" y="155" width="610" height="35" rx="4" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="30" y="177" class="wave" fill="#92400e">Wave 1:</text>
+  <text x="90" y="177">A is dirty → recompile Pass 1 → ABI changed → B becomes dirty</text>
+
+  <!-- Wave 2 -->
+  <rect x="20" y="200" width="610" height="35" rx="4" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="30" y="222" class="wave" fill="#92400e">Wave 2:</text>
+  <text x="90" y="222">B is dirty → recompile Pass 1 → ABI changed → C becomes dirty</text>
+
+  <!-- Wave 3 -->
+  <rect x="20" y="245" width="610" height="25" rx="4" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="30" y="262" class="wave" fill="#166534">Fixpoint:</text>
+  <text x="100" y="262">C recompiled → no new dependents → dirty set stable: {A, B, C}</text>
+</svg>
