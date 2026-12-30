@@ -11,15 +11,10 @@ status: active
 active: mvel/mvel#798
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 
+branch: issue-803-jbang-script-type-integration
 ## Queue
 - [x] mvel/mvel#798 — maven-apt-artifact-resolution
 - [x] mvel/mvel#800 — upgrade-tck-themed-tutorials
-- [ ] mvel/mvel#801 — defuzzification-methods ← active
-- [ ] mvel/mvel#802 — fuzzy-rule-aggregation
-- [ ] mvel/mvel#799 — tuple-type-registry-lazy-reification
-- [ ] mvel/mvel#803 — jbang-script-type-integration
-- [ ] mvel/mvel#500 — mvel-repl (L/High)
-- [ ] mvel/mvel#804 — jbang-interactive-shell
 - [x] mvel/mvel#793 — maven-plugin-wire-incremental
 - [x] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med)
 - [x] mvel/mvel#786 — annotation-processing-support
@@ -187,6 +182,12 @@ reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 the
 - [x] mvel/mvel#775 — multi-file-error-recovery (M/High)
 - [x] mvel/mvel#771 — fallback-report-file (S/Low)
 - [x] mvel/mvel#772 — incremental-compilation (M/High)
+- [ ] mvel/mvel#803 — jbang-script-type-integration ← active
+- [ ] mvel/mvel#801 — defuzzification-methods
+- [ ] mvel/mvel#802 — fuzzy-rule-aggregation
+- [ ] mvel/mvel#799 — tuple-type-registry-lazy-reification
+- [ ] mvel/mvel#500 — mvel-repl (L/High)
+- [ ] mvel/mvel#804 — jbang-interactive-shell
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
