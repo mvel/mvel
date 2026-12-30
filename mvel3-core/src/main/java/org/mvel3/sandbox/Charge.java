@@ -6,6 +6,8 @@ import java.util.Locale;
 public enum Charge {
     /** One step: the work is small whatever the arguments. */
     DIRECT,
+    /** The same, but it can take up to two microseconds: two steps. */
+    SLOW,
     /** The length of the text or array that is read, and of the result. */
     LENGTH,
     /** The length of one text times that of the other. */

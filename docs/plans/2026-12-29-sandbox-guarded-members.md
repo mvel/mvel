@@ -1,6 +1,6 @@
 # Plan: texts, numbers, dates, arrays, functions and streams of a sandboxed script
 
-**Issue:** mvel/mvel#504. **Status:** draft 3, after two reviews, whose findings are all taken over (last sections). The owner agreed to both open points and to steps 1 to 9, which are built (last sections). Step 10 is open.
+**Issue:** mvel/mvel#504. **Status:** draft 3, after two reviews, whose findings are all taken over (last sections). The owner agreed to both open points and to all ten steps, which are built (last sections).
 **Based on:** [design](../specs/issue-504-sandbox-policy/2026-12-29-sandbox-policy-design.md) 6.3, 6.4, 8 and the [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md).
 Continues the [plan for the collections](2026-12-29-sandbox-collections.md); its decisions on memory (3) and on what a step is worth (4: at most 1 µs) hold here too.
 
@@ -172,9 +172,9 @@ The JDK's streams cannot be charged from outside: `sorted` and `distinct` call `
 
 ## What the IR has to do
 
-For the step that enforces policies; to be added to the [brief](../specs/issue-504-sandbox-policy/2026-12-29-ir-brief.md) once this plan is agreed.
+For the step that enforces policies; also in the [brief](../specs/issue-504-sandbox-policy/2026-12-29-ir-brief.md).
 
-1. Do what `Guards.of` says for each member, also in method references. **For a `direct` member that is one step, and a fixed amount of memory if it makes an object;** nothing charges that today.
+1. Do what `Guards.of` says for each member, also in method references. **For a member that is called as it is, charge the steps and bytes that `Guard` gives;** nothing charges that today.
 2. Give lambdas, method references and classes of the script the interface `ScriptMade`. In the interpreter lambdas are proxies made with the class loader of the interface, which is null for `java.util.function`; they need a loader that sees `ScriptMade`. The check of class files (design 9.1) allows `altMetafactory` with exactly this marker.
 3. Turn a reference to a member of the host into a lambda whose result is wrapped.
 4. Put the checks of decision 2 around receivers and marked arguments.
@@ -281,4 +281,26 @@ Two reviewers, one attacking and one comparing with Java. Each finding was shown
 - **For whoever writes `Others.leave`:** the consumer of `mapMulti` may only go to the host in a wrapper through which its arguments come in.
 
 **Streams of the host are closed as in Java** (agreed with the owner). `flatMap` and `flatMapping` close the streams of the host in each inner stream, also after an exception or a limit, so `flatMap(e -> host.lines(e))` frees the file. That runs code of the host (`onClose`), but only what the host itself put there.
-Each is closed once, and a `concat` closes both sides. If closing fails too, the first exception wins, but an error such as a limit goes before what a script could catch. Everywhere else closing stays with the host, as in Java.
+Each is closed once, and a `concat` closes both sides. If closing fails too, see the next section. Everywhere else closing stays with the host, as in Java.
+
+## What the second review changed
+
+The reviewer checked the changes above and the closing of streams: no blocker, no major finding, two medium and six minor ones. All are taken over, with tests.
+
+- **Closing** stopped at an exception that Java wants declared. Other languages throw them without that, which left the remaining streams open and could hide a limit. Now all are closed, whatever is thrown. A limit goes first, then other errors, then the first exception.
+- **Exceptions while closing** are charged once all are closed. At most three are kept as suppressed ones, and none in an exception that the script made, as it could collect them there.
+- **Closing many slow streams of the host can take longer than the limit of time,** since each has to be closed. The limit is noticed afterwards.
+- **Sorting `char` and `short`:** the JDK takes its table of 256 kB for as few as 172 elements, if they are chosen to be divided badly. It is charged from there on.
+- **1,000 levels of depth do not fit** on a stack of 1 MB if each is a stream of the host in another; about 700 do. The default of 256 is safe.
+
+## What step 10 found
+
+The numbers are in the [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md). In short:
+
+- A new word, `slow`, for members that may be called as they are but take up to two microseconds.
+- **Exceptions that Java catches inside** cost up to 130 µs in a deep call for the time between two dates. These members have versions of ours now, which charge for it. A build test finds others.
+- `Guards.of` takes the word and says how many steps and bytes the IR has to charge.
+- `lastIndexOf` with a long text did not charge for reading that text; `toUpperCase` of many `İ` took 29 bytes for each that nobody charged. Both are right now.
+- Some formulas for numbers were up to 2.6 times too low for small numbers or on Java 21, and are higher now. Costs of up to about 1.6 µs for a step remain, measured with other work running.
+
+**What is open:** nothing uses all this until the common IR is there and the check of the policy is built on it.

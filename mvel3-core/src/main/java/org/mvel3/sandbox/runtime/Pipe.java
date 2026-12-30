@@ -191,13 +191,14 @@ final class Pipe {
 
     /**
      * Closes the streams of the host in this one, each once. Without recursion, as a script can put any number behind each other. It costs no step: closing has to work after a limit too, and each stream has
-     * been paid for when it was made.
+     * been paid for when it was made. Only what a failing one throws is charged, when all are closed.
      *
      * @param failure what is thrown already, or null
      */
     private void close(Throwable failure) {
-        Throwable        first = failure;
-        ArrayDeque<Pipe> todo  = new ArrayDeque<>();
+        Throwable        worst  = failure;
+        int              failed = 0;
+        ArrayDeque<Pipe> todo   = new ArrayDeque<>();
         todo.push(this);
         while (!todo.isEmpty()) {
             for (Pipe pipe = todo.pop(); pipe != null && pipe.hasHost && !pipe.isClosed; pipe = pipe.previous) {
@@ -209,18 +210,38 @@ final class Pipe {
                 if (pipe.host == null) {continue;}
                 try {
                     pipe.host.close();
-                } catch (RuntimeException | Error e) {
-                    if (first == null || e instanceof Error && !(first instanceof Error)) {
-                        first = e; // a limit is an error, and goes before all that a script can catch
-                    } else if (first != e) {
-                        first.addSuppressed(e);
-                    }
+                } catch (Throwable e) { // not all languages declare what they throw
+                    failed++;
+                    worst = worst(worst, e);
                 }
             }
         }
-        if (first == failure) {return;}
-        if (first instanceof Error error) {throw error;}
-        throw (RuntimeException) first;
+        if (failed > 0) {
+            try {
+                ScriptErrors.hidden(values, failed);
+            } catch (LimitReached e) {
+                worst = worst(worst, e);
+            }
+        }
+        if (worst != failure) {throw Pipe.<RuntimeException>undeclared(worst);}
+    }
+
+    /** A limit goes before other errors, and those before what a script can catch. Otherwise the first one counts. It keeps a few of the others, but one that the script made could collect any number. */
+    private static Throwable worst(Throwable first, Throwable next) {
+        if (first == null || first == next) {return next;}
+        boolean   isNext = rank(next) > rank(first);
+        Throwable worst  = isNext ? next : first;
+        if (!ScriptErrors.isOfScript(worst) && worst.getSuppressed().length < 3) {worst.addSuppressed(isNext ? first : next);}
+        return worst;
+    }
+
+    private static int rank(Throwable error) {
+        return error instanceof LimitReached ? 2 : error instanceof Error ? 1 : 0;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> T undeclared(Throwable error) throws T {
+        throw (T) error;
     }
 
     /** Pushes the elements of other streams into a stage that has begun already, and nothing after the end. */
@@ -500,8 +521,6 @@ final class Pipe {
 
     /** Takes all elements before it begins the next one, and nothing after that. */
     private abstract static class Sorting extends Stage {
-        private boolean hasEnded;
-
         Sorting(Meter meter, Stage next) {
             super(meter, next);
         }
@@ -511,13 +530,8 @@ final class Pipe {
             return true;
         }
 
-        final void checkOpen() {
-            if (hasEnded) {throw new IllegalStateException("The stream has ended");}
-        }
-
         @Override
         final void end() {
-            hasEnded = true;
             sort();
             if (next.begin()) {pushAll();}
             next.end();
@@ -536,7 +550,6 @@ final class Pipe {
 
             @Override
             boolean accept(Object element) {
-                checkOpen();
                 return all.add(element);
             }
 
@@ -562,7 +575,6 @@ final class Pipe {
 
             @Override
             boolean accept(long number) {
-                checkOpen();
                 all.add(number);
                 return true;
             }

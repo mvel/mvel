@@ -1,5 +1,6 @@
 package org.mvel3.sandbox.runtime;
 
+import org.mvel3.sandbox.Charge;
 import org.junit.jupiter.api.Test;
 import org.mvel3.sandbox.Limits;
 import org.mvel3.sandbox.runtime.LimitReached.Limit;
@@ -75,7 +76,7 @@ class ScriptArraysTest {
     void eachBehavesAsInJava() throws Exception {
         int count = 0;
         for (Method java : methods()) {
-            Method ours = Guards.of(java, false).replacement();
+            Method ours = Guards.of(java, Charge.ELEMENTS).replacement();
             for (int seed = 0; seed < LikeJava.SEEDS; seed++) {
                 Random   random    = new Random(seed);
                 Object[] arguments = new Object[java.getParameterCount()];
@@ -123,6 +124,9 @@ class ScriptArraysTest {
         Values own = ValuesTest.values(Limits.DEFAULT);
         for (int i = 0; i < 1_000; i++) {ScriptArrays.arraysSort(own, "listen".toCharArray());}
         assertOver(Limit.MEMORY, () -> ScriptArrays.arraysSort(ValuesTest.values(Limits.DEFAULT.withAllocatedBytes(200_000)), new char[1_751]));
+        // the JDK also takes the table for a few hundred that are chosen to be divided badly
+        assertOver(Limit.MEMORY, () -> ScriptArrays.arraysSort(ValuesTest.values(Limits.DEFAULT.withAllocatedBytes(200_000)), new short[172]));
+        assertOver(Limit.MEMORY, () -> ScriptArrays.arraysSort(ValuesTest.values(Limits.DEFAULT.withAllocatedBytes(1_000)), new byte[65]));
     }
 
     @Test

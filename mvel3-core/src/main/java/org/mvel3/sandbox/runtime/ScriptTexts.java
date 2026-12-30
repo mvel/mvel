@@ -41,6 +41,20 @@ public final class ScriptTexts {
         return (String) ScriptObjects.value(Objects.requireNonNull(text));
     }
 
+    // Printed with a regular expression inside
+
+    public static String floatToHexString(Values values, float number) {
+        values.meter.steps(6);
+        values.meter.memory(3_000);
+        return Float.toHexString(number);
+    }
+
+    public static String doubleToHexString(Values values, double number) {
+        values.meter.steps(6);
+        values.meter.memory(3_000);
+        return Double.toHexString(number);
+    }
+
     // Made from others
 
     public static String newString(Values values, char[] characters) {
@@ -217,6 +231,7 @@ public final class ScriptTexts {
     private static String plain(Values values, String pattern) {
         read(values, 4L * pattern.length());
         write(values, pattern.length());
+        values.meter.memory(3L * pattern.length()); // the builder, twice if a wide character comes late
         StringBuilder result = new StringBuilder(pattern.length());
         for (int i = 0; i < pattern.length(); i++) {
             char c = pattern.charAt(i);
@@ -344,6 +359,7 @@ public final class ScriptTexts {
             if (c < '\u0080') {continue;}
             if (isUpper) {
                 String upper = Longer.upper(c);
+                isSpecial |= c == I_WITH_DOT; // stays as it is, but the JDK makes an array for each
                 isWider |= c == '\u00b5' || c == '\u00ff'; // one byte in lower case, two in upper case
                 if (upper != null) {
                     isSpecial = true;
@@ -453,7 +469,7 @@ public final class ScriptTexts {
             if (c == '\n' || c == '\r') {lines++;}
         }
         values.meter.steps(lines);
-        values.meter.memory(120 * lines + 8L * text.length()); // each line on its own, and a builder
+        values.meter.memory(600 + 120 * lines + 8L * text.length()); // each line on its own, and a builder
         values.meter.memory(4 * lines * more);
         write(values, 2 * lines * more + text.length() + 1);
     }
@@ -567,7 +583,7 @@ public final class ScriptTexts {
 
     public static int lastIndexOf(Values values, String text, String part, int from) {
         int start = Math.min(text.length() - part.length(), from);
-        read(values, Math.max(0, start));
+        read(values, start < 0 ? 0 : part.length() <= Search.SHORT ? start : 2L * (start + part.length())); // slower than forwards
         return start < 0 ? -1 : new Search(values, part, true).next(text, start);
     }
 

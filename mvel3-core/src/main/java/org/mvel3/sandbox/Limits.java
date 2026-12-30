@@ -7,7 +7,7 @@ import java.util.Objects;
  * How much a script may use. The defaults are rules of thumb to start from.
  *
  * @param steps            loop turns, calls, and what the members of {@link SandboxPolicy#VALUES} charge
- * @param depth            how deep calls of the script may nest; with the stack that Java gives a thread by default, 1,000 fit, but not 5,000
+ * @param depth            how deep calls of the script may nest; with the stack that Java gives a thread by default, 1,000 fit, but not 5,000. If each level is a stream of the host inside another, only about 700 do
  * @param hostDepth        the depth up to which members of the host may be called, so that they have room on the stack
  * @param time             the time for one evaluation
  * @param allocatedBytes   an estimate of the memory allocated by one evaluation

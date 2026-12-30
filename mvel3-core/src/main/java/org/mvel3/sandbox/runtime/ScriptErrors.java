@@ -66,6 +66,16 @@ public final class ScriptErrors {
         values.meter.memory(traces * (BYTES + BYTES_OF_FRAME * Math.min(MOST_FRAMES, FRAMES_OF_LEVEL * (long) values.meter.takeDeepest())));
     }
 
+    static boolean isOfScript(Throwable error) {
+        return error instanceof OfScript;
+    }
+
+    /** For exceptions that nobody has charged for, as Java or we throw and catch them inside. */
+    static void hidden(Values values, int n) {
+        values.meter.steps((long) STEPS * n);
+        values.meter.memory(n * (BYTES + BYTES_OF_FRAME * Math.min(MOST_FRAMES, FRAMES_OF_LEVEL * (long) values.meter.depth())));
+    }
+
     // For our own classes. The message says nothing about the values, and the script may read it.
 
     static ArithmeticException arithmetic(String message) {

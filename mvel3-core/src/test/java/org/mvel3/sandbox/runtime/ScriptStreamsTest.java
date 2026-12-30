@@ -423,7 +423,114 @@ class ScriptStreamsTest {
         })))).map(Made.function(e -> 1 / (Integer) e)).toList());
     }
 
-    /** Nor does closing the same one again take time. */
+    /** A class of the host may not expect to be closed twice. */
+    @Test
+    void eachIsClosedOnce() {
+        int[] closed = {0};
+        Stream<Object> host = ScriptMap.cast(Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Stream.class}, (proxy, method, arguments) -> {
+            if (method.getName().equals("close")) {closed[0]++;}
+            return method.getName().equals("sequential") ? proxy : method.getName().equals("anyMatch") ? false : null;
+        }));
+        Stream<Object> inner = ScriptStreams.streamConcat(values, of(1), enter(host)); // the right side counts too
+        of(1).flatMap(Made.function(e -> inner)).count();
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> inner)).count()).isInstanceOf(IllegalStateException.class);
+        assertThat(closed[0]).isEqualTo(1);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void throwUndeclared(Throwable error) throws T {
+        throw (T) error;
+    }
+
+    /** Some languages throw what they do not declare. That must not leave the others open, nor hide a limit. */
+    @Test
+    void undeclaredExceptionsWhileClosing() {
+        List<Object> closed = new ArrayList<>();
+        Runnable     fail   = () -> ScriptStreamsTest.<RuntimeException>throwUndeclared(new java.io.IOException());
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> ScriptStreams.streamConcat(values, enter(Stream.of(1).onClose(fail)), closing(closed, "right", 2)))).count()).isInstanceOf(java.io.IOException.class);
+        assertThat(closed).containsExactly("right");
+        assertOver(Limit.STEPS, () -> of(1).flatMap(Made.function(e -> this.<Stream<Object>>enter(Stream.<Object>generate(() -> 1).onClose(fail)))).count());
+    }
+
+    @Test
+    void whichExceptionCountsWhileClosing() {
+        Function<Throwable, Stream<Object>> failing = error -> enter(Stream.<Object>of(0).onClose(() -> ScriptStreamsTest.<RuntimeException>throwUndeclared(error)));
+        // an error goes first, but keeps what was there
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> failing.apply(new AssertionError("closing")))).map(Made.function(e -> 1 / (Integer) e)).toList())
+                .isInstanceOf(AssertionError.class).satisfies(e -> assertThat(e.getSuppressed()).singleElement().isInstanceOf(ArithmeticException.class));
+        // a limit goes before other errors
+        LimitReached limit = new LimitReached(Limit.TIME);
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> failing.apply(limit))).forEach(Made.consumer(e -> {
+            throw new StackOverflowError();
+        }))).isSameAs(limit);
+    }
+
+    /** Otherwise a script could collect traces that nobody has charged for. */
+    @Test
+    void failingToCloseIsCharged() {
+        RuntimeException mine = ScriptErrors.newIllegalStateException(values);
+        long steps = values.meter.steps();
+        for (int i = 0; i < 10; i++) {
+            assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> enter(Stream.of(0).onClose(() -> {
+                throw new IllegalArgumentException();
+            })))).forEach(Made.consumer(e -> {
+                throw mine;
+            }))).isSameAs(mine);
+        }
+        assertThat(mine.getSuppressed()).isEmpty();
+        assertThat(values.meter.steps() - steps).isGreaterThan(400);
+        ArithmeticException java = new ArithmeticException();
+        for (int i = 0; i < 10; i++) {
+            assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> enter(Stream.of(0).onClose(() -> {
+                throw new IllegalArgumentException();
+            })))).forEach(Made.consumer(e -> {
+                throw java;
+            }))).isSameAs(java);
+        }
+        assertThat(java.getSuppressed()).hasSize(3);
+    }
+
+    /** The host may swallow the limit in its handler. */
+    @Test
+    void aLimitSwallowedWhileClosingIsNoticed() {
+        assertOver(Limit.STEPS, () -> of(1).flatMap(Made.function(e -> enter(Stream.of(0).onClose(() -> {
+            try {
+                while (true) {values.meter.step();}
+            } catch (LimitReached ignored) {
+                // as a careless host would
+            }
+        })))).count());
+    }
+
+    /** Collectors without a last step collect in the map of the script, which can put anything there. */
+    @Test
+    void theStateInTheMapOfTheScriptCanBeAnything() {
+        List<java.util.function.Supplier<java.util.stream.Collector<Object, ?, ?>>> inner = List.of(() -> ScriptMap.cast(ScriptCollectors.collectorsToList(values)), () -> ScriptMap.cast(ScriptCollectors.collectorsToSet(values)),
+                () -> ScriptMap.cast(ScriptCollectors.collectorsToMap(values, Made.function(e -> e), Made.function(e -> e))), () -> ScriptMap.cast(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e))));
+        for (java.util.function.Supplier<java.util.stream.Collector<Object, ?, ?>> each : inner) {
+            for (Object other : new Object[] {"text", 1, new Object[] {1}, new int[1], new Thread("host")}) {
+                Map<Object, Object> map = ScriptCollections.newHashMap(values);
+                map.put(1, other);
+                assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> 1), Made.supplier(() -> ScriptMap.cast(map)), ScriptMap.cast(each.get())))).isInstanceOf(ClassCastException.class);
+            }
+            // not wrapped by the boundary, as if a check was missing
+            Map<Object, Object> raw = ScriptCollections.newHashMap(values);
+            raw.put(1, each == inner.get(0) || each == inner.get(1) ? new ArrayList<>() : new java.util.HashMap<>());
+            assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> 1), Made.supplier(() -> ScriptMap.cast(raw)), ScriptMap.cast(each.get())))).isInstanceOf(SecurityException.class);
+        }
+        Map<Object, Object> host = ScriptMap.cast(boundary.enterToChange(new java.util.HashMap<>()));
+        assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), Made.supplier(() -> ScriptMap.cast(host)), ScriptCollectors.collectorsToList(values)))).isInstanceOf(SecurityException.class).hasMessageContaining("map of the application");
+    }
+
+    /** One that a filter leaves out says yes, but that is no answer to whether more is wanted. */
+    @Test
+    void theEndIsFinalWithinMapMulti() {
+        assertThat(endless(values).mapMulti(Made.biConsumer((e, results) -> {
+            results.accept(1);
+            results.accept(2);
+        })).filter(Made.predicate(e -> e.equals(1))).limit(1).count()).isEqualTo(1);
+    }
+
     @Test
     void closingManyNeedsNoStack() {
         List<Object> closed = new ArrayList<>();
@@ -464,11 +571,23 @@ class ScriptStreamsTest {
 
     @Test
     void nothingLeaves() {
-        for (Object object : List.of(of(1), ScriptStreams.intStreamEmpty(values), ScriptCollectors.collectorsToList(values), Stream.of(1))) {
+        for (Object object : List.of(of(1), ScriptStreams.intStreamEmpty(values), ScriptCollectors.collectorsToList(values), Stream.of(1), group())) {
             for (Executable code : List.<Executable>of(() -> boundary.result(object), () -> boundary.argument(object, Object.class), () -> boundary.store(object, Object.class), () -> boundary.key(object), () -> boundary.result(list(object)))) {
                 assertThatThrownBy(code::execute).isInstanceOf(SecurityException.class);
             }
         }
+    }
+
+    /** What {@code groupingBy} has in the map of the script until the end. */
+    private Object group() {
+        Map<Object, Object> map = ScriptCollections.newHashMap(values);
+        List<Object>        got = new ArrayList<>();
+        of(1, 2).collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> {
+            got.addAll(map.values());
+            return 1;
+        }), Made.supplier(() -> ScriptMap.cast(map)), ScriptCollectors.collectorsCounting(values)));
+        assertThat(got).hasSize(1);
+        return got.get(0);
     }
 
     /** Functions, comparators and collectors that a script did not make are refused before anything is called. */

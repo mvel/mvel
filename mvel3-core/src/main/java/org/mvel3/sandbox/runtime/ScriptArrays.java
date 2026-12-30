@@ -10,7 +10,10 @@ import java.util.Comparator;
  */
 public final class ScriptArrays {
 
-    /** Sorting more than 1,750 of them takes a table with an {@code int} for each possible value. For bytes that is from 65 on. */
+    /**
+     * Sorting many of them takes a table with an {@code int} for each possible value. The JDK does so from 1,751 on, but also if it has divided the array badly 64 times, for which somebody has to choose the
+     * elements, and which takes at least 172. For bytes it is from 65 on.
+     */
     private static final int ALL_OF_TWO_BYTES = 32 + (4 << 16);
     private static final int ALL_BYTES        = 32 + (4 << 8);
 
@@ -27,7 +30,7 @@ public final class ScriptArrays {
 
     private static void sorting(Values values, int elements, int bytes) {
         values.meter.steps(1 + (long) elements);
-        values.meter.memory(48 + 2L * bytes * elements + (bytes == 2 && elements > 1_000 ? ALL_OF_TWO_BYTES : bytes == 1 && elements > 50 ? ALL_BYTES : 0));
+        values.meter.memory(48 + 2L * bytes * elements + (bytes == 2 && elements > 170 ? ALL_OF_TWO_BYTES : bytes == 1 && elements > 50 ? ALL_BYTES : 0));
     }
 
     /** An array that is about to be made. One with a length that Java refuses costs nothing. */

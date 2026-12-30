@@ -194,7 +194,7 @@ Many of these members cannot be called directly, because a small script can make
 times `l = List.of(l, l)`, one `l.hashCode()` took 1.4 s, and each further line doubles it. `new BigDecimal("1E+100000000")
 .toBigInteger()` was still running after 12 s. So each member of `VALUES` is marked as
 
-- **direct**, if its work is small and bounded, which costs one step, or
+- **direct**, if its work is small and bounded, which costs one step, or two if it is marked **slow**, or
 - **guarded:** the IR calls MVEL's version, which charges steps while it works, and limits the length of strings and the
   scale and number of digits of numbers.
 
@@ -222,8 +222,10 @@ lambdas, elements of collections, and what is inside an `Optional`, an entry or 
 - A `LinkedList` comes in as a list that is also a `Deque`. Other deques can only be read.
 - `ArrayList`, `HashMap` and the like, in any host member, variable or type argument, appear in the description as `List`, `Map` and so on,
   since a view is not an `ArrayList`.
-- Arrays are copied, and storing into such a copy is refused, since the change would be lost.
-- An `Iterator` of the host is wrapped too, without `remove()`. A stream of the host is refused until streams are built.
+- Arrays are copied. The copy belongs to the script, which may change it, as with `Arrays.sort(a)`. Only a direct store into what a member of the host gave, `order.items[0] = 1`,
+  is refused when compiled, since the change would be lost.
+- An `Iterator` of the host is wrapped too, without `remove()`. A stream of the host becomes one of MVEL's, whose elements are wrapped as they come. As the inner stream
+  of a `flatMap` it is closed, as in Java; otherwise closing it stays with the host. A stream never leaves.
 - Mutable JDK objects without a view, such as `Date` and `StringBuilder`, are host objects. The dates in `VALUES` are
   those of `java.time`.
 

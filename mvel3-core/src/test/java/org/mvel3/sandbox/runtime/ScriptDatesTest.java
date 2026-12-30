@@ -1,12 +1,17 @@
 package org.mvel3.sandbox.runtime;
 
+import com.sun.management.ThreadMXBean;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.mvel3.sandbox.Limits;
 
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.time.DayOfWeek;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,11 +24,14 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoField;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAdjuster;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -134,11 +142,88 @@ class ScriptDatesTest {
         ScriptDates.localDateParse(values, "2024-02-29");
         assertThat(values.meter.steps()).isEqualTo(3);
         assertThat(ScriptDates.dividedBy(values, Duration.ofDays(1), Duration.ofHours(5))).isEqualTo(4);
-        assertThat(values.meter.steps()).isEqualTo(5);
+        assertThat(values.meter.steps()).isEqualTo(9);
         assertThatThrownBy(() -> ScriptDates.uuidFromString(values, "1".repeat(992))).isInstanceOf(IllegalArgumentException.class);
-        assertThat(values.meter.steps()).isEqualTo(70);
+        assertThat(values.meter.steps()).isEqualTo(74);
         ScriptDates.dividedBy(values, Duration.ofSeconds(Long.MAX_VALUE, 999_999_999), Duration.ofSeconds(Long.MIN_VALUE, 1));
-        assertThat(values.meter.steps()).as("many zeros to take off").isEqualTo(78);
+        assertThat(values.meter.steps()).as("many zeros to take off").isEqualTo(85);
+    }
+
+    private static final List<Temporal> DATES = List.of(ZonedDateTime.of(LocalDateTime.MIN, ZoneId.of("Europe/Paris")), OffsetDateTime.MIN, OffsetDateTime.MAX,
+            ZonedDateTime.of(LocalDateTime.MAX, ZoneId.of("Asia/Tokyo")), ZonedDateTime.of(2024, 3, 31, 2, 30, 0, 5, ZoneId.of("Europe/Paris")), LocalDateTime.of(1600, 1, 1, 1, 1),
+            Instant.MIN, Instant.MAX, Instant.EPOCH, LocalTime.NOON, LocalDate.MAX, LocalDate.EPOCH, Year.of(2024), YearMonth.of(2024, 5));
+
+    private static Object result(Callable<?> code) {
+        try {
+            return code.call();
+        } catch (Exception e) {
+            return e.getClass();
+        }
+    }
+
+    @Test
+    void timeBetweenIsAsInJava() {
+        for (Temporal from : DATES) {
+            for (Temporal to : DATES) {
+                assertThat(result(() -> ScriptDates.durationBetween(values(), from, to))).as("%s %s", from, to).isEqualTo(result(() -> Duration.between(from, to)));
+                for (ChronoUnit unit : ChronoUnit.values()) {
+                    Object java = result(() -> from.until(to, unit));
+                    assertThat(result(() -> ScriptDates.until(values(), from, to, unit))).as("%s %s %s", from, to, unit).isEqualTo(java);
+                    assertThat(result(() -> ScriptDates.between(values(), unit, from, to))).as("%s %s %s", from, to, unit).isEqualTo(java);
+                }
+            }
+            assertThat(result(() -> ScriptDates.durationBetween(values(), from, null))).isEqualTo(result(() -> Duration.between(from, null)));
+        }
+    }
+
+    /** Java throws and catches exceptions inside, whose traces are as long as the script is deep. */
+    @Test
+    void timeBetweenChargesForHiddenExceptions() {
+        ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        Values values = values();
+        int    levels = 100;
+        for (int i = 0; i < levels; i++) {values.meter.enter();}
+        deep(10 * levels, () -> {
+            for (Temporal from : DATES) {
+                for (Temporal to : DATES) {
+                    if (from instanceof LocalTime || to instanceof LocalTime || !from.isSupported(ChronoField.INSTANT_SECONDS) || !to.isSupported(ChronoField.INSTANT_SECONDS)) {continue;}
+                    long least = Long.MAX_VALUE;
+                    long charged = 0;
+                    for (int i = 0; i < 5; i++) {
+                        long left = values.meter.memoryLeft();
+                        long before = threads.getCurrentThreadAllocatedBytes();
+                        try {
+                            ScriptDates.durationBetween(values, from, to);
+                        } catch (DateTimeException e) {
+                            ScriptErrors.caught(values, e); // as the script would
+                        }
+                        least   = Math.min(least, threads.getCurrentThreadAllocatedBytes() - before);
+                        charged = left - values.meter.memoryLeft();
+                    }
+                    assertThat(least).as("%s %s", from, to).isLessThan(charged + 3_000);
+                }
+            }
+        });
+    }
+
+    private static void deep(int frames, Runnable code) {
+        if (frames == 0) {
+            code.run();
+        } else {
+            deep(frames - 1, code);
+        }
+    }
+
+    @Test
+    void timeBetweenTakesNoDatesOfTheHost() {
+        Temporal host = (Temporal) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Temporal.class}, (proxy, method, arguments) -> {
+            throw new AssertionError("called");
+        });
+        Instant now = Instant.EPOCH;
+        for (Executable code : List.<Executable>of(() -> ScriptDates.durationBetween(values(), host, now), () -> ScriptDates.durationBetween(values(), now, host),
+                () -> ScriptDates.until(values(), now, host, ChronoUnit.DAYS), () -> ScriptDates.between(values(), ChronoUnit.DAYS, now, host), () -> ScriptDates.between(values(), ChronoUnit.DAYS, host, now))) {
+            assertThatThrownBy(code::execute).isInstanceOf(SecurityException.class);
+        }
     }
 
     @Test

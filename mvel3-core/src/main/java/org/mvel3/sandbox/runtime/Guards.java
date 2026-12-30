@@ -1,5 +1,7 @@
 package org.mvel3.sandbox.runtime;
 
+import org.mvel3.sandbox.Charge;
+
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
@@ -28,7 +30,7 @@ public final class Guards {
         OURS,
         /** The static method {@link Guard#replacement} is called. Its parameters are the {@link Values}, what the member was called on unless that is static, and the arguments. */
         REPLACED,
-        /** The member itself is called, and charged with one step. */
+        /** The member itself is called, and charged with {@link Guard#steps} and {@link Guard#bytes}. */
         AS_IT_IS
     }
 
@@ -36,8 +38,10 @@ public final class Guards {
      * @param replacement      null unless the kind is {@code REPLACED}
      * @param isReceiverChecked whether what the member is called on has to pass {@link ScriptObjects#receiver}
      * @param checkedArguments  the arguments that have to pass {@link ScriptObjects#value}, as the JDK calls something on them
+     * @param steps             what the caller has to charge before the call. 0 unless the kind is {@code AS_IT_IS}: all others charge themselves
+     * @param bytes             the memory to charge, as much as the result can take. What Java makes and drops on the way is up to 1.5 kB with dates; the steps limit that
      */
-    public record Guard(Kind kind, Method replacement, boolean isReceiverChecked, Set<Integer> checkedArguments) {}
+    public record Guard(Kind kind, Method replacement, boolean isReceiverChecked, Set<Integer> checkedArguments, int steps, int bytes) {}
 
     private static final List<Class<?>> CLASSES = List.of(ScriptCollections.class, ScriptComparators.class, ScriptObjects.class, ScriptFunctions.class, ScriptErrors.class, ScriptTexts.class, ScriptNumbers.class, ScriptDates.class, ScriptArrays.class, ScriptStreams.class, ScriptCollectors.class);
 
@@ -62,16 +66,17 @@ public final class Guards {
     private Guards() {}
 
     /**
-     * @param isDirect whether the member is so small that it may be called as it is
+     * @param charge as {@code values.txt} says. Only a {@code DIRECT} or {@code SLOW} member may be called as it is
      * @throws IllegalStateException if it is not, and nothing stands for it
      */
-    public static Guard of(Member member, boolean isDirect) {
+    public static Guard of(Member member, Charge charge) {
+        boolean  isDirect   = charge == Charge.DIRECT || charge == Charge.SLOW;
         Class<?> type       = member.getDeclaringClass();
         boolean  isInstance = member instanceof Method && !Modifier.isStatic(member.getModifiers());
-        if (isInstance && isOurs(type, (Method) member)) {return new Guard(Kind.OURS, null, true, Set.of());}
+        if (isInstance && isOurs(type, (Method) member)) {return new Guard(Kind.OURS, null, true, Set.of(), 0, 0);}
         Method replacement = isDirect && isInstance && OF_ANY_OBJECT.contains(member.getName()) ? null : replacementOf(member, isInstance);
         if (isDirect && isInstance && replacement != null && replacement.getParameterTypes()[1] != type) {replacement = null;} // meant for others, as Number is not meant for Integer
-        if (replacement != null) {return new Guard(Kind.REPLACED, replacement, false, Set.of());}
+        if (replacement != null) {return new Guard(Kind.REPLACED, replacement, false, Set.of(), 0, 0);}
         if (!isDirect) {throw new IllegalStateException("Nothing charges for " + member);}
         Set<Integer> checked = Set.of();
         if (member instanceof Executable executable) {
@@ -82,7 +87,16 @@ public final class Guards {
             }
             checked = Set.copyOf(open);
         }
-        return new Guard(Kind.AS_IT_IS, null, isInstance && isOpen(type), checked);
+        return new Guard(Kind.AS_IT_IS, null, isInstance && isOpen(type), checked, charge == Charge.SLOW ? 2 : 1, bytesOf(member));
+    }
+
+    /** The largest results are a printed date with its zone and a {@code ZonedDateTime} with all its parts. */
+    private static int bytesOf(Member member) {
+        if (member instanceof Constructor) {return member.getDeclaringClass() == Object.class ? 16 : 128;}
+        if (!(member instanceof Method method)) {return 0;}
+        Class<?> result = method.getReturnType();
+        if (result.isPrimitive() || result.isEnum() || result == Object.class || result == Boolean.class) {return 0;}
+        return Number.class.isAssignableFrom(result) && result.getPackage() == Object.class.getPackage() || result == Character.class ? 24 : 128;
     }
 
     private static boolean isOurs(Class<?> type, Method method) {

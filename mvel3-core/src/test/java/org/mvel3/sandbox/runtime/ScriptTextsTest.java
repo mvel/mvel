@@ -180,7 +180,7 @@ class ScriptTextsTest {
             assertThat(ScriptTexts.lastIndexOf(v, text, "b" + "a".repeat(100_000))).isEqualTo(-1);
             assertThat(ScriptTexts.replace(v, text, part, "")).isSameAs(text);
         });
-        assertThat(steps).isBetween(3L * (1_000_000 >> 6), 4L * (1_000_000 >> 6));
+        assertThat(steps).isBetween(3L * (1_000_000 >> 6), 5L * (1_000_000 >> 6)); // backwards counts twice
     }
 
     @Test

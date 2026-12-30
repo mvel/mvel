@@ -1,5 +1,6 @@
 package org.mvel3.sandbox.runtime;
 
+import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,9 +14,12 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoField;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAdjuster;
 import java.time.temporal.TemporalAdjusters;
+import java.time.temporal.TemporalUnit;
 import java.util.UUID;
 
 /** What is called for those members of {@code java.time} that are not small, and for {@code UUID.fromString}. */
@@ -99,17 +103,59 @@ public final class ScriptDates {
         return UUID.fromString(text(values, text));
     }
 
-    /** Java calculates with a {@code BigDecimal} here. */
+    /** Java calculates with a {@code BigDecimal} here, and takes off its zeros one by one. */
     public static long dividedBy(Values values, Duration duration, Duration other) {
-        // more than 18 digits, of which Java takes off the zeros one by one
-        boolean isLong = isLong(duration) || isLong(other);
-        values.meter.steps(isLong ? 8 : 2);
-        values.meter.memory(isLong ? 36_000 : 2_000);
+        int digits = Math.max(digits(duration), digits(other));
+        values.meter.steps(5 + digits / 3);
+        values.meter.memory(12_500 + 1_200 * digits);
         return duration.dividedBy(other);
     }
 
-    private static boolean isLong(Duration duration) {
-        return duration.getSeconds() >= 1_000_000_000 || duration.getSeconds() <= -1_000_000_000;
+    private static int digits(Duration duration) {
+        return (int) Math.log10(1 + Math.abs((double) duration.getSeconds()));
+    }
+
+    // Java throws and catches exceptions inside if a date does not fit into another zone, or a time into the nanoseconds of a long. Their traces take 40 µs each in a deep call
+
+    /** Of {@code ZonedDateTime} and {@code OffsetDateTime}. */
+    public static long until(Values values, Temporal from, Temporal to, TemporalUnit unit) {
+        ScriptObjects.value(to);
+        ScriptObjects.value(unit);
+        time(values, from, to, 1);
+        return from.until(to, unit);
+    }
+
+    public static long between(Values values, ChronoUnit unit, Temporal from, Temporal to) {
+        ScriptObjects.value(from);
+        ScriptObjects.value(to);
+        time(values, from, to, 1);
+        return unit.between(from, to);
+    }
+
+    public static Duration durationBetween(Values values, Temporal from, Temporal to) {
+        ScriptObjects.value(from);
+        ScriptObjects.value(to);
+        time(values, from, to, 3);
+        if (Math.abs(year(from) - year(to)) > 290) {ScriptErrors.hidden(values, 1);}
+        try {
+            return Duration.between(from, to);
+        } catch (DateTimeException e) {
+            // Java tries it in two ways
+            ScriptErrors.hidden(values, 2);
+            throw e;
+        }
+    }
+
+    private static void time(Values values, Temporal from, Temporal to, int exceptions) {
+        values.meter.steps(3);
+        values.meter.memory(600);
+        if (Math.abs(year(from)) >= Year.MAX_VALUE || Math.abs(year(to)) >= Year.MAX_VALUE) {ScriptErrors.hidden(values, exceptions);}
+    }
+
+    /** About, and 0 for a time without a date. */
+    private static long year(Temporal temporal) {
+        if (temporal instanceof Instant instant) {return 1970 + instant.getEpochSecond() / 31_556_952;}
+        return temporal != null && temporal.isSupported(ChronoField.YEAR) ? temporal.get(ChronoField.YEAR) : 0;
     }
 
     private static TemporalAdjuster adjuster(Values values, TemporalAdjuster adjuster) {

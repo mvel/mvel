@@ -1,5 +1,6 @@
 package org.mvel3.sandbox.runtime;
 
+import org.mvel3.sandbox.Charge;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationTargetException;
@@ -98,7 +99,7 @@ class StreamsLikeJavaTest {
                 Object[] all = new Object[arguments.length + 1];
                 all[0] = values;
                 System.arraycopy(arguments, 0, all, 1, arguments.length);
-                return (T) Guards.of(method, false).replacement().invoke(null, all);
+                return (T) Guards.of(method, Charge.STREAM).replacement().invoke(null, all);
             } catch (InvocationTargetException e) {
                 if (e.getCause() instanceof RuntimeException cause) {throw cause;}
                 throw new AssertionError(e);

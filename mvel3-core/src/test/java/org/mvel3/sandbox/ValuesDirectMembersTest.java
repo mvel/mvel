@@ -62,7 +62,9 @@ class ValuesDirectMembersTest {
     private static final int  ELEMENTS     = 500_000;
     private static final int  CALLS        = 200;
     private static final long MOST_NANOS   = 1_000_000;
-    private static final long MOST_BYTES   = 1_000_000;
+    /** The largest are dates with zones, which take about 1.5 kB. An exception that the JDK catches itself takes 22 kB here, and 40 µs. */
+    private static final long MOST_BYTES   = 4_000;
+    private static final int  DEPTH        = 1_000;
 
     private static final ThreadMXBean THREADS = (ThreadMXBean) ManagementFactory.getThreadMXBean();
 
@@ -135,22 +137,34 @@ class ValuesDirectMembersTest {
         List<String>  problems = new ArrayList<>();
         AtomicInteger attacked = new AtomicInteger();
         assertTimeoutPreemptively(Duration.ofSeconds(90), () -> {
-            for (ValuesList.Entry entry : ValuesList.get().entries()) {
-                entry.members.forEach((signature, member) -> {
-                    if (entry.decisions.get(signature).charge() != Charge.DIRECT || member instanceof Field) {return;}
-                    String problem = attack(entry.type, (Executable) member);
-                    attacked.incrementAndGet();
-                    if (succeeded == 0) {problems.add(entry.type.getName() + " " + signature + ": was never called with success");}
-                    if (problem != null) {problems.add(entry.type.getName() + " " + signature + ": " + problem);}
-                });
-            }
+            deep(DEPTH, () -> {
+                for (ValuesList.Entry entry : ValuesList.get().entries()) {
+                    entry.members.forEach((signature, member) -> {
+                        if (entry.decisions.get(signature).charge() != Charge.DIRECT && entry.decisions.get(signature).charge() != Charge.SLOW || member instanceof Field) {return;}
+                        String problem = attack(entry.type, (Executable) member);
+                        attacked.incrementAndGet();
+                        if (succeeded == 0) {problems.add(entry.type.getName() + " " + signature + ": was never called with success");}
+                        if (problem != null) {problems.add(entry.type.getName() + " " + signature + ": " + problem);}
+                    });
+                }
+            });
         });
         assertThat(problems).isEmpty();
         assertThat(attacked).as("direct members").hasValueGreaterThan(700);
     }
 
+    private static void deep(int frames, Runnable code) {
+        if (frames == 0) {
+            code.run();
+        } else {
+            deep(frames - 1, code);
+        }
+    }
+
     @Test
     void theCheckFindsMembersThatAreNotDirect() throws Exception {
+        Method between = Duration.class.getMethod("between", java.time.temporal.Temporal.class, java.time.temporal.Temporal.class);
+        deep(DEPTH, () -> assertThat(attack(Duration.class, between)).as("catches exceptions inside").isNotNull());
         assertThat(attack(ZoneId.class, ZoneId.class.getMethod("ofOffset", String.class, ZoneOffset.class))).isNotNull();
         assertThat(attack(String.class, String.class.getMethod("indexOf", String.class))).isNotNull();
         assertThat(attack(List.class, List.class.getMethod("contains", Object.class))).isNotNull();
@@ -188,16 +202,18 @@ class ValuesDirectMembersTest {
         for (int i = 0; i < 20 && (nanos > MOST_NANOS || bytes > MOST_BYTES); i++) {
             long bytesBefore = THREADS.getCurrentThreadAllocatedBytes();
             long start       = System.nanoTime();
+            long dropped     = 0;
             try {
                 sink = member instanceof Method method ? method.invoke(target, arguments) : ((Constructor<?>) member).newInstance(arguments);
                 succeeded++;
             } catch (InvocationTargetException e) {
                 if (e.getCause() instanceof Error) {return "threw " + e.getCause();}
+                dropped = 200_000; // the traces are charged where the script catches it
             } catch (ReflectiveOperationException e) {
                 return e.toString();
             }
             nanos = Math.min(nanos, System.nanoTime() - start);
-            bytes = Math.min(bytes, THREADS.getCurrentThreadAllocatedBytes() - bytesBefore);
+            bytes = Math.min(bytes, THREADS.getCurrentThreadAllocatedBytes() - bytesBefore - dropped);
         }
         return nanos <= MOST_NANOS && bytes <= MOST_BYTES ? null : "took " + nanos / 1_000 + " us and " + bytes + " bytes";
     }

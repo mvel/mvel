@@ -16,19 +16,19 @@ enum NumberWork {
     /** The part before the point, and the remainder. The digits that the JDK works with, see {@link ScriptNumbers}. */
     INTEGRAL(60_000, 300, 22, 160),
     /** Without rounding. The same. */
-    EXACT_DIVIDE(1_800, 300, 240, 2.5),
+    EXACT_DIVIDE(1_400, 300, 240, 2.5),
     /** The digits of the smaller number. */
     GCD(1_500, 250, 35, 1e9),
     /** Taking the root with {@link Roots}, of an integer with so many digits. */
-    ROOT(60_000, 1_700, 14, 150),
+    ROOT(45_000, 1_700, 14, 150),
     /** For each zero that is taken off at the end, the digits: so both together are the square. */
-    STRIP(1_500, 200, 240, 4),
+    STRIP(1_100, 200, 240, 4),
     /** The characters. */
     PARSE(16_000, 200, 12, 1e9),
     /** The digits. */
-    PRINT(20_000, 300, 46, 190),
+    PRINT(15_000, 300, 46, 190),
     /** With another base than 10. */
-    PRINT_BITS(6_000, 400, 60, 190);
+    PRINT_BITS(4_500, 400, 60, 190);
 
     private final long   time;
     private final long   bytes;

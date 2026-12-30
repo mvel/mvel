@@ -6,6 +6,7 @@ import org.mvel3.sandbox.runtime.Guards.Guard;
 import org.mvel3.sandbox.runtime.Guards.Kind;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
@@ -38,9 +39,10 @@ class GuardsTest {
             for (Map.Entry<String, Member> each : entry.members.entrySet()) {
                 Member  member   = each.getValue();
                 String  name     = entry.type.getSimpleName() + " " + each.getKey();
-                boolean isDirect = entry.decisions.get(each.getKey()).charge() == Charge.DIRECT;
+                Charge  charge   = entry.decisions.get(each.getKey()).charge();
+                boolean isDirect = charge == Charge.DIRECT || charge == Charge.SLOW;
                 try {
-                    Guard guard = Guards.of(member, isDirect);
+                    Guard guard = Guards.of(member, charge);
                     if (guard.kind() == Kind.REPLACED) {
                         found++;
                         if (isDirect) {wrong.add(name + " is 'direct', but is replaced");}
@@ -60,19 +62,44 @@ class GuardsTest {
 
     @Test
     void whatIsCheckedBeforeADirectCall() throws Exception {
-        assertThat(Guards.of(LocalDate.class.getMethod("plus", long.class, TemporalUnit.class), true).checkedArguments()).containsExactly(1);
-        assertThat(Guards.of(LocalDate.class.getMethod("plusDays", long.class), true).checkedArguments()).isEmpty();
-        assertThat(Guards.of(LocalDate.class.getMethod("getYear"), true).isReceiverChecked()).isFalse();
-        assertThat(Guards.of(BigDecimal.class.getMethod("signum"), true).isReceiverChecked()).as("a class of the host can extend BigDecimal").isTrue();
-        assertThat(Guards.of(Optional.class.getMethod("of", Object.class), true).checkedArguments()).as("only passed on").isEmpty();
-        assertThat(Guards.of(Function.class.getMethod("apply", Object.class), false)).isEqualTo(new Guard(Kind.OURS, null, true, java.util.Set.of()));
-        assertThat(Guards.of(List.class.getMethod("size"), true).kind()).isEqualTo(Kind.OURS);
+        assertThat(Guards.of(LocalDate.class.getMethod("plus", long.class, TemporalUnit.class), Charge.DIRECT).checkedArguments()).containsExactly(1);
+        assertThat(Guards.of(LocalDate.class.getMethod("plusDays", long.class), Charge.DIRECT).checkedArguments()).isEmpty();
+        assertThat(Guards.of(LocalDate.class.getMethod("getYear"), Charge.DIRECT).isReceiverChecked()).isFalse();
+        assertThat(Guards.of(BigDecimal.class.getMethod("signum"), Charge.DIRECT).isReceiverChecked()).as("a class of the host can extend BigDecimal").isTrue();
+        assertThat(Guards.of(Optional.class.getMethod("of", Object.class), Charge.DIRECT).checkedArguments()).as("only passed on").isEmpty();
+        assertThat(Guards.of(Function.class.getMethod("apply", Object.class), Charge.FUNCTION)).isEqualTo(new Guard(Kind.OURS, null, true, java.util.Set.of(), 0, 0));
+        assertThat(Guards.of(List.class.getMethod("size"), Charge.DIRECT).kind()).isEqualTo(Kind.OURS);
+    }
+
+    @Test
+    void whatTheCallerCharges() throws Exception {
+        assertCharged(LocalDate.class.getMethod("plusDays", long.class), 1, 128);
+        assertCharged(java.time.ZonedDateTime.class.getMethod("plusDays", long.class), 2, 128);
+        assertCharged(LocalDate.class.getMethod("getYear"), 1, 0);
+        assertCharged(LocalDate.class.getMethod("getMonth"), 1, 0);
+        assertCharged(Integer.class.getMethod("valueOf", int.class), 1, 24);
+        assertCharged(String.class.getMethod("valueOf", double.class), 2, 128);
+        assertCharged(Object.class.getConstructor(), 1, 16);
+        assertCharged(BigDecimal.class.getMethod("add", BigDecimal.class), 0, 0);
+        assertCharged(java.time.ZonedDateTime.class.getMethod("until", java.time.temporal.Temporal.class, TemporalUnit.class), 0, 0);
+    }
+
+    /** With what {@code values.txt} says about it. */
+    private static void assertCharged(Executable member, int steps, int bytes) {
+        for (ValuesList.Entry entry : ValuesList.get().entries()) {
+            entry.members.forEach((signature, each) -> {
+                if (!each.equals(member)) {return;}
+                Guard guard = Guards.of(member, entry.decisions.get(signature).charge());
+                assertThat(guard.steps()).as("steps of " + member).isEqualTo(steps);
+                assertThat(guard.bytes()).as("bytes of " + member).isEqualTo(bytes);
+            });
+        }
     }
 
     @Test
     void whatNothingChargesForIsRefused() throws Exception {
         Method unknown = Objects.class.getMethod("requireNonNull", Object.class);
-        assertThat(Guards.of(unknown, true).kind()).isEqualTo(Kind.AS_IT_IS);
-        assertThatThrownBy(() -> Guards.of(unknown, false)).isInstanceOf(IllegalStateException.class);
+        assertThat(Guards.of(unknown, Charge.DIRECT).kind()).isEqualTo(Kind.AS_IT_IS);
+        assertThatThrownBy(() -> Guards.of(unknown, Charge.FUNCTION)).isInstanceOf(IllegalStateException.class);
     }
 }

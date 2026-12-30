@@ -17,7 +17,8 @@ type java.lang.CharSequence
 
 type java.lang.String
   direct   new() codePointAt(int) codePointBefore(int) toString() valueOf(boolean) valueOf(char) valueOf(int)
-           valueOf(long) valueOf(float) valueOf(double) new(String)
+           valueOf(long) new(String)
+  slow     valueOf(float) valueOf(double)
   length   new(char[]) new(char[],int,int) new(int[],int,int) codePointCount(int,int) offsetByCodePoints(int,int)
            equals(Object) equalsIgnoreCase(String) compareTo(String) compareToIgnoreCase(String)
            regionMatches(int,String,int,int) regionMatches(boolean,int,String,int,int) startsWith(String,int)
@@ -90,13 +91,14 @@ type java.lang.Integer
   refused  getInteger  -- reads a system property
 
 type java.lang.Long
-  direct   MIN_VALUE MAX_VALUE toString(long,int) toUnsignedString(long,int) toHexString(long) toOctalString(long)
-           toBinaryString(long) toString(long) toUnsignedString(long) byteValue() shortValue() intValue() floatValue()
-           doubleValue() toString() hashCode() hashCode(long) equals(Object) compareTo(Long) compare(long,long)
+  direct   MIN_VALUE MAX_VALUE toString(long,int) toHexString(long) toOctalString(long) toBinaryString(long)
+           toString(long) toUnsignedString(long) byteValue() shortValue() intValue() floatValue() doubleValue()
+           toString() hashCode() hashCode(long) equals(Object) compareTo(Long) compare(long,long)
            compareUnsigned(long,long) divideUnsigned(long,long) remainderUnsigned(long,long) highestOneBit(long)
            lowestOneBit(long) rotateLeft(long,int) rotateRight(long,int) reverse(long) signum(long) sum(long,long)
            max(long,long) min(long,long) valueOf(long) longValue() numberOfLeadingZeros(long)
            numberOfTrailingZeros(long) bitCount(long) reverseBytes(long)
+  slow     toUnsignedString(long,int)
   length   parseLong(String,int) parseLong(String) parseUnsignedLong(String,int) parseUnsignedLong(String)
            valueOf(String,int) valueOf(String) decode(String) parseLong(CharSequence,int,int,int)
            parseUnsignedLong(CharSequence,int,int,int)
@@ -105,20 +107,23 @@ type java.lang.Long
 
 type java.lang.Float
   direct   POSITIVE_INFINITY NEGATIVE_INFINITY NaN MAX_VALUE MIN_NORMAL MIN_VALUE MAX_EXPONENT MIN_EXPONENT
-           toString(float) toHexString(float) isNaN(float) isInfinite(float) isFinite(float) isNaN() isInfinite()
-           toString() byteValue() shortValue() intValue() longValue() doubleValue() hashCode() hashCode(float)
-           equals(Object) compareTo(Float) compare(float,float) sum(float,float) max(float,float) min(float,float)
-           valueOf(float) floatValue() floatToIntBits(float) floatToRawIntBits(float) intBitsToFloat(int)
+           isNaN(float) isInfinite(float) isFinite(float) isNaN() isInfinite() byteValue() shortValue() intValue()
+           longValue() doubleValue() hashCode() hashCode(float) equals(Object) compareTo(Float) compare(float,float)
+           sum(float,float) max(float,float) min(float,float) valueOf(float) floatValue() floatToIntBits(float)
+           floatToRawIntBits(float) intBitsToFloat(int)
+  slow     toString(float) toString()
+  number   toHexString(float)
   length   valueOf(String) parseFloat(String)
   refused  SIZE BYTES TYPE describeConstable resolveConstantDesc new  -- gives a Class, or not needed
 
 type java.lang.Double
   direct   POSITIVE_INFINITY NEGATIVE_INFINITY NaN MAX_VALUE MIN_NORMAL MIN_VALUE MAX_EXPONENT MIN_EXPONENT
-           toString(double) toHexString(double) isNaN(double) isInfinite(double) isFinite(double) isNaN() isInfinite()
-           toString() byteValue() shortValue() intValue() longValue() floatValue() hashCode() hashCode(double)
-           equals(Object) compareTo(Double) compare(double,double) sum(double,double) max(double,double)
-           min(double,double) valueOf(double) doubleValue() doubleToLongBits(double) doubleToRawLongBits(double)
-           longBitsToDouble(long)
+           isNaN(double) isInfinite(double) isFinite(double) isNaN() isInfinite() byteValue() shortValue() intValue()
+           longValue() floatValue() hashCode() hashCode(double) equals(Object) compareTo(Double)
+           compare(double,double) sum(double,double) max(double,double) min(double,double) valueOf(double)
+           doubleValue() doubleToLongBits(double) doubleToRawLongBits(double) longBitsToDouble(long)
+  slow     toString(double) toString()
+  number   toHexString(double)
   length   valueOf(String) parseDouble(String)
   refused  SIZE BYTES TYPE describeConstable resolveConstantDesc new  -- gives a Class, or not needed
 
@@ -216,7 +221,8 @@ type java.time.Month
 type java.time.temporal.ChronoUnit
   direct   name() ordinal() equals(Object) compareTo(Enum) NANOS MICROS MILLIS SECONDS MINUTES HOURS HALF_DAYS DAYS
            WEEKS MONTHS YEARS DECADES CENTURIES MILLENNIA ERAS FOREVER values() getDuration() isDurationEstimated()
-           isDateBased() isTimeBased() between(Temporal,Temporal) toString()
+           isDateBased() isTimeBased() toString()
+  number   between(Temporal,Temporal)
   length   valueOf(String)
   refused  getDeclaringClass valueOf(Class,String) describeConstable  -- gives a Class
   refused  isSupportedBy addTo  -- takes a type that is not in the list
@@ -228,10 +234,10 @@ type java.time.LocalDate
            plus(TemporalAmount) plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long)
            plusDays(long) minus(TemporalAmount) minus(long,TemporalUnit) minusYears(long) minusMonths(long)
            minusWeeks(long) minusDays(long) until(Temporal,TemporalUnit) until(ChronoLocalDate) atTime(LocalTime)
-           atTime(int,int) atTime(int,int,int) atTime(int,int,int,int) atStartOfDay() atStartOfDay(ZoneId)
-           toEpochDay() compareTo(ChronoLocalDate) isAfter(ChronoLocalDate) isBefore(ChronoLocalDate)
-           isEqual(ChronoLocalDate) equals(Object) hashCode() toString() ofInstant(Instant,ZoneId)
-           toEpochSecond(LocalTime,ZoneOffset)
+           atTime(int,int) atTime(int,int,int) atTime(int,int,int,int) atStartOfDay() toEpochDay()
+           compareTo(ChronoLocalDate) isAfter(ChronoLocalDate) isBefore(ChronoLocalDate) isEqual(ChronoLocalDate)
+           equals(Object) hashCode() toString() toEpochSecond(LocalTime,ZoneOffset)
+  slow     atStartOfDay(ZoneId) ofInstant(Instant,ZoneId)
   length   parse(CharSequence)
   stream   datesUntil(LocalDate) datesUntil(LocalDate,Period)
   refused  now  -- clock, default time zone or files of the JDK
@@ -247,7 +253,8 @@ type java.time.LocalTime
            minus(long,TemporalUnit) minusHours(long) minusMinutes(long) minusSeconds(long) minusNanos(long)
            until(Temporal,TemporalUnit) atDate(LocalDate) atOffset(ZoneOffset) toSecondOfDay() toNanoOfDay()
            compareTo(LocalTime) isAfter(LocalTime) isBefore(LocalTime) equals(Object) hashCode() toString()
-           ofInstant(Instant,ZoneId) toEpochSecond(LocalDate,ZoneOffset)
+           toEpochSecond(LocalDate,ZoneOffset)
+  slow     ofInstant(Instant,ZoneId)
   length   parse(CharSequence)
   refused  now  -- clock, default time zone or files of the JDK
   refused  from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or gives a type that
@@ -258,16 +265,17 @@ type java.time.LocalDateTime
   direct   toInstant(ZoneOffset) toEpochSecond(ZoneOffset) MIN MAX of(int,Month,int,int,int)
            of(int,Month,int,int,int,int) of(int,Month,int,int,int,int,int) of(int,int,int,int,int)
            of(int,int,int,int,int,int) of(int,int,int,int,int,int,int) of(LocalDate,LocalTime)
-           ofInstant(Instant,ZoneId) ofEpochSecond(long,int,ZoneOffset) toLocalDate() getYear() getMonthValue()
-           getMonth() getDayOfMonth() getDayOfYear() getDayOfWeek() toLocalTime() getHour() getMinute() getSecond()
-           getNano() with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int)
-           withHour(int) withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount)
+           ofEpochSecond(long,int,ZoneOffset) toLocalDate() getYear() getMonthValue() getMonth() getDayOfMonth()
+           getDayOfYear() getDayOfWeek() toLocalTime() getHour() getMinute() getSecond() getNano()
+           with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int) withHour(int)
+           withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount)
            plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
            plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
            minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
-           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) atOffset(ZoneOffset) atZone(ZoneId)
+           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) atOffset(ZoneOffset)
            compareTo(ChronoLocalDateTime) isAfter(ChronoLocalDateTime) isBefore(ChronoLocalDateTime)
            isEqual(ChronoLocalDateTime) equals(Object) hashCode() toString()
+  slow     ofInstant(Instant,ZoneId) atZone(ZoneId)
   length   parse(CharSequence)
   refused  getChronology from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or
            gives a type that is not in the list
@@ -279,8 +287,8 @@ type java.time.Instant
            with(TemporalAdjuster) truncatedTo(TemporalUnit) plus(TemporalAmount) plus(long,TemporalUnit)
            plusSeconds(long) plusMillis(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
            minusSeconds(long) minusMillis(long) minusNanos(long) until(Temporal,TemporalUnit) atOffset(ZoneOffset)
-           atZone(ZoneId) toEpochMilli() compareTo(Instant) isAfter(Instant) isBefore(Instant) equals(Object)
-           hashCode() toString()
+           toEpochMilli() compareTo(Instant) isAfter(Instant) isBefore(Instant) equals(Object) hashCode() toString()
+  slow     atZone(ZoneId)
   length   parse(CharSequence)
   refused  now  -- clock, default time zone or files of the JDK
   refused  from isSupported range get getLong with(TemporalField,long) query adjustInto  -- takes or gives a type that
@@ -288,20 +296,21 @@ type java.time.Instant
 
 type java.time.ZonedDateTime
   direct   toInstant() toEpochSecond() compareTo(ChronoZonedDateTime) isBefore(ChronoZonedDateTime)
-           isAfter(ChronoZonedDateTime) isEqual(ChronoZonedDateTime) of(LocalDate,LocalTime,ZoneId)
-           of(LocalDateTime,ZoneId) of(int,int,int,int,int,int,int,ZoneId) ofLocal(LocalDateTime,ZoneId,ZoneOffset)
-           ofInstant(Instant,ZoneId) ofInstant(LocalDateTime,ZoneOffset,ZoneId)
-           ofStrict(LocalDateTime,ZoneOffset,ZoneId) getOffset() withEarlierOffsetAtOverlap()
-           withLaterOffsetAtOverlap() getZone() withZoneSameLocal(ZoneId) withZoneSameInstant(ZoneId)
-           withFixedOffsetZone() toLocalDateTime() toLocalDate() getYear() getMonthValue() getMonth() getDayOfMonth()
-           getDayOfYear() getDayOfWeek() toLocalTime() getHour() getMinute() getSecond() getNano()
-           with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int) withHour(int)
-           withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount)
-           plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
-           plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
-           minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
-           minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit) toOffsetDateTime() equals(Object)
+           isAfter(ChronoZonedDateTime) isEqual(ChronoZonedDateTime) getOffset() getZone() withFixedOffsetZone()
+           toLocalDateTime() toLocalDate() getYear() getMonthValue() getMonth() getDayOfMonth() getDayOfYear()
+           getDayOfWeek() toLocalTime() getHour() getMinute() getSecond() getNano() toOffsetDateTime() equals(Object)
            hashCode() toString()
+  slow     of(LocalDate,LocalTime,ZoneId) of(LocalDateTime,ZoneId) of(int,int,int,int,int,int,int,ZoneId)
+           ofLocal(LocalDateTime,ZoneId,ZoneOffset) ofInstant(Instant,ZoneId)
+           ofInstant(LocalDateTime,ZoneOffset,ZoneId) ofStrict(LocalDateTime,ZoneOffset,ZoneId)
+           withEarlierOffsetAtOverlap() withLaterOffsetAtOverlap() withZoneSameLocal(ZoneId)
+           withZoneSameInstant(ZoneId) with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int)
+           withDayOfYear(int) withHour(int) withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit)
+           plus(TemporalAmount) plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long)
+           plusDays(long) plusHours(long) plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount)
+           minus(long,TemporalUnit) minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long)
+           minusHours(long) minusMinutes(long) minusSeconds(long) minusNanos(long)
+  number   until(Temporal,TemporalUnit)
   length   parse(CharSequence)
   refused  getChronology from isSupported range get getLong with(TemporalField,long) query  -- takes or gives a type
            that is not in the list
@@ -310,18 +319,19 @@ type java.time.ZonedDateTime
 
 type java.time.OffsetDateTime
   direct   MIN MAX of(LocalDate,LocalTime,ZoneOffset) of(LocalDateTime,ZoneOffset)
-           of(int,int,int,int,int,int,int,ZoneOffset) ofInstant(Instant,ZoneId) getOffset()
-           withOffsetSameLocal(ZoneOffset) withOffsetSameInstant(ZoneOffset) toLocalDateTime() toLocalDate() getYear()
-           getMonthValue() getMonth() getDayOfMonth() getDayOfYear() getDayOfWeek() toLocalTime() getHour()
-           getMinute() getSecond() getNano() with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int)
-           withDayOfYear(int) withHour(int) withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit)
-           plus(TemporalAmount) plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long)
-           plusDays(long) plusHours(long) plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount)
-           minus(long,TemporalUnit) minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long)
-           minusHours(long) minusMinutes(long) minusSeconds(long) minusNanos(long) until(Temporal,TemporalUnit)
-           atZoneSameInstant(ZoneId) atZoneSimilarLocal(ZoneId) toZonedDateTime() toInstant() toEpochSecond()
-           compareTo(OffsetDateTime) isAfter(OffsetDateTime) isBefore(OffsetDateTime) isEqual(OffsetDateTime)
-           equals(Object) hashCode() toString()
+           of(int,int,int,int,int,int,int,ZoneOffset) getOffset() withOffsetSameLocal(ZoneOffset)
+           withOffsetSameInstant(ZoneOffset) toLocalDateTime() toLocalDate() getYear() getMonthValue() getMonth()
+           getDayOfMonth() getDayOfYear() getDayOfWeek() toLocalTime() getHour() getMinute() getSecond() getNano()
+           with(TemporalAdjuster) withYear(int) withMonth(int) withDayOfMonth(int) withDayOfYear(int) withHour(int)
+           withMinute(int) withSecond(int) withNano(int) truncatedTo(TemporalUnit) plus(TemporalAmount)
+           plus(long,TemporalUnit) plusYears(long) plusMonths(long) plusWeeks(long) plusDays(long) plusHours(long)
+           plusMinutes(long) plusSeconds(long) plusNanos(long) minus(TemporalAmount) minus(long,TemporalUnit)
+           minusYears(long) minusMonths(long) minusWeeks(long) minusDays(long) minusHours(long) minusMinutes(long)
+           minusSeconds(long) minusNanos(long) toZonedDateTime() toInstant() toEpochSecond() compareTo(OffsetDateTime)
+           isAfter(OffsetDateTime) isBefore(OffsetDateTime) isEqual(OffsetDateTime) equals(Object) hashCode()
+           toString()
+  slow     ofInstant(Instant,ZoneId) atZoneSameInstant(ZoneId) atZoneSimilarLocal(ZoneId)
+  number   until(Temporal,TemporalUnit)
   length   parse(CharSequence)
   refused  timeLineOrder from isSupported range get getLong with(TemporalField,long) query adjustInto toOffsetTime  --
            takes or gives a type that is not in the list
@@ -353,14 +363,14 @@ type java.time.Year
 
 type java.time.Duration
   direct   ZERO ofDays(long) ofHours(long) ofMinutes(long) ofSeconds(long) ofSeconds(long,long) ofMillis(long)
-           ofNanos(long) of(long,TemporalUnit) between(Temporal,Temporal) isZero() isNegative() getSeconds() getNano()
-           withSeconds(long) withNanos(int) plus(Duration) plus(long,TemporalUnit) plusDays(long) plusHours(long)
-           plusMinutes(long) plusSeconds(long) plusMillis(long) plusNanos(long) minus(Duration)
-           minus(long,TemporalUnit) minusDays(long) minusHours(long) minusMinutes(long) minusSeconds(long)
-           minusMillis(long) minusNanos(long) multipliedBy(long) dividedBy(long) negated() abs() toDays() toHours()
-           toMinutes() toMillis() toNanos() compareTo(Duration) equals(Object) hashCode() toString() toSeconds()
-           toDaysPart() toHoursPart() toMinutesPart() toSecondsPart() toMillisPart() toNanosPart()
-           truncatedTo(TemporalUnit)
+           ofNanos(long) of(long,TemporalUnit) isZero() isNegative() getSeconds() getNano() withSeconds(long)
+           withNanos(int) plus(Duration) plus(long,TemporalUnit) plusDays(long) plusHours(long) plusMinutes(long)
+           plusSeconds(long) plusMillis(long) plusNanos(long) minus(Duration) minus(long,TemporalUnit) minusDays(long)
+           minusHours(long) minusMinutes(long) minusSeconds(long) minusMillis(long) minusNanos(long)
+           multipliedBy(long) dividedBy(long) negated() abs() toDays() toHours() toMinutes() toMillis() toNanos()
+           compareTo(Duration) equals(Object) hashCode() toString() toSeconds() toDaysPart() toHoursPart()
+           toMinutesPart() toSecondsPart() toMillisPart() toNanosPart() truncatedTo(TemporalUnit)
+  number   between(Temporal,Temporal)
   length   parse(CharSequence)
   number   dividedBy(Duration)
   refused  from get getUnits addTo subtractFrom  -- takes or gives a type that is not in the list
@@ -542,10 +552,9 @@ type java.util.UUID
   refused  randomUUID  -- random numbers
 
 type java.util.Objects
-  direct   requireNonNull(Object) isNull(Object) nonNull(Object)
-           requireNonNullElse(Object,Object) checkIndex(int,int) checkFromToIndex(int,int,int)
-           checkFromIndexSize(int,int,int) checkIndex(long,long) checkFromToIndex(long,long,long)
-           checkFromIndexSize(long,long,long)
+  direct   requireNonNull(Object) isNull(Object) nonNull(Object) requireNonNullElse(Object,Object) checkIndex(int,int)
+           checkFromToIndex(int,int,int) checkFromIndexSize(int,int,int) checkIndex(long,long)
+           checkFromToIndex(long,long,long) checkFromIndexSize(long,long,long)
   elements equals(Object,Object) deepEquals(Object,Object) hashCode(Object) hash(Object[]) toString(Object)
            toString(Object,String)
   length   requireNonNull(Object,String)

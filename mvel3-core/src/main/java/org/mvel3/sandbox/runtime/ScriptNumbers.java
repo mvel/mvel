@@ -361,6 +361,7 @@ public final class ScriptNumbers {
     private static BigDecimal exact(Values values, double number) {
         int exponent = Math.getExponent(number);
         NumberWork.ADD.charge(values, 17 + (exponent < 0 ? 52L - exponent : exponent / 3));
+        values.meter.memory(600);
         return new BigDecimal(number);
     }
 
@@ -417,6 +418,7 @@ public final class ScriptNumbers {
         int precision = precision(values, context);
         if (precision == 0) {return add(values, number, other);}
         NumberWork.MULTIPLY.charge(values, digits(values, number) + digits(values, other) + precision);
+        values.meter.memory(1_800);
         return checked(values, number.add(other, context));
     }
 
@@ -424,6 +426,7 @@ public final class ScriptNumbers {
         int precision = precision(values, context);
         if (precision == 0) {return subtract(values, number, other);}
         NumberWork.MULTIPLY.charge(values, digits(values, number) + digits(values, other) + precision);
+        values.meter.memory(1_800);
         return checked(values, number.subtract(other, context));
     }
 
@@ -443,6 +446,7 @@ public final class ScriptNumbers {
         int precision = precision(values, context);
         if (precision == 0) {return divide(values, number, other);}
         NumberWork.MULTIPLY.charge(values, digits(values, number) + digits(values, other) + precision);
+        values.meter.steps(2); // also for small numbers
         if (precision > 100) {NumberWork.chargeZeros(values, precision);}
         BigDecimal result = number.divide(other, context);
         // only an exact result has them, so for a small precision this is asked afterwards
