@@ -32,6 +32,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Type coercion and numeric widening, demonstrated with cooking measurements and recipe quantities.
+ */
 public class TypeCoercionTest implements DualModeTest {
 
     public static final List<String> STRINGS = Arrays.asList("hi", "there");
@@ -43,7 +46,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intPlusIntStaysInt(ExecutionMode mode) {
-        Object result = eval(mode, "a + b", new HashMap<>(Map.of("a", 3, "b", 4)));
+        Object result = eval(mode, "cups + teaspoons", new HashMap<>(Map.of("cups", 3, "teaspoons", 4)));
         assertThat(result).isEqualTo(7);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
@@ -51,7 +54,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void longPlusLongStaysLong(ExecutionMode mode) {
-        Object result = eval(mode, "a + b", new HashMap<>(Map.of("a", 3L, "b", 4L)));
+        Object result = eval(mode, "grams + milligrams", new HashMap<>(Map.of("grams", 3L, "milligrams", 4L)));
         assertThat(result).isEqualTo(7L);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
@@ -59,7 +62,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void doublePlusDoubleStaysDouble(ExecutionMode mode) {
-        Object result = eval(mode, "a + b", new HashMap<>(Map.of("a", 3.0, "b", 4.0)));
+        Object result = eval(mode, "celsius + adjustment", new HashMap<>(Map.of("celsius", 3.0, "adjustment", 4.0)));
         assertThat(result).isEqualTo(7.0);
         assertThat(result.getClass()).isEqualTo(Double.class);
     }
@@ -67,7 +70,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intPlusDoubleWidensToDouble(ExecutionMode mode) {
-        Object result = eval(mode, "a + b", new HashMap<>(Map.of("a", 3, "b", 4.0)));
+        Object result = eval(mode, "scoops + extra", new HashMap<>(Map.of("scoops", 3, "extra", 4.0)));
         assertThat(result).isEqualTo(7.0);
         assertThat(result.getClass()).isEqualTo(Double.class);
     }
@@ -75,7 +78,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intPlusLongWidensToLong(ExecutionMode mode) {
-        Object result = eval(mode, "a + b", new HashMap<>(Map.of("a", 3, "b", 4L)));
+        Object result = eval(mode, "ounces + drops", new HashMap<>(Map.of("ounces", 3, "drops", 4L)));
         assertThat(result).isEqualTo(7L);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
@@ -83,7 +86,7 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void intTimesIntStaysInt(ExecutionMode mode) {
-        Object result = eval(mode, "a * b", new HashMap<>(Map.of("a", 3, "b", 4)));
+        Object result = eval(mode, "servings * portionSize", new HashMap<>(Map.of("servings", 3, "portionSize", 4)));
         assertThat(result).isEqualTo(12);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
@@ -99,36 +102,36 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void incrementPreservesIntType(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5));
-        eval(mode, "x++", vars);
-        assertThat(vars.get("x")).isEqualTo(6);
-        assertThat(vars.get("x").getClass()).isEqualTo(Integer.class);
+        Map<String, Object> vars = new HashMap<>(Map.of("count", 5));
+        eval(mode, "count++", vars);
+        assertThat(vars.get("count")).isEqualTo(6);
+        assertThat(vars.get("count").getClass()).isEqualTo(Integer.class);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void incrementPreservesLongType(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5L));
-        eval(mode, "x++", vars);
-        assertThat(vars.get("x")).isEqualTo(6L);
-        assertThat(vars.get("x").getClass()).isEqualTo(Long.class);
+        Map<String, Object> vars = new HashMap<>(Map.of("count", 5L));
+        eval(mode, "count++", vars);
+        assertThat(vars.get("count")).isEqualTo(6L);
+        assertThat(vars.get("count").getClass()).isEqualTo(Long.class);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void compoundAddPreservesIntType(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 10));
-        eval(mode, "{ x += 5; }", vars);
-        assertThat(vars.get("x")).isEqualTo(15);
-        assertThat(vars.get("x").getClass()).isEqualTo(Integer.class);
+        Map<String, Object> vars = new HashMap<>(Map.of("stock", 10));
+        eval(mode, "{ stock += 5; }", vars);
+        assertThat(vars.get("stock")).isEqualTo(15);
+        assertThat(vars.get("stock").getClass()).isEqualTo(Integer.class);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bigDecimalNotCreatedFromIntArithmetic(ExecutionMode mode) {
-        Object result = eval(mode, "a + b * c",
-                new HashMap<>(Map.of("a", 10, "b", 20, "c", 30)));
+        Object result = eval(mode, "base + rate * hours",
+                new HashMap<>(Map.of("base", 10, "rate", 20, "hours", 30)));
         assertThat(result).isEqualTo(610);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
@@ -136,8 +139,8 @@ public class TypeCoercionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bigDecimalPreservedWhenInputIsBigDecimal(ExecutionMode mode) {
-        Object result = eval(mode, "a + b",
-                new HashMap<>(Map.of("a", new BigDecimal("1.5"), "b", new BigDecimal("2.5"))));
+        Object result = eval(mode, "price + tax",
+                new HashMap<>(Map.of("price", new BigDecimal("1.5"), "tax", new BigDecimal("2.5"))));
         assertThat(result).isEqualTo(new BigDecimal("4.0"));
         assertThat(result.getClass()).isEqualTo(BigDecimal.class);
     }
@@ -175,9 +178,9 @@ public class TypeCoercionTest implements DualModeTest {
     void typeCoercionBigIntegerPlusInt() {
         Map<String, Object> vars = new HashMap<>();
         vars.put("base", new Base());
-        String expr = "java.math.BigInteger x = new java.math.BigInteger(\"5\"); return x + base.intValue;";
-        Number x = (Number) executeExpression(expr, vars);
-        assertThat(x.intValue()).isEqualTo(15);
+        String expr = "java.math.BigInteger weight = new java.math.BigInteger(\"5\"); return weight + base.intValue;";
+        Number weight = (Number) executeExpression(expr, vars);
+        assertThat(weight.intValue()).isEqualTo(15);
     }
 
     @Test
@@ -198,7 +201,7 @@ public class TypeCoercionTest implements DualModeTest {
 
     @Test
     void varTypeInference() {
-        String expr = "var x_a = new Foo(); return x_a;";
+        String expr = "var recipe = new Foo(); return recipe;";
         Object result = executeExpression(expr, Collections.emptyMap());
         assertThat(result).isInstanceOf(Foo.class);
     }
@@ -243,8 +246,8 @@ public class TypeCoercionTest implements DualModeTest {
     @Test
     void intToLong() {
         Evaluator<Map<String, Object>, Void, Long> eval = new MVEL().compileMapExpression(
-                "1 + (long) a", Long.class, Set.of(), Map.of("a", Type.type(Integer.class)));
-        assertThat(eval.eval(Map.of("a", 1))).isEqualTo(2L);
+                "1 + (long) quantity", Long.class, Set.of(), Map.of("quantity", Type.type(Integer.class)));
+        assertThat(eval.eval(Map.of("quantity", 1))).isEqualTo(2L);
     }
 
     @Test
@@ -485,53 +488,53 @@ public class TypeCoercionTest implements DualModeTest {
     @Test
     void primitiveNumberCoercion() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "a > b", Boolean.class, Set.of(), Map.of("a", Type.type(int.class), "b", Type.type(double.class)));
-        assertThat(eval.eval(Map.of("a", 1, "b", 2.0))).isFalse();
+                "weight > limit", Boolean.class, Set.of(), Map.of("weight", Type.type(int.class), "limit", Type.type(double.class)));
+        assertThat(eval.eval(Map.of("weight", 1, "limit", 2.0))).isFalse();
     }
 
     @Test
     void classLiteralCompiledComparison() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "a == String.class", Boolean.class, Set.of(), Map.of("a", Type.type(Class.class)));
-        assertThat(eval.eval(Map.of("a", String.class))).isTrue();
+                "kind == String.class", Boolean.class, Set.of(), Map.of("kind", Type.type(Class.class)));
+        assertThat(eval.eval(Map.of("kind", String.class))).isTrue();
     }
 
     @Test
     void bigIntegerWithZeroValue() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "a == 0I", Boolean.class, Set.of("java.math.BigInteger"), Map.of("a", Type.type(BigInteger.class)));
-        assertThat(eval.eval(Map.of("a", new BigInteger("0")))).isTrue();
+                "quantity == 0I", Boolean.class, Set.of("java.math.BigInteger"), Map.of("quantity", Type.type(BigInteger.class)));
+        assertThat(eval.eval(Map.of("quantity", new BigInteger("0")))).isTrue();
     }
 
     @Test
     void bigDecimalWithZeroValue() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "a == 0B", Boolean.class, Set.of("java.math.BigDecimal"), Map.of("a", Type.type(BigDecimal.class)));
-        assertThat(eval.eval(Map.of("a", new BigDecimal("0.0")))).isTrue();
+                "balance == 0B", Boolean.class, Set.of("java.math.BigDecimal"), Map.of("balance", Type.type(BigDecimal.class)));
+        assertThat(eval.eval(Map.of("balance", new BigDecimal("0.0")))).isTrue();
     }
 
 
     @Test
     void divisionType() {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapExpression(
-                "(a / 3).setScale(2, RoundingMode.HALF_UP)",
-                BigDecimal.class, Set.of("java.math.BigDecimal", "java.math.RoundingMode"), Map.of("a", Type.type(BigDecimal.class)));
-        assertThat(eval.eval(Map.of("a", new BigDecimal("3.0")))).isEqualTo(new BigDecimal("1.00"));
+                "(total / 3).setScale(2, RoundingMode.HALF_UP)",
+                BigDecimal.class, Set.of("java.math.BigDecimal", "java.math.RoundingMode"), Map.of("total", Type.type(BigDecimal.class)));
+        assertThat(eval.eval(Map.of("total", new BigDecimal("3.0")))).isEqualTo(new BigDecimal("1.00"));
     }
 
     @Test
     void primitiveNumberCoercionDuringDivisionShouldWorkOnBothSide() {
         Evaluator<Map<String, Object>, Void, Boolean> evalLeft = new MVEL().compileMapExpression(
-                "0.99 >= a / b", Boolean.class, Set.of(), Map.of("a", Type.type(int.class), "b", Type.type(int.class)));
-        assertThat(evalLeft.eval(Map.of("a", 1, "b", 2))).isTrue();
+                "0.99 >= cups / servings", Boolean.class, Set.of(), Map.of("cups", Type.type(int.class), "servings", Type.type(int.class)));
+        assertThat(evalLeft.eval(Map.of("cups", 1, "servings", 2))).isTrue();
 
         Evaluator<Map<String, Object>, Void, Boolean> evalRight = new MVEL().compileMapExpression(
-                "a / b < 0.99", Boolean.class, Set.of(), Map.of("a", Type.type(int.class), "b", Type.type(int.class)));
-        assertThat(evalRight.eval(Map.of("a", 1, "b", 2))).isTrue();
+                "cups / servings < 0.99", Boolean.class, Set.of(), Map.of("cups", Type.type(int.class), "servings", Type.type(int.class)));
+        assertThat(evalRight.eval(Map.of("cups", 1, "servings", 2))).isTrue();
 
         Evaluator<Map<String, Object>, Void, Boolean> evalDouble = new MVEL().compileMapExpression(
-                "c / d > 0", Boolean.class, Set.of(), Map.of("c", Type.type(double.class), "d", Type.type(double.class)));
-        assertThat(evalDouble.eval(Map.of("c", 1.0, "d", 2.0))).isTrue();
+                "liters / bottles > 0", Boolean.class, Set.of(), Map.of("liters", Type.type(double.class), "bottles", Type.type(double.class)));
+        assertThat(evalDouble.eval(Map.of("liters", 1.0, "bottles", 2.0))).isTrue();
     }
 
     @Test
@@ -542,13 +545,13 @@ public class TypeCoercionTest implements DualModeTest {
         assertThat(eval1.eval(Map.of())).isEqualTo(7.35);
 
         Evaluator<Map<String, Object>, Void, BigDecimal> eval2 = new MVEL().compileMapExpression(
-                "new BigDecimal(a) / new BigDecimal(\"0.5\")",
-                BigDecimal.class, Set.of("java.math.BigDecimal"), Map.of("a", Type.type(int.class)));
-        assertThat(eval2.eval(Map.of("a", 10)).intValue()).isEqualTo(20);
+                "new BigDecimal(quantity) / new BigDecimal(\"0.5\")",
+                BigDecimal.class, Set.of("java.math.BigDecimal"), Map.of("quantity", Type.type(int.class)));
+        assertThat(eval2.eval(Map.of("quantity", 10)).intValue()).isEqualTo(20);
 
         Evaluator<Map<String, Object>, Void, Double> eval3 = new MVEL().compileMapExpression(
-                "a / 0.5", Double.class, Set.of(), Map.of("a", Type.type(int.class)));
-        assertThat(eval3.eval(Map.of("a", 10)).intValue()).isEqualTo(20);
+                "quantity / 0.5", Double.class, Set.of(), Map.of("quantity", Type.type(int.class)));
+        assertThat(eval3.eval(Map.of("quantity", 10)).intValue()).isEqualTo(20);
     }
 
 
@@ -563,12 +566,12 @@ public class TypeCoercionTest implements DualModeTest {
     @Test
     void multiplyIntByDoubleCompiled() {
         Evaluator<Map<String, Object>, Void, Double> eval1 = new MVEL().compileMapExpression(
-                "i*d", Double.class, Set.of(), Map.of("i", Type.type(Integer.class), "d", Type.type(Double.class)));
-        assertThat(eval1.eval(Map.of("i", 10, "d", 0.3))).isEqualTo(3.0);
+                "quantity*ratio", Double.class, Set.of(), Map.of("quantity", Type.type(Integer.class), "ratio", Type.type(Double.class)));
+        assertThat(eval1.eval(Map.of("quantity", 10, "ratio", 0.3))).isEqualTo(3.0);
 
         Evaluator<Map<String, Object>, Void, Double> eval2 = new MVEL().compileMapExpression(
-                "i*0.3", Double.class, Set.of(), Map.of("i", Type.type(Integer.class)));
-        assertThat(eval2.eval(Map.of("i", 10))).isEqualTo(3.0);
+                "quantity*0.3", Double.class, Set.of(), Map.of("quantity", Type.type(Integer.class)));
+        assertThat(eval2.eval(Map.of("quantity", 10))).isEqualTo(3.0);
     }
 
     @Test
@@ -584,38 +587,38 @@ public class TypeCoercionTest implements DualModeTest {
 
     @Test
     void nullBigDecimalCompiled() {
-        analyzeBigDecimalOperation("a + b", new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"));
-        analyzeBigDecimalOperation("a + b", new BigDecimal("1"), null, null);
-        analyzeBigDecimalOperation("a + b", null, new BigDecimal("2"), null);
-        analyzeBigDecimalOperation("a + b", null, null, null);
+        analyzeBigDecimalOperation("price + discount", new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"));
+        analyzeBigDecimalOperation("price + discount", new BigDecimal("1"), null, null);
+        analyzeBigDecimalOperation("price + discount", null, new BigDecimal("2"), null);
+        analyzeBigDecimalOperation("price + discount", null, null, null);
 
-        analyzeBigDecimalOperation("a - b", new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("2"));
-        analyzeBigDecimalOperation("a - b", new BigDecimal("5"), null, null);
-        analyzeBigDecimalOperation("a - b", null, new BigDecimal("3"), null);
-        analyzeBigDecimalOperation("a - b", null, null, null);
+        analyzeBigDecimalOperation("price - discount", new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("2"));
+        analyzeBigDecimalOperation("price - discount", new BigDecimal("5"), null, null);
+        analyzeBigDecimalOperation("price - discount", null, new BigDecimal("3"), null);
+        analyzeBigDecimalOperation("price - discount", null, null, null);
 
-        analyzeBigDecimalOperation("a * b", new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("6"));
-        analyzeBigDecimalOperation("a * b", new BigDecimal("2"), null, null);
-        analyzeBigDecimalOperation("a * b", null, new BigDecimal("3"), null);
-        analyzeBigDecimalOperation("a * b", null, null, null);
+        analyzeBigDecimalOperation("price * discount", new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("6"));
+        analyzeBigDecimalOperation("price * discount", new BigDecimal("2"), null, null);
+        analyzeBigDecimalOperation("price * discount", null, new BigDecimal("3"), null);
+        analyzeBigDecimalOperation("price * discount", null, null, null);
 
-        analyzeBigDecimalOperation("a / b", new BigDecimal("6"), new BigDecimal("3"), new BigDecimal("2"));
-        analyzeBigDecimalOperation("a / b", new BigDecimal("6"), null, null);
-        analyzeBigDecimalOperation("a / b", null, new BigDecimal("3"), null);
-        analyzeBigDecimalOperation("a / b", null, null, null);
+        analyzeBigDecimalOperation("price / discount", new BigDecimal("6"), new BigDecimal("3"), new BigDecimal("2"));
+        analyzeBigDecimalOperation("price / discount", new BigDecimal("6"), null, null);
+        analyzeBigDecimalOperation("price / discount", null, new BigDecimal("3"), null);
+        analyzeBigDecimalOperation("price / discount", null, null, null);
     }
 
     @SuppressWarnings("unchecked")
-    private void analyzeBigDecimalOperation(String expression, BigDecimal a, BigDecimal b, BigDecimal expected) {
+    private void analyzeBigDecimalOperation(String expression, BigDecimal price, BigDecimal discount, BigDecimal expected) {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapExpression(
                 expression, BigDecimal.class, Set.of("java.math.BigDecimal"),
-                Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
+                Map.of("price", Type.type(BigDecimal.class), "discount", Type.type(BigDecimal.class)));
 
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", a);
-        vars.put("b", b);
+        vars.put("price", price);
+        vars.put("discount", discount);
 
-        if (a == null || b == null) {
+        if (price == null || discount == null) {
             assertThatThrownBy(() -> eval.eval(vars)).isInstanceOf(NullPointerException.class);
         } else {
             assertThat(eval.eval(vars)).isEqualTo(expected);
@@ -668,7 +671,7 @@ public class TypeCoercionTest implements DualModeTest {
 
     @Test
     void multiTypeVarDeclr3() {
-        assertThat(runTypesInference("int a = 52 * 3, b = 8, c = 16; return a + \",\" + b + \",\" + c;", new HashMap<>()))
+        assertThat(runTypesInference("int batches = 52 * 3, trays = 8, layers = 16; return batches + \",\" + trays + \",\" + layers;", new HashMap<>()))
                 .isEqualTo("156,8,16");
     }
 
@@ -823,21 +826,21 @@ public class TypeCoercionTest implements DualModeTest {
 
     @Test
     void staticTyping2() {
-        final int[] res = (int[]) runTypesInference("int x = 5; int y = 2; return new int[] { x, y };", new HashMap<>());
+        final int[] res = (int[]) runTypesInference("int width = 5; int height = 2; return new int[] { width, height };", new HashMap<>());
         assertThat(res).containsExactly(5, 2);
     }
 
     @Test
     // Regression: MVEL-190
     void toStringOnTypedVar() {
-        compileTypesInference("a.toString()", types("a", String.class));
+        compileTypesInference("label.toString()", types("label", String.class));
     }
 
     @Test
     void primitiveTypes() {
         final Map<String, Object> vars = new HashMap<>();
         vars.put("base", new Base());
-        assertThat(((Number) runTypesInference("int x = 5; x = x + base.intValue; return x;", vars)).intValue()).isEqualTo(15);
+        assertThat(((Number) runTypesInference("int count = 5; count = count + base.intValue; return count;", vars)).intValue()).isEqualTo(15);
     }
 
     @Test
@@ -860,18 +863,18 @@ public class TypeCoercionTest implements DualModeTest {
     void typeCoercionFromTypesInference() {
         final Map<String, Object> vars = new HashMap<>();
         vars.put("base", new Base());
-        final Number x = (Number) runTypesInference("java.math.BigInteger x = new java.math.BigInteger( \"5\" );"
-                + " return x + base.intValue;", vars);
-        assertThat(x.intValue()).isEqualTo(15);
+        final Number weight = (Number) runTypesInference("java.math.BigInteger weight = new java.math.BigInteger( \"5\" );"
+                + " return weight + base.intValue;", vars);
+        assertThat(weight.intValue()).isEqualTo(15);
     }
 
     @Test
     void typeCoercion2FromTypesInference() {
         final Map<String, Object> vars = new HashMap<>();
         vars.put("base", new Base());
-        final Number x = (Number) runTypesInference("java.math.BigInteger x = new java.math.BigInteger( \"5\" );"
-                + " return x + base.intValue;", vars);
-        assertThat(x.intValue()).isEqualTo(15);
+        final Number weight = (Number) runTypesInference("java.math.BigInteger weight = new java.math.BigInteger( \"5\" );"
+                + " return weight + base.intValue;", vars);
+        assertThat(weight.intValue()).isEqualTo(15);
     }
 
     @Test

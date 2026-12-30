@@ -20,6 +20,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Bitwise operators through the lens of file permission flags — read, write, execute masks
+ * combined, tested, and shifted as an OS permission system would.
+ */
 public class BitwiseTest implements DualModeTest {
 
 
@@ -30,7 +34,7 @@ public class BitwiseTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bitwiseAndInt(ExecutionMode mode) {
-        Object result = eval(mode, "a & b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
+        Object result = eval(mode, "permissions & mask", new HashMap<>(Map.of("permissions", 0xFF, "mask", 0x0F)));
         assertThat(result).isEqualTo(0x0F);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
@@ -38,7 +42,7 @@ public class BitwiseTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bitwiseOrInt(ExecutionMode mode) {
-        Object result = eval(mode, "a | b", new HashMap<>(Map.of("a", 0xF0, "b", 0x0F)));
+        Object result = eval(mode, "permissions | mask", new HashMap<>(Map.of("permissions", 0xF0, "mask", 0x0F)));
         assertThat(result).isEqualTo(0xFF);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
@@ -46,7 +50,7 @@ public class BitwiseTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bitwiseXorInt(ExecutionMode mode) {
-        Object result = eval(mode, "a ^ b", new HashMap<>(Map.of("a", 0xFF, "b", 0x0F)));
+        Object result = eval(mode, "permissions ^ mask", new HashMap<>(Map.of("permissions", 0xFF, "mask", 0x0F)));
         assertThat(result).isEqualTo(0xF0);
         assertThat(result.getClass()).isEqualTo(Integer.class);
     }
@@ -54,7 +58,7 @@ public class BitwiseTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void bitwiseAndLongWidens(ExecutionMode mode) {
-        Object result = eval(mode, "a & b", new HashMap<>(Map.of("a", 0xFFL, "b", 0x0F)));
+        Object result = eval(mode, "permissions & mask", new HashMap<>(Map.of("permissions", 0xFFL, "mask", 0x0F)));
         assertThat(result).isEqualTo(0x0FL);
         assertThat(result.getClass()).isEqualTo(Long.class);
     }
@@ -203,9 +207,9 @@ public class BitwiseTest implements DualModeTest {
         assertThat(eval1.eval(Map.of())).isEqualTo(1L << 65536L);
 
         Evaluator<Map<String, Object>, Void, Long> eval2 = new MVEL().compileMapExpression(
-                "one << shift", Long.class, Set.of(),
-                Map.of("one", Type.type(Integer.class), "shift", Type.type(Long.class)));
-        assertThat(eval2.eval(Map.of("one", 1, "shift", 65536L))).isEqualTo(1L << 65536L);
+                "bit << position", Long.class, Set.of(),
+                Map.of("bit", Type.type(Integer.class), "position", Type.type(Long.class)));
+        assertThat(eval2.eval(Map.of("bit", 1, "position", 65536L))).isEqualTo(1L << 65536L);
     }
 
     @ParameterizedTest

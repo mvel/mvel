@@ -126,20 +126,20 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void booleanStrAppend(ExecutionMode mode) {
-        assertEval(mode, "\"foo\" + true", "footrue");
+        assertEval(mode, "\"active: \" + true", "active: true");
     }
 // --- String concatenation and escaping (from PropertyAccessTest) ---
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void strAppend(ExecutionMode mode) {
-        assertEval(mode, "\"foo\" + \"bar\" + \"car\"", "foobarcar");
+        assertEval(mode, "\"New\" + \"York\" + \"City\"", "NewYorkCity");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void strAppendMixed(ExecutionMode mode) {
-        assertEval(mode, "\"foobar\" + \"car\" + 1", "foobarcar1");
+        assertEval(mode, "\"order\" + \"total\" + 1", "ordertotal1");
     }
 
     @ParameterizedTest
@@ -171,21 +171,21 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void nesting(ExecutionMode mode) {
-        assertThat(mode.eval("new String(new String(new String(\"foo\")))", Set.of(), new HashMap<>())).isEqualTo("foo");
+        assertThat(mode.eval("new String(new String(new String(\"hello\")))", Set.of(), new HashMap<>())).isEqualTo("hello");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringConcatWithEscapedApostrophe(ExecutionMode mode) {
         assertThat(mode.eval("ArrayList<String> strings = new ArrayList<String>(); "
-                + "strings.add(new String(\"foo\")); return strings.get(0);",
-                Set.of("java.util.ArrayList"), new HashMap<>())).isEqualTo("foo");
+                + "strings.add(new String(\"hello\")); return strings.get(0);",
+                Set.of("java.util.ArrayList"), new HashMap<>())).isEqualTo("hello");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringIndex(ExecutionMode mode) {
-        assertThat(mode.eval("String s = \"foobar\"; return s.charAt(4) == 'a';", Set.of(), new HashMap<>())).isEqualTo(true);
+        assertThat(mode.eval("String city = \"London\"; return city.charAt(4) == 'o';", Set.of(), new HashMap<>())).isEqualTo(true);
     }
 
     @ParameterizedTest
@@ -199,7 +199,7 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void concatWithLineBreaks(ExecutionMode mode) {
-        assertThat(mode.eval("\"foo\"+\n\"bar\"", Set.of(), new HashMap<>())).isEqualTo("foobar");
+        assertThat(mode.eval("\"good\"+\n\"morning\"", Set.of(), new HashMap<>())).isEqualTo("goodmorning");
     }
 
     @ParameterizedTest
@@ -257,7 +257,7 @@ public class StringTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void toUpperCaseOnLiteral(ExecutionMode mode) {
-        assertThat(mode.eval("\"foobar\".toUpperCase()", Set.of(), new HashMap<>())).isEqualTo("FOOBAR");
+        assertThat(mode.eval("\"urgent\".toUpperCase()", Set.of(), new HashMap<>())).isEqualTo("URGENT");
     }
 
     @ParameterizedTest

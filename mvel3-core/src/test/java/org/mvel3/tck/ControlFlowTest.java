@@ -27,6 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Control flow with a hospital triage theme: patients, vitals, wards, severity levels.
+ */
 public class ControlFlowTest implements DualModeTest {
 
     @BeforeAll
@@ -98,7 +101,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void ternaryWithExpression(ExecutionMode mode) {
-        assertEval(mode, "x > 5 ? \"big\" : \"small\"", Map.of("x", 10), "big");
+        assertEval(mode, "painLevel > 5 ? \"severe\" : \"mild\"", Map.of("painLevel", 10), "severe");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -108,31 +111,31 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockBodyLambdaNestedIfReturn(ExecutionMode mode) {
-        Map<String, Object> vars1 = new HashMap<>(Map.of("a", true, "b", true));
+        Map<String, Object> vars1 = new HashMap<>(Map.of("isEmergency", true, "needsImaging", true));
         assertThat(eval(mode, 
-                "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars1))
+                "{ if (isEmergency) { if (needsImaging) { return 1; } return 2; } return 3; }", vars1))
                 .isEqualTo(1);
 
-        Map<String, Object> vars2 = new HashMap<>(Map.of("a", true, "b", false));
+        Map<String, Object> vars2 = new HashMap<>(Map.of("isEmergency", true, "needsImaging", false));
         assertThat(eval(mode, 
-                "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars2))
+                "{ if (isEmergency) { if (needsImaging) { return 1; } return 2; } return 3; }", vars2))
                 .isEqualTo(2);
 
-        Map<String, Object> vars3 = new HashMap<>(Map.of("a", false, "b", true));
+        Map<String, Object> vars3 = new HashMap<>(Map.of("isEmergency", false, "needsImaging", true));
         assertThat(eval(mode, 
-                "{ if (a) { if (b) { return 1; } return 2; } return 3; }", vars3))
+                "{ if (isEmergency) { if (needsImaging) { return 1; } return 2; } return 3; }", vars3))
                 .isEqualTo(3);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockCompletionValue(ExecutionMode mode) {
-        assertThat(eval(mode, "{ x = 1; x + 2; }", new HashMap<>()))
+        assertThat(eval(mode, "{ doseCount = 1; doseCount + 2; }", new HashMap<>()))
                 .isEqualTo(3);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void topLevelBlockWithLocalVar(ExecutionMode mode) {
-        assertThat(eval(mode, "{ int x = 5; x + 1; }", new HashMap<>()))
+        assertThat(eval(mode, "{ int doseCount = 5; doseCount + 1; }", new HashMap<>()))
                 .isEqualTo(6);
     }
     @ParameterizedTest
@@ -145,24 +148,24 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @EnumSource(ExecutionMode.class)
     void topLevelBlockReturnShortCircuits(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("result", new java.util.ArrayList<>());
+        vars.put("log", new java.util.ArrayList<>());
         assertThat(eval(mode, 
-                "{ result.add(1); return 99; result.add(2); }", vars))
+                "{ log.add(1); return 99; log.add(2); }", vars))
                 .isEqualTo(99);
-        assertThat(vars.get("result")).isEqualTo(List.of(1));
+        assertThat(vars.get("log")).isEqualTo(List.of(1));
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void varDeclarationInBlock(ExecutionMode mode) {
         assertThat(eval(mode, 
-                "{ var x = 10; var y = 20; x + y; }", new HashMap<>()))
+                "{ var heartRate = 10; var respRate = 20; heartRate + respRate; }", new HashMap<>()))
                 .isEqualTo(30);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void multipleVarDeclarationsInOneStatement(ExecutionMode mode) {
         assertThat(eval(mode, 
-                "{ int x = 3, y = 4; x + y; }", new HashMap<>()))
+                "{ int heartRate = 3, respRate = 4; heartRate + respRate; }", new HashMap<>()))
                 .isEqualTo(7);
     }
     @ParameterizedTest
@@ -174,7 +177,7 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void blockWithOnlyLocalVarDeclaration(ExecutionMode mode) {
-        assertThat(eval(mode, "{ int x = 42; }", new HashMap<>()))
+        assertThat(eval(mode, "{ int heartRate = 42; }", new HashMap<>()))
                 .isEqualTo(42);
     }
     @ParameterizedTest
@@ -214,63 +217,63 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @EnumSource(ExecutionMode.class)
     void enhancedForLoop(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("list", List.of(1, 2, 3, 4, 5));
-        vars.put("sum", 0);
-        eval(mode, "{ for (int x : list) { sum += x; } }", vars);
-        assertThat(vars.get("sum")).isEqualTo(15);
+        vars.put("vitals", List.of(1, 2, 3, 4, 5));
+        vars.put("total", 0);
+        eval(mode, "{ for (int reading : vitals) { total += reading; } }", vars);
+        assertThat(vars.get("total")).isEqualTo(15);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForWithBreak(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("list", List.of(1, 2, 3, 4, 5));
-        vars.put("sum", 0);
+        vars.put("vitals", List.of(1, 2, 3, 4, 5));
+        vars.put("total", 0);
         eval(mode, 
-                "{ for (int x : list) { if (x > 3) { break; } sum += x; } }", vars);
-        assertThat(vars.get("sum")).isEqualTo(6);
+                "{ for (int reading : vitals) { if (reading > 3) { break; } total += reading; } }", vars);
+        assertThat(vars.get("total")).isEqualTo(6);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForWithVar(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("list", List.of("a", "b", "c"));
-        vars.put("result", new java.util.ArrayList<>());
+        vars.put("wards", List.of("emergency", "pediatric", "cardiac"));
+        vars.put("labels", new java.util.ArrayList<>());
         eval(mode, 
-                "{ for (var x : list) { result.add(x.toUpperCase()); } }", vars);
-        assertThat(vars.get("result")).isEqualTo(List.of("A", "B", "C"));
+                "{ for (var ward : wards) { labels.add(ward.toUpperCase()); } }", vars);
+        assertThat(vars.get("labels")).isEqualTo(List.of("EMERGENCY", "PEDIATRIC", "CARDIAC"));
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void enhancedForOverPrimitiveArray(ExecutionMode mode) {
 
         Map<String, Object> vars = new HashMap<>();
-        vars.put("arr", new int[]{10, 20, 30});
-        vars.put("sum", 0);
+        vars.put("readings", new int[]{10, 20, 30});
+        vars.put("total", 0);
         eval(mode, 
-                "{ for (int x : arr) { sum += x; } }", vars);
-        assertThat(vars.get("sum")).isEqualTo(60);
+                "{ for (int reading : readings) { total += reading; } }", vars);
+        assertThat(vars.get("total")).isEqualTo(60);
     }
 // --- forEach from CollectionTest ---
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forEachSumArray(ExecutionMode mode) {
-        assertEval(mode, "var total = 0; var a = new int[] {1,2,3}; for (var item : a) { total += item; } return total;", 6);
+        assertEval(mode, "var total = 0; var readings = new int[] {1,2,3}; for (var reading : readings) { total += reading; } return total;", 6);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forEachEarlyReturn(ExecutionMode mode) {
-        assertEval(mode, "var a = new int[] {1,2,3}; for (var i : a) { if (i == 1) { return true; } } return false;", true);
+        assertEval(mode, "var readings = new int[] {1,2,3}; for (var reading : readings) { if (reading == 1) { return true; } } return false;", true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void forEachWithIfElseChain(ExecutionMode mode) {
-        assertEval(mode, "var a = new int[] {1,2,3,4}; var builder = \"\"; for (var i : a) {"
-                         + " if (i == 1) { builder += \"One\"; } else if (i == 2) { builder += \"Two\"; } "
-                         + "else if (i == 3) { builder += \"Three\"; } else { builder += \"Four\"; }"
-                         + "} return builder;", "OneTwoThreeFour");
+        assertEval(mode, "var levels = new int[] {1,2,3,4}; var report = \"\"; for (var level : levels) {"
+                         + " if (level == 1) { report += \"Critical\"; } else if (level == 2) { report += \"Serious\"; } "
+                         + "else if (level == 3) { report += \"Moderate\"; } else { report += \"Minor\"; }"
+                         + "} return report;", "CriticalSeriousModerateMinor");
     }
 
     @ParameterizedTest
@@ -294,165 +297,165 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void whileLoop(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
-        eval(mode, "{ while (x < 5) { sum += x; x++; } }", vars);
-        assertThat(vars.get("sum")).isEqualTo(10);
+        Map<String, Object> vars = new HashMap<>(Map.of("doseCount", 0, "totalDose", 0));
+        eval(mode, "{ while (doseCount < 5) { totalDose += doseCount; doseCount++; } }", vars);
+        assertThat(vars.get("totalDose")).isEqualTo(10);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void whileWithBreak(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
+        Map<String, Object> vars = new HashMap<>(Map.of("doseCount", 0, "totalDose", 0));
         eval(mode, 
-                "{ while (true) { if (x >= 5) { break; } sum += x; x++; } }", vars);
-        assertThat(vars.get("sum")).isEqualTo(10);
+                "{ while (true) { if (doseCount >= 5) { break; } totalDose += doseCount; doseCount++; } }", vars);
+        assertThat(vars.get("totalDose")).isEqualTo(10);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void doWhileLoop(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0, "sum", 0));
-        eval(mode, "{ do { sum += x; x++; } while (x < 5); }", vars);
-        assertThat(vars.get("sum")).isEqualTo(10);
+        Map<String, Object> vars = new HashMap<>(Map.of("doseCount", 0, "totalDose", 0));
+        eval(mode, "{ do { totalDose += doseCount; doseCount++; } while (doseCount < 5); }", vars);
+        assertThat(vars.get("totalDose")).isEqualTo(10);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void doWhileExecutesAtLeastOnce(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 0));
-        eval(mode, "{ do { x = 42; } while (false); }", vars);
-        assertThat(vars.get("x")).isEqualTo(42);
+        Map<String, Object> vars = new HashMap<>(Map.of("heartRate", 0));
+        eval(mode, "{ do { heartRate = 42; } while (false); }", vars);
+        assertThat(vars.get("heartRate")).isEqualTo(42);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchMatchesCorrectCase(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 2, "result", ""));
+        Map<String, Object> vars = new HashMap<>(Map.of("triageLevel", 2, "outcome", ""));
         eval(mode, 
-                "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; case 3: result = \"three\"; break; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("two");
+                "{ switch (triageLevel) { case 1: outcome = \"immediate\"; break; case 2: outcome = \"urgent\"; break; case 3: outcome = \"delayed\"; break; } }", vars);
+        assertThat(vars.get("outcome")).isEqualTo("urgent");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchDefaultWhenNoMatch(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 99, "result", ""));
+        Map<String, Object> vars = new HashMap<>(Map.of("triageLevel", 99, "outcome", ""));
         eval(mode, 
-                "{ switch (x) { case 1: result = \"one\"; break; default: result = \"other\"; break; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("other");
+                "{ switch (triageLevel) { case 1: outcome = \"immediate\"; break; default: outcome = \"routine\"; break; } }", vars);
+        assertThat(vars.get("outcome")).isEqualTo("routine");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchEmptyLabelFallThrough(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "result", ""));
+        Map<String, Object> vars = new HashMap<>(Map.of("triageLevel", 1, "outcome", ""));
         eval(mode, 
-                "{ switch (x) { case 1: case 2: result = \"one or two\"; break; case 3: result = \"three\"; break; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("one or two");
+                "{ switch (triageLevel) { case 1: case 2: outcome = \"immediate or urgent\"; break; case 3: outcome = \"delayed\"; break; } }", vars);
+        assertThat(vars.get("outcome")).isEqualTo("immediate or urgent");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchFallThroughExecutesBothBlocks(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 1, "count", 0));
+        Map<String, Object> vars = new HashMap<>(Map.of("triageLevel", 1, "alertCount", 0));
         eval(mode, 
-                "{ switch (x) { case 1: count = count + 10; case 2: count = count + 1; break; case 3: count = count + 100; break; } }", vars);
-        assertThat(vars.get("count")).isEqualTo(11);
+                "{ switch (triageLevel) { case 1: alertCount = alertCount + 10; case 2: alertCount = alertCount + 1; break; case 3: alertCount = alertCount + 100; break; } }", vars);
+        assertThat(vars.get("alertCount")).isEqualTo(11);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchWithStringSelector(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("s", "hello", "result", 0));
+        Map<String, Object> vars = new HashMap<>(Map.of("symptom", "fever", "priority", 0));
         eval(mode, 
-                "{ switch (s) { case \"hello\": result = 1; break; case \"world\": result = 2; break; } }", vars);
-        assertThat(vars.get("result")).isEqualTo(1);
+                "{ switch (symptom) { case \"fever\": priority = 1; break; case \"cough\": priority = 2; break; } }", vars);
+        assertThat(vars.get("priority")).isEqualTo(1);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void switchNoMatchLeavesUnchanged(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("x", 5, "result", "none"));
+        Map<String, Object> vars = new HashMap<>(Map.of("triageLevel", 5, "outcome", "unassessed"));
         eval(mode, 
-                "{ switch (x) { case 1: result = \"one\"; break; case 2: result = \"two\"; break; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("none");
+                "{ switch (triageLevel) { case 1: outcome = \"immediate\"; break; case 2: outcome = \"urgent\"; break; } }", vars);
+        assertThat(vars.get("outcome")).isEqualTo("unassessed");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchNoException(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
+        Map<String, Object> vars = new HashMap<>(Map.of("status", ""));
         eval(mode, 
-                "{ try { result = \"tried\"; } catch (Exception e) { result = \"caught\"; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("tried");
+                "{ try { status = \"treated\"; } catch (Exception e) { status = \"escalated\"; } }", vars);
+        assertThat(vars.get("status")).isEqualTo("treated");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchCatchesException(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("result", ""));
-        vars.put("obj", null);
+        Map<String, Object> vars = new HashMap<>(Map.of("status", ""));
+        vars.put("sensor", null);
         eval(mode, 
-                "{ try { obj.toString(); result = \"not reached\"; } catch (Exception e) { result = \"caught\"; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("caught");
+                "{ try { sensor.toString(); status = \"not reached\"; } catch (Exception e) { status = \"escalated\"; } }", vars);
+        assertThat(vars.get("status")).isEqualTo("escalated");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryFinallyAlwaysRuns(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
+        Map<String, Object> vars = new HashMap<>(Map.of("status", "", "discharged", false));
         eval(mode, 
-                "{ try { result = \"tried\"; } finally { cleanup = true; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("tried");
-        assertThat(vars.get("cleanup")).isEqualTo(true);
+                "{ try { status = \"treated\"; } finally { discharged = true; } }", vars);
+        assertThat(vars.get("status")).isEqualTo("treated");
+        assertThat(vars.get("discharged")).isEqualTo(true);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchFinallyAllExecute(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("result", "", "cleanup", false));
-        vars.put("obj", null);
+        Map<String, Object> vars = new HashMap<>(Map.of("status", "", "discharged", false));
+        vars.put("sensor", null);
         eval(mode, 
-                "{ try { obj.toString(); } catch (Exception e) { result = \"caught\"; } finally { cleanup = true; } }", vars);
-        assertThat(vars.get("result")).isEqualTo("caught");
-        assertThat(vars.get("cleanup")).isEqualTo(true);
+                "{ try { sensor.toString(); } catch (Exception e) { status = \"escalated\"; } finally { discharged = true; } }", vars);
+        assertThat(vars.get("status")).isEqualTo("escalated");
+        assertThat(vars.get("discharged")).isEqualTo(true);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void tryCatchExceptionVariableAccessible(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("msg", ""));
+        Map<String, Object> vars = new HashMap<>(Map.of("errorDetail", ""));
         eval(mode, 
-                "{ try { throw \"boom\"; } catch (Exception e) { msg = e.getMessage(); } }", vars);
-        assertThat(vars.get("msg")).isEqualTo("boom");
+                "{ try { throw \"sensor failure\"; } catch (Exception e) { errorDetail = e.getMessage(); } }", vars);
+        assertThat(vars.get("errorDetail")).isEqualTo("sensor failure");
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenExceptionPropagates(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "caught", false));
-        vars.put("obj", null);
+        Map<String, Object> vars = new HashMap<>(Map.of("discharged", false, "handled", false));
+        vars.put("sensor", null);
         eval(mode, 
-                "{ try { try { obj.toString(); } finally { cleanup = true; } } catch (Exception e) { caught = true; } }", vars);
-        assertThat(vars.get("cleanup")).isEqualTo(true);
-        assertThat(vars.get("caught")).isEqualTo(true);
+                "{ try { try { sensor.toString(); } finally { discharged = true; } } catch (Exception e) { handled = true; } }", vars);
+        assertThat(vars.get("discharged")).isEqualTo(true);
+        assertThat(vars.get("handled")).isEqualTo(true);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenCatchBodyReturns(ExecutionMode mode) {
 
-        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
-        vars.put("obj", null);
+        Map<String, Object> vars = new HashMap<>(Map.of("discharged", false));
+        vars.put("sensor", null);
         Object result = eval(mode, 
-                "{ try { obj.toString(); } catch (Exception e) { cleanup = true; return 42; } finally { cleanup = cleanup; } }", vars);
+                "{ try { sensor.toString(); } catch (Exception e) { discharged = true; return 42; } finally { discharged = discharged; } }", vars);
         assertThat(result).isEqualTo(42);
-        assertThat(vars.get("cleanup")).isEqualTo(true);
+        assertThat(vars.get("discharged")).isEqualTo(true);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsWhenCatchBodyThrows(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false, "outerCaught", false));
-        vars.put("obj", null);
+        Map<String, Object> vars = new HashMap<>(Map.of("discharged", false, "outerHandled", false));
+        vars.put("sensor", null);
         eval(mode, 
-                "{ try { try { obj.toString(); } catch (Exception e) { throw \"rethrown\"; } finally { cleanup = true; } } catch (Exception e) { outerCaught = true; } }", vars);
-        assertThat(vars.get("cleanup")).isEqualTo(true);
-        assertThat(vars.get("outerCaught")).isEqualTo(true);
+                "{ try { try { sensor.toString(); } catch (Exception e) { throw \"rethrown\"; } finally { discharged = true; } } catch (Exception e) { outerHandled = true; } }", vars);
+        assertThat(vars.get("discharged")).isEqualTo(true);
+        assertThat(vars.get("outerHandled")).isEqualTo(true);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -464,10 +467,10 @@ private static Object ternary(ExecutionMode mode, String expression, boolean tes
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void finallyRunsOnReturn(ExecutionMode mode) {
-        Map<String, Object> vars = new HashMap<>(Map.of("cleanup", false));
+        Map<String, Object> vars = new HashMap<>(Map.of("discharged", false));
         eval(mode, 
-                "{ try { return 42; } finally { cleanup = true; } }", vars);
-        assertThat(vars.get("cleanup")).isEqualTo(true);
+                "{ try { return 42; } finally { discharged = true; } }", vars);
+        assertThat(vars.get("discharged")).isEqualTo(true);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -557,13 +560,13 @@ void simpleIfStatement(ExecutionMode mode) {
     @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void emptyIfBlock(ExecutionMode mode) {
-    assertEvalCF(mode, "var a = 5; if (a == 5) { } return a;", 5);
+    assertEvalCF(mode, "var heartRate = 5; if (heartRate == 5) { } return heartRate;", 5);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void emptyIfBlockNoSpaces(ExecutionMode mode) {
-    assertEvalCF(mode, "var a=5;if(a==5){}return a;", 5);
+    assertEvalCF(mode, "var heartRate=5;if(heartRate==5){}return heartRate;", 5);
 }
 
 @ParameterizedTest
@@ -611,37 +614,37 @@ void compactIfElse(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void doLoop(ExecutionMode mode) {
-    assertEvalCF(mode, "int i = 0; do { i++; } while (i != 10); return i;", 10);
+    assertEvalCF(mode, "int doseCount = 0; do { doseCount++; } while (doseCount != 10); return doseCount;", 10);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void doLoopUntil(ExecutionMode mode) {
-    assertEvalCF(mode, "int i=100;do{i--;}while(!(i==50)); return i;", 50);
+    assertEvalCF(mode, "int heartRate=100;do{heartRate--;}while(!(heartRate==50)); return heartRate;", 50);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forLoopString(ExecutionMode mode) {
-    assertEvalCF(mode, "String str = \"\"; for(int i=0;i<6;i++) { str += i; } return str;", "012345");
+    assertEvalCF(mode, "String log = \"\"; for(int step=0;step<6;step++) { log += step; } return log;", "012345");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forLoopStringNoSpaces(ExecutionMode mode) {
-    assertEvalCF(mode, "String str=\"\";for(int i=0;i<6;i++){str+=i;}return str;", "012345");
+    assertEvalCF(mode, "String log=\"\";for(int step=0;step<6;step++){log+=step;}return log;", "012345");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void untilLoop(ExecutionMode mode) {
-    assertEvalCF(mode, "String str = \"\"; int i = 0; while (!(i == 6)) { str += i++; } return str;", "012345");
+    assertEvalCF(mode, "String log = \"\"; int step = 0; while (!(step == 6)) { log += step++; } return log;", "012345");
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forLoopWithVar(ExecutionMode mode) {
-    assertEvalCF(mode, "int height = 100; int j = 0; for (int i = 0; i < height; i++) { j++; } return j;", 100);
+    assertEvalCF(mode, "int capacity = 100; int filled = 0; for (int bed = 0; bed < capacity; bed++) { filled++; } return filled;", 100);
 }
 
 @ParameterizedTest
@@ -653,13 +656,13 @@ void emptyLoopSemantics(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void loopWithEscape(ExecutionMode mode) {
-    assertEvalCF(mode, "int x = 0; for (; x < 10000; x++) {} return x;", 10000);
+    assertEvalCF(mode, "int count = 0; for (; count < 10000; count++) {} return count;", 10000);
 }
 
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void staticallyTypedItemInForEach(ExecutionMode mode) {
-    assertEvalCF(mode, "java.lang.StringBuffer sbuf = new java.lang.StringBuffer(); for (int i : new int[] { 1,2,3,4 }) { sbuf.append(i); } return sbuf.toString();", "1234");
+    assertEvalCF(mode, "java.lang.StringBuffer log = new java.lang.StringBuffer(); for (int reading : new int[] { 1,2,3,4 }) { log.append(reading); } return log.toString();", "1234");
 }
 
 @ParameterizedTest
@@ -694,7 +697,7 @@ void calculateAge(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void forInitializerScope(ExecutionMode mode) {
-    assertThat(evalCF(mode, "for (int i = 0; i < 10; i++) { String s = \"fop\"; }\nfor (int i = 0; i < 10; i++) { String s = \"foo\"; }\nreturn null;")).isNull();
+    assertThat(evalCF(mode, "for (int i = 0; i < 10; i++) { String ward = \"east\"; }\nfor (int i = 0; i < 10; i++) { String ward = \"west\"; }\nreturn null;")).isNull();
 }
 
 @ParameterizedTest
@@ -706,7 +709,7 @@ void forEachTerminateFlow(ExecutionMode mode) {
     @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void listConcatViaAddAll(ExecutionMode mode) {
-    assertEvalCF(mode, "var x = 1; var y = 2; List<Integer> l = new ArrayList<>(); l.add(x); l.add(y); l.addAll([3, 4]); return l;", Arrays.asList(1, 2, 3, 4));
+    assertEvalCF(mode, "var systolic = 1; var diastolic = 2; List<Integer> vitals = new ArrayList<>(); vitals.add(systolic); vitals.add(diastolic); vitals.addAll([3, 4]); return vitals;", Arrays.asList(1, 2, 3, 4));
 }
 @Test
 void qualifiedForLoop() {
@@ -743,7 +746,7 @@ void nestedMethodCall() {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void noScopeLeakage(ExecutionMode mode) {
-    String ex = "if (true) { var i = 0; } return i;";
+    String ex = "if (true) { var bedCount = 0; } return bedCount;";
     assertThatThrownBy(() -> evalCF(mode, ex, new HashMap<>()))
             .isInstanceOf(Exception.class);
 }
@@ -751,7 +754,7 @@ void noScopeLeakage(ExecutionMode mode) {
 @ParameterizedTest
 @EnumSource(ExecutionMode.class)
 void variableVisibleInsideScope(ExecutionMode mode) {
-    String ex = "if (true) { var i = 7; return i; } return 0;";
+    String ex = "if (true) { var bedCount = 7; return bedCount; } return 0;";
     assertEvalCF(mode, ex, new HashMap<>(), 7);
 }
 

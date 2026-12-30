@@ -31,22 +31,22 @@ class CastAndConversionTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void castIntToDouble(ExecutionMode mode) {
-        assertThat(eval(mode, "(double) x",
-                                                  new HashMap<>(Map.of("x", 42))))
+        assertThat(eval(mode, "(double) price",
+                                                  new HashMap<>(Map.of("price", 42))))
                 .isEqualTo(42.0);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void castDoubleToInt(ExecutionMode mode) {
-        assertThat(eval(mode, "(int) x",
-                                                  new HashMap<>(Map.of("x", 3.14))))
+        assertThat(eval(mode, "(int) temperature",
+                                                  new HashMap<>(Map.of("temperature", 3.14))))
                 .isEqualTo(3);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void castToString(ExecutionMode mode) {
-        assertThat(eval(mode, "(String) x",
-                                                  new HashMap<>(Map.of("x", 42))))
+        assertThat(eval(mode, "(String) errorCode",
+                                                  new HashMap<>(Map.of("errorCode", 42))))
                 .isEqualTo("42");
     }
 

@@ -51,8 +51,8 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void newInitializedStringArray(ExecutionMode mode) {
-        Object result = eval(mode, "new String[]{\"a\", \"b\", \"c\"}", new HashMap<>());
-        assertThat(result).isEqualTo(new String[]{"a", "b", "c"});
+        Object result = eval(mode, "new String[]{\"apple\", \"banana\", \"cherry\"}", new HashMap<>());
+        assertThat(result).isEqualTo(new String[]{"apple", "banana", "cherry"});
     }
 
     @ParameterizedTest
@@ -73,8 +73,8 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void newObjectArrayWithMixedTypes(ExecutionMode mode) {
-        Object result = eval(mode, "new Object[]{1, \"two\", 3.0}", new HashMap<>());
-        assertThat(result).isEqualTo(new Object[]{1, "two", 3.0});
+        Object result = eval(mode, "new Object[]{1, \"kg\", 3.0}", new HashMap<>());
+        assertThat(result).isEqualTo(new Object[]{1, "kg", 3.0});
     }
 
     @ParameterizedTest
@@ -93,7 +93,7 @@ public class ArrayTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void arrayCreationWithLength(ExecutionMode mode) {
         Set<String> imports = collectionImports();
-        assertThat(mode.eval("Array.getLength(new String[] {\"foo\", \"bar\"})", imports, new HashMap<>())).isEqualTo(2);
+        assertThat(mode.eval("Array.getLength(new String[] {\"red\", \"blue\"})", imports, new HashMap<>())).isEqualTo(2);
     }
 
     // --- Sized array creation ---
@@ -107,7 +107,7 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void newStringArrayVerifyLength(ExecutionMode mode) {
-        assertEval(mode, "var xStr = new String[5]; return xStr.length == 5;", true);
+        assertEval(mode, "var slots = new String[5]; return slots.length == 5;", true);
     }
 
     @ParameterizedTest
@@ -144,13 +144,13 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void arrayAccessorAssign(ExecutionMode mode) {
-        assertEval(mode, "var a = new String[] {\"f00\", \"bar\"}; a[0] = \"foo\"; return a[0];", "foo");
+        assertEval(mode, "var colors = new String[] {\"grey\", \"blue\"}; colors[0] = \"red\"; return colors[0];", "red");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void inlineArrayIndexAccess(ExecutionMode mode) {
-        assertEval(mode, "new String[] {\"foo\", \"test\"}[1]", "test");
+        assertEval(mode, "new String[] {\"first\", \"second\"}[1]", "second");
     }
 
     // --- Array initialization ---
@@ -158,8 +158,8 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void arrayDefinitionWithInitializer(ExecutionMode mode) {
-        String[] results = (String[]) eval(mode, "new String[] { \"foo\", \"bar\" }");
-        assertThat(results).containsExactly("foo", "bar");
+        String[] results = (String[]) eval(mode, "new String[] { \"maple\", \"oak\" }");
+        assertThat(results).containsExactly("maple", "oak");
     }
 
     @ParameterizedTest
@@ -216,7 +216,7 @@ public class ArrayTest implements DualModeTest {
     void arrayCoercion(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("base", new Base());
-        assertEval(mode, "return base.funMethod(new String[] {\"gonk\", \"foo\"});", vars, "gonk");
+        assertEval(mode, "return base.funMethod(new String[] {\"alpha\", \"beta\"});", vars, "alpha");
     }
 
     @ParameterizedTest
@@ -249,13 +249,13 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringArray2dAssignAndAccess(ExecutionMode mode) {
-        assertEval(mode, "var xStr = new String[5][5]; xStr[4][0] = \"foo\"; return xStr[4][0];", "foo");
+        assertEval(mode, "var grid = new String[5][5]; grid[4][0] = \"occupied\"; return grid[4][0];", "occupied");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringArray2dInnerLength(ExecutionMode mode) {
-        assertEval(mode, "var xStr = new String[5][10]; xStr[4][0] = \"foo\"; return xStr[4].length;", 10);
+        assertEval(mode, "var grid = new String[5][10]; grid[4][0] = \"occupied\"; return grid[4].length;", 10);
     }
 
     @ParameterizedTest
@@ -387,13 +387,13 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mvelArrayTypeStringE2E(ExecutionMode mode) {
-        assertEval(mode, "[String] x = [\"a\", \"b\"]; return x;", new String[]{"a", "b"});
+        assertEval(mode, "[String] tags = [\"urgent\", \"review\"]; return tags;", new String[]{"urgent", "review"});
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void javaArrayTypeLiteralE2E(ExecutionMode mode) {
-        assertEval(mode, "String[] x = [\"hello\", \"world\"]; return x;", new String[]{"hello", "world"});
+        assertEval(mode, "String[] greetings = [\"hello\", \"world\"]; return greetings;", new String[]{"hello", "world"});
     }
 
     @ParameterizedTest
@@ -412,8 +412,8 @@ public class ArrayTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mvelArrayType2DStringE2E(ExecutionMode mode) {
-        assertEval(mode, "[[String]] x = [[\"a\", \"b\"], [\"c\"]]; return x;",
-                   new String[][]{{"a", "b"}, {"c"}});
+        assertEval(mode, "[[String]] roster = [[\"Alice\", \"Bob\"], [\"Carol\"]]; return roster;",
+                   new String[][]{{"Alice", "Bob"}, {"Carol"}});
     }
 
     @ParameterizedTest

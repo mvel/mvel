@@ -35,6 +35,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Comparison and logical operators, themed around employee and HR scenarios — salaries, bonuses,
+ * performance thresholds, headcount, and department lookups.
+ */
 public class ComparisonTest implements DualModeTest {
 
 
@@ -63,29 +67,29 @@ public class ComparisonTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void equalityOperators(ExecutionMode mode) {
-        Map<String, Object> vars = Map.of("a", 10, "b", 20);
-        assertEval(mode, "a == b", vars, false);
-        assertEval(mode, "a != b", vars, true);
+    void salaryEqualsBonus(ExecutionMode mode) {
+        Map<String, Object> vars = Map.of("salary", 10, "bonus", 20);
+        assertEval(mode, "salary == bonus", vars, false);
+        assertEval(mode, "salary != bonus", vars, true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void relationalOperators(ExecutionMode mode) {
-        Map<String, Object> vars = Map.of("a", 10, "b", 20);
-        assertEval(mode, "a < b", vars, true);
-        assertEval(mode, "a > b", vars, false);
-        assertEval(mode, "a <= b", vars, true);
-        assertEval(mode, "a >= b", vars, false);
+    void salaryComparedToThreshold(ExecutionMode mode) {
+        Map<String, Object> vars = Map.of("salary", 10, "threshold", 20);
+        assertEval(mode, "salary < threshold", vars, true);
+        assertEval(mode, "salary > threshold", vars, false);
+        assertEval(mode, "salary <= threshold", vars, true);
+        assertEval(mode, "salary >= threshold", vars, false);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void nullComparison(ExecutionMode mode) {
+    void nullDepartmentCheck(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", null);
-        assertEval(mode, "x == null", vars, true);
-        assertEval(mode, "x != null", vars, false);
+        vars.put("department", null);
+        assertEval(mode, "department == null", vars, true);
+        assertEval(mode, "department != null", vars, false);
     }
 
     @ParameterizedTest
@@ -104,10 +108,10 @@ public class ComparisonTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void logicalShortCircuit(ExecutionMode mode) {
+    void nullManagerShortCircuits(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", null);
-        assertEval(mode, "x == null || x.toString() != null", vars, true);
+        vars.put("manager", null);
+        assertEval(mode, "manager == null || manager.toString() != null", vars, true);
     }
 
     @ParameterizedTest
@@ -119,41 +123,41 @@ public class ComparisonTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void instanceOfTrue(ExecutionMode mode) {
-        assertThat(eval(mode, "x instanceof String",
-                                                  new HashMap<>(Map.of("x", "hello"))))
+    void employeeNameIsString(ExecutionMode mode) {
+        assertThat(eval(mode, "employeeName instanceof String",
+                                                  new HashMap<>(Map.of("employeeName", "Alice"))))
                 .isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void instanceOfFalse(ExecutionMode mode) {
-        assertThat(eval(mode, "x instanceof String",
-                                                  new HashMap<>(Map.of("x", 42))))
+    void headcountIsNotString(ExecutionMode mode) {
+        assertThat(eval(mode, "headcount instanceof String",
+                                                  new HashMap<>(Map.of("headcount", 42))))
                 .isEqualTo(false);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void instanceOfNull(ExecutionMode mode) {
+    void nullDepartmentIsNotInstanceOfString(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", null);
-        assertThat(eval(mode, "x instanceof String", vars))
+        vars.put("department", null);
+        assertThat(eval(mode, "department instanceof String", vars))
                 .isEqualTo(false);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void instanceOfImportedType(ExecutionMode mode) {
-        assertThat(eval(mode, "x instanceof Integer",
-                                                  new HashMap<>(Map.of("x", 42))))
+    void headcountIsInteger(ExecutionMode mode) {
+        assertThat(eval(mode, "headcount instanceof Integer",
+                                                  new HashMap<>(Map.of("headcount", 42))))
                 .isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void intComparisonDoesNotWidenToDouble(ExecutionMode mode) {
-        Object result = eval(mode, "a < b", new HashMap<>(Map.of("a", 3, "b", 5)));
+    void yearsOfServiceComparisonStaysBoolean(ExecutionMode mode) {
+        Object result = eval(mode, "yearsOfService < requiredYears", new HashMap<>(Map.of("yearsOfService", 3, "requiredYears", 5)));
         assertThat(result).isEqualTo(true);
         assertThat(result.getClass()).isEqualTo(Boolean.class);
     }
@@ -176,20 +180,20 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void comparableOperations() {
+    void zeroDaysOffEqualsZero() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", 0L);
-        assertThat(executeExpression("a == 0", vars)).isEqualTo(true);
+        vars.put("daysOff", 0L);
+        assertThat(executeExpression("daysOff == 0", vars)).isEqualTo(true);
     }
 
 
     @Test
-    void boxedNumericEqualityComparesValues() {
+    void matchingSalariesAreEqual() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", 1000);
-        vars.put("b", 1000);
-        assertThat(executeExpression("a == b", vars)).isEqualTo(true);
-        assertThat(executeExpression("a != b", vars)).isEqualTo(false);
+        vars.put("salary", 1000);
+        vars.put("targetSalary", 1000);
+        assertThat(executeExpression("salary == targetSalary", vars)).isEqualTo(true);
+        assertThat(executeExpression("salary != targetSalary", vars)).isEqualTo(false);
     }
 
 
@@ -203,15 +207,15 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void strongTypingUndefinedVar() {
+    void undefinedVariableThrows() {
         assertThatThrownBy(() -> executeExpression("blah", Collections.emptyMap()));
     }
 
 
     @Test
-    void strongTypingTypeMismatch() {
+    void subtractFromStringThrows() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("blah", "hello");
+        vars.put("blah", "Engineering");
         assertThatThrownBy(() -> executeExpression("1-blah", vars));
     }
 
@@ -408,13 +412,13 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void booleanOperator() {
+    void barWoofIsTrue() {
         assertThat(evalWithComparisonTestMap("foo.bar.woof == true")).isEqualTo(true);
     }
 
 
     @Test
-    void booleanOperator2() {
+    void barWoofIsNotFalse() {
         assertThat(evalWithComparisonTestMap("foo.bar.woof == false")).isEqualTo(false);
     }
 
@@ -495,8 +499,8 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void negationBlockSyntax() {
-        assertThat(evalWithComparisonTestMap("var s = false; var t = !s; return t;")).isEqualTo(true);
+    void negatedBooleanInBlock() {
+        assertThat(evalWithComparisonTestMap("var isTerminated = false; var isActive = !isTerminated; return isActive;")).isEqualTo(true);
     }
 
 
@@ -567,27 +571,27 @@ public class ComparisonTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void jira100b(ExecutionMode mode) {
+    void integerDivisionComparisonPrecedence(ExecutionMode mode) {
         assertEval(mode, "(8 / 10) * 100 <= 80", (8 / 10) * 100 <= 80);
     }
 
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void jira152(ExecutionMode mode) {
+    void equalsDoubleNegation(ExecutionMode mode) {
         assertEval(mode, "1== -(-1)", true);
     }
 
 
     @Test
-    void jira157() {
+    void intEqualsByteCast() {
         assertThat(new MVEL().executeExpression("1 == ((byte) 1)")).isEqualTo(true);
     }
 
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void jira181(ExecutionMode mode) {
+    void zeroLessThanNegativeNoSpace(ExecutionMode mode) {
         assertEval(mode, "0<-1", false);
     }
 
@@ -1063,7 +1067,7 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void randomExpression1() {
+    void cachedBarReferenceEquality() {
         Evaluator<Map<String, Object>, Void, String> eval = new MVEL().compileMapBlock(
                 "var x15 = foo.bar; if (x15 == foo.bar && x15 == foo.bar) { return \"HelloWorld\"; } else { return \"GoodbyeWorld\"; }",
                 String.class, Set.of(), Map.of("foo", Type.type(Foo.class)));
@@ -1072,7 +1076,7 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void randomExpression9() {
+    void hashCodesDifferAfterIncrement() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
                 "var _abc = \"someString\".hashCode(); var _xyz = _abc + 1; return _abc == _xyz;",
                 Boolean.class, Set.of(), Map.of());
@@ -1081,7 +1085,7 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void randomExpression10() {
+    void incrementedHashCodeDiffers() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
                 "var _xyz = \"someString\".hashCode(); var _abc = _xyz + 1; return _abc == _xyz;",
                 Boolean.class, Set.of(), Map.of());
@@ -1107,10 +1111,10 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void simpleExpression() {
+    void employeeValueNotNull() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "pojo.value != null", Boolean.class, Set.of(), Map.of("pojo", Type.type(PojoStatic.class)));
-        assertThat(eval.eval(Map.of("pojo", new PojoStatic("10")))).isTrue();
+                "employee.value != null", Boolean.class, Set.of(), Map.of("employee", Type.type(PojoStatic.class)));
+        assertThat(eval.eval(Map.of("employee", new PojoStatic("10")))).isTrue();
     }
 
 
@@ -1137,9 +1141,9 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void isUsedInIf() {
+    void instanceofCheckInIfBlock() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
-                "var c = \"str\"; if (c instanceof String) { return true; } else { return false; }",
+                "var label = \"str\"; if (label instanceof String) { return true; } else { return false; }",
                 Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
     }
@@ -1184,16 +1188,16 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void unaryOpNegation2() {
+    void registryDoesNotContainKey() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapBlock(
-                "return !vars.containsKey(\"_foozy_\");",
-                Boolean.class, Set.of(), Map.of("vars", Type.type(Map.class)));
-        assertThat(eval.eval(Map.of("vars", new HashMap<>()))).isTrue();
+                "return !registry.containsKey(\"_foozy_\");",
+                Boolean.class, Set.of(), Map.of("registry", Type.type(Map.class)));
+        assertThat(eval.eval(Map.of("registry", new HashMap<>()))).isTrue();
     }
 
 
     @Test
-    void jira153() {
+    void negatedTrueInParens() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "!(true)", Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isFalse();
@@ -1214,64 +1218,63 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void strTriangleEqualsEquals() {
-        // a text is never a triangle, so this can only be a mistake
-        assertThatThrownBy(() -> new MVEL().compileMapExpression("t.strLabel == t", Boolean.class, Set.of(),
-                                                                 Map.of("t", Type.type(OperatorTriangle.class))))
+    void stringLabelCannotEqualTriangleObject() {
+        assertThatThrownBy(() -> new MVEL().compileMapExpression("shape.strLabel == shape", Boolean.class, Set.of(),
+                                                                 Map.of("shape", Type.type(OperatorTriangle.class))))
                 .hasMessageContaining("Incomparable types: String and OperatorTriangle");
     }
 
 
     @Test
-    void minusOperatorWithoutSpace() {
+    void columnLengthMinusOneWithoutSpace() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "col1.length == col2.length - 1", Boolean.class, Set.of(),
-                Map.of("col1", Type.type(OperatorColumn.class), "col2", Type.type(OperatorColumn.class)));
-        OperatorColumn col1 = new OperatorColumn("x", 0);
-        OperatorColumn col2 = new OperatorColumn("x", 0);
-        assertThat(eval.eval(Map.of("col1", col1, "col2", col2))).isFalse();
+                "current.length == previous.length - 1", Boolean.class, Set.of(),
+                Map.of("current", Type.type(OperatorColumn.class), "previous", Type.type(OperatorColumn.class)));
+        OperatorColumn current = new OperatorColumn("headcount", 0);
+        OperatorColumn previous = new OperatorColumn("headcount", 0);
+        assertThat(eval.eval(Map.of("current", current, "previous", previous))).isFalse();
     }
 
 
     @Test
-    void unaryNegative() {
+    void negatedRating() {
         Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapExpression(
-                "-value", Integer.class, Set.of(), Map.of("value", Type.type(int.class)));
-        assertThat(eval.eval(Map.of("value", 42))).isEqualTo(-42);
+                "-rating", Integer.class, Set.of(), Map.of("rating", Type.type(int.class)));
+        assertThat(eval.eval(Map.of("rating", 42))).isEqualTo(-42);
     }
 
 
     @Test
-    void unaryNegativeWithSpace() {
+    void negatedRatingWithSpace() {
         Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapExpression(
-                "- value", Integer.class, Set.of(), Map.of("value", Type.type(int.class)));
-        assertThat(eval.eval(Map.of("value", 42))).isEqualTo(-42);
+                "- rating", Integer.class, Set.of(), Map.of("rating", Type.type(int.class)));
+        assertThat(eval.eval(Map.of("rating", 42))).isEqualTo(-42);
     }
 
 
     @Test
-    void useVariableFactoryWithArithmeticOperation() {
-        checkArithmeticOperation("3 + 4 * i.get()", 43);
-        checkArithmeticOperation("2 * 3 + 4 * i.get()", 46);
-        checkArithmeticOperation("1 + 2 * 3 + i.get()", 17);
-        checkArithmeticOperation("2 * 3 + 4 * i.get()", 46);
-        checkArithmeticOperation("1 + 2 * 3 + 4 * i.get()", 47);
-        checkArithmeticOperation("1 + 2 * 3 + i.get() * 4", 47);
-        checkArithmeticOperation("1 + 2 * 3 + i.get() + 4", 21);
-        checkArithmeticOperation("4 * i.get() + 5", 45);
-        checkArithmeticOperation("3 + 4 * i.get() + 5", 48);
-        checkArithmeticOperation("2 * 3 + 4 * i.get() + 5", 51);
-        checkArithmeticOperation("1 + 2 * 3 + 4 * i.get() + 5", 52);
-        checkArithmeticOperation("1 + 2 * 3 + 4 * i.get() * 5", 207);
-        checkArithmeticOperation("i.get() + 1 + 2 * 3 + 4 * i.get()", 57);
+    void atomicCounterInArithmeticExpressions() {
+        checkArithmeticOperation("3 + 4 * counter.get()", 43);
+        checkArithmeticOperation("2 * 3 + 4 * counter.get()", 46);
+        checkArithmeticOperation("1 + 2 * 3 + counter.get()", 17);
+        checkArithmeticOperation("2 * 3 + 4 * counter.get()", 46);
+        checkArithmeticOperation("1 + 2 * 3 + 4 * counter.get()", 47);
+        checkArithmeticOperation("1 + 2 * 3 + counter.get() * 4", 47);
+        checkArithmeticOperation("1 + 2 * 3 + counter.get() + 4", 21);
+        checkArithmeticOperation("4 * counter.get() + 5", 45);
+        checkArithmeticOperation("3 + 4 * counter.get() + 5", 48);
+        checkArithmeticOperation("2 * 3 + 4 * counter.get() + 5", 51);
+        checkArithmeticOperation("1 + 2 * 3 + 4 * counter.get() + 5", 52);
+        checkArithmeticOperation("1 + 2 * 3 + 4 * counter.get() * 5", 207);
+        checkArithmeticOperation("counter.get() + 1 + 2 * 3 + 4 * counter.get()", 57);
     }
 
 
     private void checkArithmeticOperation(String expression, int expectedResult) {
         Evaluator<Map<String, Object>, Void, Integer> eval = new MVEL().compileMapExpression(
-                expression, Integer.class, Set.of(), Map.of("i", Type.type(AtomicInteger.class)));
-        AtomicInteger i = new AtomicInteger(10);
-        assertThat(eval.eval(Map.of("i", i))).isEqualTo(expectedResult);
+                expression, Integer.class, Set.of(), Map.of("counter", Type.type(AtomicInteger.class)));
+        AtomicInteger counter = new AtomicInteger(10);
+        assertThat(eval.eval(Map.of("counter", counter))).isEqualTo(expectedResult);
     }
 
 
@@ -1356,7 +1359,7 @@ public class ComparisonTest implements DualModeTest {
 // --- from CoreMiscAdaptedTest ---
 
     @Test
-    void parsingStability1() {
+    void orderNumberMatchesIdOrComputed() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "order.number == 1 || order.number == (1 + 1) || order.number == $id",
                 Boolean.class, Set.of(),
@@ -1368,30 +1371,30 @@ public class ComparisonTest implements DualModeTest {
     @Test
     void instanceofOnInnerClass() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "value instanceof MiscARef", Boolean.class,
+                "record instanceof MiscARef", Boolean.class,
                 Set.of(MiscARef.class.getCanonicalName()),
-                Map.of("value", Type.type(Object.class)));
-        assertThat(eval.eval(Map.of("value", new MiscARef()))).isTrue();
+                Map.of("record", Type.type(Object.class)));
+        assertThat(eval.eval(Map.of("record", new MiscARef()))).isTrue();
     }
 
 
     @Test
     void instanceofWithPackageImport() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "value instanceof ComparisonTest", Boolean.class,
+                "record instanceof ComparisonTest", Boolean.class,
                 Set.of(ComparisonTest.class.getCanonicalName()),
-                Map.of("value", Type.type(Object.class)));
-        assertThat(eval.eval(Map.of("value", new ComparisonTest()))).isTrue();
+                Map.of("record", Type.type(Object.class)));
+        assertThat(eval.eval(Map.of("record", new ComparisonTest()))).isTrue();
     }
 
 
     @Test
     void instanceofWithPackageImportAndInnerClass() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "value instanceof MiscARef", Boolean.class,
+                "record instanceof MiscARef", Boolean.class,
                 Set.of(MiscARef.class.getCanonicalName()),
-                Map.of("value", Type.type(Object.class)));
-        assertThat(eval.eval(Map.of("value", new MiscARef()))).isTrue();
+                Map.of("record", Type.type(Object.class)));
+        assertThat(eval.eval(Map.of("record", new MiscARef()))).isTrue();
     }
 
 
@@ -1405,7 +1408,7 @@ public class ComparisonTest implements DualModeTest {
 // --- from CoreRegressionAdaptedTest ---
 
     @Test
-    void jIRA167() {
+    void nullTernaryWithPropertyAccess() {
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
                 "bean.property1 == null ? bean.isProperty2() : bean.isProperty3()",
                 Object.class, Set.of(), Map.of("bean", Type.type(Beano.class)));
@@ -1414,7 +1417,7 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void jIRA167b() {
+    void nullParentTernaryFallback() {
         Evaluator<Map<String, Object>, Void, Object> eval = new MVEL().compileMapExpression(
                 "current.parent == null ? node.isServer() : (node.toString() == current.parent)",
                 Object.class, Set.of(),
@@ -1424,7 +1427,7 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void jIRA167c() {
+    void ternaryWithParenthesizedFalse() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
                 "true ? true : (false)", Boolean.class, Set.of(), Map.of());
         assertThat(eval.eval(Map.of())).isTrue();
@@ -1432,14 +1435,14 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void jIRA209() {
+    void bigDecimalBalanceLogicalComparisons() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("bal", new BigDecimal("999.99"));
+        vars.put("balance", new BigDecimal("999.99"));
 
         String[][] testCases = {
-                {"bal > 200 || bal < 100", "true"},
-                {"bal < 100 && bal > 200", "false"},
-                {"bal > 200 && bal < 100", "false"},
+                {"balance > 200 || balance < 100", "true"},
+                {"balance < 100 && balance > 200", "false"},
+                {"balance > 200 && balance < 100", "false"},
                 };
 
         for (String[] tc : testCases) {
@@ -1447,7 +1450,7 @@ public class ComparisonTest implements DualModeTest {
             boolean expected = Boolean.parseBoolean(tc[1]);
             Evaluator<Map<String, Object>, Void, Boolean> e = new MVEL().compileMapExpression(
                     expr, Boolean.class, Set.of("java.math.BigDecimal"),
-                    Map.of("bal", Type.type(BigDecimal.class)));
+                    Map.of("balance", Type.type(BigDecimal.class)));
             assertThat(e.eval(vars))
                     .as("expression did not evaluate correctly: " + expr)
                     .isEqualTo(expected);
@@ -1456,38 +1459,38 @@ public class ComparisonTest implements DualModeTest {
 
 
     @Test
-    void mVEL224() {
+    void parenthesizedBadgeNumberEquality() {
         Evaluator<Map<String, Object>, Void, Boolean> eval = new MVEL().compileMapExpression(
-                "(pin == 1)", Boolean.class, Set.of(), Map.of("pin", Type.type(Integer.class)));
-        assertThat(eval.eval(Map.of("pin", 1))).isTrue();
+                "(badgeNumber == 1)", Boolean.class, Set.of(), Map.of("badgeNumber", Type.type(Integer.class)));
+        assertThat(eval.eval(Map.of("badgeNumber", 1))).isTrue();
     }
 
 
 // --- from FailureAdaptedTest ---
 
     @Test
-    void shouldFail() {
+    void garbageAfterComparisonThrows() {
         assertThatThrownBy(() -> new MVEL().executeExpression("i = 0; i < 99 dksadlka", Set.of(), new HashMap<>()))
                 .isInstanceOf(Exception.class);
     }
 
 
     @Test
-    void shouldFail2() {
+    void garbageAfterComparisonInBlockThrows() {
         assertThatThrownBy(() -> new MVEL().compileMapBlock("i = 0; i < 99 dksadlka", Object.class, Set.of(), Collections.emptyMap()))
                 .isInstanceOf(Exception.class);
     }
 
 
     @Test
-    void shouldFail4() {
+    void trailingGarbageAfterVariableThrows() {
         assertThatThrownBy(() -> new MVEL().executeExpression("hour zzz", Set.of(), Map.of("hour", 60)))
                 .isInstanceOf(Exception.class);
     }
 
 
     @Test
-    void shouldFailCleanly() {
+    void malformedInputThrowsCleanly() {
         assertThatThrownBy(() -> new MVEL().executeExpression("6:f-\t\n" +
                                                               "r:wsGbL%X5&wb<C.8n(\n" +
                                                               "1X-;zUX-L<%<TG)S#z1fh69:tn`#eH9XneL8XFIB94-z*XzQ-RPhX{&bbp{fLDe@`3<-\tZp9_k*Xo\tDy36t15XX>-75EArR]6`**<kw}P<FpD-+XA-<+K!\n" +

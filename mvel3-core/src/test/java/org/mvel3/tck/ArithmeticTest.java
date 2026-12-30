@@ -31,6 +31,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
+/**
+ * Arithmetic operators and type promotion — tested with financial calculations: prices,
+ * taxes, discounts, and balances where numeric precision matters.
+ */
 public class ArithmeticTest implements DualModeTest {
 
     @BeforeAll
@@ -100,10 +104,10 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void arithmeticWithVariables(ExecutionMode mode) {
-        Map<String, Object> vars = Map.of("a", 10, "b", 3);
-        assertEval(mode, "a + b", vars, 13);
-        assertEval(mode, "a * b", vars, 30);
-        assertEval(mode, "a - b", vars, 7);
+        Map<String, Object> vars = Map.of("price", 10, "tax", 3);
+        assertEval(mode, "price + tax", vars, 13);
+        assertEval(mode, "price * tax", vars, 30);
+        assertEval(mode, "price - tax", vars, 7);
     }
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -137,7 +141,7 @@ public class ArithmeticTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unaryNegationWithVariable(ExecutionMode mode) {
-        assertEval(mode, "-x", Map.of("x", 10), -10);
+        assertEval(mode, "-balance", Map.of("balance", 10), -10);
     }
 
     private static Set<String> getTypesTestImports() {
@@ -167,16 +171,16 @@ public class ArithmeticTest implements DualModeTest {
     @Test
     void arithmeticTypePromotion() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 5);
-        vars.put("y", 2.0);
-        Object result = executeExpression("x + y", vars);
+        vars.put("items", 5);
+        vars.put("unitPrice", 2.0);
+        Object result = executeExpression("items + unitPrice", vars);
         assertThat(result).isInstanceOf(Double.class);
         assertThat((Double) result).isEqualTo(7.0);
     }
 
     @Test
     void staticTyping2IntArray() {
-        String expr = "int x = 5; int y = 2; return new int[] { x, y };";
+        String expr = "int price = 5; int quantity = 2; return new int[] { price, quantity };";
         int[]  res  = (int[]) executeExpression(expr, Collections.emptyMap());
         assertThat(res[0]).isEqualTo(5);
         assertThat(res[1]).isEqualTo(2);
@@ -184,14 +188,14 @@ public class ArithmeticTest implements DualModeTest {
 
     @Test
     void arrayCreationFromVars() {
-        String expr   = "int x = 10; int y = 20; return new int[] { x, y };";
+        String expr   = "int deposit = 10; int withdrawal = 20; return new int[] { deposit, withdrawal };";
         int[]  result = (int[]) executeExpression(expr, Collections.emptyMap());
         assertThat(result).containsExactly(10, 20);
     }
 
     @Test
     void multiTypeVarDeclr3() {
-        String expr = "int a = 52 * 3; int b = 8; int c = 16; return a;";
+        String expr = "int subtotal = 52 * 3; int shipping = 8; int handling = 16; return subtotal;";
         assertThat(executeExpression(expr, Collections.emptyMap())).isEqualTo(52 * 3);
     }
 
@@ -199,9 +203,9 @@ public class ArithmeticTest implements DualModeTest {
     void primitiveTypes() {
         Map<String, Object> vars = new HashMap<>();
         vars.put("base", new Base());
-        String expr = "int x = 5; x = x + base.intValue; return x;";
-        Number x    = (Number) executeExpression(expr, vars);
-        assertThat(x.intValue()).isEqualTo(15);
+        String expr = "int markup = 5; markup = markup + base.intValue; return markup;";
+        Number markup = (Number) executeExpression(expr, vars);
+        assertThat(markup.intValue()).isEqualTo(15);
     }
 
     @Test
@@ -273,61 +277,61 @@ public class ArithmeticTest implements DualModeTest {
         assertEval(mode, "0x400921FB54442D18L", 0x400921FB54442D18L);
     }
 
-    public static class Bag {
-        public int bar = 7;
+    public static class Invoice {
+        public int lineItems = 7;
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void literalPlusTwoLiteralMulsThenIdentifier(ExecutionMode mode) {
-        assertEval(mode, "1 + 1 * 1 * D", Map.of("D", 10), 11);
+        assertEval(mode, "1 + 1 * 1 * rate", Map.of("rate", 10), 11);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void literalPlusTwoNonOneLiteralMulsThenIdentifier(ExecutionMode mode) {
-        assertEval(mode, "1 + 2 * 3 * D", Map.of("D", 10), 61);
+        assertEval(mode, "1 + 2 * 3 * rate", Map.of("rate", 10), 61);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void literalPlusThreeLiteralMulsThenIdentifier(ExecutionMode mode) {
-        assertEval(mode, "1 + 1 * 1 * 1 * D", Map.of("D", 10), 11);
+        assertEval(mode, "1 + 1 * 1 * 1 * rate", Map.of("rate", 10), 11);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void previouslyWorkingVariants(ExecutionMode mode) {
-        assertEval(mode, "1 * 1 * D", Map.of("D", 10), 10);
-        assertEval(mode, "1 + 1 * D", Map.of("D", 10), 11);
-        assertEval(mode, "1 + D * 1 * 1", Map.of("D", 10), 11);
-        assertEval(mode, "1 + 1 + 1 * D", Map.of("D", 10), 12);
+        assertEval(mode, "1 * 1 * rate", Map.of("rate", 10), 10);
+        assertEval(mode, "1 + 1 * rate", Map.of("rate", 10), 11);
+        assertEval(mode, "1 + rate * 1 * 1", Map.of("rate", 10), 11);
+        assertEval(mode, "1 + 1 + 1 * rate", Map.of("rate", 10), 12);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void deferredIdentifierWithLowerPrecedenceOp(ExecutionMode mode) {
-        assertEval(mode, "1 + 2 * 3 * D + 4", Map.of("D", 10), 65);
+        assertEval(mode, "1 + 2 * 3 * rate + 4", Map.of("rate", 10), 65);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void deferredIdentifierWithSamePrecedenceOp(ExecutionMode mode) {
-        assertEval(mode, "1 + 2 * 3 * D * 4", Map.of("D", 10), 241);
+        assertEval(mode, "1 + 2 * 3 * rate * 4", Map.of("rate", 10), 241);
     }
 
     @Test
     void deferredPropertyAccessor() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("foo", new Bag());
-        assertThat(executeExpression("1 + 2 * 3 * foo.bar", vars)).isEqualTo(43);
+        vars.put("invoice", new Invoice());
+        assertThat(executeExpression("1 + 2 * 3 * invoice.lineItems", vars)).isEqualTo(43);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void unboundIdentifierThrows(ExecutionMode mode) {
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                   () -> eval(mode, "1 + 1 * 1 * D", new HashMap<>()))
+                   () -> eval(mode, "1 + 1 * 1 * rate", new HashMap<>()))
                                        .isInstanceOf(Exception.class);
     }
 
@@ -409,7 +413,7 @@ public class ArithmeticTest implements DualModeTest {
 
     @Test
     void signOperator() {
-        assertThat(executeExpression("int x = 15; return -x;", Collections.emptyMap())).isEqualTo(-15);
+        assertThat(executeExpression("int profit = 15; return -profit;", Collections.emptyMap())).isEqualTo(-15);
     }
 
     @ParameterizedTest
@@ -438,22 +442,22 @@ public class ArithmeticTest implements DualModeTest {
 
     @Test
     void doubleSuffixMulDivVars() {
-        assertThat(executeExpression("var a = 100d; var b = 50d; var c = 20d; var d = 30d; var e = 2d; return (a * b) * c / d * e;", Collections.emptyMap())).isEqualTo((100d * 50d) * 20d / 30d * 2d);
+        assertThat(executeExpression("var revenue = 100d; var cost = 50d; var units = 20d; var taxRate = 30d; var factor = 2d; return (revenue * cost) * units / taxRate * factor;", Collections.emptyMap())).isEqualTo((100d * 50d) * 20d / 30d * 2d);
     }
 
     @Test
     void intMulSubAddVarsLarge() {
-        assertThat(executeExpression("var a = 100; var b = 500; var c = 200; var d = 150; var e = 500; var f = 800; var g = 400; return a-b*c*d + e*f-g;", Collections.emptyMap())).isEqualTo(100 - 500 * 200 * 150 + 500 * 800 - 400);
+        assertThat(executeExpression("var base = 100; var volume = 500; var rate = 200; var days = 150; var sales = 500; var target = 800; var overhead = 400; return base-volume*rate*days + sales*target-overhead;", Collections.emptyMap())).isEqualTo(100 - 500 * 200 * 150 + 500 * 800 - 400);
     }
 
     @Test
     void subtractLeftToRight() {
-        assertThat(executeExpression("var x = 20; var y = 10; var z = 5; return x-y-z;", Collections.emptyMap())).isEqualTo(20 - 10 - 5);
+        assertThat(executeExpression("var balance = 20; var withdrawal = 10; var fee = 5; return balance-withdrawal-fee;", Collections.emptyMap())).isEqualTo(20 - 10 - 5);
     }
 
     @Test
     void divideLeftToRight() {
-        assertThat(executeExpression("var x = 20; var y = 2; var z = 2; return x/y/z;", Collections.emptyMap())).isEqualTo(20 / 2 / 2);
+        assertThat(executeExpression("var total = 20; var split = 2; var share = 2; return total/split/share;", Collections.emptyMap())).isEqualTo(20 / 2 / 2);
     }
 
     @ParameterizedTest
@@ -477,7 +481,7 @@ public class ArithmeticTest implements DualModeTest {
 
     @Test
     void parensSubtractAndPowerWithVars() {
-        assertThat(executeExpression("var a = 100; var b = 50; var c = 70; var d = 30; var e = 20; var f = 9; var g = 3; return (a-b)*c-d*(e-f)**g;", Collections.emptyMap())).isEqualTo((100 - 50) * 70 - 30 * Math.pow(20 - 9, 3));
+        assertThat(executeExpression("var revenue = 100; var cost = 50; var margin = 70; var penalty = 30; var target = 20; var floor = 9; var years = 3; return (revenue-cost)*margin-penalty*(target-floor)**years;", Collections.emptyMap())).isEqualTo((100 - 50) * 70 - 30 * Math.pow(20 - 9, 3));
     }
 
     @ParameterizedTest
@@ -572,66 +576,66 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void multiVarMixedOpsInt(ExecutionMode mode) {
         Map<String, Object> map = new HashMap<>();
-        map.put("a", 200);
-        map.put("b", 100);
-        map.put("c", 150);
-        map.put("d", 2);
-        map.put("x", 400);
-        map.put("y", 300);
-        map.put("z", 75);
-        assertEval(mode, "a+b-c*d*x/y-z+10", map, 200 + 100 - 150 * 2 * 400 / 300 - 75 + 10);
+        map.put("revenue", 200);
+        map.put("bonus", 100);
+        map.put("cost", 150);
+        map.put("units", 2);
+        map.put("gross", 400);
+        map.put("expenses", 300);
+        map.put("overhead", 75);
+        assertEval(mode, "revenue+bonus-cost*units*gross/expenses-overhead+10", map, 200 + 100 - 150 * 2 * 400 / 300 - 75 + 10);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void multiVarMixedOpsIntNoMultiply(ExecutionMode mode) {
         Map<String, Object> map = new HashMap<>();
-        map.put("a", 200);
-        map.put("b", 100);
-        map.put("c", 150);
-        map.put("x", 400);
-        map.put("y", 300);
-        map.put("z", 75);
-        assertEval(mode, "a+b-c*x/y-z", map, (int) 200 + 100 - 150 * 400 / 300 - 75);
+        map.put("revenue", 200);
+        map.put("bonus", 100);
+        map.put("cost", 150);
+        map.put("gross", 400);
+        map.put("expenses", 300);
+        map.put("overhead", 75);
+        assertEval(mode, "revenue+bonus-cost*gross/expenses-overhead", map, (int) 200 + 100 - 150 * 400 / 300 - 75);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void multiVarDivMulAddDouble(ExecutionMode mode) {
         Map<String, Object> map = new HashMap<>();
-        map.put("a", 10d);
-        map.put("b", 20d);
-        map.put("c", 30d);
-        map.put("x", 40d);
-        map.put("y", 50d);
-        map.put("z", 60d);
-        assertEval(mode, "b/x/b/b*y+a", map, 20d / 40d / 20d / 20d * 50d + 10d);
+        map.put("fee", 10d);
+        map.put("premium", 20d);
+        map.put("deduction", 30d);
+        map.put("rebate", 40d);
+        map.put("commission", 50d);
+        map.put("surcharge", 60d);
+        assertEval(mode, "premium/rebate/premium/premium*commission+fee", map, 20d / 40d / 20d / 20d * 50d + 10d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void multiVarDivMulSubAddDouble(ExecutionMode mode) {
         Map<String, Object> map = new HashMap<>();
-        map.put("a", 10d);
-        map.put("b", 20d);
-        map.put("c", 30d);
-        map.put("x", 40d);
-        map.put("y", 50d);
-        map.put("z", 60d);
-        assertEval(mode, "b/x*z/a+x-b+x-b/z+y", map, 20d / 40d * 60d / 10d + 40d - 20d + 40d - 20d / 60d + 50d);
+        map.put("fee", 10d);
+        map.put("premium", 20d);
+        map.put("deduction", 30d);
+        map.put("rebate", 40d);
+        map.put("commission", 50d);
+        map.put("surcharge", 60d);
+        assertEval(mode, "premium/rebate*surcharge/fee+rebate-premium+rebate-premium/surcharge+commission", map, 20d / 40d * 60d / 10d + 40d - 20d + 40d - 20d / 60d + 50d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void multiVarAllOpsDouble(ExecutionMode mode) {
         Map<String, Object> map = new HashMap<>();
-        map.put("a", 10d);
-        map.put("b", 20d);
-        map.put("c", 30d);
-        map.put("x", 2d);
-        map.put("y", 2d);
-        map.put("z", 60d);
-        assertEval(mode, "x+a*a*c/x*b*z+x/y-b", map, 2d + 10d * 10d * 30d / 2d * 20d * 60d + 2d / 2d - 20d);
+        map.put("fee", 10d);
+        map.put("premium", 20d);
+        map.put("deduction", 30d);
+        map.put("factor", 2d);
+        map.put("divisor", 2d);
+        map.put("surcharge", 60d);
+        assertEval(mode, "factor+fee*fee*deduction/factor*premium*surcharge+factor/divisor-premium", map, 2d + 10d * 10d * 30d / 2d * 20d * 60d + 2d / 2d - 20d);
     }
 
     @ParameterizedTest
@@ -680,48 +684,48 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void doubleDivMulModSubChainWithVars(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("a", 6d);
-        vars.put("b", 8d);
-        vars.put("c", 9d);
-        vars.put("d", 1d);
-        vars.put("e", 9d);
-        vars.put("f", 10d);
-        vars.put("g", 4d);
-        vars.put("h", 4d);
-        vars.put("i", 4d);
-        vars.put("j", 6d);
-        vars.put("k", 3d);
-        assertEval(mode, "a+b/c*d*e*f%g*h-i*j*k", vars, 6d + 8d / 9d * 1d * 9d * 10d % 4d * 4d - 4d * 6d * 3d);
+        vars.put("base", 6d);
+        vars.put("margin", 8d);
+        vars.put("divisor", 9d);
+        vars.put("factor", 1d);
+        vars.put("markup", 9d);
+        vars.put("scale", 10d);
+        vars.put("cap", 4d);
+        vars.put("tier", 4d);
+        vars.put("rebate", 4d);
+        vars.put("penalty", 6d);
+        vars.put("months", 3d);
+        assertEval(mode, "base+margin/divisor*factor*markup*scale%cap*tier-rebate*penalty*months", vars, 6d + 8d / 9d * 1d * 9d * 10d % 4d * 4d - 4d * 6d * 3d);
     }
 
     @Test
     void operatorPrecedenceOrEquals() {
-        assertThat(executeExpression("var _x_001 = 500.2; var _x_002 = 200.8; var _r_001 = 701; return _r_001 == _x_001 + _x_002 || _x_001 == 500 + 0.1;", Collections.emptyMap())).isEqualTo(true);
+        assertThat(executeExpression("var subtotal = 500.2; var shipping = 200.8; var invoiceTotal = 701; return invoiceTotal == subtotal + shipping || subtotal == 500 + 0.1;", Collections.emptyMap())).isEqualTo(true);
     }
 
     @Test
     void operatorPrecedenceAndEquals() {
-        assertThat(executeExpression("var _x_001 = 500.2; var _x_002 = 200.8; var _r_001 = 701; return _r_001 == _x_001 + _x_002 && _x_001 == 500 + 0.2;", Collections.emptyMap())).isEqualTo(true);
+        assertThat(executeExpression("var subtotal = 500.2; var shipping = 200.8; var invoiceTotal = 701; return invoiceTotal == subtotal + shipping && subtotal == 500 + 0.2;", Collections.emptyMap())).isEqualTo(true);
     }
 
     @Test
     void operatorPrecedenceAndNotEquals() {
-        assertThat(executeExpression("var _x_001 = 500.2; var _x_002 = 200.9; var _r_001 = 701; return _r_001 == _x_001 + _x_002 && _x_001 == 500 + 0.2;", Collections.emptyMap())).isEqualTo(false);
+        assertThat(executeExpression("var subtotal = 500.2; var shipping = 200.9; var invoiceTotal = 701; return invoiceTotal == subtotal + shipping && subtotal == 500 + 0.2;", Collections.emptyMap())).isEqualTo(false);
     }
 
     @Test
     void operatorPrecedenceOrTrue() {
-        assertThat(executeExpression("var _x_001 = 500.2; var _x_002 = 200.9; var _r_001 = 701; return _r_001 == _x_001 + _x_002 || _x_001 == 500 + 0.2;", Collections.emptyMap())).isEqualTo(true);
+        assertThat(executeExpression("var subtotal = 500.2; var shipping = 200.9; var invoiceTotal = 701; return invoiceTotal == subtotal + shipping || subtotal == 500 + 0.2;", Collections.emptyMap())).isEqualTo(true);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void operatorPrecedenceWithVars(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("_x_001", 500.2);
-        vars.put("_x_002", 200.9);
-        vars.put("_r_001", 701);
-        assertEval(mode, "_x_001 == _x_001 / 2 - _x_001 + _x_001 + _x_001 / 2 && _x_002 / 2 == _x_002 / 2", vars, true);
+        vars.put("subtotal", 500.2);
+        vars.put("shipping", 200.9);
+        vars.put("invoiceTotal", 701);
+        assertEval(mode, "subtotal == subtotal / 2 - subtotal + subtotal + subtotal / 2 && shipping / 2 == shipping / 2", vars, true);
     }
 
     @ParameterizedTest
@@ -746,8 +750,8 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void strongTypingModeComparison(ExecutionMode mode) {
         Map<String, Object> variables = new HashMap<>();
-        variables.put("a", 0L);
-        eval(mode, "a==0", variables);
+        variables.put("balance", 0L);
+        eval(mode, "balance==0", variables);
     }
 
     @ParameterizedTest
@@ -763,8 +767,8 @@ public class ArithmeticTest implements DualModeTest {
     // Regression: #162
     void doubleArithmeticWithVarAndParens(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", 1d);
-        assertEval(mode, "1d - 2d + (3d * var1) * var1", vars, 1 - 2 + (3 * 1d) * 1);
+        vars.put("taxRate", 1d);
+        assertEval(mode, "1d - 2d + (3d * taxRate) * taxRate", vars, 1 - 2 + (3 * 1d) * 1);
     }
 
     @ParameterizedTest
@@ -779,70 +783,70 @@ public class ArithmeticTest implements DualModeTest {
     // Regression: #163
     void doubleArithmeticWithLiteralsAndVar(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", 1d);
-        assertEval(mode, "1d - 2d + (3d * 4d) * var1", vars, 1 - 2 + (3 * 4) * 1d);
+        vars.put("taxRate", 1d);
+        assertEval(mode, "1d - 2d + (3d * 4d) * taxRate", vars, 1 - 2 + (3 * 4) * 1d);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void divisionInParensThenMultiply(ExecutionMode mode) {
-        double var1 = 1d;
+        double margin = 1d;
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertEval(mode, "1 / (var1 + var1) * var1", vars, 1 / (var1 + var1) * var1);
+        vars.put("margin", margin);
+        assertEval(mode, "1 / (margin + margin) * margin", vars, 1 / (margin + margin) * margin);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void addDivInParensMultiply(ExecutionMode mode) {
-        double var1 = 1d;
+        double margin = 1d;
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertEval(mode, "1 + 1 / (var1 + var1) * var1", vars, 1 + 1 / (var1 + var1) * var1);
+        vars.put("margin", margin);
+        assertEval(mode, "1 + 1 / (margin + margin) * margin", vars, 1 + 1 / (margin + margin) * margin);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void addDivInParensWithExtraTerms(ExecutionMode mode) {
-        double var1 = 1d;
+        double margin = 1d;
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertEval(mode, "1 + 1 / (var1 + var1 + 2 + 3) * var1", vars, 1 + 1 / (var1 + var1 + 2 + 3) * var1);
+        vars.put("margin", margin);
+        assertEval(mode, "1 + 1 / (margin + margin + 2 + 3) * margin", vars, 1 + 1 / (margin + margin + 2 + 3) * margin);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void addAddDivInParensMultiply(ExecutionMode mode) {
-        double var1 = 1d;
+        double margin = 1d;
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertEval(mode, "1 + 1 + 1 / (var1 + var1) * var1", vars, 1 + 1 + 1 / (var1 + var1) * var1);
+        vars.put("margin", margin);
+        assertEval(mode, "1 + 1 + 1 / (margin + margin) * margin", vars, 1 + 1 + 1 / (margin + margin) * margin);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void complexParensDivMultiplyApprox(ExecutionMode mode) {
-        double var1 = 1d;
+        double margin = 1d;
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertThat(((Double) mode.eval("10 + 11 + 12 / (var1 + var1 + 51 + 71) * var1 + 13 + 14", getImports(), new HashMap<>(vars))).floatValue())
-                .isCloseTo((float) (10 + 11 + 12 / (var1 + var1 + 51 + 71) * var1 + 13 + 14), within(0.01f));
+        vars.put("margin", margin);
+        assertThat(((Double) mode.eval("10 + 11 + 12 / (margin + margin + 51 + 71) * margin + 13 + 14", getImports(), new HashMap<>(vars))).floatValue())
+                .isCloseTo((float) (10 + 11 + 12 / (margin + margin + 51 + 71) * margin + 13 + 14), within(0.01f));
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void complexParensDivMultiplyApproxVariant(ExecutionMode mode) {
-        double var1 = 1d;
-        float result = (float) (10 + 11 + 12 / (var1 + 1 + var1 + 51 + 71) * var1 + 13 + 14);
+        double margin = 1d;
+        float result = (float) (10 + 11 + 12 / (margin + 1 + margin + 51 + 71) * margin + 13 + 14);
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertThat(((Double) mode.eval("10 + 11 + 12 / (var1 + 1 + var1 + 51 + 71) * var1 + 13 + 14", getImports(), new HashMap<>(vars))).floatValue())
+        vars.put("margin", margin);
+        assertThat(((Double) mode.eval("10 + 11 + 12 / (margin + 1 + margin + 51 + 71) * margin + 13 + 14", getImports(), new HashMap<>(vars))).floatValue())
                 .isCloseTo(result, within(0.01f));
     }
 
@@ -850,11 +854,11 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void subAddMulMulApprox(ExecutionMode mode) {
-        double var1 = 1d;
-        float result = (float) (1 - 2 + (3 * var1) * var1);
+        double margin = 1d;
+        float result = (float) (1 - 2 + (3 * margin) * margin);
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertThat(((Double) mode.eval("1 - 2 + (3 * var1) * var1", getImports(), new HashMap<>(vars))).floatValue())
+        vars.put("margin", margin);
+        assertThat(((Double) mode.eval("1 - 2 + (3 * margin) * margin", getImports(), new HashMap<>(vars))).floatValue())
                 .isCloseTo(result, within(0.01f));
     }
 
@@ -862,11 +866,11 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     // Regression: #164
     void nestedMulPowerApprox(ExecutionMode mode) {
-        double var1 = 2d;
+        double growth = 2d;
         Map<String, Object> vars = new HashMap<>();
-        vars.put("var1", var1);
-        assertThat(((Double) mode.eval("1 - var1 * (var1 * var1 * (var1 * var1) * var1) * var1", getImports(), new HashMap<>(vars))).floatValue())
-                .isCloseTo((float) (1 - var1 * (var1 * var1 * (var1 * var1) * var1) * var1), within(0.01f));
+        vars.put("growth", growth);
+        assertThat(((Double) mode.eval("1 - growth * (growth * growth * (growth * growth) * growth) * growth", getImports(), new HashMap<>(vars))).floatValue())
+                .isCloseTo((float) (1 - growth * (growth * growth * (growth * growth) * growth) * growth), within(0.01f));
     }
 
     @ParameterizedTest
@@ -932,12 +936,12 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void hashCastIntInArithmetic(ExecutionMode mode) {
 
-        Map<String, Object> params = new HashMap<>();
-        params.put("value", 10);
+        Map<String, Object> config = new HashMap<>();
+        config.put("value", 10);
         Map<String, Object> vars = new HashMap<>();
-        vars.put("param", params);
-        vars.put("param2", 10);
-        assertEval(mode, "1 + 2 * param.value#int#", vars, 1 + 2 * 10);
+        vars.put("pricing", config);
+        vars.put("discount", 10);
+        assertEval(mode, "1 + 2 * pricing.value#int#", vars, 1 + 2 * 10);
     }
 
     @ParameterizedTest
@@ -945,10 +949,10 @@ public class ArithmeticTest implements DualModeTest {
     // Regression: #99
     void subtractChainWithVars(ExecutionMode mode) {
         Map<String, Object> map = new HashMap<>();
-        map.put("x", 20);
-        map.put("y", 10);
-        map.put("z", 5);
-        assertEval(mode, "x - y - z", map, 20 - 10 - 5);
+        map.put("balance", 20);
+        map.put("withdrawal", 10);
+        map.put("fee", 5);
+        assertEval(mode, "balance - withdrawal - fee", map, 20 - 10 - 5);
     }
 
     @Test
@@ -968,9 +972,9 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void intsWithDivision(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 50);
-        vars.put("y", 100);
-        assertEval(mode, "0 == x - (y/2)", vars, true);
+        vars.put("deposit", 50);
+        vars.put("total", 100);
+        assertEval(mode, "0 == deposit - (total/2)", vars, true);
     }
 
     @ParameterizedTest
@@ -978,24 +982,24 @@ public class ArithmeticTest implements DualModeTest {
     void mathCeil(ExecutionMode mode) {
 
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 4);
-        assertEval(mode, "Math.ceil( x/3 ) == 1", vars, true);
+        vars.put("items", 4);
+        assertEval(mode, "Math.ceil( items/3 ) == 1", vars, true);
     }
 
 
     @Test
     void staticMathCeil() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 4);
-        assertThat(executeExpression("int m = (int) java.lang.Math.ceil( x/3 ); return m;", vars)).isEqualTo(Integer.valueOf(1));
+        vars.put("items", 4);
+        assertThat(executeExpression("int pages = (int) java.lang.Math.ceil( items/3 ); return pages;", vars)).isEqualTo(Integer.valueOf(1));
     }
 
 
     @Test
     void staticMathCeilWithJavaClassStyleLiterals() {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 4);
-        assertThat(executeExpression("java.lang.Math.ceil((double) x/3 )", vars)).isEqualTo(Math.ceil((double) 4 / 3));
+        vars.put("items", 4);
+        assertThat(executeExpression("java.lang.Math.ceil((double) items/3 )", vars)).isEqualTo(Math.ceil((double) 4 / 3));
     }
 
     @ParameterizedTest
@@ -1003,8 +1007,8 @@ public class ArithmeticTest implements DualModeTest {
     void mathCeilWithDoubleCast(ExecutionMode mode) {
 
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x", 4);
-        assertEval(mode, "Math.ceil( (double) x / 3 )", vars, Math.ceil((double) 4 / 3));
+        vars.put("items", 4);
+        assertEval(mode, "Math.ceil( (double) items / 3 )", vars, Math.ceil((double) 4 / 3));
     }
 
     @Test
@@ -1016,8 +1020,8 @@ public class ArithmeticTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void issue249MixedIntDouble(ExecutionMode mode) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("x1", 128.33);
-        assertThat(((Number) mode.eval("70 + 30 *  x1", getImports(), new HashMap<>(vars))).doubleValue())
+        vars.put("unitCost", 128.33);
+        assertThat(((Number) mode.eval("70 + 30 *  unitCost", getImports(), new HashMap<>(vars))).doubleValue())
                 .isCloseTo(3919.9, within(0.01));
     }
 
@@ -1027,34 +1031,34 @@ public class ArithmeticTest implements DualModeTest {
     @Test
     void multiplyIntByDouble() {
         Evaluator<Map<String, Object>, Void, Double> eval = new MVEL().compileMapExpression(
-                "i * d", Double.class, Set.of(),
-                Map.of("i", Type.type(Integer.class), "d", Type.type(Double.class)));
-        assertThat(eval.eval(Map.of("i", 10, "d", 0.3))).isEqualTo(3.0);
+                "quantity * unitPrice", Double.class, Set.of(),
+                Map.of("quantity", Type.type(Integer.class), "unitPrice", Type.type(Double.class)));
+        assertThat(eval.eval(Map.of("quantity", 10, "unitPrice", 0.3))).isEqualTo(3.0);
 
         Evaluator<Map<String, Object>, Void, Double> eval2 = new MVEL().compileMapExpression(
-                "i * 0.3", Double.class, Set.of(), Map.of("i", Type.type(Integer.class)));
-        assertThat(eval2.eval(Map.of("i", 10))).isEqualTo(3.0);
+                "quantity * 0.3", Double.class, Set.of(), Map.of("quantity", Type.type(Integer.class)));
+        assertThat(eval2.eval(Map.of("quantity", 10))).isEqualTo(3.0);
     }
 
     @Test
     void nullBigDecimal() {
-        checkBigDecimalOpMisc("a + b", new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"));
-        checkBigDecimalOpMisc("a - b", new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("2"));
-        checkBigDecimalOpMisc("a * b", new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("6"));
-        checkBigDecimalOpMisc("a / b", new BigDecimal("6"), new BigDecimal("3"), new BigDecimal("2"));
+        checkBigDecimalOpMisc("credit + debit", new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"));
+        checkBigDecimalOpMisc("credit - debit", new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("2"));
+        checkBigDecimalOpMisc("credit * debit", new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("6"));
+        checkBigDecimalOpMisc("credit / debit", new BigDecimal("6"), new BigDecimal("3"), new BigDecimal("2"));
 
-        checkBigDecimalOpNullMisc("a + b");
-        checkBigDecimalOpNullMisc("a - b");
-        checkBigDecimalOpNullMisc("a * b");
-        checkBigDecimalOpNullMisc("a / b");
+        checkBigDecimalOpNullMisc("credit + debit");
+        checkBigDecimalOpNullMisc("credit - debit");
+        checkBigDecimalOpNullMisc("credit * debit");
+        checkBigDecimalOpNullMisc("credit / debit");
     }
 
-    private void checkBigDecimalOpMisc(String expr, BigDecimal a, BigDecimal b, BigDecimal expected) {
+    private void checkBigDecimalOpMisc(String expr, BigDecimal credit, BigDecimal debit, BigDecimal expected) {
         Evaluator<Map<String, Object>, Void, BigDecimal> eval = new MVEL().compileMapExpression(
                 expr, BigDecimal.class,
                 Set.of("java.math.BigDecimal"),
-                Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
-        assertThat(eval.eval(Map.of("a", a, "b", b))).isEqualByComparingTo(expected);
+                Map.of("credit", Type.type(BigDecimal.class), "debit", Type.type(BigDecimal.class)));
+        assertThat(eval.eval(Map.of("credit", credit, "debit", debit))).isEqualByComparingTo(expected);
     }
 
     @SuppressWarnings("unchecked")
@@ -1062,17 +1066,17 @@ public class ArithmeticTest implements DualModeTest {
         Evaluator<Map<String, Object>, Void, ?> eval = new MVEL().compileMapExpression(
                 expr, BigDecimal.class,
                 Set.of("java.math.BigDecimal"),
-                Map.of("a", Type.type(BigDecimal.class), "b", Type.type(BigDecimal.class)));
+                Map.of("credit", Type.type(BigDecimal.class), "debit", Type.type(BigDecimal.class)));
 
-        Map<String, Object> varsANull = new HashMap<>();
-        varsANull.put("a", null);
-        varsANull.put("b", new BigDecimal("2"));
-        assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsANull));
+        Map<String, Object> varsCreditNull = new HashMap<>();
+        varsCreditNull.put("credit", null);
+        varsCreditNull.put("debit", new BigDecimal("2"));
+        assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsCreditNull));
 
-        Map<String, Object> varsBNull = new HashMap<>();
-        varsBNull.put("a", new BigDecimal("1"));
-        varsBNull.put("b", null);
-        assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsBNull));
+        Map<String, Object> varsDebitNull = new HashMap<>();
+        varsDebitNull.put("credit", new BigDecimal("1"));
+        varsDebitNull.put("debit", null);
+        assertThatThrownBy(() -> ((Evaluator<Map<String, Object>, Void, ?>) eval).eval(varsDebitNull));
     }
 
     // A sum of more than two parts, where only some of them are BigDecimal or BigInteger: every int in it

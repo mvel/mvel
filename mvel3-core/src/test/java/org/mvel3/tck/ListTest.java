@@ -55,13 +55,13 @@ public class ListTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringListLiteral(ExecutionMode mode) {
-        assertEval(mode, "[\"a\", \"b\", \"c\"]", List.of("a", "b", "c"));
+        assertEval(mode, "[\"eggs\", \"milk\", \"bread\"]", List.of("eggs", "milk", "bread"));
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void mixedTypeListLiteral(ExecutionMode mode) {
-        assertEval(mode, "[1, \"two\", 3.0]", List.of(1, "two", 3.0));
+        assertEval(mode, "[1, \"kg\", 3.0]", List.of(1, "kg", 3.0));
     }
 
     @ParameterizedTest
@@ -79,7 +79,7 @@ public class ListTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void listLiteralWithVariables(ExecutionMode mode) {
-        assertEval(mode, "[x, y]", Map.of("x", 10, "y", 20), List.of(10, 20));
+        assertEval(mode, "[width, height]", Map.of("width", 10, "height", 20), List.of(10, 20));
     }
 
     @ParameterizedTest
@@ -114,23 +114,23 @@ public class ListTest implements DualModeTest {
     @EnumSource(ExecutionMode.class)
     void listIndexAccess(ExecutionMode mode) {
         assertThat(eval(mode, "list[0]",
-                new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
-                .isEqualTo("a");
+                new HashMap<>(Map.of("list", List.of("eggs", "milk", "bread")))))
+                .isEqualTo("eggs");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void listIndexAccessLastElement(ExecutionMode mode) {
         assertThat(eval(mode, "list[2]",
-                new HashMap<>(Map.of("list", List.of("a", "b", "c")))))
-                .isEqualTo("c");
+                new HashMap<>(Map.of("list", List.of("eggs", "milk", "bread")))))
+                .isEqualTo("bread");
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void stringCharAccess(ExecutionMode mode) {
-        assertThat(eval(mode, "s[0]",
-                new HashMap<>(Map.of("s", "hello"))))
+        assertThat(eval(mode, "greeting[0]",
+                new HashMap<>(Map.of("greeting", "hello"))))
                 .isEqualTo('h');
     }
 
@@ -201,17 +201,17 @@ public class ListTest implements DualModeTest {
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void simpleListCreation(ExecutionMode mode) {
-        assertThat((List<?>) eval(mode, "[\"foo\", \"bar\", \"foobar\", \"FOOBAR\"]")).hasSize(4);
+        assertThat((List<?>) eval(mode, "[\"north\", \"south\", \"east\", \"west\"]")).hasSize(4);
     }
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
     void inlineListSensitivenessToSpaces(ExecutionMode mode) {
-        List<?> result = (List<?>) eval(mode, "([\"a\",\"b\", \"c\"])");
+        List<?> result = (List<?>) eval(mode, "([\"red\",\"green\", \"blue\"])");
         assertThat(result).isNotNull();
-        assertThat(result.get(0)).isEqualTo("a");
-        assertThat(result.get(1)).isEqualTo("b");
-        assertThat(result.get(2)).isEqualTo("c");
+        assertThat(result.get(0)).isEqualTo("red");
+        assertThat(result.get(1)).isEqualTo("green");
+        assertThat(result.get(2)).isEqualTo("blue");
     }
 
     @ParameterizedTest
