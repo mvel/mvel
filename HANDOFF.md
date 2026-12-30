@@ -1,42 +1,55 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-29 — #767, #769 complete)
+## Last Session (2026-12-30 — #772 design complete, #787 ready)
 
-Completed two bytecode backend issues on branch `issue-767-static-nested-class-support`:
+Designed the incremental compilation epic (#772) through collaborative brainstorm. Key decisions:
 
-**#767 — Static nested class and member type support:**
-- `IrBuilder.nameClasses()`: assigns `Outer$Inner` names (no number) for member types
-- `IrBuilder.buildMembers()`: collects member ClassOrInterfaceDeclaration and EnumDeclaration, builds them after the outer class stub exists
-- `memberClass()`, `memberInterface()`, `memberEnum()`: new methods that set up ClassDef with correct nesting attributes (outerName, innerAccess, isMember, hasOuterInstance)
-- `IrEmitter`: skips `visitOuterClass` for member types (JVM spec), passes outerName in `visitInnerClass`
-- `Ir.ClassDef.isMember`: new field to distinguish member types from local/anonymous in the emitter
-- `creation()`: handles `new Outer().new Inner()` scoped construction via `scopedCreation()`
-- `instantiable()`: made non-static to allow `inNest()` check for inner classes in the nest
-- Six expressions moved from `left-to-javac.txt` to `same-as-javac.txt`
+1. **Engine in `mvel3-compiler`**, not Maven plugin — LSP is primary consumer
+2. **Compiler-owns-state, caller-provides-directory** (Kotlin model)
+3. **Timestamp-first, hash-on-mismatch** change detection
+4. **ABI = Pass 1 signatures** — if a file's registered types don't change, dependents stay clean
+5. **Iterative fixpoint propagation** — recompile dirty files, diff ABI, propagate if changed
+6. **File-level deps initially**, designed for name-level later
 
-**#769 — Enum constants with constructor args and class bodies:**
-- `ClassContext.isEnum` + `MethodContext.enumName/enumOrdinal`: tracks enum classes for constructor handling
-- `withPassed()`: prepends `(String, int)` to enum constructor descriptors
-- `declarePassed()`: creates enum name/ordinal locals in constructors
-- `implicitSuperCall()`: generates `super(name, ordinal)` for enum constructors
-- `passedTo()`: forwards enum params for `this()` delegation calls
-- `buildEnum()`: skips synthetic `<init>` when user constructors exist, removes ACC_FINAL for class bodies
-- `buildEnumClinit()`: compiles constant argument expressions, builds anonymous subclasses for body constants
-- `buildEnumConstantBody()`: creates anonymous ClassDef with forwarding constructor
-- `Enums.java`: internal methods made package-private for IrBuilder access
-- Review fix: removed incorrect `isEnum = true` on anonymous enum constant subclass
-- Updated `BytecodeBackendParityTest` — previously-unsupported enum bodies now compile directly
+Created 7 sub-issues (#787–#793) plus #786 (APT support, after the epic).
 
-## Immediate Next Step
+### Queue state
 
-**Priority: IR as common backend for all three compilation outputs.** The user has stated this is the next priority after #769. Currently IR is only used by the bytecode backend. Unifying on IR means features get implemented once at the IR level and each emitter just translates.
+Branch: `issue-787-file-level-dependency-graph` (stacked on `issue-772-incremental-compilation`)
+Active: #787 — extract file-level dependency graph (S/Low)
 
-The queue still has #770 (records), #774 (sealed classes), etc., but IR unification takes precedence.
+Queue order:
+1. #787 — extract file-level dependency graph ← **active, ready to implement**
+2. #788 — ABI snapshot from Pass 1 signatures
+3. #789 — incremental state model and persistence
+4. #790 — dirty set computation and fixpoint
+5. #791 — incremental TwoPassCompiler — partial recompilation
+6. #792 — stale output cleanup
+7. #793 — Maven plugin wire incremental
+8. #786 — annotation processing support
+9. #777 — member record declarations
+10. #500 — mvel-repl
 
-A separate session is handling sandboxing work concurrently.
+### What #787 needs
+
+Extend `TwoPassCompiler` Pass 2 to track all MVEL-source type references (not just schema types). The `MvelSourceTypeSolver` already knows what types each file defines (Pass 1 registrations). During Pass 2, when the symbol solver resolves a type through `MvelSourceTypeSolver`, record the edge. Result: a `Map<Path, Set<String>>` of file → referenced FQNs.
+
+Key files:
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/TwoPassCompiler.java` — the two-pass pipeline
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelCompilationUnit.java` — compilation unit record (has `referencedSchemaTypes`, needs broadening)
+- `mvel3-compiler/src/main/java/org/mvel3/compiler/typesolver/MvelSourceTypeSolver.java` — type solver with FQN→TypeDeclaration registry
+
+### Done items waiting to land
+
+3 done items on branches: #775 (multi-file-error-recovery), #771 (fallback-report-file), #772 (incremental-compilation design)
+Plus 8 from prior sessions: #730, #733, #734, #735, #736, #731, #767, #769
+
+## Design artifacts
+
+- Decisions: `.notes/specs/issue-772-incremental-compilation/decisions.md`
+- Epic issue: https://github.com/mvel/mvel/issues/772
 
 ## References
 
-- 8 done items waiting to land: #730, #733, #734, #735, #736, #731, #767, #769
-- Diary: `docs/blog/2026-12-29-mdp01-member-types-enum-bodies.md`
-- Review notes: `scopedCreation()` skips accessibility checks (Note), `memberEnum()` doesn't support args/bodies (Note), no test for mixed constants (Note)
+- #786 — APT support (filed during design, comes after epic)
+- Kotlin IC research informed decisions D3 (state ownership), D5 (fixpoint propagation), D6 (granularity)
