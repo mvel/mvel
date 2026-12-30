@@ -103,29 +103,30 @@ public final class ScriptStreams {
 
     /**
      * A stream of the host. It pushes until nothing more is wanted, as its {@code iterator()} can read ahead without end. If it never gives anything, nothing can stop it.
+     * As in Java, it is only closed as an inner stream of {@code flatMap}. Otherwise that is up to the host.
      */
     static BaseStream<?, ?> of(Boundary boundary, BaseStream<?, ?> host) {
         Values values = boundary.values;
         if (host instanceof Stream<?> objects) {
-            return new ScriptStream<>(new Pipe(values, first -> {
+            return new ScriptStream<>(new Pipe(values, host, first -> {
                 OfHost to = new OfHost(first);
                 to.run(() -> objects.sequential().anyMatch(element -> to.isOver() || to.isLast(first.push(boundary.enter(element)))));
             }));
         }
         if (host instanceof IntStream numbers) {
-            return new ScriptIntStream(new Pipe(values, first -> {
+            return new ScriptIntStream(new Pipe(values, host, first -> {
                 OfHost to = new OfHost(first);
                 to.run(() -> numbers.sequential().anyMatch(number -> to.isOver() || to.isLast(first.push((long) number))));
             }));
         }
         if (host instanceof LongStream numbers) {
-            return new ScriptLongStream(new Pipe(values, first -> {
+            return new ScriptLongStream(new Pipe(values, host, first -> {
                 OfHost to = new OfHost(first);
                 to.run(() -> numbers.sequential().anyMatch(number -> to.isOver() || to.isLast(first.push(number))));
             }));
         }
         if (host instanceof DoubleStream numbers) {
-            return new ScriptDoubleStream(new Pipe(values, first -> {
+            return new ScriptDoubleStream(new Pipe(values, host, first -> {
                 OfHost to = new OfHost(first);
                 to.run(() -> numbers.sequential().anyMatch(number -> to.isOver() || to.isLast(first.push(Double.doubleToRawLongBits(number)))));
             }));

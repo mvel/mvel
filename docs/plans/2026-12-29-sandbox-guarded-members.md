@@ -159,7 +159,7 @@ The JDK's streams cannot be charged from outside: `sorted` and `distinct` call `
 `order.lines()` that returns a `Stream` is common, and is refused today. It becomes a source: `stream.sequential().anyMatch(e -> !push(enter(e)))`. So the host's stream pushes until nothing more is wanted, each element is wrapped as it comes in, and the clock is read each time, as nobody knows what is behind it. If nothing is wanted from the start, as with `limit(0)`, the stream is not touched. Its `iterator()` is not used: with a `flatMap` in it, that can read ahead without end.
 
 - **A host stream that never gives an element never comes back to us,** so no limit can stop it, like any member of the host that takes long. The documentation says so.
-- **The script cannot close it.** `close` is refused in the values list. If something has to be closed (`Files.lines`), the host has to do it; the documentation says so.
+- **The script cannot close it.** `close` is refused in the values list. If something has to be closed (`Files.lines`), the host has to do it; the documentation says so. *(Changed: as an inner stream of `flatMap` it is closed, see the last section.)*
 - A stream never leaves, neither ours nor the host's, as it is lazy.
 
 ### 9. Exceptions
@@ -280,5 +280,5 @@ Two reviewers, one attacking and one comparing with Java. Each finding was shown
 - **Charges:** sorting a few `char` no longer costs 256 kB, and a boxed `long` or `double` costs 24 bytes instead of 16.
 - **For whoever writes `Others.leave`:** the consumer of `mapMulti` may only go to the host in a wrapper through which its arguments come in.
 
-**Open, for the owner: closing streams of the host.** In Java, `flatMap` closes each inner stream, so `flatMap(e -> host.lines(e))` frees the file. Ours never closes one, so such a file stays open. Closing runs code of the host (`onClose`), but only what the host itself put there. Proposal: do as Java does, and close streams of the host inside `flatMap`
-and `flatMapping` when they end, also after an exception. Elsewhere it stays with the host.
+**Streams of the host are closed as in Java** (agreed with the owner). `flatMap` and `flatMapping` close the streams of the host in each inner stream, also after an exception or a limit, so `flatMap(e -> host.lines(e))` frees the file. That runs code of the host (`onClose`), but only what the host itself put there.
+Each is closed once, and a `concat` closes both sides. If closing fails too, the first exception wins, but an error such as a limit goes before what a script could catch. Everywhere else closing stays with the host, as in Java.

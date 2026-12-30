@@ -1,5 +1,6 @@
 package org.mvel3.sandbox.runtime;
 
+import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.DoubleSummaryStatistics;
 import java.util.Objects;
@@ -99,18 +100,32 @@ final class Pipe {
     private final Operation operation;
     private       boolean   isUsed;
 
+    /** What {@link #close} finds: a stream of the host as the source, or two streams behind each other. */
+    private BaseStream<?, ?> host;
+    private Pipe             left;
+    private Pipe             right;
+    private boolean          hasHost;
+    private boolean          isClosed;
+
     private Pipe(Values values, Source source, Pipe previous, Operation operation) {
         this.values    = values;
         this.meter     = values.meter;
         this.source    = source;
         this.previous  = previous;
         this.operation = operation;
+        this.hasHost   = previous != null && previous.hasHost;
         meter.step();
-        meter.object(20); // with the stream and the functions around it, and the last stage
+        meter.object(24); // with the stream and the functions around it, and the last stage
     }
 
     Pipe(Values values, Source source) {
         this(values, source, null, null);
+    }
+
+    Pipe(Values values, BaseStream<?, ?> host, Source source) {
+        this(values, source);
+        this.host    = host;
+        this.hasHost = true;
     }
 
     private Pipe with(Operation next) {
@@ -160,6 +175,54 @@ final class Pipe {
         }
     }
 
+    /** For the inner streams of {@code flatMap}, which Java closes also after an exception, and if somebody has used them already. */
+    void runAndClose(Runnable run) {
+        Throwable failure = null;
+        try {
+            run.run();
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
+        } finally {
+            if (hasHost) {close(failure);}
+        }
+        if (hasHost) {meter.checkTime();}
+    }
+
+    /**
+     * Closes the streams of the host in this one, each once. Without recursion, as a script can put any number behind each other. It costs no step: closing has to work after a limit too, and each stream has
+     * been paid for when it was made.
+     *
+     * @param failure what is thrown already, or null
+     */
+    private void close(Throwable failure) {
+        Throwable        first = failure;
+        ArrayDeque<Pipe> todo  = new ArrayDeque<>();
+        todo.push(this);
+        while (!todo.isEmpty()) {
+            for (Pipe pipe = todo.pop(); pipe != null && pipe.hasHost && !pipe.isClosed; pipe = pipe.previous) {
+                pipe.isClosed = true;
+                if (pipe.left != null) {
+                    todo.push(pipe.right);
+                    todo.push(pipe.left);
+                }
+                if (pipe.host == null) {continue;}
+                try {
+                    pipe.host.close();
+                } catch (RuntimeException | Error e) {
+                    if (first == null || e instanceof Error && !(first instanceof Error)) {
+                        first = e; // a limit is an error, and goes before all that a script can catch
+                    } else if (first != e) {
+                        first.addSuppressed(e);
+                    }
+                }
+            }
+        }
+        if (first == failure) {return;}
+        if (first instanceof Error error) {throw error;}
+        throw (RuntimeException) first;
+    }
+
     /** Pushes the elements of other streams into a stage that has begun already, and nothing after the end. */
     static final class Joint extends Stage {
         private final Stage target;
@@ -194,11 +257,15 @@ final class Pipe {
         Pipe second = known(values, Objects.requireNonNull(right));
         first.use();
         second.use();
-        return new Pipe(values, stage -> {
+        Pipe both = new Pipe(values, stage -> {
             Joint joint = new Joint(stage);
             first.start(joint);
             if (joint.isMoreWanted) {second.start(joint);}
         });
+        both.left    = first;
+        both.right   = second;
+        both.hasHost = first.hasHost || second.hasHost;
+        return both;
     }
 
     // Operations. The functions are checked by the caller. Where there are two of the same, one is for objects and one for numbers.
@@ -318,11 +385,13 @@ final class Pipe {
             private boolean pushAll(Object stream) {
                 if (stream == null) {return joint.isMoreWanted;}
                 Pipe inner = known(values, type.cast(stream));
-                if (joint.isMoreWanted) {
-                    inner.run(joint);
-                } else {
-                    inner.use();
-                }
+                inner.runAndClose(() -> {
+                    if (joint.isMoreWanted) {
+                        inner.run(joint);
+                    } else {
+                        inner.use();
+                    }
+                });
                 return joint.isMoreWanted;
             }
         });

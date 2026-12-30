@@ -359,6 +359,81 @@ class ScriptStreamsTest {
         assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> Stream.of(1))).count()).as("has to come in first").isInstanceOf(SecurityException.class);
     }
 
+    private Stream<Object> closing(List<Object> closed, Object name, Object... elements) {
+        return enter(Stream.of(elements).onClose(() -> closed.add(name)));
+    }
+
+    /** As in Java, so that {@code flatMap(e -> host.lines(e))} does not leave files open. */
+    @Test
+    void innerStreamsOfTheHostAreClosed() {
+        List<Object> closed = new ArrayList<>();
+        assertThat(of(1, 2).flatMap(Made.function(e -> closing(closed, e, e, "x").filter(Made.predicate(x -> !closed.contains(x))).map(Made.function(x -> x)))).toList().toString()).isEqualTo("[1, x, 2, x]");
+        assertThat(closed).containsExactly(1, 2);
+        closed.clear();
+        of(1, 2).collect(ScriptCollectors.collectorsFlatMapping(values, Made.function(e -> closing(closed, e, e)), ScriptCollectors.collectorsToList(values)));
+        assertThat(closed).containsExactly(1, 2);
+        closed.clear();
+        of(1).flatMapToInt(Made.function(e -> this.<IntStream>enter(IntStream.of(1).onClose(() -> closed.add("int"))))).sum();
+        of(1).flatMapToLong(Made.function(e -> this.<LongStream>enter(LongStream.of(1).onClose(() -> closed.add("long"))))).sum();
+        of(1).flatMapToDouble(Made.function(e -> this.<DoubleStream>enter(DoubleStream.of(1).onClose(() -> closed.add("double"))))).sum();
+        assertThat(closed).containsExactly("int", "long", "double");
+        closed.clear();
+        // both sides, also the one that was not needed
+        assertThat(of(1).flatMap(Made.function(e -> ScriptStreams.streamConcat(values, closing(closed, "left", 1), closing(closed, "right", 2)))).findFirst()).contains(1);
+        assertThat(closed).containsExactly("left", "right");
+        closed.clear();
+        closing(closed, "outer", 1).count();
+        ScriptStreams.streamConcat(values, closing(closed, "outer", 1), of(1)).toList();
+        closing(closed, "outer", 1).flatMap(Made.function(e -> of(e))).toList();
+        assertThat(closed).as("not an inner one").isEmpty();
+    }
+
+    @Test
+    void innerStreamsAreClosedAfterAnException() {
+        List<Object> closed = new ArrayList<>();
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> closing(closed, 1, 0))).map(Made.function(e -> 1 / (Integer) e)).toList()).isInstanceOf(ArithmeticException.class);
+        assertThat(closed).containsExactly(1);
+
+        Stream<Object> used = closing(closed, 3, 1);
+        used.count();
+        for (int i = 0; i < 2; i++) {assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> used)).count()).isInstanceOf(IllegalStateException.class);}
+        assertThat(closed).as("used before, and closed once").containsExactly(1, 3);
+
+        Function<Object, Stream<Object>> failing = Made.function(e -> enter(Stream.of(0).onClose(() -> {
+            throw new UnsupportedOperationException();
+        })));
+        assertThatThrownBy(() -> of(1).flatMap(failing).count()).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> of(1).flatMap(failing).map(Made.function(e -> 1 / (Integer) e)).toList()).isInstanceOf(ArithmeticException.class).satisfies(e -> assertThat(e.getSuppressed()).hasSize(1));
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> ScriptStreams.streamConcat(values, failing.apply(e), closing(closed, 4, 1)))).count()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(closed).as("the others too").endsWith(4);
+    }
+
+    @Test
+    void innerStreamsAreClosedAfterALimit() {
+        List<Object> closed = new ArrayList<>();
+        assertOver(Limit.STEPS, () -> of(1).flatMap(Made.function(e -> this.<Stream<Object>>enter(Stream.<Object>generate(() -> 1).onClose(() -> closed.add(2))))).count());
+        assertThat(closed).containsExactly(2);
+    }
+
+    /** What comes from the elements could be caught, but not a limit. */
+    @Test
+    void aLimitWhileClosingGoesFirst() {
+        assertOver(Limit.STEPS, () -> of(1).flatMap(Made.function(e -> enter(Stream.of(0).onClose(() -> {
+            while (true) {values.meter.step();}
+        })))).map(Made.function(e -> 1 / (Integer) e)).toList());
+    }
+
+    /** Nor does closing the same one again take time. */
+    @Test
+    void closingManyNeedsNoStack() {
+        List<Object> closed = new ArrayList<>();
+        Stream<Object> all = closing(closed, "first", 1);
+        for (int i = 0; i < 20_000; i++) {all = ScriptStreams.streamConcat(values, all, of(1));}
+        Stream<Object> inner = all;
+        assertOver(Limit.DEPTH, () -> of(1).flatMap(Made.function(e -> inner)).count());
+        assertThat(closed).containsExactly("first");
+    }
+
     @Test
     void theHostCannotPushAfterTheEnd() {
         List<Predicate<Object>> kept = new ArrayList<>();

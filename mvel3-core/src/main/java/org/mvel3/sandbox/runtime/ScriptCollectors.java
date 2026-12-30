@@ -228,7 +228,9 @@ public final class ScriptCollectors {
         ScriptCollector inner = known(values, next);
         return around(values, inner, (state, element) -> {
             Stream<?> stream = function.apply(cast(element));
-            if (stream != null) {Pipe.known(values, stream).forEach((Object each) -> inner.add(state, each));}
+            if (stream == null) {return;}
+            Pipe pipe = Pipe.known(values, stream);
+            pipe.runAndClose(() -> pipe.forEach((Object each) -> inner.add(state, each)));
         });
     }
 
