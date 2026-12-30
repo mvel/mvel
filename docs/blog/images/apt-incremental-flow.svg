@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 340" font-family="system-ui, -apple-system, sans-serif" font-size="12">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <text x="250" y="22" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">Incremental APT: Coarse Invalidation</text>
+
+  <!-- Decision: any file changed? -->
+  <polygon points="250,46 370,86 250,126 130,86" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="250" y="82" text-anchor="middle" fill="#334155" font-size="11">Any file</text>
+  <text x="250" y="94" text-anchor="middle" fill="#334155" font-size="11">changed?</text>
+
+  <!-- No path -->
+  <line x1="370" y1="86" x2="440" y2="86" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="400" y="78" text-anchor="middle" fill="#64748b" font-size="10">No</text>
+  <rect x="440" y="70" width="50" height="32" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1"/>
+  <text x="465" y="90" text-anchor="middle" fill="#14532d" font-size="10" font-weight="600">Skip</text>
+  <text x="465" y="90" text-anchor="middle" fill="#14532d" font-size="8" dy="10">APT</text>
+
+  <!-- Yes path -->
+  <line x1="250" y1="126" x2="250" y2="156" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="262" y="144" fill="#64748b" font-size="10">Yes</text>
+
+  <!-- Mark all APT outputs stale -->
+  <rect x="130" y="160" width="240" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="250" y="180" text-anchor="middle" fill="#92400e" font-size="11" font-weight="600">Mark ALL previous APT outputs stale</text>
+
+  <line x1="250" y1="192" x2="250" y2="216" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Full recompile for APT -->
+  <rect x="130" y="220" width="240" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="250" y="240" text-anchor="middle" fill="#92400e" font-size="11" font-weight="600">Full recompile → APT on ALL files</text>
+
+  <line x1="250" y1="252" x2="250" y2="276" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Compare outputs -->
+  <rect x="100" y="280" width="300" height="48" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="250" y="298" text-anchor="middle" fill="#334155" font-size="11">Compare previous vs current APT outputs</text>
+  <text x="250" y="314" text-anchor="middle" fill="#64748b" font-size="10">Missing FQNs → stale class files deleted</text>
+
+  <!-- Annotation -->
+  <text x="250" y="338" text-anchor="middle" fill="#94a3b8" font-size="9" font-style="italic">Correct for all processor types — isolating and aggregating</text>
+</svg>

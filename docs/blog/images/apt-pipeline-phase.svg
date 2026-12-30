@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">MVEL3 Compilation Pipeline with APT Phase</text>
+
+  <!-- .mvel files -->
+  <rect x="20" y="52" width="120" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="80" y="74" text-anchor="middle" fill="#0c4a6e" font-weight="600">.mvel files</text>
+
+  <!-- Arrow -->
+  <line x1="140" y1="70" x2="170" y2="70" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- TwoPassCompiler -->
+  <rect x="178" y="52" width="150" height="36" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="253" y="74" text-anchor="middle" fill="#334155" font-weight="600">TwoPassCompiler</text>
+
+  <!-- Arrow down -->
+  <line x1="253" y1="88" x2="253" y2="118" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- APT Phase box (highlighted) -->
+  <rect x="128" y="126" width="250" height="160" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="253" y="148" text-anchor="middle" fill="#92400e" font-weight="bold" font-size="14">AnnotationProcessingPhase</text>
+  <text x="253" y="148" text-anchor="middle" fill="#92400e" font-weight="bold" font-size="10" dy="16">(optional — only when configured)</text>
+
+  <!-- APT sub-steps -->
+  <rect x="148" y="174" width="210" height="24" rx="4" fill="#fff7ed" stroke="#d97706" stroke-width="1"/>
+  <text x="253" y="190" text-anchor="middle" fill="#78350f" font-size="11">1. Render ASTs → Java source</text>
+
+  <rect x="148" y="204" width="210" height="24" rx="4" fill="#fff7ed" stroke="#d97706" stroke-width="1"/>
+  <text x="253" y="220" text-anchor="middle" fill="#78350f" font-size="11">2. javac -proc:only</text>
+
+  <rect x="148" y="234" width="210" height="24" rx="4" fill="#fff7ed" stroke="#d97706" stroke-width="1"/>
+  <text x="253" y="250" text-anchor="middle" fill="#78350f" font-size="11">3. Harvest generated source</text>
+
+  <rect x="148" y="264" width="210" height="24" rx="4" fill="#fff7ed" stroke="#d97706" stroke-width="1"/>
+  <text x="253" y="280" text-anchor="middle" fill="#78350f" font-size="11">4. Parse → merge into units</text>
+
+  <!-- Arrow down from APT -->
+  <line x1="253" y1="286" x2="253" y2="316" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Backend fan-out -->
+  <text x="253" y="336" text-anchor="middle" fill="#334155" font-weight="600" font-size="12">Backend dispatch</text>
+
+  <!-- Three backends -->
+  <line x1="253" y1="342" x2="100" y2="372" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="253" y1="342" x2="253" y2="372" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="253" y1="342" x2="406" y2="372" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="20" y="376" width="160" height="32" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="100" y="396" text-anchor="middle" fill="#14532d" font-size="11" font-weight="600">TranspileBackend</text>
+  <text x="100" y="396" text-anchor="middle" fill="#14532d" font-size="9" dy="12">(javac -proc:none)</text>
+
+  <rect x="193" y="376" width="120" height="32" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="253" y="396" text-anchor="middle" fill="#14532d" font-size="11" font-weight="600">BytecodeBackend</text>
+  <text x="253" y="396" text-anchor="middle" fill="#14532d" font-size="9" dy="12">(AST → IR → ASM)</text>
+
+  <rect x="326" y="376" width="160" height="32" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="406" y="396" text-anchor="middle" fill="#14532d" font-size="11" font-weight="600">Interpreted</text>
+
+  <!-- Prior art table on the right -->
+  <rect x="420" y="52" width="280" height="234" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="560" y="72" text-anchor="middle" fill="#334155" font-weight="bold" font-size="12">JVM Language APT Comparison</text>
+
+  <line x1="430" y1="80" x2="690" y2="80" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="440" y="96" fill="#64748b" font-size="10" font-weight="600">Language</text>
+  <text x="530" y="96" fill="#64748b" font-size="10" font-weight="600">Mechanism</text>
+  <text x="650" y="96" fill="#64748b" font-size="10" font-weight="600">Works?</text>
+
+  <line x1="430" y1="104" x2="690" y2="104" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="440" y="120" fill="#475569" font-size="10">Kotlin kapt</text>
+  <text x="530" y="120" fill="#475569" font-size="10">Stubs → proc:only</text>
+  <text x="650" y="120" fill="#16a34a" font-size="10" font-weight="600">Yes</text>
+
+  <text x="440" y="140" fill="#475569" font-size="10">Kotlin KSP</text>
+  <text x="530" y="140" fill="#475569" font-size="10">Native API</text>
+  <text x="650" y="140" fill="#dc2626" font-size="10" font-weight="600">No</text>
+
+  <text x="440" y="160" fill="#475569" font-size="10">Scala</text>
+  <text x="530" y="160" fill="#475569" font-size="10">Not supported</text>
+  <text x="650" y="160" fill="#dc2626" font-size="10" font-weight="600">No</text>
+
+  <text x="440" y="180" fill="#475569" font-size="10">Groovy</text>
+  <text x="530" y="180" fill="#475569" font-size="10">Optional stubs</text>
+  <text x="650" y="180" fill="#d97706" font-size="10" font-weight="600">Partial</text>
+
+  <text x="440" y="200" fill="#475569" font-size="10">Ceylon</text>
+  <text x="530" y="200" fill="#475569" font-size="10">Post-compile only</text>
+  <text x="650" y="200" fill="#d97706" font-size="10" font-weight="600">Partial</text>
+
+  <line x1="430" y1="210" x2="690" y2="210" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="440" y="228" fill="#0284c7" font-size="10" font-weight="bold">MVEL3</text>
+  <text x="530" y="228" fill="#0284c7" font-size="10" font-weight="bold">Full source → proc:only</text>
+  <text x="650" y="228" fill="#16a34a" font-size="10" font-weight="bold">Yes</text>
+
+  <text x="560" y="254" text-anchor="middle" fill="#64748b" font-size="9" font-style="italic">MVEL3 skips stub generation —</text>
+  <text x="560" y="268" text-anchor="middle" fill="#64748b" font-size="9" font-style="italic">transpiled output is already complete Java</text>
+</svg>
