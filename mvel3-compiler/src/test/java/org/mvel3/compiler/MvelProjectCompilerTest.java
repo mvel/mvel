@@ -255,6 +255,50 @@ class MvelProjectCompilerTest {
         assertThat(result.staleOutputClasses()).isEmpty();
     }
 
+    @Test
+    void deletedStandaloneFileStaleOutputAndStateUpdated(@TempDir Path workDir) throws IOException {
+        Path sourceRoot = workDir.resolve("src");
+        copyTree(Path.of("src/test/resources/projects/crossfile"), sourceRoot);
+        Path cacheDir = workDir.resolve("cache");
+        java.nio.file.Files.createDirectories(cacheDir);
+
+        // Add a standalone file that nothing references
+        Path standaloneFile = sourceRoot.resolve("com/example/Standalone.mvel");
+        java.nio.file.Files.writeString(standaloneFile,
+                                        "package com.example;\n\nclass Standalone {\n    int value() { return 42; }\n}\n");
+
+        // First compile: full build (3 files)
+        ProjectCompilationResult first = MvelProjectCompiler.builder()
+                                                            .sourceRoot(sourceRoot)
+                                                            .incrementalCacheDir(cacheDir)
+                                                            .build()
+                                                            .compile();
+        assertThat(first.units()).hasSize(3);
+
+        // Delete the standalone file
+        java.nio.file.Files.delete(standaloneFile);
+
+        // Second compile: standalone deleted, no dependents → stale output reported
+        ProjectCompilationResult second = MvelProjectCompiler.builder()
+                                                             .sourceRoot(sourceRoot)
+                                                             .incrementalCacheDir(cacheDir)
+                                                             .build()
+                                                             .compile();
+        assertThat(second.staleOutputClasses()).contains("com.example.Standalone");
+        assertThat(second.units()).isEmpty();
+
+        // Third compile: state was saved, deletion not re-detected
+        ProjectCompilationResult third = MvelProjectCompiler.builder()
+                                                            .sourceRoot(sourceRoot)
+                                                            .incrementalCacheDir(cacheDir)
+                                                            .build()
+                                                            .compile();
+        assertThat(third.staleOutputClasses())
+                .as("Third build should not re-detect the already-pruned deletion")
+                .isEmpty();
+    }
+
+
     private static void copyTree(Path source, Path target) throws IOException {
         java.nio.file.Files.walkFileTree(source, new java.nio.file.SimpleFileVisitor<>() {
             @Override

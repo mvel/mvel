@@ -97,8 +97,9 @@ public class KieMemoryCompiler {
         return persistedFiles;
     }
 
-    public static List<Path> deleteStaleClasses(Set<String> classNames, Path outputDirectory) {
-        List<Path> deleted = new ArrayList<>();
+    public static DeletionResult deleteStaleClasses(Set<String> classNames, Path outputDirectory) {
+        List<Path>        deleted = new ArrayList<>();
+        Map<Path, String> failed  = new HashMap<>();
         for (String className : classNames) {
             String fileName  = className.replace('.', '/') + ".class";
             Path   classFile = outputDirectory.resolve(fileName);
@@ -107,10 +108,16 @@ public class KieMemoryCompiler {
                     deleted.add(classFile);
                 }
             } catch (IOException e) {
-                // best-effort: stale class deletion failure is non-fatal
+                failed.put(classFile, e.getMessage());
             }
         }
-        return deleted;
+        return new DeletionResult(deleted, failed);
+    }
+
+    public record DeletionResult(List<Path> deleted, Map<Path, String> failed) {
+        public boolean hasFailures() {
+            return !failed.isEmpty();
+        }
     }
 
 
