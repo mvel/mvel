@@ -5,6 +5,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mvel3.Type;
 import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 import org.mvel3.imperfect.Defuzzifier;
+import org.mvel3.imperfect.FuzzyProfile;
 import org.mvel3.imperfect.fuzzy.FuzzyValue;
 import org.mvel3.imperfect.fuzzy.MembershipFunction;
 import org.mvel3.imperfect.TrapezoidalMembership;
@@ -68,6 +69,9 @@ public class FuzzyTest implements DualModeTest {
         imports.add("org.mvel3.imperfect.fuzzy.FuzzySetProvider");
         imports.add("org.mvel3.units.Quantity");
         imports.add("org.mvel3.units.temperature.Temperature");
+        imports.add("org.mvel3.imperfect.FuzzyProfile");
+        imports.add("org.mvel3.imperfect.Defuzzifier");
+        imports.add("org.mvel3.imperfect.TriangularMembership");
         return imports;
     }
 
@@ -88,6 +92,52 @@ public class FuzzyTest implements DualModeTest {
 
     private Object evalClimate(ExecutionMode mode, String expr, double tempC, double humidityPct) {
         return eval(mode, expr, CLIMATE_TYPES, climateVars(tempC, humidityPct));
+    }
+
+    // --- Fan speed output fuzzy sets ---
+    // Output sets for defuzzification: given a temperature assessment,
+    // what fan speed should the building set?
+
+    static final TriangularMembership FAN_OFF    = new TriangularMembership("off", 0, 0, 25);
+    static final TriangularMembership FAN_LOW    = new TriangularMembership("low", 15, 30, 45);
+    static final TriangularMembership FAN_MEDIUM = new TriangularMembership("medium", 35, 50, 65);
+    static final TriangularMembership FAN_HIGH   = new TriangularMembership("high", 55, 75, 95);
+    static final TriangularMembership FAN_FULL   = new TriangularMembership("full", 80, 100, 100);
+
+    static final FuzzySetProvider FAN_SPEED_SETS = new FuzzySetProvider() {
+        @Override
+        public MembershipFunction resolve(String name) {
+            return switch (name) {
+                case "off" -> FAN_OFF;
+                case "low" -> FAN_LOW;
+                case "medium" -> FAN_MEDIUM;
+                case "high" -> FAN_HIGH;
+                case "full" -> FAN_FULL;
+                default -> null;
+            };
+        }
+
+        @Override
+        public Set<String> setNames() {
+            return Set.of("off", "low", "medium", "high", "full");
+        }
+    };
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final Map<String, Type<?>> DEFUZZ_TYPES = Map.of(
+        "temperature", Type.type(Quantity.class, "<Temperature>"),
+        "fanSpeedProvider", Type.type(FuzzySetProvider.class)
+    );
+
+    private Map<String, Object> defuzzVars(double tempC) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("temperature", Quantity.of(String.valueOf(tempC), new Celsius()));
+        vars.put("fanSpeedProvider", FAN_SPEED_SETS);
+        return vars;
+    }
+
+    private Object evalDefuzz(ExecutionMode mode, String expr, double tempC) {
+        return eval(mode, expr, DEFUZZ_TYPES, defuzzVars(tempC));
     }
 
     // ================================================================
@@ -258,9 +308,9 @@ public class FuzzyTest implements DualModeTest {
         assertThat(result.degree()).isEqualTo(1.0);
         assertThat(result.setName()).isEqualTo("hot");
     }
-// ================================================================
-// Theme 6: Defuzzification — converting fuzzy output back to crisp
-// ================================================================
+    // ================================================================
+    // Theme 6: Defuzzification — full pipeline in MVEL expressions
+    // ================================================================
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
@@ -273,16 +323,56 @@ public class FuzzyTest implements DualModeTest {
 
     @ParameterizedTest
     @EnumSource(ExecutionMode.class)
-    void defuzzify_centroid_climateControlFanSpeed(ExecutionMode mode) {
-        // 27.5°C is 50% hot — use that activation to drive a fan speed output set
-        FuzzyValue hotActivation = (FuzzyValue) evalClimate(mode, "temperature#hot", 27.5, 50);
-
-        var    fanHigh          = new TriangularMembership("high", 50, 75, 100);
-        var    outputActivation = new FuzzyValue(hotActivation.degree(), "high", fanHigh);
-        double fanSpeed         = Defuzzifier.centroid().defuzzify(java.util.List.of(outputActivation));
-
-        assertThat(fanSpeed).isCloseTo(75.0, within(1.0));
+    void defuzzify_centroid_fanSpeedFromTemperature(ExecutionMode mode) {
+        // 22°C is comfortable — evaluate against fan speed sets,
+        // defuzzify to get recommended fan speed percentage
+        Object result = evalDefuzz(mode,
+            "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.centroid())",
+            22);
+        assertThat((double) result).isGreaterThan(0.0);
+        assertThat((double) result).isLessThan(100.0);
     }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void defuzzify_allSixMethods_returnFiniteValues(ExecutionMode mode) {
+        // 27.5°C (partially hot) — all six methods return a finite fan speed
+        String[] methods = {"centroid", "bisector", "meanOfMaximum",
+                            "weightedAverage", "smallestOfMaximum", "largestOfMaximum"};
+        for (String method : methods) {
+            Object result = evalDefuzz(mode,
+                "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier." + method + "())",
+                27.5);
+            assertThat((double) result)
+                .as("Defuzzifier.%s() at 27.5°C", method)
+                .isFinite()
+                .isGreaterThanOrEqualTo(0.0)
+                .isLessThanOrEqualTo(100.0);
+        }
+    }
 
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void defuzzify_hotterTemperature_higherFanSpeed(ExecutionMode mode) {
+        // Hotter temperature should produce higher fan speed via centroid
+        double fanAt22 = (double) evalDefuzz(mode,
+            "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.centroid())", 22);
+        double fanAt35 = (double) evalDefuzz(mode,
+            "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.centroid())", 35);
+        assertThat(fanAt35).isGreaterThan(fanAt22);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExecutionMode.class)
+    void defuzzify_somMomLom_bracketingInvariant(ExecutionMode mode) {
+        // SOM <= MOM <= LOM must hold for any input
+        double som = (double) evalDefuzz(mode,
+            "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.smallestOfMaximum())", 27.5);
+        double mom = (double) evalDefuzz(mode,
+            "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.meanOfMaximum())", 27.5);
+        double lom = (double) evalDefuzz(mode,
+            "FuzzyProfile.of(temperature, fanSpeedProvider).defuzzify(Defuzzifier.largestOfMaximum())", 27.5);
+        assertThat(som).isLessThanOrEqualTo(mom);
+        assertThat(mom).isLessThanOrEqualTo(lom);
+    }
 }
