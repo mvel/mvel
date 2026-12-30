@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: bold; }
+    .label { font-size: 12px; }
+    .small { font-size: 10px; fill: #555; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #555; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- mvel3-runner module -->
+  <rect x="10" y="10" width="700" height="320" rx="10" ry="10" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1"/>
+  <text x="360" y="35" text-anchor="middle" class="title">mvel3-runner</text>
+
+  <!-- ScriptEngine path -->
+  <rect x="30" y="60" width="160" height="50" class="box" fill="#e3f2fd" stroke="#1565c0"/>
+  <text x="110" y="82" text-anchor="middle" class="label">ScriptEngineFactory</text>
+  <text x="110" y="96" text-anchor="middle" class="small">JSR-223 SPI</text>
+
+  <rect x="30" y="140" width="160" height="70" class="box" fill="#e3f2fd" stroke="#1565c0"/>
+  <text x="110" y="165" text-anchor="middle" class="label">MvelScriptEngine</text>
+  <text x="110" y="182" text-anchor="middle" class="small">eval(String) → expression</text>
+  <text x="110" y="196" text-anchor="middle" class="small">eval(Reader) → detect + route</text>
+
+  <!-- CLI path -->
+  <rect x="30" y="240" width="160" height="60" class="box" fill="#fce4ec" stroke="#c62828"/>
+  <text x="110" y="265" text-anchor="middle" class="label">MvelRunner</text>
+  <text x="110" y="282" text-anchor="middle" class="small">CLI main() + script wrapping</text>
+
+  <!-- Arrow from factory to engine -->
+  <path d="M 110 110 L 110 140" class="arrow"/>
+
+  <!-- Expression API -->
+  <rect x="260" y="100" width="140" height="50" class="box" fill="#fff3e0" stroke="#e65100"/>
+  <text x="330" y="122" text-anchor="middle" class="label">MVEL.map()</text>
+  <text x="330" y="138" text-anchor="middle" class="small">expression / block eval</text>
+
+  <!-- File compilation pipeline -->
+  <rect x="260" y="200" width="140" height="50" class="box" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="330" y="222" text-anchor="middle" class="label">MvelProjectCompiler</text>
+  <text x="330" y="238" text-anchor="middle" class="small">front-end parse + resolve</text>
+
+  <rect x="440" y="200" width="120" height="50" class="box" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="500" y="222" text-anchor="middle" class="label">BytecodeBackend</text>
+  <text x="500" y="238" text-anchor="middle" class="small">IR → bytecode</text>
+
+  <rect x="600" y="200" width="90" height="50" class="box" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="645" y="222" text-anchor="middle" class="label">ClassManager</text>
+  <text x="645" y="238" text-anchor="middle" class="small">define + load</text>
+
+  <!-- Arrows: engine to expression API -->
+  <path d="M 190 160 L 260 125" class="arrow"/>
+  <!-- Arrows: engine/runner to file pipeline -->
+  <path d="M 190 190 L 260 225" class="arrow"/>
+  <path d="M 190 270 L 260 225" class="arrow"/>
+  <!-- Pipeline arrows -->
+  <path d="M 400 225 L 440 225" class="arrow"/>
+  <path d="M 560 225 L 600 225" class="arrow"/>
+
+  <!-- Result -->
+  <rect x="560" y="280" width="130" height="40" class="box" fill="#f3e5f5" stroke="#6a1b9a"/>
+  <text x="625" y="305" text-anchor="middle" class="label">main().invoke()</text>
+
+  <path d="M 645 250 L 625 280" class="arrow"/>
+
+  <!-- Labels for paths -->
+  <text x="225" y="145" class="small" text-anchor="middle">expressions</text>
+  <text x="225" y="210" class="small" text-anchor="middle">files</text>
+</svg>
