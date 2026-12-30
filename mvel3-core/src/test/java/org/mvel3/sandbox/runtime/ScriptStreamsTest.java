@@ -177,7 +177,7 @@ class ScriptStreamsTest {
     void groupsWithoutALastStepCanBeGoneOnWith() {
         Map<Object, List<Object>> all = ScriptCollections.newHashMap(values);
         for (int i = 0; i < 2; i++) {
-            of("a", "b").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), Made.supplier(() -> all), ScriptCollectors.collectorsMapping(values, Made.function(e -> e + "x"), ScriptCollectors.collectorsToList(values))));
+            of("a", "b").collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), Made.supplier(() -> all), ScriptCollectors.collectorsMapping(values, Made.<Object, Object>function(e -> e + "x"), ScriptCollectors.collectorsToList(values))));
         }
         assertThat(all.toString()).isEqualTo("{a=[ax, ax], b=[bx, bx]}");
     }
