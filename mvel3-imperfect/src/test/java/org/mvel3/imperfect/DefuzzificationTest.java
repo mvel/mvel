@@ -121,6 +121,62 @@ class DefuzzificationTest {
         assertThat(result).isCloseTo(midpoint, within(1e-10));
     }
 
+    // --- Smallest of Maximum ---
+
+    @Test
+    void smallestOfMaximum_singleTriangleReturnsPeak() {
+        var activations = List.of(new FuzzyValue(1.0, "medium", MEDIUM));
+        double result = Defuzzifier.smallestOfMaximum().defuzzify(activations);
+        assertThat(result).isCloseTo(45.0, within(1.0));
+    }
+
+    @Test
+    void smallestOfMaximum_twoEqualSetsReturnsLeftmost() {
+        // LOW peak at 27.5, HIGH peak at 67.5 — both clipped to 0.5
+        // SOM returns the leftmost x where aggregated membership = 0.5
+        var activations = List.of(
+                new FuzzyValue(0.5, "low", LOW),
+                new FuzzyValue(0.5, "high", HIGH));
+        double result = Defuzzifier.smallestOfMaximum().defuzzify(activations);
+        assertThat(result).isLessThan(LOW.peak());
+        assertThat(result).isGreaterThanOrEqualTo(LOW.domain()[0]);
+    }
+
+    // --- Largest of Maximum ---
+
+    @Test
+    void largestOfMaximum_singleTriangleReturnsPeak() {
+        var activations = List.of(new FuzzyValue(1.0, "medium", MEDIUM));
+        double result = Defuzzifier.largestOfMaximum().defuzzify(activations);
+        assertThat(result).isCloseTo(45.0, within(1.0));
+    }
+
+    @Test
+    void largestOfMaximum_twoEqualSetsReturnsRightmost() {
+        // LOW peak at 27.5, HIGH peak at 67.5 — both clipped to 0.5
+        // LOM returns the rightmost x where aggregated membership = 0.5
+        var activations = List.of(
+                new FuzzyValue(0.5, "low", LOW),
+                new FuzzyValue(0.5, "high", HIGH));
+        double result = Defuzzifier.largestOfMaximum().defuzzify(activations);
+        assertThat(result).isGreaterThan(HIGH.peak());
+        assertThat(result).isLessThanOrEqualTo(HIGH.domain()[1]);
+    }
+
+    // --- SOM/MOM/LOM invariant ---
+
+    @Test
+    void somMomLom_bracketingInvariant() {
+        var activations = List.of(
+                new FuzzyValue(0.5, "low", LOW),
+                new FuzzyValue(0.5, "high", HIGH));
+        double som = Defuzzifier.smallestOfMaximum().defuzzify(activations);
+        double mom = Defuzzifier.meanOfMaximum().defuzzify(activations);
+        double lom = Defuzzifier.largestOfMaximum().defuzzify(activations);
+        assertThat(som).isLessThanOrEqualTo(mom);
+        assertThat(mom).isLessThanOrEqualTo(lom);
+    }
+
     // --- Error handling ---
 
     @Test
