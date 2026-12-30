@@ -95,3 +95,4 @@
 | [2026-12-29-mdp06-verification-and-the-metadata-gap.md](2026-12-29-mdp06-verification-and-the-metadata-gap.md) | 2026-12-29 | Cross-file parity tests reveal bytecode backend metadata gap: annotations and generic signatures not preserved |
 | [2026-12-29-mdp06-one-bad-file.md](2026-12-29-mdp06-one-bad-file.md) | 2026-12-29 | Per-file error isolation across all compiler stages; fallback report for Maven plugin prefer mode |
 | [2026-12-30-mdp01-incremental-compilation-pipeline.md](2026-12-30-mdp01-incremental-compilation-pipeline.md) | 2026-12-30 | Six layers of incremental compilation: dependency graph, ABI snapshots, state persistence, dirty set fixpoint, partial recompilation, and stale output cleanup |
+| [2026-12-30-mdp02-orphan-class-problem.md](2026-12-30-mdp02-orphan-class-problem.md) | 2026-12-30 | Fixing incremental compiler to track inner/nested class output names for stale cleanup |
