@@ -10,7 +10,6 @@ flyway-next-v: unknown
 status: active
 active: mvel/mvel#798
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
-branch: issue-803-jbang-script-type-integration
 
 ## Queue
 - [x] mvel/mvel#798 — maven-apt-artifact-resolution
@@ -182,8 +181,8 @@ branch: issue-803-jbang-script-type-integration
 - [x] mvel/mvel#775 — multi-file-error-recovery (M/High)
 - [x] mvel/mvel#771 — fallback-report-file (S/Low)
 - [x] mvel/mvel#772 — incremental-compilation (M/High)
-- [ ] mvel/mvel#803 — jbang-script-type-integration ← active
-- [ ] mvel/mvel#801 — defuzzification-methods
+- [x] mvel/mvel#803 — jbang-script-type-integration
+- [ ] mvel/mvel#801 — defuzzification-methods ← active
 - [ ] mvel/mvel#802 — fuzzy-rule-aggregation
 - [ ] mvel/mvel#799 — tuple-type-registry-lazy-reification
 - [ ] mvel/mvel#500 — mvel-repl (L/High)
