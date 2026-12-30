@@ -15,10 +15,22 @@ public record ProjectCompilationResult(
         List<MvelDiagnostic> diagnostics,
         org.mvel3.Mode mode,
         org.mvel3.ClassFilter classFilter,
-        Map<Path, Set<Path>> fileDependencyGraph
+        Map<Path, Set<Path>> fileDependencyGraph,
+        Set<String> staleOutputClasses
 ) {
+    public ProjectCompilationResult(
+            List<MvelCompilationUnit> units,
+            MetaModel metaModel,
+            MvelTypeSolver typeSolver,
+            List<MvelDiagnostic> diagnostics,
+            org.mvel3.Mode mode,
+            org.mvel3.ClassFilter classFilter,
+            Map<Path, Set<Path>> fileDependencyGraph) {
+        this(units, metaModel, typeSolver, diagnostics, mode, classFilter, fileDependencyGraph, Set.of());
+    }
+
     public boolean hasErrors() {
         return diagnostics.stream()
-                .anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR);
+                          .anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR);
     }
 }

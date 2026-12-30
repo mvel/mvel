@@ -20,6 +20,12 @@ public class MvelProjectCompiler {
     private final BiFunction<Path, String, TypeDescriptor> schemaParser;
     private final org.mvel3.Mode                           mode;
     private final org.mvel3.ClassFilter                    classFilter;
+
+    private record IncrementalResult(
+            List<MvelCompilationUnit> units,
+            Set<String> staleOutputClasses
+    ) {}
+
     private final Path                                     incrementalCacheDir;
 
 
@@ -52,28 +58,32 @@ public class MvelProjectCompiler {
 
         if (diagnostics.stream().anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR)) {
             return new ProjectCompilationResult(List.of(), metaModel,
-                    new MvelTypeSolver(metaModel, new MvelSourceTypeSolver(), classLoader),
-                    diagnostics, mode, classFilter, Map.of());
+                                                new MvelTypeSolver(metaModel, new MvelSourceTypeSolver(), classLoader),
+                                                diagnostics, mode, classFilter, Map.of());
         }
 
         MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
-        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources, classLoader);
-        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        MvelTypeSolver       typeSolver  = new MvelTypeSolver(metaModel, mvelSources, classLoader);
+        TwoPassCompiler      compiler    = new TwoPassCompiler(typeSolver, mvelSources);
 
-        List<Path> allFiles = discovered.mvelFiles();
+        List<Path>                allFiles = discovered.mvelFiles();
         List<MvelCompilationUnit> units;
+        Set<String>               staleOutputClasses;
 
         if (incrementalCacheDir != null) {
-            units = compileIncrementally(compiler, allFiles, mvelSources, diagnostics);
+            IncrementalResult incr = compileIncrementally(compiler, allFiles, mvelSources, diagnostics);
+            units              = incr.units();
+            staleOutputClasses = incr.staleOutputClasses();
         } else {
-            units = compiler.compile(allFiles);
+            units              = compiler.compile(allFiles);
+            staleOutputClasses = Set.of();
         }
 
         Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
-        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph);
+        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph, staleOutputClasses);
     }
 
-    private List<MvelCompilationUnit> compileIncrementally(
+    private IncrementalResult compileIncrementally(
             TwoPassCompiler compiler, List<Path> allFiles,
             MvelSourceTypeSolver mvelSources, List<MvelDiagnostic> diagnostics) {
 
@@ -83,34 +93,55 @@ public class MvelProjectCompiler {
         if (previousOpt.isEmpty()) {
             List<MvelCompilationUnit> units = compiler.compile(allFiles);
             saveIncrementalState(units, allFiles, sourceRoot, mvelSources, null);
-            return units;
+            return new IncrementalResult(units, Set.of());
         }
 
         IncrementalState previous = previousOpt.get();
         DirtySetComputer.ChangeResult changes = DirtySetComputer.detectChanges(
                 previous, allFiles, sourceRoot);
 
+        Set<String> staleOutputClasses = new java.util.HashSet<>();
+
         Set<Path> dirtyFiles = new java.util.HashSet<>(changes.dirty());
 
-        // Deleted file dependents become dirty
+        // Deleted file dependents become dirty; collect stale outputs
         for (String deletedPath : changes.deleted()) {
             FileState deletedState = previous.files().get(deletedPath);
             if (deletedState != null) {
+                staleOutputClasses.addAll(deletedState.outputClassNames());
                 dirtyFiles.addAll(previousUnitsReferencingFqns(previous, deletedState, allFiles, sourceRoot));
             }
         }
 
         if (dirtyFiles.isEmpty()) {
-            return List.of();
+            return new IncrementalResult(List.of(), staleOutputClasses);
         }
 
         if (DirtySetComputer.exceedsThreshold(dirtyFiles, allFiles, 0.5)) {
             List<MvelCompilationUnit> units = compiler.compile(allFiles);
             saveIncrementalState(units, allFiles, sourceRoot, mvelSources, null);
-            return units;
+            return new IncrementalResult(units, staleOutputClasses);
         }
 
         List<MvelCompilationUnit> units = compiler.compileIncremental(allFiles, dirtyFiles);
+
+        // Detect stale outputs from recompiled files whose type names changed
+        for (MvelCompilationUnit unit : units) {
+            String    relativePath      = sourceRoot.relativize(unit.mvelFile()).toString();
+            FileState previousFileState = previous.files().get(relativePath);
+            if (previousFileState != null) {
+                Set<String> newOutputNames = new java.util.HashSet<>();
+                String      pkg            = unit.packageName();
+                for (var td : unit.ast().getTypes()) {
+                    newOutputNames.add(pkg.isEmpty() ? td.getNameAsString() : pkg + "." + td.getNameAsString());
+                }
+                for (String oldName : previousFileState.outputClassNames()) {
+                    if (!newOutputNames.contains(oldName)) {
+                        staleOutputClasses.add(oldName);
+                    }
+                }
+            }
+        }
 
         // ABI propagation: check if dirty files' ABIs changed
         Map<Path, String> previousAbis = new java.util.HashMap<>();
@@ -133,7 +164,7 @@ public class MvelProjectCompiler {
         }
 
         saveIncrementalState(units, allFiles, sourceRoot, mvelSources, previous);
-        return units;
+        return new IncrementalResult(units, staleOutputClasses);
     }
 
     private Set<Path> previousUnitsReferencingFqns(IncrementalState previous, FileState deletedState,

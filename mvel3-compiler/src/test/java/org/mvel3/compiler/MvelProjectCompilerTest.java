@@ -164,5 +164,112 @@ class MvelProjectCompilerTest {
         assertThat(result.units()).hasSize(2);
     }
 
+    @Test
+    void deletedSourceProducesStaleOutputClasses(@TempDir Path workDir) throws IOException {
+        // Copy crossfile project: Warehouse.mvel references StockReport.mvel
+        Path sourceRoot = workDir.resolve("src");
+        Path crossfile  = Path.of("src/test/resources/projects/crossfile");
+        copyTree(crossfile, sourceRoot);
+        Path cacheDir = workDir.resolve("cache");
+        java.nio.file.Files.createDirectories(cacheDir);
+
+        // First compile: full build
+        ProjectCompilationResult first = MvelProjectCompiler.builder()
+                                                            .sourceRoot(sourceRoot)
+                                                            .incrementalCacheDir(cacheDir)
+                                                            .build()
+                                                            .compile();
+        assertThat(first.units()).hasSize(2);
+        assertThat(first.staleOutputClasses()).isEmpty();
+
+        // Delete StockReport.mvel
+        java.nio.file.Files.delete(sourceRoot.resolve("com/example/StockReport.mvel"));
+
+        // Second compile: StockReport deleted → its output class is stale
+        ProjectCompilationResult second = MvelProjectCompiler.builder()
+                                                             .sourceRoot(sourceRoot)
+                                                             .incrementalCacheDir(cacheDir)
+                                                             .build()
+                                                             .compile();
+
+        assertThat(second.staleOutputClasses())
+                .as("Deleted source's output class should be reported as stale")
+                .contains("com.example.StockReport");
+    }
+
+    @Test
+    void renamedTypeProducesStaleOutputFromOldName(@TempDir Path workDir) throws IOException {
+        // Copy crossfile project
+        Path sourceRoot = workDir.resolve("src");
+        Path crossfile  = Path.of("src/test/resources/projects/crossfile");
+        copyTree(crossfile, sourceRoot);
+        Path cacheDir = workDir.resolve("cache");
+        java.nio.file.Files.createDirectories(cacheDir);
+
+        // First compile: full build
+        MvelProjectCompiler.builder()
+                           .sourceRoot(sourceRoot)
+                           .incrementalCacheDir(cacheDir)
+                           .build()
+                           .compile();
+
+        // Rename the type inside StockReport.mvel: class StockReport → class InventoryReport
+        Path   stockReportFile = sourceRoot.resolve("com/example/StockReport.mvel");
+        String original        = java.nio.file.Files.readString(stockReportFile);
+        String renamed         = original.replace("class StockReport", "class InventoryReport");
+        java.nio.file.Files.writeString(stockReportFile, renamed);
+
+        // Second compile: content hash changed → recompiled, old type name is stale
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(sourceRoot)
+                                                             .incrementalCacheDir(cacheDir)
+                                                             .build()
+                                                             .compile();
+
+        assertThat(result.staleOutputClasses())
+                .as("Old type name should be stale after rename")
+                .contains("com.example.StockReport");
+    }
+
+    @Test
+    void noChangesProducesNoStaleOutputs(@TempDir Path workDir) throws IOException {
+        Path sourceRoot = workDir.resolve("src");
+        copyTree(Path.of("src/test/resources/projects/crossfile"), sourceRoot);
+        Path cacheDir = workDir.resolve("cache");
+        java.nio.file.Files.createDirectories(cacheDir);
+
+        // First compile
+        MvelProjectCompiler.builder()
+                           .sourceRoot(sourceRoot)
+                           .incrementalCacheDir(cacheDir)
+                           .build()
+                           .compile();
+
+        // Second compile: no changes
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(sourceRoot)
+                                                             .incrementalCacheDir(cacheDir)
+                                                             .build()
+                                                             .compile();
+
+        assertThat(result.staleOutputClasses()).isEmpty();
+    }
+
+    private static void copyTree(Path source, Path target) throws IOException {
+        java.nio.file.Files.walkFileTree(source, new java.nio.file.SimpleFileVisitor<>() {
+            @Override
+            public java.nio.file.FileVisitResult preVisitDirectory(Path dir, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                java.nio.file.Files.createDirectories(target.resolve(source.relativize(dir)));
+                return java.nio.file.FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public java.nio.file.FileVisitResult visitFile(Path file, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                java.nio.file.Files.copy(file, target.resolve(source.relativize(file)));
+                return java.nio.file.FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
 
 }
