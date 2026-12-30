@@ -8,12 +8,22 @@ design-repo: project
 design-section-hashes: 
 flyway-next-v: unknown
 status: active
-active: mvel/mvel#730
+active: mvel/mvel#787
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 branch: 
-covers: mvel/mvel#775
+covers: mvel/mvel#787
 
 ## Queue
+- [ ] mvel/mvel#787 — extract-file-level-dependency-graph ← active
+- [ ] mvel/mvel#788 — abi-snapshot-pass1-signatures
+- [ ] mvel/mvel#789 — incremental-state-model-persistence
+- [ ] mvel/mvel#790 — dirty-set-computation-fixpoint
+- [ ] mvel/mvel#791 — incremental-twopass-partial-recompilation
+- [ ] mvel/mvel#792 — stale-output-cleanup
+- [ ] mvel/mvel#793 — maven-plugin-wire-incremental
+- [ ] mvel/mvel#786 — annotation-processing-support
+- [ ] mvel/mvel#777 — member-record-declarations-inside-classes
+- [ ] mvel/mvel#500 — mvel-repl (L/High)
 - [x] mvel/mvel#704 — schema-ref-resolution (S/Med)
 - [x] mvel/mvel#714 — graph-provider-modules-json-tinkerpop-jgrapht (L/High)
 - [x] mvel/mvel#709 — unify-graph-temporal-patterns
@@ -168,11 +178,17 @@ covers: mvel/mvel#775
 - [x] mvel/mvel#776 — cross-file-verification-tests (S/Med)
 - [x] mvel/mvel#768 — negative-IT-require-mode-failure (S/Low)
 - [x] mvel/mvel#773 — annotation-preservation-tests (S/Low)
-- [ ] mvel/mvel#775 — multi-file-error-recovery (M/High) ← active
-- [ ] mvel/mvel#771 — fallback-report-file (S/Low)
-- [ ] mvel/mvel#772 — incremental-compilation (M/High)
-- [ ] mvel/mvel#500 — mvel-repl (L/High)
-- [ ] mvel/mvel#777 — member-record-declarations-inside-classes
+- [ ] mvel/mvel#775 — multi-file-error-recovery (M/High) ← done on issue-775-multi-file-error-recovery
+  - [x] Batch 1: Diagnostic propagation
+    - [x] Task 1: TwoPassCompiler Result record
+    - [x] Task 2: Discovery error filtering
+  - [x] Batch 2: Dependency diagnostics
+    - [x] Task 3: Dependency-aware diagnostics
+    - [x] Task 4: Per-file retry TranspileBackend
+  - [x] Batch 3: Verification
+    - [x] Task 5: End-to-end integration tests
+- [ ] mvel/mvel#771 — fallback-report-file (S/Low) ← done on issue-771-fallback-report-file
+- [ ] mvel/mvel#772 — incremental-compilation (M/High) ← done on issue-772-incremental-compilation
 
 ## Deferred
 - [ ] tuple-type-registry-lazy-reification (M / High) [] — Lazy reification incompatible with reflection-based tuple construction (#629). Deferred until concrete use case clarifies requirements.
