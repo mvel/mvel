@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Session Engine box -->
+  <rect x="140" y="20" width="440" height="240" rx="8" fill="#f0f4f8" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="360" y="48" text-anchor="middle" font-weight="bold" font-size="15" fill="#1e293b">ReplSession</text>
+
+  <!-- Inner components -->
+  <rect x="160" y="65" width="150" height="40" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="235" y="90" text-anchor="middle" fill="#1e40af">SnippetStore</text>
+
+  <rect x="410" y="65" width="150" height="40" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="485" y="90" text-anchor="middle" fill="#1e40af">DependencyGraph</text>
+
+  <rect x="160" y="120" width="150" height="40" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <text x="235" y="145" text-anchor="middle" fill="#166534">EvalContext</text>
+
+  <rect x="410" y="120" width="150" height="40" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <text x="485" y="145" text-anchor="middle" fill="#166534">ImportRegistry</text>
+
+  <!-- API methods -->
+  <text x="180" y="190" font-size="11" fill="#475569" font-family="monospace">submit(String) → SnippetResult</text>
+  <text x="180" y="208" font-size="11" fill="#475569" font-family="monospace">remove(SnippetId) → ImpactReport</text>
+  <text x="180" y="226" font-size="11" fill="#475569" font-family="monospace">variables() / snippets() / imports()</text>
+  <text x="180" y="244" font-size="11" fill="#475569" font-family="monospace">dependentsOf(SnippetId) / reset()</text>
+
+  <!-- View boxes -->
+  <rect x="60" y="320" width="140" height="60" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="130" y="348" text-anchor="middle" font-weight="bold" fill="#92400e">JLine View</text>
+  <text x="130" y="366" text-anchor="middle" font-size="11" fill="#92400e">(Phase 1)</text>
+
+  <rect x="290" y="320" width="140" height="60" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="360" y="348" text-anchor="middle" font-weight="bold" fill="#92400e">Tamboui View</text>
+  <text x="360" y="366" text-anchor="middle" font-size="11" fill="#92400e">(Phase 2)</text>
+
+  <rect x="520" y="320" width="140" height="60" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="590" y="348" text-anchor="middle" font-weight="bold" fill="#92400e">VS Code Notebook</text>
+  <text x="590" y="366" text-anchor="middle" font-size="11" fill="#92400e">(Phase 3)</text>
+
+  <!-- Arrows from engine to views -->
+  <line x1="280" y1="260" x2="130" y2="316" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="360" y1="260" x2="360" y2="316" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="260" x2="590" y2="316" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Label -->
+  <text x="360" y="300" text-anchor="middle" font-size="11" fill="#64748b">same API</text>
+
+  <!-- Grammar box -->
+  <rect x="10" y="80" width="110" height="80" rx="6" fill="#fce7f3" stroke="#ec4899" stroke-width="1"/>
+  <text x="65" y="104" text-anchor="middle" font-size="11" font-weight="bold" fill="#9d174d">Grammar</text>
+  <text x="65" y="122" text-anchor="middle" font-size="10" fill="#9d174d" font-family="monospace">replSnippet</text>
+  <text x="65" y="138" text-anchor="middle" font-size="10" fill="#9d174d" font-family="monospace">mvelStart</text>
+  <text x="65" y="150" text-anchor="middle" font-size="9" fill="#be185d">(file mode)</text>
+
+  <line x1="120" y1="120" x2="156" y2="120" stroke="#ec4899" stroke-width="1" marker-end="url(#arrow)"/>
+
+  <!-- Datasource box (future) -->
+  <rect x="610" y="80" width="100" height="80" rx="6" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4"/>
+  <text x="660" y="104" text-anchor="middle" font-size="11" font-weight="bold" fill="#6d28d9">Datasource</text>
+  <text x="660" y="120" text-anchor="middle" font-size="10" fill="#6d28d9">Provider SPI</text>
+  <text x="660" y="138" text-anchor="middle" font-size="9" fill="#7c3aed">(#807)</text>
+
+  <line x1="606" y1="120" x2="564" y2="120" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4" marker-end="url(#arrow)"/>
+</svg>
