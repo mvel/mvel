@@ -70,10 +70,15 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
             Files.createDirectories(outputDir);
 
             if (!result.staleOutputClasses().isEmpty()) {
-                List<Path> removed = KieMemoryCompiler.deleteStaleClasses(
+                KieMemoryCompiler.DeletionResult deletion = KieMemoryCompiler.deleteStaleClasses(
                         result.staleOutputClasses(), outputDir);
-                if (!removed.isEmpty()) {
-                    getLog().info("Removed " + removed.size() + " stale class file(s)");
+                if (!deletion.deleted().isEmpty()) {
+                    getLog().info("Removed " + deletion.deleted().size() + " stale class file(s)");
+                }
+                if (deletion.hasFailures()) {
+                    for (var entry : deletion.failed().entrySet()) {
+                        getLog().warn("Failed to delete stale class: " + entry.getKey() + " — " + entry.getValue());
+                    }
                 }
             }
 

@@ -114,6 +114,9 @@ public class MvelProjectCompiler {
         }
 
         if (dirtyFiles.isEmpty()) {
+            if (!staleOutputClasses.isEmpty()) {
+                saveIncrementalState(List.of(), allFiles, sourceRoot, mvelSources, previous);
+            }
             return new IncrementalResult(List.of(), staleOutputClasses);
         }
 
