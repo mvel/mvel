@@ -146,11 +146,7 @@ public class MvelProjectCompiler {
             String    relativePath      = sourceRoot.relativize(unit.mvelFile()).toString();
             FileState previousFileState = previous.files().get(relativePath);
             if (previousFileState != null) {
-                Set<String> newOutputNames = new java.util.HashSet<>();
-                String      pkg            = unit.packageName();
-                for (var td : unit.ast().getTypes()) {
-                    newOutputNames.add(pkg.isEmpty() ? td.getNameAsString() : pkg + "." + td.getNameAsString());
-                }
+                Set<String> newOutputNames = unit.outputClassNames();
                 for (String oldName : previousFileState.outputClassNames()) {
                     if (!newOutputNames.contains(oldName)) {
                         staleOutputClasses.add(oldName);
@@ -240,11 +236,7 @@ public class MvelProjectCompiler {
                 String relativePath = sourceRoot.relativize(unit.mvelFile()).toString();
                 long   lastModified = java.nio.file.Files.getLastModifiedTime(unit.mvelFile()).toMillis();
                 String contentHash  = DirtySetComputer.sha256File(unit.mvelFile());
-                Set<String> outputClassNames = new java.util.HashSet<>();
-                String pkg = unit.packageName();
-                for (var td : unit.ast().getTypes()) {
-                    outputClassNames.add(pkg.isEmpty() ? td.getNameAsString() : pkg + "." + td.getNameAsString());
-                }
+                Set<String> outputClassNames = unit.outputClassNames();
                 files.put(relativePath, new FileState(relativePath, lastModified, contentHash,
                                                       unit.abiHash(), outputClassNames, unit.referencedMvelSourceTypes()));
             }
