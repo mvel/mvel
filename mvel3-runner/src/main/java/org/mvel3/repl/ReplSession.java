@@ -34,16 +34,23 @@ public class ReplSession {
             throw new ReplException("Empty input", input, null);
         }
         try {
-            ParseTree classifyTree = Antlr4MvelParser.parseReplSnippet(trimmed);
-            SnippetKind kind = classify(classifyTree);
-            return switch (kind) {
-                case IMPORT -> handleImport(trimmed, classifyTree);
-                case METHOD -> handleMethod(trimmed, classifyTree);
-                default -> {
-                    ParseTree evalTree = Antlr4MvelParser.parseExpressionAsAntlrAST(trimmed);
-                    yield handleEval(trimmed, evalTree, kind);
-                }
-            };
+            SnippetKind kind = classifySnippet(trimmed);
+            if (kind == SnippetKind.IMPORT) {
+                ParseTree classifyTree = Antlr4MvelParser.parseReplSnippet(
+                    trimmed.endsWith(";") ? trimmed : trimmed + ";");
+                return handleImport(trimmed, classifyTree);
+            }
+            if (kind == SnippetKind.METHOD) {
+                ParseTree classifyTree = Antlr4MvelParser.parseReplSnippet(trimmed);
+                return handleMethod(trimmed, classifyTree);
+            }
+            String evalInput = trimmed;
+            if ((kind == SnippetKind.VARIABLE || kind == SnippetKind.STATEMENT || kind == SnippetKind.TYPE)
+                    && !evalInput.endsWith(";") && !evalInput.endsWith("}")) {
+                evalInput = evalInput + ";";
+            }
+            ParseTree evalTree = Antlr4MvelParser.parseExpressionAsAntlrAST(evalInput);
+            return handleEval(trimmed, evalTree, kind);
         } catch (ReplException e) {
             throw e;
         } catch (Exception e) {
@@ -51,20 +58,26 @@ public class ReplSession {
         }
     }
 
-    private SnippetKind classify(ParseTree tree) {
-        if (!(tree instanceof Mvel3Parser.ReplSnippetContext ctx)) {
-            return SnippetKind.EXPRESSION;
+    private SnippetKind classifySnippet(String input) {
+        String stripped = input.replaceAll(";$", "").trim();
+        if (stripped.startsWith("import ")) return SnippetKind.IMPORT;
+        if (stripped.matches("(?s)\\b(class|enum|record|interface)\\s+\\w+.*")) return SnippetKind.TYPE;
+        if (stripped.startsWith("var ") || stripped.matches("(?s)(int|long|double|float|boolean|char|byte|short|String|[A-Z]\\w*)\\s+\\w+\\s*=.*")) return SnippetKind.VARIABLE;
+        if (stripped.matches("(?s)(int|long|double|float|boolean|char|byte|short|void|String|[A-Z]\\w*)\\s+\\w+\\s*\\(.*")) {
+            try {
+                Antlr4MvelParser.parseReplSnippet(input.endsWith("}") ? input : input);
+                return SnippetKind.METHOD;
+            } catch (Exception e) {
+                // not a method
+            }
         }
-        if (ctx.importDeclaration() != null) return SnippetKind.IMPORT;
-        if (ctx.methodDeclaration() != null) return SnippetKind.METHOD;
-        if (ctx.mvelExpression() != null) return SnippetKind.EXPRESSION;
-        if (ctx.blockStatement() != null && !ctx.blockStatement().isEmpty()) {
-            var bs = ctx.blockStatement(0);
-            if (bs.localVariableDeclaration() != null) return SnippetKind.VARIABLE;
-            if (bs.localTypeDeclaration() != null) return SnippetKind.TYPE;
-            return SnippetKind.STATEMENT;
-        }
-        return SnippetKind.EXPRESSION;
+        try {
+            ParseTree exprTree = Antlr4MvelParser.parseExpressionAsAntlrAST(stripped);
+            if (exprTree instanceof Mvel3Parser.MvelStartContext ctx && ctx.mvelExpression() != null) {
+                return SnippetKind.EXPRESSION;
+            }
+        } catch (Exception ignored) {}
+        return SnippetKind.STATEMENT;
     }
 
     private SnippetResult handleImport(String input, ParseTree tree) {
