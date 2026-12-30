@@ -11,4 +11,6 @@ public interface Defuzzifier {
     static Defuzzifier bisector()        { return BisectorDefuzzifier.INSTANCE; }
     static Defuzzifier meanOfMaximum()   { return MeanOfMaximumDefuzzifier.INSTANCE; }
     static Defuzzifier weightedAverage() { return WeightedAverageDefuzzifier.INSTANCE; }
+    static Defuzzifier smallestOfMaximum() { return SmallestOfMaximumDefuzzifier.INSTANCE; }
+    static Defuzzifier largestOfMaximum()  { return LargestOfMaximumDefuzzifier.INSTANCE; }
 }
