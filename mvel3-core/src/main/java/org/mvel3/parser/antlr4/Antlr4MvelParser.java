@@ -132,6 +132,45 @@ public class Antlr4MvelParser implements MvelParser {
         }
     }
 
+    public static ParseTree parseReplSnippet(final String snippet) {
+        return parseReplSnippet(snippet, name -> false);
+    }
+
+    public static ParseTree parseReplSnippet(final String snippet, Predicate<String> isOperator) {
+        try {
+            CharStream charStream = CharStreams.fromString(snippet);
+            Mvel3Lexer lexer = new Mvel3Lexer(charStream);
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            Mvel3Parser parser = new Mvel3Parser(tokens);
+            parser.setOperators(isOperator);
+            parser.getInterpreter().setPredictionMode(PredictionMode.LL);
+
+            List<String> errors = new ArrayList<>();
+            parser.addErrorListener(new BaseErrorListener() {
+                @Override
+                public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol,
+                                      int line, int charPositionInLine, String msg, RecognitionException e) {
+                    errors.add(String.format("line %d:%d %s", line, charPositionInLine, msg));
+                }
+            });
+
+            ParseTree tree = parser.replSnippet();
+
+            if (!errors.isEmpty()) {
+                String firstError = errors.get(0);
+                throw new MVELParseException("Parse errors: " + String.join(", ", errors),
+                        snippet, extractLine(firstError), extractColumn(firstError));
+            }
+
+            return tree;
+
+        } catch (MVELParseException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new MVELParseException("Parse error: " + e.getMessage(), snippet, 0, 0, e);
+        }
+    }
+
     public static Mvel3Parser.MvelCompilationUnitContext parseCompilationUnitAsAntlrAST(String source) {
         return parseCompilationUnitAsAntlrAST(source, name -> false);
     }

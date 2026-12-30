@@ -16,6 +16,15 @@ mvelStart
     | mvelExpression SEMI? EOF
     ;
 
+// Start rule for REPL snippets — accepts imports and top-level methods
+// that mvelStart does not, keeping file-mode parsing unchanged
+replSnippet
+    : importDeclaration EOF
+    | methodDeclaration EOF
+    | blockStatement+ EOF
+    | mvelExpression SEMI? EOF
+    ;
+
 // MVEL expression - start with simple expression support
 mvelExpression
     : expression
