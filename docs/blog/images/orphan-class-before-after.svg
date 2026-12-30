@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="'SF Mono','Menlo','Consolas',monospace" font-size="12">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">outputClassNames: Before vs After</text>
+
+  <!-- BEFORE section -->
+  <rect x="20" y="44" width="330" height="280" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="185" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#991b1b">Before (top-level only)</text>
+
+  <!-- Source file box -->
+  <rect x="40" y="82" width="140" height="100" rx="4" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+  <text x="110" y="100" text-anchor="middle" font-size="11" font-weight="500" fill="#374151">Warehouse.mvel</text>
+  <line x1="50" y1="108" x2="170" y2="108" stroke="#e5e7eb"/>
+  <text x="60" y="124" font-size="10" fill="#6b7280">class Warehouse</text>
+  <text x="70" y="140" font-size="10" fill="#6b7280">class Shelf</text>
+  <text x="80" y="156" font-size="10" fill="#6b7280">enum Zone</text>
+
+  <!-- Arrow -->
+  <line x1="185" y1="132" x2="215" y2="132" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- Tracked set -->
+  <rect x="220" y="90" width="120" height="40" rx="4" fill="#fff" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="280" y="108" text-anchor="middle" font-size="10" fill="#15803d" font-weight="500">Tracked</text>
+  <text x="280" y="122" text-anchor="middle" font-size="9" fill="#15803d">Warehouse</text>
+
+  <!-- Orphan files -->
+  <rect x="220" y="145" width="120" height="52" rx="4" fill="#fff" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="280" y="163" text-anchor="middle" font-size="10" fill="#dc2626" font-weight="500">Orphaned</text>
+  <text x="280" y="177" text-anchor="middle" font-size="9" fill="#dc2626">Warehouse$Shelf</text>
+  <text x="280" y="189" text-anchor="middle" font-size="9" fill="#dc2626">Warehouse$Shelf$Zone</text>
+
+  <!-- Delete label -->
+  <text x="185" y="240" text-anchor="middle" font-size="10" fill="#991b1b">Source deleted →</text>
+  <text x="185" y="254" text-anchor="middle" font-size="10" fill="#991b1b">only Warehouse.class</text>
+  <text x="185" y="268" text-anchor="middle" font-size="10" fill="#991b1b">cleaned up</text>
+  <text x="185" y="296" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626">$Shelf, $Shelf$Zone remain</text>
+
+  <!-- AFTER section -->
+  <rect x="370" y="44" width="330" height="280" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
+  <text x="535" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#166534">After (recursive walk)</text>
+
+  <!-- Source file box -->
+  <rect x="390" y="82" width="140" height="100" rx="4" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+  <text x="460" y="100" text-anchor="middle" font-size="11" font-weight="500" fill="#374151">Warehouse.mvel</text>
+  <line x1="400" y1="108" x2="520" y2="108" stroke="#e5e7eb"/>
+  <text x="410" y="124" font-size="10" fill="#6b7280">class Warehouse</text>
+  <text x="420" y="140" font-size="10" fill="#6b7280">class Shelf</text>
+  <text x="430" y="156" font-size="10" fill="#6b7280">enum Zone</text>
+
+  <!-- Arrow -->
+  <line x1="535" y1="132" x2="565" y2="132" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- Tracked set (all) -->
+  <rect x="570" y="90" width="120" height="68" rx="4" fill="#fff" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="630" y="108" text-anchor="middle" font-size="10" fill="#15803d" font-weight="500">Tracked</text>
+  <text x="630" y="122" text-anchor="middle" font-size="9" fill="#15803d">Warehouse</text>
+  <text x="630" y="134" text-anchor="middle" font-size="9" fill="#15803d">Warehouse$Shelf</text>
+  <text x="630" y="146" text-anchor="middle" font-size="9" fill="#15803d">Warehouse$Shelf$Zone</text>
+
+  <!-- Delete label -->
+  <text x="535" y="240" text-anchor="middle" font-size="10" fill="#166534">Source deleted →</text>
+  <text x="535" y="254" text-anchor="middle" font-size="10" fill="#166534">all three .class files</text>
+  <text x="535" y="268" text-anchor="middle" font-size="10" fill="#166534">cleaned up</text>
+  <text x="535" y="296" text-anchor="middle" font-size="10" font-weight="600" fill="#15803d">No orphans</text>
+</svg>
