@@ -27,6 +27,7 @@ public class MvelProjectCompiler {
     ) {}
 
     private final Path                                     incrementalCacheDir;
+    private final AnnotationProcessingConfig               annotationProcessingConfig;
 
 
     private MvelProjectCompiler(Builder builder) {
@@ -38,6 +39,7 @@ public class MvelProjectCompiler {
         this.mode = builder.mode;
         this.classFilter = builder.classFilter;
         this.incrementalCacheDir = builder.incrementalCacheDir;
+        this.annotationProcessingConfig = builder.annotationProcessingConfig;
     }
 
     public static Builder builder() {
@@ -93,7 +95,19 @@ public class MvelProjectCompiler {
         }
 
         Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
-        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph, staleOutputClasses);
+        ProjectCompilationResult frontEnd = new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph, staleOutputClasses);
+
+        if (annotationProcessingConfig != null && annotationProcessingConfig.isConfigured()) {
+            AnnotationProcessingPhase aptPhase = new AnnotationProcessingPhase(annotationProcessingConfig, classLoader);
+            AnnotationProcessingPhase.Result aptResult = aptPhase.process(frontEnd, typeSolver, mvelSources);
+            ProjectCompilationResult enriched = aptResult.enrichedResult();
+            Map<Path, Set<Path>> enrichedDepGraph = TwoPassCompiler.buildFileDependencyGraph(enriched.units(), mvelSources);
+            return new ProjectCompilationResult(enriched.units(), enriched.metaModel(), enriched.typeSolver(),
+                    enriched.diagnostics(), enriched.mode(), enriched.classFilter(), enrichedDepGraph,
+                    enriched.staleOutputClasses(), aptResult.generatedFqns(), aptResult.generatedResources(), true);
+        }
+
+        return frontEnd;
     }
 
     private IncrementalResult compileIncrementally(
@@ -277,6 +291,7 @@ public class MvelProjectCompiler {
         private org.mvel3.Mode                           mode = org.mvel3.Mode.COMPILED;
         private org.mvel3.ClassFilter                    classFilter;
         private Path                                     incrementalCacheDir;
+        private AnnotationProcessingConfig               annotationProcessingConfig;
 
 
         public Builder sourceRoot(Path root) {
@@ -311,6 +326,11 @@ public class MvelProjectCompiler {
 
         public Builder classFilter(org.mvel3.ClassFilter classFilter) {
             this.classFilter = classFilter;
+            return this;
+        }
+
+        public Builder annotationProcessing(AnnotationProcessingConfig config) {
+            this.annotationProcessingConfig = config;
             return this;
         }
 
