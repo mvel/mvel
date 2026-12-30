@@ -1,0 +1,10 @@
+package com.example;
+
+import org.mvel3.compiler.testprocessor.GenerateHelper;
+
+@GenerateHelper
+public class AnnotatedService {
+    public String serve() {
+        return "serving";
+    }
+}
