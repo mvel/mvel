@@ -15,7 +15,7 @@ covers: mvel/mvel#786
 
 ## Queue
 - [x] mvel/mvel#793 — maven-plugin-wire-incremental
-- [ ] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med) ← done on issue-797-track-inner-class-output
+- [x] mvel/mvel#797 — track inner/nested class output names for stale cleanup (S/Med)
 - [ ] mvel/mvel#786 — annotation-processing-support ← active
 - [x] mvel/mvel#787 — extract-file-level-dependency-graph
 - [x] mvel/mvel#788 — abi-snapshot-pass1-signatures
