@@ -121,21 +121,21 @@ public final class ScriptDates {
     public static long until(Values values, Temporal from, Temporal to, TemporalUnit unit) {
         ScriptObjects.value(to);
         ScriptObjects.value(unit);
-        time(values, from, to, 1);
+        time(values, from, to, exceptions(unit));
         return from.until(to, unit);
     }
 
     public static long between(Values values, ChronoUnit unit, Temporal from, Temporal to) {
         ScriptObjects.value(from);
         ScriptObjects.value(to);
-        time(values, from, to, 1);
+        time(values, from, to, exceptions(unit));
         return unit.between(from, to);
     }
 
     public static Duration durationBetween(Values values, Temporal from, Temporal to) {
         ScriptObjects.value(from);
         ScriptObjects.value(to);
-        time(values, from, to, 3);
+        time(values, from, to, 4);
         if (Math.abs(year(from) - year(to)) > 290) {ScriptErrors.hidden(values, 1);}
         try {
             return Duration.between(from, to);
@@ -144,6 +144,11 @@ public final class ScriptDates {
             ScriptErrors.hidden(values, 2);
             throw e;
         }
+    }
+
+    /** For a unit of time, Java changes the zone and then the offset, and each can fail. */
+    private static int exceptions(TemporalUnit unit) {
+        return unit != null && unit.isDateBased() ? 1 : 2;
     }
 
     private static void time(Values values, Temporal from, Temporal to, int exceptions) {

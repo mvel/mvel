@@ -393,6 +393,7 @@ public final class ScriptNumbers {
     public static BigDecimal bigDecimalValueOf(Values values, double number) {
         values.meter.step();
         NumberWork.PARSE.charge(values, 24);
+        values.meter.memory(350); // Java 17 needs more to print it
         return checked(values, BigDecimal.valueOf(number));
     }
 
@@ -417,16 +418,21 @@ public final class ScriptNumbers {
     public static BigDecimal add(Values values, BigDecimal number, BigDecimal other, MathContext context) {
         int precision = precision(values, context);
         if (precision == 0) {return add(values, number, other);}
-        NumberWork.MULTIPLY.charge(values, digits(values, number) + digits(values, other) + precision);
-        values.meter.memory(1_800);
+        round(values, number, other, precision);
         return checked(values, number.add(other, context));
+    }
+
+    /** For adding. If one number is long, or far from the other, Java makes several long ones on the way. */
+    private static void round(Values values, BigDecimal number, BigDecimal other, int precision) {
+        long digits = digits(values, number) + digits(values, other);
+        NumberWork.MULTIPLY.charge(values, digits + precision);
+        if (digits > 36 || Math.abs((long) number.scale() - other.scale()) > 18) {values.meter.memory(2_100 + 5L * precision);}
     }
 
     public static BigDecimal subtract(Values values, BigDecimal number, BigDecimal other, MathContext context) {
         int precision = precision(values, context);
         if (precision == 0) {return subtract(values, number, other);}
-        NumberWork.MULTIPLY.charge(values, digits(values, number) + digits(values, other) + precision);
-        values.meter.memory(1_800);
+        round(values, number, other, precision);
         return checked(values, number.subtract(other, context));
     }
 
@@ -632,6 +638,7 @@ public final class ScriptNumbers {
         int  zeros  = Math.max(0, number.unscaledValue().getLowestSetBit());
         NumberWork.STRIP.charge(values, digits, Math.min(digits, zeros));
         values.meter.step();
+        values.meter.memory(2 * digits); // Java 25 tries larger pieces first
         return checked(values, number.stripTrailingZeros());
     }
 

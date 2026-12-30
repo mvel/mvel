@@ -91,8 +91,8 @@ JDK 21, one run each, stopped after 6 s unless stated. "Not finished" means it w
 All members on Java 17, 21 and 25, after warming up, with random and extreme arguments. The time of the slowest call that could be repeated counts.
 
 - **860 members that are called as they are:** all but these stay below about 1 µs. `Float.toString` and `Double.toString` take up to 1.6 µs on Java 17, and dates with the rules of a zone up to 1 µs, 2.7 before warming up. These are `slow` now. `toHexString` of `float` and `double` takes up to 5.9 µs, so it is guarded.
-- **Exceptions that Java throws and catches inside.** `Duration.between`, `ChronoUnit.between` and `until` of dates with a zone do so for dates at the end of the range, or further apart than 291 years. That is cheap in a test, but in a script 1,000 calls deep it took 40 to 130 µs and up to 68 kB. They are guarded now. No other member that is called as it is does this; a build test looks for it.
-- **442 guarded members:** at most about 1.6 µs for a step, with three measurements running at once. This changed some formulas: exact division, roots, printing numbers, zeros at the end, and `Duration.dividedBy(Duration)`.
+- **Exceptions that Java throws and catches inside.** `Duration.between`, `ChronoUnit.between` and `until` of dates with a zone do so for dates at the end of the range, or further apart than 291 years. That is cheap in a test, but in a script 1,000 calls deep it took 40 to 190 µs and up to 114 kB. They are guarded now. No other member that is called as it is does this; a build test looks for it.
+- **442 guarded members:** at most about 2 µs for a step, and mostly far below 1, with three measurements running at once. This changed some formulas: exact division, roots, printing numbers, zeros at the end, and `Duration.dividedBy(Duration)`.
 - **What the 128 bytes leave out:** what Java makes and drops at once, up to 1.5 kB with dates. The steps limit that.
 
 ## How the list was checked

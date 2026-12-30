@@ -298,9 +298,20 @@ The reviewer checked the changes above and the closing of streams: no blocker, n
 The numbers are in the [values list](../specs/issue-504-sandbox-policy/2026-12-29-values-list.md). In short:
 
 - A new word, `slow`, for members that may be called as they are but take up to two microseconds.
-- **Exceptions that Java catches inside** cost up to 130 µs in a deep call for the time between two dates. These members have versions of ours now, which charge for it. A build test finds others.
+- **Exceptions that Java catches inside** cost up to 190 µs in a deep call for the time between two dates. These members have versions of ours now, which charge for it. A build test finds others.
 - `Guards.of` takes the word and says how many steps and bytes the IR has to charge.
 - `lastIndexOf` with a long text did not charge for reading that text; `toUpperCase` of many `İ` took 29 bytes for each that nobody charged. Both are right now.
-- Some formulas for numbers were up to 2.6 times too low for small numbers or on Java 21, and are higher now. Costs of up to about 1.6 µs for a step remain, measured with other work running.
+- Some formulas for numbers were up to 2.6 times too low for small numbers or on Java 21, and are higher now. Costs of up to about 2 µs for a step remain, measured with other work running.
 
 **What is open:** nothing uses all this until the common IR is there and the check of the policy is built on it.
+
+## What the review of step 10 changed
+
+One reviewer, with programs on Java 17, 21 and 25: no blocker, no major finding, one medium and four minor ones. All are taken over.
+
+- **Time between dates in two different zones** at the end of the range fails twice inside Java, and only one exception was charged.
+- **Tests:** twelve charges could be taken out without a test noticing. `MemoryChargedTest` compares what Java allocates with what is charged, for the calls that take the most.
+- **Memory of some calculations** was up to 2.5 kB short. Adding small numbers with a precision, which scripts do most, costs less than before, as only long numbers, or two of very different size, need the extra.
+
+Checked and found right: 295,000 random pairs of dates and 60,000 random trees of streams to close, compared with Java or a model.
+Not checked: closing when the Java stack is nearly full, and a host whose close handler runs the script again.

@@ -202,6 +202,7 @@ public final class ScriptTexts {
         Search         search = new Search(values, plain, false);
         List<String>   pieces = new ArrayList<>();
         int            done   = 0;
+        values.meter.memory(120); // the search and the list
         if (plain.isEmpty()) {
             // each character on its own
             while (done < text.length() && (limit <= 0 || pieces.size() < limit - 1)) {add(values, pieces, text.substring(done, ++done));}

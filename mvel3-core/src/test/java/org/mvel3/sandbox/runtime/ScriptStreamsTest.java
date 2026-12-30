@@ -463,6 +463,12 @@ class ScriptStreamsTest {
         assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> failing.apply(limit))).forEach(Made.consumer(e -> {
             throw new StackOverflowError();
         }))).isSameAs(limit);
+        // the same one again cannot be its own suppressed one
+        ArithmeticException same = new ArithmeticException();
+        assertThatThrownBy(() -> of(1).flatMap(Made.function(e -> ScriptStreams.streamConcat(values, failing.apply(same), failing.apply(same)))).forEach(Made.consumer(e -> {
+            throw same;
+        }))).isSameAs(same);
+        assertThat(same.getSuppressed()).isEmpty();
     }
 
     /** Otherwise a script could collect traces that nobody has charged for. */

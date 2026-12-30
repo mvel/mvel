@@ -150,7 +150,8 @@ class ScriptDatesTest {
     }
 
     private static final List<Temporal> DATES = List.of(ZonedDateTime.of(LocalDateTime.MIN, ZoneId.of("Europe/Paris")), OffsetDateTime.MIN, OffsetDateTime.MAX,
-            ZonedDateTime.of(LocalDateTime.MAX, ZoneId.of("Asia/Tokyo")), ZonedDateTime.of(2024, 3, 31, 2, 30, 0, 5, ZoneId.of("Europe/Paris")), LocalDateTime.of(1600, 1, 1, 1, 1),
+            ZonedDateTime.of(LocalDateTime.MAX, ZoneId.of("Asia/Tokyo")), ZonedDateTime.of(LocalDateTime.MIN, ZoneId.of("Pacific/Apia")), ZonedDateTime.of(LocalDateTime.MAX, ZoneId.of("America/New_York")),
+            ZonedDateTime.of(1970, 12, 31, 23, 59, 0, 0, ZoneId.of("Asia/Tokyo")), ZonedDateTime.of(2024, 3, 31, 2, 30, 0, 5, ZoneId.of("Europe/Paris")), LocalDateTime.of(1600, 1, 1, 1, 1),
             Instant.MIN, Instant.MAX, Instant.EPOCH, LocalTime.NOON, LocalDate.MAX, LocalDate.EPOCH, Year.of(2024), YearMonth.of(2024, 5));
 
     private static Object result(Callable<?> code) {
@@ -179,31 +180,41 @@ class ScriptDatesTest {
     /** Java throws and catches exceptions inside, whose traces are as long as the script is deep. */
     @Test
     void timeBetweenChargesForHiddenExceptions() {
-        ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        Values values = values();
+        Values values = ValuesTest.values(Limits.DEFAULT.withAllocatedBytes(Long.MAX_VALUE).withSteps(Long.MAX_VALUE));
         int    levels = 100;
         for (int i = 0; i < levels; i++) {values.meter.enter();}
         deep(10 * levels, () -> {
             for (Temporal from : DATES) {
                 for (Temporal to : DATES) {
                     if (from instanceof LocalTime || to instanceof LocalTime || !from.isSupported(ChronoField.INSTANT_SECONDS) || !to.isSupported(ChronoField.INSTANT_SECONDS)) {continue;}
-                    long least = Long.MAX_VALUE;
-                    long charged = 0;
-                    for (int i = 0; i < 5; i++) {
-                        long left = values.meter.memoryLeft();
-                        long before = threads.getCurrentThreadAllocatedBytes();
-                        try {
-                            ScriptDates.durationBetween(values, from, to);
-                        } catch (DateTimeException e) {
-                            ScriptErrors.caught(values, e); // as the script would
-                        }
-                        least   = Math.min(least, threads.getCurrentThreadAllocatedBytes() - before);
-                        charged = left - values.meter.memoryLeft();
+                    assertPaid(values, from + " " + to, () -> ScriptDates.durationBetween(values, from, to));
+                    for (ChronoUnit unit : List.of(ChronoUnit.HOURS, ChronoUnit.DAYS)) {
+                        assertPaid(values, from + " " + to + " " + unit, () -> ScriptDates.until(values, from, to, unit));
+                        assertPaid(values, from + " " + to + " " + unit, () -> ScriptDates.between(values, unit, from, to));
                     }
-                    assertThat(least).as("%s %s", from, to).isLessThan(charged + 3_000);
                 }
             }
         });
+    }
+
+    private static void assertPaid(Values values, String what, Callable<?> code) {
+        ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long         least   = Long.MAX_VALUE;
+        long         charged = 0;
+        for (int i = 0; i < 5; i++) {
+            long left   = values.meter.memoryLeft();
+            long before = threads.getCurrentThreadAllocatedBytes();
+            try {
+                code.call();
+            } catch (DateTimeException e) {
+                ScriptErrors.caught(values, e); // as the script would
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+            least   = Math.min(least, threads.getCurrentThreadAllocatedBytes() - before);
+            charged = left - values.meter.memoryLeft();
+        }
+        assertThat(least).as(what).isLessThan(charged + 1_000);
     }
 
     private static void deep(int frames, Runnable code) {

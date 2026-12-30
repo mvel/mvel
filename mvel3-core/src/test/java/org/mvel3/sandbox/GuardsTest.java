@@ -86,14 +86,17 @@ class GuardsTest {
 
     /** With what {@code values.txt} says about it. */
     private static void assertCharged(Executable member, int steps, int bytes) {
+        int[] found = {0};
         for (ValuesList.Entry entry : ValuesList.get().entries()) {
             entry.members.forEach((signature, each) -> {
                 if (!each.equals(member)) {return;}
+                found[0]++;
                 Guard guard = Guards.of(member, entry.decisions.get(signature).charge());
                 assertThat(guard.steps()).as("steps of " + member).isEqualTo(steps);
                 assertThat(guard.bytes()).as("bytes of " + member).isEqualTo(bytes);
             });
         }
+        assertThat(found[0]).as("in the list: " + member).isPositive();
     }
 
     @Test
