@@ -41,6 +41,8 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
     protected Map<String, Boolean> features;
     @Parameter(property = "mvel.fallbackReport", defaultValue = "${project.build.directory}/mvel3/fallback.txt")
     protected File                 fallbackReport;
+    @Parameter(property = "mvel.incrementalCacheDir", defaultValue = "${project.build.directory}/mvel3/ic-cache")
+    protected File                 incrementalCacheDir;
 
 
     protected abstract Path getDefaultSourceRoot();
@@ -61,7 +63,8 @@ public abstract class AbstractMvelMojo extends AbstractMojo {
             BiFunction<Path, String, TypeDescriptor> schemaParser = createSchemaParser();
 
             MvelProjectCompiler.Builder builder = MvelProjectCompiler.builder()
-                    .classLoader(projectClassLoader);
+                    .classLoader(projectClassLoader)
+                    .incrementalCacheDir(incrementalCacheDir.toPath());
             roots.forEach(builder::sourceRoot);
             builder.schemaParser(schemaParser);
 
