@@ -11,15 +11,15 @@ status: active
 active: mvel/mvel#787
 reorder_note: Queue reordered for dependency order: #672 #699 #698 #494 #704 then #619
 branch: 
-covers: mvel/mvel#787
+covers: mvel/mvel#792
 
 ## Queue
-- [ ] mvel/mvel#787 — extract-file-level-dependency-graph ← active
-- [ ] mvel/mvel#788 — abi-snapshot-pass1-signatures
-- [ ] mvel/mvel#789 — incremental-state-model-persistence
-- [ ] mvel/mvel#790 — dirty-set-computation-fixpoint
-- [ ] mvel/mvel#791 — incremental-twopass-partial-recompilation
-- [ ] mvel/mvel#792 — stale-output-cleanup
+- [ ] mvel/mvel#787 — extract-file-level-dependency-graph ← done on issue-787-file-level-dependency-graph
+- [ ] mvel/mvel#788 — abi-snapshot-pass1-signatures ← done on issue-788-abi-snapshot-pass1-signatures
+- [ ] mvel/mvel#789 — incremental-state-model-persistence ← done on issue-789-incremental-state-model
+- [ ] mvel/mvel#790 — dirty-set-computation-fixpoint ← done on issue-790-dirty-set-fixpoint
+- [ ] mvel/mvel#791 — incremental-twopass-partial-recompilation ← done on issue-791-incremental-twopass
+- [ ] mvel/mvel#792 — stale-output-cleanup ← active
 - [ ] mvel/mvel#793 — maven-plugin-wire-incremental
 - [ ] mvel/mvel#786 — annotation-processing-support
 - [ ] mvel/mvel#777 — member-record-declarations-inside-classes
