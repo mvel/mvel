@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, system-ui, sans-serif; font-size: 12px; fill: #1e293b; }
+      .title { font-size: 14px; font-weight: 600; }
+      .small { font-size: 10px; fill: #64748b; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="340" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Incremental Compilation Pipeline</text>
+
+  <!-- Load State -->
+  <rect x="20" y="50" width="130" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="85" y="72" text-anchor="middle" font-weight="600">Load State</text>
+  <text x="85" y="86" text-anchor="middle" class="small">IncrementalStateStore</text>
+
+  <!-- Discover Files -->
+  <rect x="20" y="120" width="130" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="85" y="142" text-anchor="middle" font-weight="600">Discover Files</text>
+  <text x="85" y="156" text-anchor="middle" class="small">MvelSourceDiscovery</text>
+
+  <!-- Detect Changes -->
+  <rect x="190" y="85" width="140" height="50" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="260" y="107" text-anchor="middle" font-weight="600">Detect Changes</text>
+  <text x="260" y="121" text-anchor="middle" class="small">timestamp → hash</text>
+
+  <!-- Pass 1 (all) -->
+  <rect x="370" y="50" width="130" height="50" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="435" y="72" text-anchor="middle" font-weight="600">Pass 1 (all)</text>
+  <text x="435" y="86" text-anchor="middle" class="small">parse + register sigs</text>
+
+  <!-- ABI Compare -->
+  <rect x="370" y="120" width="130" height="50" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="435" y="142" text-anchor="middle" font-weight="600">ABI Compare</text>
+  <text x="435" y="156" text-anchor="middle" class="small">AbiSnapshot hash diff</text>
+
+  <!-- Fixpoint -->
+  <rect x="540" y="85" width="150" height="50" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+  <text x="615" y="107" text-anchor="middle" font-weight="600">Fixpoint Loop</text>
+  <text x="615" y="121" text-anchor="middle" class="small">propagate via dep graph</text>
+
+  <!-- Pass 2 (dirty) -->
+  <rect x="370" y="200" width="130" height="50" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="435" y="222" text-anchor="middle" font-weight="600">Pass 2 (dirty)</text>
+  <text x="435" y="236" text-anchor="middle" class="small">semantic analysis</text>
+
+  <!-- Save State -->
+  <rect x="540" y="200" width="150" height="50" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="615" y="222" text-anchor="middle" font-weight="600">Save State</text>
+  <text x="615" y="236" text-anchor="middle" class="small">merge old + new</text>
+
+  <!-- Arrows -->
+  <line x1="85" y1="100" x2="85" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="150" y1="110" x2="190" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="330" y1="110" x2="370" y2="75" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="330" y1="110" x2="370" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="500" y1="145" x2="540" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="615" y1="135" x2="615" y2="155" stroke="#475569" stroke-width="1.5"/>
+  <path d="M615,155 Q615,175 500,175 Q435,175 435,200" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="500" y1="225" x2="540" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Fixpoint loop-back -->
+  <path d="M690,110 Q710,110 710,65 Q710,45 435,45 Q370,45 370,50" fill="none" stroke="#ec4899" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="680" y="55" class="small" fill="#ec4899">ABI changed?</text>
+
+  <!-- Legend -->
+  <rect x="20" y="275" width="12" height="12" rx="2" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="38" y="286" class="small">Compilation</text>
+  <rect x="120" y="275" width="12" height="12" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="138" y="286" class="small">Change detection</text>
+  <rect x="250" y="275" width="12" height="12" rx="2" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="268" y="286" class="small">State I/O</text>
+  <rect x="350" y="275" width="12" height="12" rx="2" fill="#fce7f3" stroke="#ec4899"/>
+  <text x="368" y="286" class="small">Propagation</text>
+
+  <!-- Key insight callout -->
+  <rect x="20" y="300" width="680" height="30" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="360" y="320" text-anchor="middle" class="small">Pass 1 runs on ALL files (cheap parse). Pass 2 runs on DIRTY files only (expensive semantic analysis). The win is in Pass 2.</text>
+</svg>
