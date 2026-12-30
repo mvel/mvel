@@ -14,11 +14,11 @@ branch:
 covers: mvel/mvel#792
 
 ## Queue
-- [ ] mvel/mvel#787 — extract-file-level-dependency-graph ← done on issue-787-file-level-dependency-graph
-- [ ] mvel/mvel#788 — abi-snapshot-pass1-signatures ← done on issue-788-abi-snapshot-pass1-signatures
-- [ ] mvel/mvel#789 — incremental-state-model-persistence ← done on issue-789-incremental-state-model
-- [ ] mvel/mvel#790 — dirty-set-computation-fixpoint ← done on issue-790-dirty-set-fixpoint
-- [ ] mvel/mvel#791 — incremental-twopass-partial-recompilation ← done on issue-791-incremental-twopass
+- [x] mvel/mvel#787 — extract-file-level-dependency-graph
+- [x] mvel/mvel#788 — abi-snapshot-pass1-signatures
+- [x] mvel/mvel#789 — incremental-state-model-persistence
+- [x] mvel/mvel#790 — dirty-set-computation-fixpoint
+- [x] mvel/mvel#791 — incremental-twopass-partial-recompilation
 - [ ] mvel/mvel#792 — stale-output-cleanup ← active
 - [ ] mvel/mvel#793 — maven-plugin-wire-incremental
 - [ ] mvel/mvel#786 — annotation-processing-support
