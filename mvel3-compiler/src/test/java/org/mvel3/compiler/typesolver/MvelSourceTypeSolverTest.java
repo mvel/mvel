@@ -2,12 +2,12 @@ package org.mvel3.compiler.typesolver;
 
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
-import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
 import com.github.javaparser.resolution.model.SymbolReference;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -167,4 +167,19 @@ class MvelSourceTypeSolverTest {
                 .map(ResolvedMethodDeclaration::getName).toList();
         assertThat(methodNames).contains("newMethod");
     }
+
+    @Test
+    void tracksFileMappingForRegisteredTypes() {
+        MvelSourceTypeSolver solver       = new MvelSourceTypeSolver();
+        Path                 employeeFile = Path.of("com/example/Employee.mvel");
+
+        ClassOrInterfaceDeclaration decl = new ClassOrInterfaceDeclaration();
+        decl.setName("Employee");
+        solver.registerSignature("com.example.Employee", decl);
+        solver.registerFileMapping("com.example.Employee", employeeFile);
+
+        assertThat(solver.getFileForType("com.example.Employee")).hasValue(employeeFile);
+        assertThat(solver.getFileForType("com.example.Unknown")).isEmpty();
+    }
+
 }

@@ -8,6 +8,8 @@ import org.mvel3.trait.TypeDescriptor;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BiFunction;
 
 public class MvelProjectCompiler {
@@ -49,7 +51,7 @@ public class MvelProjectCompiler {
         if (diagnostics.stream().anyMatch(d -> d.severity() == MvelDiagnostic.Severity.ERROR)) {
             return new ProjectCompilationResult(List.of(), metaModel,
                     new MvelTypeSolver(metaModel, new MvelSourceTypeSolver(), classLoader),
-                    diagnostics, mode, classFilter);
+                    diagnostics, mode, classFilter, Map.of());
         }
 
         MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
@@ -57,8 +59,9 @@ public class MvelProjectCompiler {
 
         TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
         List<MvelCompilationUnit> units = compiler.compile(discovered.mvelFiles());
+        Map<Path, Set<Path>> depGraph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
 
-        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter);
+        return new ProjectCompilationResult(units, metaModel, typeSolver, diagnostics, mode, classFilter, depGraph);
     }
 
     private MvelSourceDiscovery.Result discoverMvelFilesOnly() {

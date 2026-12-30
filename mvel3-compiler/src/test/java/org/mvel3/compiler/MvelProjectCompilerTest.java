@@ -105,4 +105,22 @@ class MvelProjectCompilerTest {
 
         assertThat(result.units()).isNotEmpty();
     }
+
+    @Test
+    void fileDependencyGraphExposedOnResult() {
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(Path.of("src/test/resources/projects/crossfile"))
+                                                             .build()
+                                                             .compile();
+
+        assertThat(result.fileDependencyGraph()).isNotNull();
+
+        var warehouseEntry = result.fileDependencyGraph().entrySet().stream()
+                                   .filter(e -> e.getKey().toString().endsWith("Warehouse.mvel"))
+                                   .findFirst().orElseThrow();
+        assertThat(warehouseEntry.getValue().stream()
+                                 .anyMatch(p -> p.toString().endsWith("StockReport.mvel")))
+                .as("Warehouse depends on StockReport").isTrue();
+    }
+
 }

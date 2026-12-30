@@ -12,12 +12,16 @@ import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParse
 import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParserInterfaceDeclaration;
 import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParserRecordDeclaration;
 
+import java.nio.file.Path;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MvelSourceTypeSolver implements TypeSolver {
 
     private final ConcurrentHashMap<String, TypeDeclaration<?>> signatures =
             new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Path>               fileMappings = new ConcurrentHashMap<>();
+
     private TypeSolver parent;
 
     public void registerSignature(String fqn, ClassOrInterfaceDeclaration declaration) {
@@ -30,6 +34,14 @@ public class MvelSourceTypeSolver implements TypeSolver {
 
     public void registerSignature(String fqn, RecordDeclaration declaration) {
         signatures.put(fqn, declaration);
+    }
+
+    public void registerFileMapping(String fqn, Path sourceFile) {
+        fileMappings.put(fqn, sourceFile);
+    }
+
+    public Optional<Path> getFileForType(String fqn) {
+        return Optional.ofNullable(fileMappings.get(fqn));
     }
 
 

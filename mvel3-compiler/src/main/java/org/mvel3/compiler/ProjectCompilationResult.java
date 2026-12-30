@@ -3,7 +3,10 @@ package org.mvel3.compiler;
 import org.mvel3.compiler.typesolver.MvelTypeSolver;
 import org.mvel3.trait.MetaModel;
 
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public record ProjectCompilationResult(
         List<MvelCompilationUnit> units,
@@ -11,7 +14,8 @@ public record ProjectCompilationResult(
         MvelTypeSolver typeSolver,
         List<MvelDiagnostic> diagnostics,
         org.mvel3.Mode mode,
-        org.mvel3.ClassFilter classFilter
+        org.mvel3.ClassFilter classFilter,
+        Map<Path, Set<Path>> fileDependencyGraph
 ) {
     public boolean hasErrors() {
         return diagnostics.stream()

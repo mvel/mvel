@@ -7,6 +7,8 @@ import org.mvel3.trait.MetaModel;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -91,4 +93,152 @@ class TwoPassCompilerTest {
 
         assertThat(units).isEmpty();
     }
+// Test cases for #787 file-level dependency graph:
+// 1. crossFileReferenceTrackedAsMvelSourceDep — correctness  [x]
+// 2. circularReferencesProduceBidirectionalDeps — correctness  [x]
+// 3. selfContainedFileHasNoMvelSourceDeps — boundary (no deps)  [x]
+// 4. fileMappingsRegisteredDuringPass1 — correctness  [x]
+// 5. dependencyGraphMapsFilesToFiles — integration  [x]
+
+    @Test
+    void crossFileReferenceTrackedAsMvelSourceDep() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel"),
+                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel")));
+
+        MvelCompilationUnit warehouse = units.stream()
+                                             .filter(u -> u.mvelFile().toString().endsWith("Warehouse.mvel"))
+                                             .findFirst().orElseThrow();
+
+        assertThat(warehouse.referencedMvelSourceTypes())
+                .contains("com.example.StockReport");
+    }
+
+    @Test
+    void circularReferencesProduceBidirectionalDeps() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/circular/com/example/ServiceA.mvel"),
+                Path.of("src/test/resources/projects/circular/com/example/ServiceB.mvel")));
+
+        MvelCompilationUnit serviceA = units.stream()
+                                            .filter(u -> u.mvelFile().toString().endsWith("ServiceA.mvel"))
+                                            .findFirst().orElseThrow();
+        MvelCompilationUnit serviceB = units.stream()
+                                            .filter(u -> u.mvelFile().toString().endsWith("ServiceB.mvel"))
+                                            .findFirst().orElseThrow();
+
+        assertThat(serviceA.referencedMvelSourceTypes())
+                .contains("com.example.ServiceB");
+        assertThat(serviceB.referencedMvelSourceTypes())
+                .contains("com.example.ServiceA");
+    }
+
+    @Test
+    void selfContainedFileHasNoMvelSourceDeps() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/simple/com/example/service/PayrollService.mvel")));
+
+        assertThat(units.get(0).referencedMvelSourceTypes()).isEmpty();
+    }
+
+    @Test
+    void fileMappingsRegisteredDuringPass1() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        Path serviceAFile = Path.of("src/test/resources/projects/circular/com/example/ServiceA.mvel");
+        Path serviceBFile = Path.of("src/test/resources/projects/circular/com/example/ServiceB.mvel");
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        compiler.compile(List.of(serviceAFile, serviceBFile));
+
+        assertThat(mvelSources.getFileForType("com.example.ServiceA"))
+                .hasValue(serviceAFile);
+        assertThat(mvelSources.getFileForType("com.example.ServiceB"))
+                .hasValue(serviceBFile);
+    }
+
+    @Test
+    void dependencyGraphMapsFilesToFiles() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        Path warehouseFile   = Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel");
+        Path stockReportFile = Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel");
+
+        TwoPassCompiler           compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units    = compiler.compile(List.of(warehouseFile, stockReportFile));
+
+        Map<Path, Set<Path>> graph = TwoPassCompiler.buildFileDependencyGraph(units, mvelSources);
+
+        // Warehouse references StockReport -> edge from Warehouse to StockReport
+        assertThat(graph.get(warehouseFile)).contains(stockReportFile);
+        // StockReport is self-contained -> no outgoing edges
+        assertThat(graph.getOrDefault(stockReportFile, Set.of())).doesNotContain(warehouseFile);
+    }
+
+    @Test
+    void crossPackageExplicitImportTrackedAsDep() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/crossfile-explicit-import/com/example/school/Transcript.mvel"),
+                Path.of("src/test/resources/projects/crossfile-explicit-import/com/example/school/grades/LetterGrade.mvel")));
+
+        MvelCompilationUnit transcript = units.stream()
+                                              .filter(u -> u.mvelFile().toString().endsWith("Transcript.mvel"))
+                                              .findFirst().orElseThrow();
+
+        assertThat(transcript.referencedMvelSourceTypes())
+                .contains("com.example.school.grades.LetterGrade");
+    }
+
+    @Test
+    void crossPackageWildcardImportTrackedAsDep() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/FarmReport.mvel"),
+                Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/animals/Chicken.mvel"),
+                Path.of("src/test/resources/projects/crossfile-wildcard-import/com/example/farm/animals/Cow.mvel")));
+
+        MvelCompilationUnit farmReport = units.stream()
+                                              .filter(u -> u.mvelFile().toString().endsWith("FarmReport.mvel"))
+                                              .findFirst().orElseThrow();
+
+        assertThat(farmReport.referencedMvelSourceTypes())
+                .containsAll(Set.of("com.example.farm.animals.Chicken", "com.example.farm.animals.Cow"));
+    }
+
+
 }

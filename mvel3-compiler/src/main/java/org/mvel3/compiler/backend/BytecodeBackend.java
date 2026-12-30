@@ -134,7 +134,7 @@ public class BytecodeBackend {
             TranspileBackend transpile = new TranspileBackend();
             ProjectCompilationResult fallbackFrontEnd = new ProjectCompilationResult(
                     fallbackUnits, frontEnd.metaModel(), frontEnd.typeSolver(),
-                    List.of(), frontEnd.mode(), frontEnd.classFilter());
+                    List.of(), frontEnd.mode(), frontEnd.classFilter(), frontEnd.fileDependencyGraph());
             TranspileBackend.Result fallbackResult = transpile.compile(fallbackFrontEnd, classLoader);
             for (var entry : fallbackResult.bytecode().entrySet()) {
                 if (!allBytecode.containsKey(entry.getKey())) {

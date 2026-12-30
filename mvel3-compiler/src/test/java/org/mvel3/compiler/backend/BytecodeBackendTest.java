@@ -54,7 +54,7 @@ class BytecodeBackendTest {
     void emptyProjectWithNoUnitsProducesEmptyResult() {
         ProjectCompilationResult frontEnd = new ProjectCompilationResult(
                 java.util.List.of(), new org.mvel3.trait.MetaModel(), null,
-                java.util.List.of(), null, null);
+                java.util.List.of(), null, null, java.util.Map.of());
 
         BytecodeBackend.Result result = new BytecodeBackend().compile(frontEnd);
 
