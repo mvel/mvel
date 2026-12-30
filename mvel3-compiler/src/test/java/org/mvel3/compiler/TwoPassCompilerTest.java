@@ -240,5 +240,41 @@ class TwoPassCompilerTest {
                 .containsAll(Set.of("com.example.farm.animals.Chicken", "com.example.farm.animals.Cow"));
     }
 
+    @Test
+    void abiHashComputedDuringCompilation() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel"),
+                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel")));
+
+        for (MvelCompilationUnit unit : units) {
+            assertThat(unit.abiHash())
+                    .as("ABI hash for " + unit.mvelFile().getFileName())
+                    .isNotBlank()
+                    .hasSize(64);
+        }
+    }
+
+    @Test
+    void abiHashDiffersBetweenDifferentFiles() {
+        MetaModel            metaModel   = new MetaModel();
+        MvelSourceTypeSolver mvelSources = new MvelSourceTypeSolver();
+        MvelTypeSolver typeSolver = new MvelTypeSolver(metaModel, mvelSources,
+                                                       getClass().getClassLoader());
+
+        TwoPassCompiler compiler = new TwoPassCompiler(typeSolver, mvelSources);
+        List<MvelCompilationUnit> units = compiler.compile(List.of(
+                Path.of("src/test/resources/projects/crossfile/com/example/Warehouse.mvel"),
+                Path.of("src/test/resources/projects/crossfile/com/example/StockReport.mvel")));
+
+        assertThat(units.get(0).abiHash())
+                .isNotEqualTo(units.get(1).abiHash());
+    }
+
 
 }

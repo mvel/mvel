@@ -74,7 +74,8 @@ public class TwoPassCompiler {
                         }
                         mvelSources.registerFileMapping(fqn, file);
                     }
-                    results.add(new ParsedFile(file, source, cu, packageName));
+                    String abiHash = AbiSnapshot.computeFileAbi(cu);
+                    results.add(new ParsedFile(file, source, cu, packageName, abiHash));
                 } else {
                     diagnostics.add(new MvelDiagnostic(
                             MvelDiagnostic.Severity.ERROR,
@@ -117,7 +118,7 @@ public class TwoPassCompiler {
                     CompilationUnit cu = result.getResult().get();
                     Set<String> referencedSchemaTypes = collectReferencedSchemaTypes(cu);
                     Set<String> referencedMvelSourceTypes = collectReferencedMvelSourceTypes(cu);
-                    units.add(new MvelCompilationUnit(pf.file, pf.packageName, cu, referencedSchemaTypes, referencedMvelSourceTypes));
+                    units.add(new MvelCompilationUnit(pf.file, pf.packageName, cu, referencedSchemaTypes, referencedMvelSourceTypes, pf.abiHash));
                 }
             } catch (MVELParseException e) {
                 diagnostics.add(new MvelDiagnostic(
@@ -212,5 +213,5 @@ public class TwoPassCompiler {
     }
 
 
-    private record ParsedFile(Path file, String source, CompilationUnit ast, String packageName) {}
+    private record ParsedFile(Path file, String source, CompilationUnit ast, String packageName, String abiHash) {}
 }

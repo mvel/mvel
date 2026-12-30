@@ -10,5 +10,6 @@ public record MvelCompilationUnit(
         String packageName,
         CompilationUnit ast,
         Set<String> referencedSchemaTypes,
-        Set<String> referencedMvelSourceTypes
+        Set<String> referencedMvelSourceTypes,
+        String abiHash
 ) {}
