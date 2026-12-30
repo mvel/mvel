@@ -522,6 +522,32 @@ class ScriptStreamsTest {
         assertThatThrownBy(() -> of(1).collect(ScriptCollectors.collectorsGroupingBy(values, Made.function(e -> e), Made.supplier(() -> ScriptMap.cast(host)), ScriptCollectors.collectorsToList(values)))).isInstanceOf(SecurityException.class).hasMessageContaining("map of the application");
     }
 
+    /** Also if nothing more is wanted, as in Java. */
+    @Test
+    void anInnerStreamIsUsedOnce() {
+        Stream<Object> java = Stream.of(9);
+        assertThatThrownBy(() -> Stream.of(1).mapMulti((e, results) -> {
+            results.accept(1);
+            results.accept(2);
+        }).flatMap(e -> java).limit(1).toList()).isInstanceOf(IllegalStateException.class);
+        Stream<Object> ours = of(9);
+        assertThatThrownBy(() -> of(1).mapMulti(Made.biConsumer((e, results) -> {
+            results.accept(1);
+            results.accept(2);
+        })).flatMap(Made.function(e -> ours)).limit(1).toList()).isInstanceOf(IllegalStateException.class);
+    }
+
+    /** An {@code Integer} takes 16 bytes, a {@code Long} or {@code Double} 24. */
+    @Test
+    void whatABoxedNumberTakes() {
+        long before = values.meter.memoryLeft();
+        ScriptStreams.longStreamRange(values, 1_000, 11_000).boxed().count();
+        assertThat(before - values.meter.memoryLeft()).isBetween(240_000L, 245_000L);
+        before = values.meter.memoryLeft();
+        ScriptStreams.intStreamRange(values, 1_000, 11_000).boxed().count();
+        assertThat(before - values.meter.memoryLeft()).isBetween(160_000L, 165_000L);
+    }
+
     /** One that a filter leaves out says yes, but that is no answer to whether more is wanted. */
     @Test
     void theEndIsFinalWithinMapMulti() {
@@ -573,7 +599,7 @@ class ScriptStreamsTest {
     void nothingLeaves() {
         for (Object object : List.of(of(1), ScriptStreams.intStreamEmpty(values), ScriptCollectors.collectorsToList(values), Stream.of(1), group())) {
             for (Executable code : List.<Executable>of(() -> boundary.result(object), () -> boundary.argument(object, Object.class), () -> boundary.store(object, Object.class), () -> boundary.key(object), () -> boundary.result(list(object)))) {
-                assertThatThrownBy(code::execute).isInstanceOf(SecurityException.class);
+                assertThatThrownBy(code::execute).isInstanceOf(SecurityException.class).hasMessageContaining("an unfinished group");
             }
         }
     }
