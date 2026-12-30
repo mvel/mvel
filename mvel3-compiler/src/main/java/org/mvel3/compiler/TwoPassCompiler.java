@@ -17,8 +17,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.github.javaparser.ParserConfiguration.LanguageLevel.JAVA_17;
@@ -70,6 +72,7 @@ public class TwoPassCompiler {
                         } else if (td instanceof com.github.javaparser.ast.body.RecordDeclaration recordDecl) {
                             mvelSources.registerSignature(fqn, recordDecl);
                         }
+                        mvelSources.registerFileMapping(fqn, file);
                     }
                     results.add(new ParsedFile(file, source, cu, packageName));
                 } else {
@@ -112,8 +115,9 @@ public class TwoPassCompiler {
 
                 if (result.isSuccessful() && result.getResult().isPresent()) {
                     CompilationUnit cu = result.getResult().get();
-                    Set<String> referencedTypes = collectReferencedSchemaTypes(cu);
-                    units.add(new MvelCompilationUnit(pf.file, pf.packageName, cu, referencedTypes));
+                    Set<String> referencedSchemaTypes = collectReferencedSchemaTypes(cu);
+                    Set<String> referencedMvelSourceTypes = collectReferencedMvelSourceTypes(cu);
+                    units.add(new MvelCompilationUnit(pf.file, pf.packageName, cu, referencedSchemaTypes, referencedMvelSourceTypes));
                 }
             } catch (MVELParseException e) {
                 diagnostics.add(new MvelDiagnostic(
@@ -144,6 +148,69 @@ public class TwoPassCompiler {
         });
         return referenced;
     }
+
+    private Set<String> collectReferencedMvelSourceTypes(CompilationUnit cu) {
+        Set<String> referenced = new HashSet<>();
+        String packageName = cu.getPackageDeclaration()
+                               .map(pd -> pd.getNameAsString())
+                               .orElse("");
+
+        cu.findAll(com.github.javaparser.ast.type.ClassOrInterfaceType.class).forEach(type -> {
+            String name     = type.getNameWithScope();
+            String resolved = resolveToMvelSourceFqn(name, packageName, cu);
+            if (resolved != null) {
+                referenced.add(resolved);
+            }
+        });
+        return referenced;
+    }
+
+    private String resolveToMvelSourceFqn(String name, String packageName, CompilationUnit cu) {
+        if (mvelSources.tryToSolveType(name).isSolved()) {
+            return name;
+        }
+        if (!name.contains(".")) {
+            if (!packageName.isEmpty()) {
+                String fqn = packageName + "." + name;
+                if (mvelSources.tryToSolveType(fqn).isSolved()) {
+                    return fqn;
+                }
+            }
+            for (var imp : cu.getImports()) {
+                if (imp.isAsterisk()) {
+                    String fqn = imp.getNameAsString() + "." + name;
+                    if (mvelSources.tryToSolveType(fqn).isSolved()) {
+                        return fqn;
+                    }
+                } else if (imp.getNameAsString().endsWith("." + name)) {
+                    String fqn = imp.getNameAsString();
+                    if (mvelSources.tryToSolveType(fqn).isSolved()) {
+                        return fqn;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+
+    public static Map<Path, Set<Path>> buildFileDependencyGraph(
+            List<MvelCompilationUnit> units, MvelSourceTypeSolver mvelSources) {
+        Map<Path, Set<Path>> graph = new HashMap<>();
+        for (MvelCompilationUnit unit : units) {
+            Set<Path> deps = new HashSet<>();
+            for (String fqn : unit.referencedMvelSourceTypes()) {
+                mvelSources.getFileForType(fqn).ifPresent(depFile -> {
+                    if (!depFile.equals(unit.mvelFile())) {
+                        deps.add(depFile);
+                    }
+                });
+            }
+            graph.put(unit.mvelFile(), deps);
+        }
+        return graph;
+    }
+
 
     private record ParsedFile(Path file, String source, CompilationUnit ast, String packageName) {}
 }

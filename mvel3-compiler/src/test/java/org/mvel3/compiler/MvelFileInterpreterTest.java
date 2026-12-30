@@ -94,7 +94,7 @@ class MvelFileInterpreterTest {
         for (int[] order : new int[][]{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}) {
             MvelFileInterpreter interp = new MvelFileInterpreter(new ProjectCompilationResult(
                     List.of(units.get(order[0]), units.get(order[1]), units.get(order[2])), result.metaModel(),
-                    result.typeSolver(), result.diagnostics(), result.mode(), result.classFilter()), null);
+                    result.typeSolver(), result.diagnostics(), result.mode(), result.classFilter(), result.fileDependencyGraph()), null);
             Object reading = interp.invoke("com.example.Alarm", "last");
             assertThat(reading.getClass().getName()).isEqualTo("com.example.Reading");
             assertThat(interp.invokeOn(reading, "text")).isEqualTo("door=42");
