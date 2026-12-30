@@ -342,7 +342,7 @@ public class ReplSession {
 
             if (c == '"' || c == '\'') {
                 if (!stmtStarted) {
-                    stmtStartLine = c == '\n' ? currentLine - 1 : currentLine;
+                    stmtStartLine = currentLine;
                     stmtStarted   = true;
                 }
                 inString   = true;
