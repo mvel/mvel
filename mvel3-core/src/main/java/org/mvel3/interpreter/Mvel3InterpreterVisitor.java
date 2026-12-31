@@ -1463,6 +1463,98 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
     // switch with rules: "case 1 -> ..." as a statement or a value, and "case 1: yield ...;"
 
+
+    @Override
+    public Object visitMatchExpressionAlt(Mvel3Parser.MatchExpressionAltContext ctx) {
+        return visitMatchExpression(ctx.matchExpression());
+    }
+
+    public Object visitMatchExpression(Mvel3Parser.MatchExpressionContext ctx) {
+        Object eventObj = visit(ctx.expression());
+        if (!(eventObj instanceof java.util.Map)) {
+            throw new InterpreterException("match() event must be a Map, got: " +
+                                           (eventObj == null ? "null" : eventObj.getClass().getName()),
+                                           0, 0, expression, null, null);
+        }
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> event = (java.util.Map<String, Object>) eventObj;
+
+        org.mvel3.pattern.StructuralPattern pattern = buildStructuralPattern(ctx.structuralPattern());
+        return org.mvel3.pattern.StructuralPatternEvaluator.evaluate(pattern, event);
+    }
+
+    private org.mvel3.pattern.StructuralPattern buildStructuralPattern(
+            Mvel3Parser.StructuralPatternContext ctx) {
+        java.util.List<org.mvel3.pattern.FieldPredicate> predicates = new java.util.ArrayList<>();
+
+        if (ctx.fieldPredicateList() != null) {
+            buildFieldPredicates("", ctx.fieldPredicateList(), predicates);
+        }
+
+        java.util.Optional<org.mvel3.pattern.WhereGuard> guard = java.util.Optional.empty();
+        if (ctx.WHERE() != null) {
+            String whereText = ctx.expression().getText();
+            guard = java.util.Optional.of(new org.mvel3.pattern.WhereGuard(whereText));
+        }
+
+        return new org.mvel3.pattern.StructuralPattern(predicates, guard);
+    }
+
+    private void buildFieldPredicates(String prefix,
+                                      Mvel3Parser.FieldPredicateListContext ctx,
+                                      java.util.List<org.mvel3.pattern.FieldPredicate> predicates) {
+        for (Mvel3Parser.FieldPredicateContext fieldCtx : ctx.fieldPredicate()) {
+            String fieldName = fieldCtx.identifier().getText();
+            String fullPath  = prefix.isEmpty() ? fieldName : prefix + "." + fieldName;
+
+            if (fieldCtx.fieldPredicateValue() != null) {
+                predicates.add(buildFieldPredicateValue(fullPath, fieldCtx.fieldPredicateValue()));
+            } else if (fieldCtx.fieldPredicateList() != null) {
+                buildFieldPredicates(fullPath, fieldCtx.fieldPredicateList(), predicates);
+            }
+        }
+    }
+
+    private org.mvel3.pattern.FieldPredicate buildFieldPredicateValue(String fieldPath,
+                                                                      Mvel3Parser.FieldPredicateValueContext ctx) {
+        if (ctx.PREFIX_KW() != null) {
+            String arg = unquotePatternLiteral(ctx.STRING_LITERAL(0).getText());
+            return new org.mvel3.pattern.FieldPredicate(fieldPath,
+                                                        org.mvel3.pattern.PredicateType.PREFIX, arg);
+        }
+
+        if (ctx.MATCHES() != null) {
+            String arg = unquotePatternLiteral(ctx.STRING_LITERAL(0).getText());
+            return new org.mvel3.pattern.FieldPredicate(fieldPath,
+                                                        org.mvel3.pattern.PredicateType.REGEX, arg);
+        }
+
+        if (!ctx.STRING_LITERAL().isEmpty()) {
+            java.util.List<String> values = ctx.STRING_LITERAL().stream()
+                                               .map(t -> unquotePatternLiteral(t.getText()))
+                                               .collect(java.util.stream.Collectors.toList());
+            if (values.size() == 1) {
+                return new org.mvel3.pattern.FieldPredicate(fieldPath,
+                                                            org.mvel3.pattern.PredicateType.EXACT, values.get(0));
+            }
+            return new org.mvel3.pattern.FieldPredicate(fieldPath,
+                                                        org.mvel3.pattern.PredicateType.EXACT_OR, values);
+        }
+
+        String exprText = ctx.expression().getText();
+        return new org.mvel3.pattern.FieldPredicate(fieldPath,
+                                                    org.mvel3.pattern.PredicateType.EXPRESSION, exprText);
+    }
+
+    private String unquotePatternLiteral(String s) {
+        if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
+            return s.substring(1, s.length() - 1)
+                    .replace("\\\"", "\"")
+                    .replace("\\\\", "\\");
+        }
+        return s;
+    }
+
     @Override
     public Object visitExpressionSwitch(Mvel3Parser.ExpressionSwitchContext ctx) {
         boolean isStatement = ctx.getParent() instanceof Mvel3Parser.StatementContext statement
@@ -1836,7 +1928,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
         return dispatchInstance(target, ctx);
     }
 
-    /** A call of a method, as in <code>shelf.first(3)</code> or <code>shelf.&lt;String&gt;first(3)</code>. */
+    /** A call of a method, as in <code>shelf.first(3)</code> or <code>shelf.<String>first(3)</code>. */
     private record Call(String name, Mvel3Parser.ArgumentsContext arguments) {}
 
     /** The call after the dot, or null if there is none. */

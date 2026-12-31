@@ -331,6 +331,8 @@ infixIdentifier
     | STRSIM
     | FOREACH
     | IN
+    | WHERE
+    | PREFIX_KW
     ;
 
 // Override identifier to allow MVEL keyword tokens as method names.
