@@ -43,9 +43,13 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
     private       int                 historyIndex = -1;
 
     public TambouiView(MvelShell shell) {
+        this(shell, new ShellCommandHandler(shell), new ShellPresenter(shell));
+    }
+
+    public TambouiView(MvelShell shell, ShellCommandHandler commandHandler, ShellPresenter presenter) {
         this.shell          = shell;
-        this.commandHandler = new ShellCommandHandler(shell);
-        this.presenter      = new ShellPresenter(shell);
+        this.commandHandler = commandHandler;
+        this.presenter      = presenter;
         shell.addListener(presenter);
     }
 
@@ -141,14 +145,15 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
         historyIndex = inputHistory.size();
         inputState.clear();
 
-        ReplCommand cmd = ReplCommand.parse(input);
-        if (cmd != null) {
-            if (cmd == ReplCommand.EXIT) {
+        if (input.startsWith(":")) {
+            if (input.trim().equals(":exit")) {
                 quit();
                 return;
             }
             addInputEcho(input);
-            commandHandler.handle(cmd, ReplCommand.argumentOf(input), new TambouiCommandOutput());
+            String cmdName = input.split("\\s+")[0].substring(1);
+            String argument = ReplCommand.argumentOf(input);
+            commandHandler.handle(cmdName, argument, new TambouiCommandOutput());
             return;
         }
 

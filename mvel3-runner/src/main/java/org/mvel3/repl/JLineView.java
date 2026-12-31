@@ -23,8 +23,12 @@ public class JLineView implements ShellFrontend {
     private volatile boolean             running = true;
 
     public JLineView(MvelShell shell) {
+        this(shell, new ShellCommandHandler(shell));
+    }
+
+    public JLineView(MvelShell shell, ShellCommandHandler commandHandler) {
         this.shell          = shell;
-        this.commandHandler = new ShellCommandHandler(shell);
+        this.commandHandler = commandHandler;
     }
 
     @Override
@@ -79,9 +83,10 @@ public class JLineView implements ShellFrontend {
 
                 if (input == null || input.isBlank()) {continue;}
 
-                ReplCommand cmd = ReplCommand.parse(input);
-                if (cmd != null) {
-                    commandHandler.handle(cmd, ReplCommand.argumentOf(input), cmdOutput);
+                if (input.startsWith(":")) {
+                    String cmdName = input.split("\\s+")[0].substring(1);
+                    String argument = ReplCommand.argumentOf(input);
+                    commandHandler.handle(cmdName, argument, cmdOutput);
                     continue;
                 }
 

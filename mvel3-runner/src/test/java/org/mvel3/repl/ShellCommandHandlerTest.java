@@ -103,6 +103,56 @@ class ShellCommandHandlerTest {
         assertThat(output.lines).noneMatch(l -> l.contains("x"));
     }
 
+    @Test
+    void handleByStringDispatchesBuiltInCommands() {
+        shell.submit("var bp = 120;");
+        var h   = new ShellCommandHandler(shell, null);
+        var out = new TestOutput();
+        h.handle("vars", null, out);
+        assertThat(out.lines).anyMatch(line -> line.contains("bp"));
+    }
+
+    @Test
+    void handleByStringDispatchesExtensionCommands() {
+        var mgr = new org.mvel3.shell.spi.ExtensionManager(shell);
+        var ext = new org.mvel3.shell.spi.ExtensionManagerTest.RecordingExtension("cmd-test");
+        mgr.registerAndStart(ext);
+        ext.host.registerCommand("triage", "Triage patient",
+                                 (arg, out) -> out.println("Triaging: " + arg));
+
+        var h   = new ShellCommandHandler(shell, mgr);
+        var out = new TestOutput();
+        h.handle("triage", "patient-7", out);
+
+        assertThat(out.lines).containsExactly("Triaging: patient-7");
+    }
+
+    @Test
+    void handleByStringReportsUnknownCommand() {
+        var h   = new ShellCommandHandler(shell, null);
+        var out = new TestOutput();
+        h.handle("nonexistent", null, out);
+        assertThat(out.errors).anyMatch(l -> l.contains("Unknown command"));
+    }
+
+    @Test
+    void builtInCommandTakesPriorityOverExtension() {
+        var mgr = new org.mvel3.shell.spi.ExtensionManager(shell);
+        var ext = new org.mvel3.shell.spi.ExtensionManagerTest.RecordingExtension("override-test");
+        mgr.registerAndStart(ext);
+        ext.host.registerCommand("vars", "Override vars",
+                                 (arg, out) -> out.println("EXTENSION VARS"));
+
+        var h = new ShellCommandHandler(shell, mgr);
+        shell.submit("var pulse = 72;");
+        var out = new TestOutput();
+        h.handle("vars", null, out);
+
+        assertThat(out.lines).noneMatch(line -> line.contains("EXTENSION VARS"));
+        assertThat(out.lines).anyMatch(line -> line.contains("pulse"));
+    }
+
+
     static class TestOutput implements ShellCommandOutput {
         final List<String> lines = new ArrayList<>();
         final List<String> errors = new ArrayList<>();

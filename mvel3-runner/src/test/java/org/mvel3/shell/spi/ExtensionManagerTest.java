@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class ExtensionManagerTest {
+public class ExtensionManagerTest {
 
     // --- Test extension stubs ---
 

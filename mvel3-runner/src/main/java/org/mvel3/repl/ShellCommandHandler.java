@@ -6,9 +6,26 @@ import java.util.Map;
 public class ShellCommandHandler {
 
     private final MvelShell shell;
+    private final org.mvel3.shell.spi.ExtensionManager extensionManager;
 
-    public ShellCommandHandler(MvelShell shell) {
-        this.shell = shell;
+    public ShellCommandHandler(MvelShell shell) {this(shell, null);}
+
+    public ShellCommandHandler(MvelShell shell, org.mvel3.shell.spi.ExtensionManager extensionManager) {
+        this.shell            = shell;
+        this.extensionManager = extensionManager;
+    }
+
+    public void handle(String commandName, String argument, ShellCommandOutput out) {
+        ReplCommand builtIn = ReplCommand.parse(":" + commandName);
+        if (builtIn != null) {
+            handle(builtIn, argument, out);
+        } else if (extensionManager != null
+                   && extensionManager.handleExtensionCommand(commandName, argument, out)) {
+            // Extension handled it
+        } else {
+            out.printError("Unknown command: :" + commandName
+                           + " — type :help for available commands");
+        }
     }
 
     public void handle(ReplCommand cmd, String argument, ShellCommandOutput out) {

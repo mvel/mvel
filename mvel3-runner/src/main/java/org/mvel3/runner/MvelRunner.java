@@ -26,13 +26,22 @@ public class MvelRunner {
             try {
                 String ui = parseUiFlag(args, "jline");
                 var shell = new org.mvel3.repl.MvelShell();
+                var extMgr = new org.mvel3.shell.spi.ExtensionManager(shell);
+                extMgr.discoverAndStart();
+
+                var presenter = new org.mvel3.repl.ShellPresenter(shell);
+                shell.addListener(presenter);
+
+                var cmdHandler = new org.mvel3.repl.ShellCommandHandler(shell, extMgr);
+
                 org.mvel3.repl.ShellFrontend frontend = switch (ui) {
-                    case "jline" -> new JLineView(shell);
-                    case "tamboui" -> new org.mvel3.repl.tamboui.TambouiView(shell);
+                    case "jline" -> new JLineView(shell, cmdHandler);
+                    case "tamboui" -> new org.mvel3.repl.tamboui.TambouiView(shell, cmdHandler, presenter);
                     case "kernel" -> new KernelServer(shell);
                     default -> throw new IllegalArgumentException("Unknown UI: " + ui);
                 };
                 frontend.run();
+                extMgr.stopAll();
             } catch (Exception e) {
                 System.err.println("REPL error: " + e.getMessage());
                 System.exit(1);
