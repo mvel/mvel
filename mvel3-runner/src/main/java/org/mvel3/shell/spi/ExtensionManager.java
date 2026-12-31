@@ -56,8 +56,10 @@ public class ExtensionManager implements ShellListener {
 
     public void stopAll() {
         for (var loaded : extensions) {
-            try { loaded.extension().stop(); }
-            catch (Exception ignored) {}
+            try {loaded.extension().stop();} catch (Exception ignored) {}
+            for (ExtensionListener l : extensionListeners) {
+                l.onExtensionDetached(loaded.extension().id());
+            }
         }
         extensions.clear();
         extensionCommands.clear();

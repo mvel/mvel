@@ -430,6 +430,56 @@ class ShellIntegrationTest {
                                             && s.content().contains("nurseStation"));
     }
 
+
+    @Test
+    void importSuggestionPrefersExactClassName() {
+        var shell = new MvelShell();
+        var mgr   = new org.mvel3.shell.spi.ExtensionManager(shell);
+        mgr.registerAndStart(new org.mvel3.shell.builtin.StaticAnalysisAdvisor());
+
+        java.util.List<org.mvel3.shell.spi.ExtensionEvent> events =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+        mgr.addExtensionListener(events::add);
+
+        try {shell.submit("Paths.get(\"/tmp\")");} catch (Exception ignored) {}
+
+        assertThat(events).hasSize(1);
+        var suggestion = (org.mvel3.shell.spi.ExtensionEvent.Suggestion) events.get(0);
+        assertThat(suggestion.content()).contains("java.nio.file.Paths");
+        assertThat(suggestion.codeSnippet()).isEqualTo("import java.nio.file.Paths");
+    }
+
+
+    @Test
+    void stopAllFiresDetachNotifications() {
+        var shell = new MvelShell();
+        var mgr   = new org.mvel3.shell.spi.ExtensionManager(shell);
+
+        java.util.List<String> detached = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.List<String> attached = new java.util.concurrent.CopyOnWriteArrayList<>();
+        mgr.addExtensionListener(new org.mvel3.shell.spi.ExtensionListener() {
+            @Override
+            public void onExtensionEvent(org.mvel3.shell.spi.ExtensionEvent event) {}
+
+            @Override
+            public void onExtensionAttached(String extensionId, String displayName) {
+                attached.add(extensionId);
+            }
+
+            @Override
+            public void onExtensionDetached(String extensionId) {
+                detached.add(extensionId);
+            }
+        });
+
+        mgr.registerAndStart(new org.mvel3.shell.builtin.StaticAnalysisAdvisor());
+        assertThat(attached).containsExactly("static-analysis");
+        assertThat(detached).isEmpty();
+
+        mgr.stopAll();
+        assertThat(detached).containsExactly("static-analysis");
+    }
+
     @Test
     void extensionDoesNotInterfereWithNormalEval() {
         var shell = new MvelShell();

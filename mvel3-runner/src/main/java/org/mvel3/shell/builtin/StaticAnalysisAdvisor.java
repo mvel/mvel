@@ -81,14 +81,15 @@ public class StaticAnalysisAdvisor implements ShellExtension {
 
     private void suggestImport(ShellEvent.ErrorOccurred err) {
         String msg = err.errorMessage();
-        if (msg == null) return;
+        if (msg == null) {return;}
         for (var entry : COMMON_IMPORTS.entrySet()) {
-            if (msg.contains(entry.getKey())) {
+            String className = entry.getKey();
+            if (msg.contains(className) && isWholeWord(msg, className)) {
                 SessionSnapshot snap = host.snapshot();
-                String fqcn = entry.getValue();
-                String pkg = fqcn.substring(0, fqcn.lastIndexOf('.')) + ".*";
+                String          fqcn = entry.getValue();
+                String          pkg  = fqcn.substring(0, fqcn.lastIndexOf('.')) + ".*";
                 if (!snap.imports().contains(pkg)
-                        && !snap.imports().contains(fqcn)) {
+                    && !snap.imports().contains(fqcn)) {
                     host.publish(new ExtensionEvent.Suggestion(
                             id(), null,
                             "Try: import " + fqcn,
@@ -99,6 +100,19 @@ public class StaticAnalysisAdvisor implements ShellExtension {
             }
         }
     }
+
+    private boolean isWholeWord(String text, String word) {
+        int idx = text.indexOf(word);
+        while (idx >= 0) {
+            boolean startOk = idx == 0 || !Character.isJavaIdentifierPart(text.charAt(idx - 1));
+            int     end     = idx + word.length();
+            boolean endOk   = end >= text.length() || !Character.isJavaIdentifierPart(text.charAt(end));
+            if (startOk && endOk) {return true;}
+            idx = text.indexOf(word, idx + 1);
+        }
+        return false;
+    }
+
 
     private String[] extractIdentifiers(String expression) {
         String[]               tokens = expression.split("[^a-zA-Z0-9_]+");
