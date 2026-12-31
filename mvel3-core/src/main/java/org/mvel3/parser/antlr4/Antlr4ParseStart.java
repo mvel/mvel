@@ -37,6 +37,6 @@ public interface Antlr4ParseStart {
     Antlr4ParseStart COMPILATION_UNIT = Mvel3Parser::compilationunit;
     Antlr4ParseStart CLASS_OR_INTERFACE_TYPE = Mvel3Parser::classOrInterfaceType;
     Antlr4ParseStart TYPE_TYPE = Mvel3Parser::typeType;
-    Antlr4ParseStart EXPRESSION = Mvel3Parser::expression;
+    Antlr4ParseStart EXPRESSION = Mvel3Parser::mvelStart;
     Antlr4ParseStart BLOCK = Mvel3Parser::block;
 }

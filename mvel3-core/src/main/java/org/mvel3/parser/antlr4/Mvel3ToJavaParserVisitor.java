@@ -16,13 +16,13 @@
 
 package org.mvel3.parser.antlr4;
 
-import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.NameExpr;
+import com.github.javaparser.ast.stmt.BlockStmt;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -58,6 +58,7 @@ import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InlineCastExpression
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.InstanceOfOperatorExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.LambdaExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.ListCreationLiteralConverter;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MatchExpressionConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.LiteralConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MapCreationLiteralConverter;
 import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MemberReferenceExpressionConverter;
@@ -305,6 +306,12 @@ public class Mvel3ToJavaParserVisitor extends Mvel3ParserBaseVisitor<Node> {
     @Override
     public Node visitInstanceOfOperatorExpression(Mvel3Parser.InstanceOfOperatorExpressionContext ctx) {
         return InstanceOfOperatorExpressionConverter.convertInstanceOfOperatorExpression(ctx, this);
+    }
+
+
+    @Override
+    public Node visitMatchExpressionAlt(Mvel3Parser.MatchExpressionAltContext ctx) {
+        return MatchExpressionConverter.convertMatchExpression(ctx.matchExpression(), this);
     }
 
     @Override

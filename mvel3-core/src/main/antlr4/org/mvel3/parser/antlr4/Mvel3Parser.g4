@@ -121,7 +121,7 @@ expression
     | switchExpression                                              #ExpressionSwitch
 
     // MVEL structural pattern matching
-    | matchExpression                                               #MatchExpressionAlt
+    | {_input.LT(1).getType() == MATCH_KW}? matchExpression         #MatchExpressionAlt
 
     // Level 15 Post-increment/decrement operators
     | expression postfix = ('++' | '--')                            #PostIncrementDecrementOperatorExpression

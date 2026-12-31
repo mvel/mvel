@@ -244,13 +244,14 @@ public class Antlr4MvelParser implements MvelParser {
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             Mvel3Parser parser = new Mvel3Parser(tokens);
             parser.setOperators(isOperator);
+            parser.getInterpreter().setPredictionMode(PredictionMode.LL);
             parser.addErrorListener(errorListener);
 
             ParseTree tree = start.parse(parser);
             logger.trace("Parse tree: {}", tree.toStringTree(parser));
 
             // The expression and block rules have no EOF anchor, so ANTLR stops silently at the first unusable token
-            if (start == Antlr4ParseStart.EXPRESSION || start == Antlr4ParseStart.BLOCK) {
+            if (start == Antlr4ParseStart.BLOCK) {
                 int index = tokens.LA(1) == Mvel3Parser.SEMI ? 2 : 1; // allow a single trailing ';'
                 Token next = tokens.LT(index);
                 if (next.getType() != Token.EOF) {
