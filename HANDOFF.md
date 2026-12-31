@@ -1,57 +1,72 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-30 — incremental compilation pipeline complete)
+## Last Session (2026-12-31 — event matching engine spike)
 
-Built the full incremental compilation pipeline across 5 issues (#787–#791):
+Built the Phase 1 spike for #809 — event matching engine with structural pattern matching.
 
-1. **#787 — File-level dependency graph**: `MvelSourceTypeSolver` tracks FQN→Path, `referencedMvelSourceTypes` on `MvelCompilationUnit`, `buildFileDependencyGraph` produces `Map<Path, Set<Path>>`. Resolves simple names via same-package, explicit imports, and wildcard imports.
+### What was built
 
-2. **#788 — ABI snapshot**: `AbiSnapshot` class computes deterministic SHA-256 of public API surface (type kind, modifiers, supertypes, fields, methods, constructors, enum constants, record components). Private members excluded. Sorted for determinism. Stored as `abiHash` on `MvelCompilationUnit`.
+New module `mvel3-event-matcher` with trie + alpha network architecture:
 
-3. **#789 — Incremental state model**: `FileState` and `IncrementalState` records, `IncrementalStateStore` with Jackson JSON persistence, atomic writes, graceful fallback. Promoted Jackson from test to compile scope.
+- **Pattern model** (`mvel3-core/org.mvel3.pattern`) — `StructuralPattern`, `FieldPredicate`, `PredicateType`, `WhereGuard` records
+- **PatternParser** — recursive descent parser for `{ field: pred } where guard` syntax
+- **ByteTrie** — byte-level trie for exact and prefix string matching, O(value-length)
+- **AlphaNetwork** — `NumericRangeNode` for numeric range constraints with AND/OR semantics
+- **ExpressionNode** — `InterpretedEvaluator`-backed MVEL predicates for arbitrary expressions
+- **WhereClauseNode** — cross-field guard expressions evaluated against nested events
+- **MatchingMachine** — routes predicates to trie/alpha/expression, intersects results
+- **EventMatcher** — public API: `create()`, `addRule(name, pattern)`, `match(json|map)`
+- **EventFlattener** — nested map → dotted-path key flattener
 
-4. **#790 — Dirty set computation**: `DirtySetComputer` with timestamp-then-hash change detection, deletion/addition handling, ABI-aware fixpoint propagation via reverse dependency graph, 50% safety threshold.
+### Design decisions
 
-5. **#791 — Incremental TwoPassCompiler**: `compileIncremental(allFiles, dirtyFiles)` runs Pass 1 on all files, Pass 2 on dirty only. `MvelProjectCompiler.incrementalCacheDir(Path)` wires the full flow. Review caught and fixed state-merge bug (clean files were being overwritten).
+1. Structural patterns as MVEL language feature — no separate DSL or JSON format
+2. `match` keyword distinct from `instanceof`/`switch`/`matches` — structural vs type matching
+3. Trie + alpha + expression nodes — three subsystems routed by pattern analyzer
+4. `where` clause for cross-field guards — evaluated against nested (not flattened) events
+5. Future DRLX `rule` construct shares OOPath/expression substrate with `match()`
+6. Bare `/` for DRLX root navigation creates grammar ambiguity with division — open design question
 
-### Review and fixes
+### Benchmark results (head-to-head vs Event Ruler, same JSON input)
 
-- **State-merge bug fixed**: `saveIncrementalState` now merges previous state with dirty updates instead of overwriting
-- **Multi-type support**: output class names capture all types per file, not just the first
-- **Merged dep graph**: ABI propagation uses edges from both previous state and dirty files
-- **Filed #794**: TwoPassCompiler diagnostics discarded (pre-existing, not from this session)
+| Scenario | MVEL | Event Ruler | Ratio |
+|----------|------|-------------|-------|
+| Exact match, 100 rules | 1.5M/sec | 1.7M/sec | 0.92x |
+| Exact match, 1000 rules | 2.8M/sec | 2.7M/sec | 1.04x |
+| Multi-field, 101 rules | 228K/sec | 1.4M/sec | 0.16x |
 
-### Rebase resolved
+Exact match at parity. Multi-field 6x slower — AND intersection needs optimisation.
 
-`issue-775-multi-file-error-recovery` rebased onto main with this session's changes. `TwoPassCompiler.compile()` now returns `Result` record (from #775) containing both units and diagnostics. `compileIncremental` updated to match.
+### Issues filed
 
-### Landing blocked
+- #811 — EXACT_OR trie registration structurally brittle
+- #812 — Regex pattern injection via string concatenation
 
-Work-end's landing step failed: done items span branches from multiple sessions. 8 items waiting to land. Need a fresh session to land them in order.
+### Key files
+
+- `mvel3-event-matcher/pom.xml` — new module, depends on mvel3 (core) + jackson
+- `mvel3-core/src/main/java/org/mvel3/pattern/` — pattern model (4 files)
+- `mvel3-event-matcher/src/main/java/org/mvel3/eventmatcher/` — matching engine (7 files)
+- `mvel3-event-matcher/src/test/java/` — 65 tests including TCK and benchmark
+- `docs/specs/event-ruler/` — design spec
+- `docs/blog/2026-12-31-mdp01-event-matching-engine.md` — diary entry
+
+### What's next
+
+Phase 2 scope (from spec):
+- Suffix, wildcard matching in the trie
+- CIDR matching
+- OOPath in patterns (recursive descent, collection filtering)
+- Multi-field AND performance optimisation (the 6x gap)
+- `anything-but` and `exists` semantics
+- Rule deletion
+- ANTLR grammar integration (`match` as an expression in MVEL source)
 
 ### Queue state
 
-Branch: `issue-791-incremental-twopass`
-Active: #792 — stale output cleanup (not started)
+Branch: `event-ruler`
+Active: #809 — Event matching engine (Phase 1 spike complete, more phases remain)
 
-Queue order:
-1. #792 — stale output cleanup ← **next**
-2. #793 — Maven plugin wire incremental
-3. #786 — annotation processing support
-4. #777 — member record declarations
-5. #500 — mvel-repl
+### Note on dependency
 
-Done items waiting to land (8): #787, #788, #789, #790, #791, #775, #771, #772
-
-### Key files modified
-
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/TwoPassCompiler.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelProjectCompiler.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/AbiSnapshot.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/DirtySetComputer.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/FileState.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/IncrementalState.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/IncrementalStateStore.java` (new)
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/MvelCompilationUnit.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/ProjectCompilationResult.java`
-- `mvel3-compiler/src/main/java/org/mvel3/compiler/typesolver/MvelSourceTypeSolver.java`
+The `mvel3-event-matcher` pom uses `mvel3` as the artifactId for the core dependency (not `mvel3-core` — the directory name and artifactId differ).
