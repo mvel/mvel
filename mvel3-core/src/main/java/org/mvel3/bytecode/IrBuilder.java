@@ -3771,7 +3771,31 @@ public final class IrBuilder {
                 }
                 scope = null;
             }
-            return known(narrow(field(d, scope, f), f), f, d.isField() && isVariable(d.getType()));
+            try {
+                return known(narrow(field(d, scope, f), f), f, d.isField() && isVariable(d.getType()));
+            } catch (UnsupportedConstructException e) {
+                if (!(f.getScope() instanceof NameExpr) || classNamedInMethod(((NameExpr) f.getScope()).getNameAsString()) == null) {
+                    throw e;
+                }
+            }
+        }
+        if (f.getScope() instanceof NameExpr) {
+            ClassContext local = classNamedInMethod(((NameExpr) f.getScope()).getNameAsString());
+            if (local != null && local.stub != null) {
+                java.lang.reflect.Field field = fieldOf(local.stub, f.getNameAsString());
+                if (field != null) {
+                    String owner = Type.getInternalName(field.getDeclaringClass());
+                    Type type = Type.getType(field.getType());
+                    accessible(Type.getObjectType(owner));
+                    Ir.Const constant = fieldConstants.get(owner + "." + field.getName());
+                    if (constant != null) {
+                        return new Ir.Const(constant.value, constant.type);
+                    }
+                    Ir.FieldLoad load = new Ir.FieldLoad(owner, field.getName(), type, null);
+                    load.mayBeConstant = mayBeConstant(owner, field.getName(), type);
+                    return load;
+                }
+            }
         }
         Ir.Expr scope = expression(f.getScope());
         if (scope.type.getSort() == Type.ARRAY && f.getNameAsString().equals("length")) {
@@ -5531,7 +5555,14 @@ public final class IrBuilder {
         } catch (RuntimeException | StackOverflowError e) {
             // try the text as a class name
         }
-        return classNamed(text);
+        Class<?> c = classNamed(text);
+        if (c == null) {
+            ClassContext local = classNamedInMethod(text);
+            if (local != null && local.stub != null) {
+                c = local.stub;
+            }
+        }
+        return c;
     }
 
     /**
