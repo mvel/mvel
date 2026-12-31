@@ -38,4 +38,28 @@ class ExpressionNodeTest {
 
         assertThat(node.evaluate(null)).isEmpty();
     }
+
+    @Test
+    void getRule_returnsConstructionRule() {
+        var node = ExpressionNode.<String>compile("value > 100.0", "temp-rule");
+        assertThat(node.getRule()).isEqualTo("temp-rule");
+    }
+
+    @Test
+    void test_trueForMatchingValue() {
+        var node = ExpressionNode.<String>compile("value > 100.0", "temp-rule");
+        assertThat(node.test(105.0)).isTrue();
+    }
+
+    @Test
+    void test_falseForNonMatchingValue() {
+        var node = ExpressionNode.<String>compile("value > 100.0", "temp-rule");
+        assertThat(node.test(95.0)).isFalse();
+    }
+
+    @Test
+    void test_falseForNullValue() {
+        var node = ExpressionNode.<String>compile("value > 100.0", "temp-rule");
+        assertThat(node.test(null)).isFalse();
+    }
 }

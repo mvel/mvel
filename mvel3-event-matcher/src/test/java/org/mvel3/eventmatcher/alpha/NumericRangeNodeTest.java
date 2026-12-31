@@ -68,4 +68,22 @@ class NumericRangeNodeTest {
         assertThat(node.evaluate(100.0)).isEmpty();
         assertThat(node.evaluate(99.999)).containsExactly("open-range");
     }
+
+    @Test
+    void getRule_returnsConstructionRule() {
+        var node = NumericRangeNode.<String>greaterThan(100.0, "temp-rule");
+        assertThat(node.getRule()).isEqualTo("temp-rule");
+    }
+
+    @Test
+    void test_trueForValueInRange() {
+        var node = NumericRangeNode.<String>greaterThan(100.0, "temp-rule");
+        assertThat(node.test(105.0)).isTrue();
+    }
+
+    @Test
+    void test_falseForValueOutOfRange() {
+        var node = NumericRangeNode.<String>greaterThan(100.0, "temp-rule");
+        assertThat(node.test(95.0)).isFalse();
+    }
 }

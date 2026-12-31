@@ -37,4 +37,22 @@ public class ExpressionNode<R> implements AlphaNode<R> {
             return Set.of();
         }
     }
+
+    @Override
+    public R getRule() {
+        return rule;
+    }
+
+    @Override
+    public boolean test(Object value) {
+        try {
+            if (value == null) {return false;}
+            Map<String, Object> context = Map.of("value", value);
+            Object              result  = evaluator.eval(context);
+            return result instanceof Boolean b && b;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
 }

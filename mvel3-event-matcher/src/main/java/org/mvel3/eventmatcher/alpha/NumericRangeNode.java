@@ -58,4 +58,20 @@ public class NumericRangeNode<R> implements AlphaNode<R> {
 
         return aboveLower && belowUpper ? Set.of(rule) : Set.of();
     }
+
+    @Override
+    public R getRule() {
+        return rule;
+    }
+
+    @Override
+    public boolean test(Object value) {
+        if (value == null) {return false;}
+        if (!(value instanceof Number n)) {return false;}
+        double  d          = n.doubleValue();
+        boolean aboveLower = lower == Double.NEGATIVE_INFINITY || (lowerInclusive ? d >= lower : d > lower);
+        boolean belowUpper = upper == Double.POSITIVE_INFINITY || (upperInclusive ? d <= upper : d < upper);
+        return aboveLower && belowUpper;
+    }
+
 }

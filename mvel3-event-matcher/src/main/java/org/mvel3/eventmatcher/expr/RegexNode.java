@@ -23,4 +23,16 @@ public class RegexNode<R> implements AlphaNode<R> {
         }
         return Set.of();
     }
+
+    @Override
+    public R getRule() {
+        return rule;
+    }
+
+    @Override
+    public boolean test(Object value) {
+        if (value == null) {return false;}
+        return pattern.matcher(String.valueOf(value)).matches();
+    }
+
 }
