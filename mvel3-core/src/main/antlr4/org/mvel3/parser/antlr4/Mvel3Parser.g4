@@ -120,6 +120,9 @@ expression
     // Java17
     | switchExpression                                              #ExpressionSwitch
 
+    // MVEL structural pattern matching
+    | matchExpression                                               #MatchExpressionAlt
+
     // Level 15 Post-increment/decrement operators
     | expression postfix = ('++' | '--')                            #PostIncrementDecrementOperatorExpression
 
@@ -234,6 +237,31 @@ withStatement
 // MVEL-specific compact with expression: t{prop = val, ...}
 compactWithAssignment
     : identifier '=' expression
+    ;
+
+// MVEL match expression — structural pattern matching
+matchExpression
+    : MATCH_KW '(' expression ')' '{' structuralPattern '}'
+    ;
+
+structuralPattern
+    : '{' fieldPredicateList? '}' (WHERE expression)?
+    ;
+
+fieldPredicateList
+    : fieldPredicate (',' fieldPredicate)* ','?
+    ;
+
+fieldPredicate
+    : identifier ':' fieldPredicateValue
+    | identifier ':' '{' fieldPredicateList? '}'
+    ;
+
+fieldPredicateValue
+    : STRING_LITERAL ('|' STRING_LITERAL)*
+    | PREFIX_KW '(' STRING_LITERAL ')'
+    | MATCHES '(' STRING_LITERAL ')'
+    | expression
     ;
 
 // Override typeType to add tuple type, MVEL array type, and MVEL iterable type syntax

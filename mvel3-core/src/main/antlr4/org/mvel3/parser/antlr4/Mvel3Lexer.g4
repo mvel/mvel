@@ -25,6 +25,9 @@ STRSIM    : 'strsim';
 FOREACH   : 'foreach';
 MODIFY    : 'modify';
 WITH      : 'with';
+MATCH_KW  : 'match';
+WHERE     : 'where';
+PREFIX_KW : 'prefix';
 
 // MVEL-specific operators
 POWER     : '**';
