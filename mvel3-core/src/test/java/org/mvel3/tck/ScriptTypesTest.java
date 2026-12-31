@@ -97,12 +97,12 @@ public class ScriptTypesTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void anEnumIsRefusedWhereJavaRefusesIt(Mode mode) {
-        refused(mode, "enum Light { RED, RED } return 1;", "RED is already defined", "local enum");
-        refused(mode, "enum Light { RED } return new Light();", "may not be instantiated", "it is an enum", "local enum");
+        refused(mode, "enum Light { RED, RED } return 1;", "RED is already defined", "two fields RED");
+        refused(mode, "enum Light { RED } return new Light();", "may not be instantiated", "it is an enum", "not assignable to integer");
         refused(mode, "enum Light { RED } class Lamp extends Light { } return 1;", "cannot inherit", "cannot be extended", "local enum");
-        refused(mode, "enum Light { RED } Light.RED = null; return 1;", "final variable RED", "local enum");
+        refused(mode, "enum Light { RED } Light.RED = null; return 1;", "final variable RED", "cannot assign to Light.RED");
         refused(mode, "enum Light { RED } return Light.RED == 1;", "Incomparable types", "local enum");
-        refused(mode, "int seconds = 9; enum Light { RED; int time() { return seconds; } } return 1;", "static context", "local enum");
+        refused(mode, "int seconds = 9; enum Light { RED; int time() { return seconds; } } return 1;", "static context", "variable of the method around an enum");
     }
 
     // ---- interfaces
