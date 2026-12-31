@@ -45,7 +45,7 @@ public class KernelServer implements ShellFrontend {
         run(new BufferedReader(new InputStreamReader(System.in)));
     }
 
-    void run(BufferedReader reader) throws Exception {
+    public void run(BufferedReader reader) throws Exception {
         running = true;
         String line;
         while (running && (line = reader.readLine()) != null) {
@@ -53,7 +53,7 @@ public class KernelServer implements ShellFrontend {
         }
     }
 
-    void handleRequest(String requestLine) {
+    public void handleRequest(String requestLine) {
         JsonNode request;
         try {
             request = mapper.readTree(requestLine);
@@ -165,7 +165,7 @@ public class KernelServer implements ShellFrontend {
         sendResult(id, mapper.createObjectNode());
     }
 
-    boolean isRunning() {
+    public boolean isRunning() {
         return running;
     }
 
