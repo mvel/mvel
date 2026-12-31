@@ -12,6 +12,7 @@ import org.mvel3.pattern.StructuralPattern;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,9 @@ public class MatchingMachine<R> {
     private final Map<String, Set<R>>             fieldToRules    = new HashMap<>();
     private       String[]                        orderedFields   = new String[0];
     private       boolean                         dirty           = false;
+
+    private enum Subsystem { TRIE, FIELD_EVALUATOR, ALPHA_NETWORK }
+    private final Map<String, EnumSet<Subsystem>>  fieldSubsystems = new HashMap<>();
 
 
     public void addPattern(R rule, StructuralPattern pattern) {
@@ -69,6 +73,12 @@ public class MatchingMachine<R> {
                 alphaNetwork.addNode(pred.fieldPath(), node, rule);
             }
         }
+        Subsystem sub = switch (pred.type()) {
+            case EXACT, EXACT_OR, PREFIX -> Subsystem.TRIE;
+            case EXPRESSION, REGEX -> Subsystem.FIELD_EVALUATOR;
+            case NUMERIC_RANGE -> Subsystem.ALPHA_NETWORK;
+        };
+        fieldSubsystems.computeIfAbsent(pred.fieldPath(), k -> EnumSet.noneOf(Subsystem.class)).add(sub);
     }
 
     private void recomputeFieldOrder() {
@@ -81,22 +91,27 @@ public class MatchingMachine<R> {
 
     private Set<R> seedCandidates(String field, Object value) {
         Set<R> candidates = new HashSet<>();
-        String strValue   = String.valueOf(value);
+        EnumSet<Subsystem> subsystems = fieldSubsystems.get(field);
+        if (subsystems == null) { return candidates; }
 
-        Set<R> trieMatches = trie.match(field, strValue);
-        candidates.addAll(trieMatches);
+        if (subsystems.contains(Subsystem.TRIE)) {
+            candidates.addAll(trie.match(field, String.valueOf(value)));
+        }
 
-        List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
-        if (evaluators != null) {
-            for (AlphaNode<R> node : evaluators) {
-                if (node.test(value)) {
-                    candidates.add(node.getRule());
+        if (subsystems.contains(Subsystem.FIELD_EVALUATOR)) {
+            List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
+            if (evaluators != null) {
+                for (AlphaNode<R> node : evaluators) {
+                    if (node.test(value)) {
+                        candidates.add(node.getRule());
+                    }
                 }
             }
         }
 
-        Set<R> alphaMatches = alphaNetwork.evaluate(field, value);
-        candidates.addAll(alphaMatches);
+        if (subsystems.contains(Subsystem.ALPHA_NETWORK)) {
+            candidates.addAll(alphaNetwork.evaluate(field, value));
+        }
 
         return candidates;
     }
@@ -105,20 +120,26 @@ public class MatchingMachine<R> {
         Set<R> requiring = fieldToRules.get(field);
         if (requiring == null) {return;}
 
-        String strValue = String.valueOf(value);
+        EnumSet<Subsystem> subsystems = fieldSubsystems.get(field);
+        boolean checkTrie = subsystems.contains(Subsystem.TRIE);
+        boolean checkEval = subsystems.contains(Subsystem.FIELD_EVALUATOR);
+        boolean checkAlpha = subsystems.contains(Subsystem.ALPHA_NETWORK);
+        String strValue = checkTrie ? String.valueOf(value) : null;
 
         candidates.removeIf(rule -> {
             if (!requiring.contains(rule)) {return false;}
-            if (trie.containsMatch(field, strValue, rule)) {return false;}
+            if (checkTrie && trie.containsMatch(field, strValue, rule)) {return false;}
 
-            List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
-            if (evaluators != null) {
-                for (AlphaNode<R> node : evaluators) {
-                    if (node.getRule().equals(rule) && node.test(value)) {return false;}
+            if (checkEval) {
+                List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
+                if (evaluators != null) {
+                    for (AlphaNode<R> node : evaluators) {
+                        if (node.getRule().equals(rule) && node.test(value)) {return false;}
+                    }
                 }
             }
 
-            if (alphaNetwork.containsMatch(field, value, rule)) {return false;}
+            if (checkAlpha && alphaNetwork.containsMatch(field, value, rule)) {return false;}
 
             return true;
         });
