@@ -1,0 +1,12 @@
+package org.mvel3.shell.spi;
+
+public enum ShellEventType {
+    EXPRESSION_EVALUATED,
+    ERROR_OCCURRED,
+    VARIABLE_CHANGED,
+    SNIPPET_REMOVED,
+    SNIPPET_REDEFINED,
+    CONTEXT_SWITCHED,
+    CONTEXT_CREATED,
+    RESET
+}
