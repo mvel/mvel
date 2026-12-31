@@ -3314,7 +3314,20 @@ public final class IrBuilder {
         }
         // As an argument the type of the parameter counts, which hangs on the method that is chosen.
         boolean isOperand = user instanceof BinaryExpr || user instanceof UnaryExpr || user instanceof VariableDeclarator;
+        if (isKnown && isOperand) {
+            boolean hasChar = result.values.stream().anyMatch(v -> v.type.equals(Type.CHAR_TYPE));
+            boolean allCharOrInt = hasChar && result.values.stream().allMatch(v -> v.type.equals(Type.CHAR_TYPE) || wider.contains(v.type));
+            if (allCharOrInt) {
+                boolean allFitInChar = result.values.stream().allMatch(v -> v.type.equals(Type.CHAR_TYPE) || (v instanceof Ir.Const c && c.value instanceof Integer i && i >= 0 && i <= Character.MAX_VALUE));
+                if (allFitInChar) {
+                    return Type.CHAR_TYPE;
+                }
+            }
+        }
         if (!isKnown || !isOperand || !result.values.stream().allMatch(v -> wider.contains(v.type))) {
+            if (isKnown && user instanceof VariableDeclarator) {
+                return Type.getType(Object.class);
+            }
             throw unsupported(result.of, "values of different types");
         }
         return wider.get(result.values.stream().mapToInt(v -> wider.indexOf(v.type)).max().getAsInt());
