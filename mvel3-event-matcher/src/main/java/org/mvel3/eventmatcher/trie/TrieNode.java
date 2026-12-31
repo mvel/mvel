@@ -6,31 +6,64 @@ import java.util.Map;
 import java.util.Set;
 
 class TrieNode<R> {
-    @SuppressWarnings("unchecked")
-    private final TrieNode<R>[] ascii = new TrieNode[128];
-    private Map<Byte, TrieNode<R>> overflow;
-    final Set<R> exactRules = new HashSet<>();
-    final Set<R> prefixRules = new HashSet<>();
+    private static final byte[] EMPTY = new byte[0];
 
-    TrieNode<R> getOrCreate(byte b) {
-        if (b >= 0) {
-            TrieNode<R> child = ascii[b];
-            if (child == null) {
-                child = new TrieNode<>();
-                ascii[b] = child;
-            }
-            return child;
-        }
-        if (overflow == null) {
-            overflow = new HashMap<>();
-        }
-        return overflow.computeIfAbsent(b, k -> new TrieNode<>());
+    byte[] label;
+    @SuppressWarnings("unchecked")
+    private TrieNode<R>[] ascii;
+    private Map<Byte, TrieNode<R>> overflow;
+    private Set<R> exactRules;
+    private Set<R> prefixRules;
+
+    TrieNode() {
+        this.label = EMPTY;
     }
 
-    TrieNode<R> get(byte b) {
+    TrieNode(byte[] label) {
+        this.label = label;
+    }
+
+    TrieNode<R> getChild(byte b) {
         if (b >= 0) {
-            return ascii[b];
+            return ascii == null ? null : ascii[b];
         }
         return overflow == null ? null : overflow.get(b);
+    }
+
+    @SuppressWarnings("unchecked")
+    void putChild(byte b, TrieNode<R> child) {
+        if (b >= 0) {
+            if (ascii == null) ascii = new TrieNode[128];
+            ascii[b] = child;
+        } else {
+            if (overflow == null) overflow = new HashMap<>();
+            overflow.put(b, child);
+        }
+    }
+
+    void addExactRule(R rule) {
+        if (exactRules == null) exactRules = new HashSet<>();
+        exactRules.add(rule);
+    }
+
+    void addPrefixRule(R rule) {
+        if (prefixRules == null) prefixRules = new HashSet<>();
+        prefixRules.add(rule);
+    }
+
+    boolean hasExactRule(R rule) {
+        return exactRules != null && exactRules.contains(rule);
+    }
+
+    boolean hasPrefixRule(R rule) {
+        return prefixRules != null && prefixRules.contains(rule);
+    }
+
+    void collectExactRules(Set<R> target) {
+        if (exactRules != null) target.addAll(exactRules);
+    }
+
+    void collectPrefixRules(Set<R> target) {
+        if (prefixRules != null) target.addAll(prefixRules);
     }
 }
