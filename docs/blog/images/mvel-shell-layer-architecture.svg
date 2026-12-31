@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="600" height="320" fill="#f8fafc" rx="8"/>
+
+  <!-- Layer 4: Frontends -->
+  <rect x="30" y="20" width="540" height="60" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="50" y="42" font-size="10" font-weight="600" fill="#1e40af">Frontends</text>
+
+  <rect x="45" y="48" width="120" height="24" rx="3" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="105" y="64" text-anchor="middle" font-size="9" fill="#1e40af">JLineView</text>
+
+  <rect x="180" y="48" width="120" height="24" rx="3" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="240" y="64" text-anchor="middle" font-size="9" fill="#1e40af">TambouiView</text>
+
+  <rect x="315" y="48" width="120" height="24" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="375" y="64" text-anchor="middle" font-size="9" font-weight="600" fill="#92400e">KernelServer</text>
+
+  <rect x="450" y="48" width="110" height="24" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="505" y="64" text-anchor="middle" font-size="9" font-weight="600" fill="#92400e">VS Code ext</text>
+
+  <!-- Layer 3: Presentation -->
+  <rect x="30" y="100" width="540" height="50" rx="6" fill="#fdf4ff" stroke="#d8b4fe" stroke-width="1.5"/>
+  <text x="50" y="118" font-size="10" font-weight="600" fill="#7e22ce">Presentation</text>
+
+  <rect x="45" y="126" width="160" height="20" rx="3" fill="#f3e8ff" stroke="#d8b4fe"/>
+  <text x="125" y="140" text-anchor="middle" font-size="9" fill="#7e22ce">ShellPresenter</text>
+
+  <rect x="220" y="126" width="160" height="20" rx="3" fill="#f3e8ff" stroke="#d8b4fe"/>
+  <text x="300" y="140" text-anchor="middle" font-size="9" fill="#7e22ce">ShellCommandHandler</text>
+
+  <rect x="395" y="126" width="160" height="20" rx="3" fill="#f3e8ff" stroke="#d8b4fe"/>
+  <text x="475" y="140" text-anchor="middle" font-size="9" fill="#7e22ce">MvelHighlighter</text>
+
+  <!-- Layer 2: Session -->
+  <rect x="30" y="170" width="540" height="50" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="50" y="188" font-size="10" font-weight="600" fill="#166534">Session</text>
+
+  <rect x="45" y="196" width="120" height="20" rx="3" fill="#dcfce7" stroke="#86efac"/>
+  <text x="105" y="210" text-anchor="middle" font-size="9" fill="#166534">MvelShell</text>
+
+  <rect x="180" y="196" width="120" height="20" rx="3" fill="#dcfce7" stroke="#86efac"/>
+  <text x="240" y="210" text-anchor="middle" font-size="9" fill="#166534">MvelContext</text>
+
+  <rect x="315" y="196" width="120" height="20" rx="3" fill="#dcfce7" stroke="#86efac"/>
+  <text x="375" y="210" text-anchor="middle" font-size="9" fill="#166534">SnippetStore</text>
+
+  <rect x="450" y="196" width="110" height="20" rx="3" fill="#dcfce7" stroke="#86efac"/>
+  <text x="505" y="210" text-anchor="middle" font-size="9" fill="#166534">DependencyGraph</text>
+
+  <!-- Layer 1: Eval -->
+  <rect x="30" y="240" width="540" height="50" rx="6" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+  <text x="50" y="258" font-size="10" font-weight="600" fill="#9a3412">Evaluation</text>
+
+  <rect x="45" y="266" width="160" height="20" rx="3" fill="#ffedd5" stroke="#fdba74"/>
+  <text x="125" y="280" text-anchor="middle" font-size="9" fill="#9a3412">EvalContext</text>
+
+  <rect x="220" y="266" width="160" height="20" rx="3" fill="#ffedd5" stroke="#fdba74"/>
+  <text x="300" y="280" text-anchor="middle" font-size="9" fill="#9a3412">Mvel3InterpreterVisitor</text>
+
+  <rect x="395" y="266" width="160" height="20" rx="3" fill="#ffedd5" stroke="#fdba74"/>
+  <text x="475" y="280" text-anchor="middle" font-size="9" fill="#9a3412">ANTLR4 Parser / Lexer</text>
+
+  <!-- New this session label -->
+  <text x="580" y="308" text-anchor="end" font-size="9" fill="#92400e">■ new this session</text>
+</svg>
