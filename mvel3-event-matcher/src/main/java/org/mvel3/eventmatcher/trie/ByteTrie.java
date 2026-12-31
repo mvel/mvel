@@ -55,6 +55,26 @@ public class ByteTrie<R> {
         return result;
     }
 
+    public boolean containsMatch(String fieldPath, String value, R rule) {
+        TrieNode<R> root = fieldRoots.get(fieldPath);
+        if (root == null) {return false;}
+
+        byte[]      bytes = value.getBytes(StandardCharsets.UTF_8);
+        TrieNode<R> node  = root;
+
+        for (byte b : bytes) {
+            if (node == null) {break;}
+            if (node.prefixRules.contains(rule)) {return true;}
+            node = node.get(b);
+        }
+
+        if (node != null) {
+            return node.prefixRules.contains(rule) || node.exactRules.contains(rule);
+        }
+        return false;
+    }
+
+
     public Set<R> matchAll(Map<String, String> fieldValues) {
         Map<R, Integer> matchCounts = new HashMap<>();
 

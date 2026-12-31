@@ -54,4 +54,31 @@ class AlphaNetworkTest {
         var network = new AlphaNetwork<String>();
         assertThat(network.evaluateAll(Map.of("temperature", 105.0))).isEmpty();
     }
+
+    @Test
+    void containsMatch_matchingValue() {
+        var network = new AlphaNetwork<String>();
+        var node    = NumericRangeNode.<String>greaterThan(100.0, "temp-rule");
+        network.addNode("temperature", node, "temp-rule");
+
+        assertThat(network.containsMatch("temperature", 105.0, "temp-rule")).isTrue();
+    }
+
+    @Test
+    void containsMatch_nonMatchingValue() {
+        var network = new AlphaNetwork<String>();
+        var node    = NumericRangeNode.<String>greaterThan(100.0, "temp-rule");
+        network.addNode("temperature", node, "temp-rule");
+
+        assertThat(network.containsMatch("temperature", 95.0, "temp-rule")).isFalse();
+    }
+
+    @Test
+    void containsMatch_unknownRule() {
+        var network = new AlphaNetwork<String>();
+        var node    = NumericRangeNode.<String>greaterThan(100.0, "temp-rule");
+        network.addNode("temperature", node, "temp-rule");
+
+        assertThat(network.containsMatch("temperature", 105.0, "other-rule")).isFalse();
+    }
 }

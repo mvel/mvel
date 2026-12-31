@@ -28,6 +28,17 @@ public class AlphaNetwork<R> {
         return result;
     }
 
+    public boolean containsMatch(String fieldPath, Object value, R rule) {
+        List<AlphaNode<R>> nodes = fieldNodes.get(fieldPath);
+        if (nodes == null) {return false;}
+
+        for (AlphaNode<R> node : nodes) {
+            if (node.getRule().equals(rule) && node.test(value)) {return true;}
+        }
+        return false;
+    }
+
+
     public Set<R> evaluateAll(Map<String, Object> fieldValues) {
         Map<R, Integer> matchCounts = new HashMap<>();
 

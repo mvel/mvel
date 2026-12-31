@@ -142,4 +142,47 @@ class ByteTrieTest {
             .as("Only source matches, region missing — AND fails")
             .isEmpty();
     }
+
+    @Test
+    void containsMatch_exactMatchPresent() {
+        var trie = new ByteTrie<String>();
+        trie.addExact("source", "aws.ec2", "ec2-rule");
+        trie.addExact("source", "aws.s3", "s3-rule");
+
+        assertThat(trie.containsMatch("source", "aws.ec2", "ec2-rule")).isTrue();
+        assertThat(trie.containsMatch("source", "aws.s3", "s3-rule")).isTrue();
+    }
+
+    @Test
+    void containsMatch_ruleNotRegisteredOnField() {
+        var trie = new ByteTrie<String>();
+        trie.addExact("source", "aws.ec2", "ec2-rule");
+
+        assertThat(trie.containsMatch("source", "aws.ec2", "other-rule")).isFalse();
+    }
+
+    @Test
+    void containsMatch_prefixMatch() {
+        var trie = new ByteTrie<String>();
+        trie.addPrefix("source", "aws.", "aws-rule");
+
+        assertThat(trie.containsMatch("source", "aws.ec2", "aws-rule")).isTrue();
+        assertThat(trie.containsMatch("source", "aws.s3", "aws-rule")).isTrue();
+    }
+
+    @Test
+    void containsMatch_valueMismatch() {
+        var trie = new ByteTrie<String>();
+        trie.addExact("source", "aws.ec2", "ec2-rule");
+
+        assertThat(trie.containsMatch("source", "aws.s3", "ec2-rule")).isFalse();
+    }
+
+    @Test
+    void containsMatch_unknownField() {
+        var trie = new ByteTrie<String>();
+        trie.addExact("source", "aws.ec2", "ec2-rule");
+
+        assertThat(trie.containsMatch("other", "aws.ec2", "ec2-rule")).isFalse();
+    }
 }
