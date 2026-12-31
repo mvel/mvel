@@ -4,20 +4,18 @@
 
 Branch: `issue-805-close-irbuilder-fallback-gaps`
 
-Closed 5 more IrBuilder fallback gaps (10 → 5 errors). Three commits:
-external field constants via ASM ConstantValue attribute, interface-aware
-method handles and call dispatch, script-defined type resolution via
-classNamedInMethod fallback in namedClass and fieldAccess.
-
-The solver-mismatch discovery was non-obvious: the solver sometimes resolves
-Greeter.END to a declaration with isStatic()=false, so the fix needed a
-try-catch fallback, not just a d==null check.
+Closed 2 more IrBuilder fallback gaps (5 → 3 errors). Two commits:
+parser fix for qualified this (`Account.this` was producing FieldAccessExpr
+instead of ThisExpr), and pattern matching in switch expressions (JDK 21+)
+lowered to if-else chains with instanceof binding.
 
 ## Immediate Next Step
 
-Inner class qualified access — `Account.Card` as a type and `Account.this`
-as a receiver. Needs `classNamedInMethod` wired into type resolution (not
-just expression resolution). Most self-contained of the remaining 5 errors.
+The 3 remaining errors are all deep solver integration issues — the
+JavaParser solver can't resolve types through script-defined generic
+classes. Two approaches: teach the solver about local class type params,
+or build parallel type inference in IrBuilder from class declarations
+and stubs. Both are significant.
 
 ## References
 
