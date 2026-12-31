@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 11px; fill: #555; }
+    .code { font-family: 'SF Mono', 'Consolas', monospace; font-size: 11px; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .dim { opacity: 0.4; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Local Enum Compilation in IrBuilder</text>
+
+  <!-- BEFORE column -->
+  <text x="180" y="58" text-anchor="middle" class="label" style="font-weight:600; fill:#c44;">BEFORE — threw UnsupportedConstructException</text>
+
+  <rect x="40" y="70" width="280" height="36" class="box" fill="#fef2f2" stroke="#c44"/>
+  <text x="180" y="93" text-anchor="middle" class="code">localEnum(decl)</text>
+
+  <path d="M180,106 L180,130" class="arrow" stroke="#c44"/>
+
+  <rect x="40" y="130" width="280" height="36" class="box dim" fill="#fee" stroke="#c44"/>
+  <text x="180" y="153" text-anchor="middle" class="code" style="fill:#c44">throw "local enum in a method"</text>
+
+  <rect x="40" y="185" width="280" height="36" class="box dim" fill="#f5f5f5" stroke="#999"/>
+  <text x="180" y="208" text-anchor="middle" class="code" style="fill:#999">localEnumImpl() — dead code</text>
+
+  <!-- AFTER column -->
+  <text x="540" y="58" text-anchor="middle" class="label" style="font-weight:600; fill:#2a7;">AFTER — full enum pipeline</text>
+
+  <rect x="400" y="70" width="280" height="36" class="box" fill="#f0fdf4" stroke="#2a7"/>
+  <text x="540" y="93" text-anchor="middle" class="code">localEnum(decl)</text>
+
+  <path d="M540,106 L540,130" class="arrow" stroke="#2a7"/>
+
+  <rect x="400" y="130" width="280" height="36" class="box" fill="#f0fdf4" stroke="#2a7"/>
+  <text x="540" y="153" text-anchor="middle" class="code">declareClass() + context setup</text>
+
+  <path d="M540,166 L540,190" class="arrow" stroke="#2a7"/>
+
+  <rect x="400" y="190" width="280" height="36" class="box" fill="#f0fdf4" stroke="#2a7"/>
+  <text x="540" y="213" text-anchor="middle" class="code">enter(context) → buildMembers()</text>
+
+  <path d="M540,226 L540,250" class="arrow" stroke="#2a7"/>
+
+  <rect x="400" y="250" width="280" height="36" class="box" fill="#f0fdf4" stroke="#2a7"/>
+  <text x="540" y="273" text-anchor="middle" class="code">buildEnumClinit()</text>
+
+  <path d="M540,286 L540,310" class="arrow" stroke="#2a7"/>
+
+  <rect x="400" y="310" width="280" height="36" class="box" fill="#ecfdf5" stroke="#2a7"/>
+  <text x="540" y="333" text-anchor="middle" class="code">restore outer class context</text>
+
+  <!-- Capabilities box -->
+  <rect x="400" y="360" width="280" height="50" class="box" fill="#f0f9ff" stroke="#38a"/>
+  <text x="540" y="378" text-anchor="middle" class="label" style="fill:#38a; font-weight:600;">Handles:</text>
+  <text x="540" y="398" text-anchor="middle" class="code" style="fill:#38a">simple | fields+ctors | constant bodies</text>
+</svg>

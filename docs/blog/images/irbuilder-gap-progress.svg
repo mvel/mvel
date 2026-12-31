@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 12px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 11px; }
+    .code { font-family: 'SF Mono', 'Consolas', monospace; font-size: 10px; }
+    .fixed { fill: #dcfce7; stroke: #22c55e; }
+    .remaining { fill: #fef2f2; stroke: #ef4444; }
+    .box { rx: 4; ry: 4; stroke-width: 1.2; }
+  </style>
+
+  <text x="360" y="24" text-anchor="middle" class="title">IrBuilder Fallback Gaps: 15 → 10</text>
+
+  <!-- Fixed row -->
+  <text x="20" y="58" class="label" style="font-weight:600; fill:#16a34a;">FIXED (5)</text>
+
+  <rect x="20" y="66" width="130" height="30" class="box fixed"/>
+  <text x="85" y="85" text-anchor="middle" class="code">enum Priority {}</text>
+
+  <rect x="160" y="66" width="130" height="30" class="box fixed"/>
+  <text x="225" y="85" text-anchor="middle" class="code">enum Parcel(int)</text>
+
+  <rect x="300" y="66" width="130" height="30" class="box fixed"/>
+  <text x="365" y="85" text-anchor="middle" class="code">enum NONE { body }</text>
+
+  <rect x="440" y="66" width="130" height="30" class="box fixed"/>
+  <text x="505" y="85" text-anchor="middle" class="code">enum in switch</text>
+
+  <rect x="580" y="66" width="120" height="30" class="box fixed"/>
+  <text x="640" y="85" text-anchor="middle" class="code">char/int switch</text>
+
+  <!-- Remaining rows -->
+  <text x="20" y="128" class="label" style="font-weight:600; fill:#dc2626;">REMAINING (10)</text>
+
+  <rect x="20" y="136" width="160" height="30" class="box remaining"/>
+  <text x="100" y="155" text-anchor="middle" class="code">unresolved: I, Greeter</text>
+
+  <rect x="190" y="136" width="160" height="30" class="box remaining"/>
+  <text x="270" y="155" text-anchor="middle" class="code">unresolved: Account</text>
+
+  <rect x="360" y="136" width="160" height="30" class="box remaining"/>
+  <text x="440" y="155" text-anchor="middle" class="code">constant narrowing</text>
+
+  <rect x="530" y="136" width="170" height="30" class="box remaining"/>
+  <text x="615" y="155" text-anchor="middle" class="code">constant narrowing (2)</text>
+
+  <rect x="20" y="176" width="160" height="30" class="box remaining"/>
+  <text x="100" y="195" text-anchor="middle" class="code">pattern in switch</text>
+
+  <rect x="190" y="176" width="160" height="30" class="box remaining"/>
+  <text x="270" y="195" text-anchor="middle" class="code">new T&lt;X&gt;()</text>
+
+  <rect x="360" y="176" width="160" height="30" class="box remaining"/>
+  <text x="440" y="195" text-anchor="middle" class="code">resolve a.v generic</text>
+
+  <rect x="530" y="176" width="170" height="30" class="box remaining"/>
+  <text x="615" y="195" text-anchor="middle" class="code">lambda arg type</text>
+
+  <!-- Cluster labels -->
+  <text x="20" y="230" class="label" style="font-weight:600;">Root cause clusters:</text>
+
+  <rect x="20" y="238" width="12" height="12" fill="#fecaca" stroke="#ef4444" rx="2"/>
+  <text x="40" y="249" class="label">Symbol resolution for script-defined types (4-5 tests)</text>
+
+  <rect x="20" y="258" width="12" height="12" fill="#fed7aa" stroke="#f97316" rx="2"/>
+  <text x="40" y="269" class="label">Constant narrowing in ternary (2-3 tests)</text>
+
+  <rect x="20" y="278" width="12" height="12" fill="#fde68a" stroke="#eab308" rx="2"/>
+  <text x="40" y="289" class="label">Generic type params, pattern switch, lambda inference (3 tests)</text>
+
+  <rect x="380" y="238" width="12" height="12" fill="#bbf7d0" stroke="#22c55e" rx="2"/>
+  <text x="400" y="249" class="label">Enum declarations — all closed</text>
+
+  <rect x="380" y="258" width="12" height="12" fill="#bfdbfe" stroke="#3b82f6" rx="2"/>
+  <text x="400" y="269" class="label">Switch widening — all closed</text>
+
+  <rect x="380" y="278" width="12" height="12" fill="#c4b5fd" stroke="#8b5cf6" rx="2"/>
+  <text x="400" y="289" class="label">Interface modifiers — fixed (deeper issue beneath)</text>
+</svg>
