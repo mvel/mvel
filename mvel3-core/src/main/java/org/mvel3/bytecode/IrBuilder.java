@@ -3131,6 +3131,9 @@ public final class IrBuilder {
             statements.add(body.at(line(s)));
             return new Ir.Block().add(new Ir.Group(statements));
         }
+        if (hasPatternLabels(node)) {
+            return patternSwitch(selector, node);
+        }
         Class<?> type = selector.type.getSort() == Type.OBJECT ? hierarchy.load(selector.type.getInternalName()) : null;
         if (type == null || !type.isEnum()) {
             throw unsupported(s, "switch on " + selector.type.getClassName());
@@ -3244,6 +3247,79 @@ public final class IrBuilder {
                 ctx.breakTargets.pop();
             }
         }
+    }
+
+    private static boolean hasPatternLabels(SwitchNode node) {
+        return node.getEntries().stream().flatMap(e -> e.getLabels().stream()).anyMatch(l -> l instanceof PatternExpr);
+    }
+
+    private Ir.Stmt patternSwitch(Ir.Expr selector, SwitchNode node) {
+        if (!isJava(21)) {
+            throw unsupported((Node) node, "pattern matching in switch");
+        }
+        Node s = (Node) node;
+        boolean isExpression = s instanceof SwitchExpr;
+        Ir.JumpTarget target = new Ir.JumpTarget(null);
+        if (isExpression) {
+            ctx.switchResult.end = target;
+        } else {
+            ctx.breakTargets.push(target);
+        }
+        try {
+            Ir.Local selectorLocal = temp(selector.type);
+            SwitchEntry defaultEntry = null;
+            List<SwitchEntry> patternEntries = new ArrayList<>();
+            for (SwitchEntry entry : node.getEntries()) {
+                if (entry.getLabels().isEmpty()) {
+                    defaultEntry = entry;
+                } else {
+                    patternEntries.add(entry);
+                }
+            }
+            Ir.Stmt chain = defaultEntry != null ? patternEntryBody(defaultEntry, isExpression, target) : null;
+            for (int i = patternEntries.size() - 1; i >= 0; i--) {
+                SwitchEntry entry = patternEntries.get(i);
+                if (entry.getGuard().isPresent()) {
+                    throw unsupported(entry, "guard");
+                }
+                Expression label = entry.getLabels().get(0);
+                if (!(label instanceof TypePatternExpr pattern)) {
+                    throw unsupported(entry, "case label " + label);
+                }
+                pushScope();
+                Type patternType = resolve(pattern.getType());
+                notAVariable(pattern.getType());
+                Ir.Local binding = declare(pattern.getNameAsString(), patternType);
+                Ir.Expr condition = new Ir.InstanceOf(new Ir.LocalLoad(selectorLocal), patternType, binding);
+                Ir.Stmt thenBody = patternEntryBody(entry, isExpression, target);
+                chain = new Ir.If(condition, thenBody, chain).at(line(entry));
+                popScope();
+            }
+            List<Ir.Stmt> stmts = new ArrayList<>();
+            stmts.add(new Ir.LocalDecl(selectorLocal, selector).at(line(s)));
+            if (chain != null) {
+                stmts.add(chain);
+            }
+            return new Ir.Labeled(target, new Ir.Block().add(new Ir.Group(stmts)));
+        } finally {
+            if (!isExpression) {
+                ctx.breakTargets.pop();
+            }
+        }
+    }
+
+    private Ir.Stmt patternEntryBody(SwitchEntry entry, boolean isExpression, Ir.JumpTarget target) {
+        boolean arrow = entry.getType() != SwitchEntry.Type.STATEMENT_GROUP;
+        List<Ir.Stmt> body = new ArrayList<>();
+        for (Statement st : entry.getStatements()) {
+            body.add(isExpression && entry.getType() == SwitchEntry.Type.EXPRESSION
+                     ? yielded(((ExpressionStmt) st).getExpression(), st).at(line(st))
+                     : statement(st));
+        }
+        if (arrow) {
+            body.add(new Ir.Break(target, true));
+        }
+        return new Ir.Block().add(new Ir.Group(body));
     }
 
     /**
