@@ -53,6 +53,26 @@ public final class IrMethodExecutor {
             return evalFieldLoad(f);
         } else if (e instanceof Ir.FieldStore f) {
             return evalFieldStore(f);
+        } else if (e instanceof Ir.ArrayLoad a) {
+            return java.lang.reflect.Array.get(eval(a.array), ((Number) eval(a.index)).intValue());
+        } else if (e instanceof Ir.ArrayStore a) {
+            Object array = eval(a.array);
+            int index = ((Number) eval(a.index)).intValue();
+            Object value = eval(a.value);
+            java.lang.reflect.Array.set(array, index, value);
+            return value;
+        } else if (e instanceof Ir.ArrayLength a) {
+            return java.lang.reflect.Array.getLength(eval(a.array));
+        } else if (e instanceof Ir.NewArray n) {
+            return evalNewArray(n);
+        } else if (e instanceof Ir.ArrayInit a) {
+            return evalArrayInit(a);
+        } else if (e instanceof Ir.InstanceOf i) {
+            return evalInstanceOf(i);
+        } else if (e instanceof Ir.Concat c) {
+            return evalConcat(c);
+        } else if (e instanceof Ir.Seq s) {
+            return evalSeq(s);
         }
         throw new UnsupportedOperationException("Unsupported expression: " + e.getClass().getSimpleName());
     }
@@ -352,5 +372,68 @@ public final class IrMethodExecutor {
             result[i] = eval(args.get(i));
         }
         return result;
+    }
+
+    // --- arrays ---
+
+    private Object evalNewArray(Ir.NewArray n) {
+        Type elementType = n.type;
+        while (elementType.getSort() == Type.ARRAY) {
+            elementType = Type.getType(elementType.getDescriptor().substring(1));
+        }
+        Class<?> componentClass = runtime.resolveType(elementType);
+        if (n.dimensions.size() == 1) {
+            return java.lang.reflect.Array.newInstance(componentClass, ((Number) eval(n.dimensions.get(0))).intValue());
+        }
+        int[] dims = new int[n.dimensions.size()];
+        for (int i = 0; i < dims.length; i++) {
+            dims[i] = ((Number) eval(n.dimensions.get(i))).intValue();
+        }
+        return java.lang.reflect.Array.newInstance(componentClass, dims);
+    }
+
+    private Object evalArrayInit(Ir.ArrayInit a) {
+        Type elementType = Type.getType(a.type.getDescriptor().substring(1));
+        Class<?> componentClass = runtime.resolveType(elementType);
+        Object array = java.lang.reflect.Array.newInstance(componentClass, a.elements.size());
+        for (int i = 0; i < a.elements.size(); i++) {
+            java.lang.reflect.Array.set(array, i, eval(a.elements.get(i)));
+        }
+        return array;
+    }
+
+    // --- instanceof ---
+
+    private Object evalInstanceOf(Ir.InstanceOf i) {
+        Object operand = eval(i.operand);
+        Class<?> testClass = runtime.resolveType(i.testType);
+        boolean result = operand != null && testClass.isInstance(operand);
+        if (result && i.binding != null) {
+            runtime.frame()[i.binding.slot] = operand;
+        }
+        return result;
+    }
+
+    // --- concat ---
+
+    private Object evalConcat(Ir.Concat c) {
+        StringBuilder sb = new StringBuilder();
+        for (Ir.Expr part : c.parts) {
+            sb.append(eval(part));
+        }
+        return sb.toString();
+    }
+
+    // --- seq ---
+
+    private Object evalSeq(Ir.Seq s) {
+        for (Ir.Stmt stmt : s.statements) {
+            Signal signal = exec(stmt);
+            if (!signal.isNormal()) {
+                if (signal instanceof Signal.Returning r) return r.value();
+                throw new RuntimeException("Unexpected signal in Seq: " + signal);
+            }
+        }
+        return s.result != null ? eval(s.result) : null;
     }
 }

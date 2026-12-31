@@ -332,4 +332,99 @@ class IrMethodExecutorTest {
         exec.eval(call);
         assertThat(sb.toString()).isEqualTo("oldNEW");
     }
+
+    // === ArrayLoad / ArrayStore / ArrayLength ===
+
+    @Test void arrayLoadReadsElement() {
+        var exec = executor(2);
+        var local = new Ir.Local("arr", Type.getType(int[].class), 0, false);
+        exec.runtime().frame()[0] = new int[]{10, 20, 30};
+        var load = new Ir.ArrayLoad(new Ir.LocalLoad(local), c(1), Type.INT_TYPE);
+        assertThat(exec.eval(load)).isEqualTo(20);
+    }
+
+    @Test void arrayStoreWritesElement() {
+        var exec = executor(2);
+        var local = new Ir.Local("arr", Type.getType(String[].class), 0, false);
+        String[] arr = new String[]{"a", "b", "c"};
+        exec.runtime().frame()[0] = arr;
+        var store = new Ir.ArrayStore(
+                new Ir.LocalLoad(local), c(1), cStr("X"), Type.getType(String.class));
+        exec.eval(store);
+        assertThat(arr[1]).isEqualTo("X");
+    }
+
+    @Test void arrayLengthReturnsLength() {
+        var exec = executor(2);
+        var local = new Ir.Local("arr", Type.getType(int[].class), 0, false);
+        exec.runtime().frame()[0] = new int[]{1, 2, 3, 4};
+        assertThat(exec.eval(new Ir.ArrayLength(new Ir.LocalLoad(local)))).isEqualTo(4);
+    }
+
+    // === NewArray / ArrayInit ===
+
+    @Test void newArrayCreatesIntArray() {
+        var n = new Ir.NewArray(Type.getType(int[].class), List.of(c(3)));
+        Object result = executor(0).eval(n);
+        assertThat(result).isInstanceOf(int[].class);
+        assertThat(((int[]) result).length).isEqualTo(3);
+    }
+
+    @Test void arrayInitCreatesPrefilledArray() {
+        var init = new Ir.ArrayInit(Type.getType(int[].class), List.of(c(10), c(20), c(30)));
+        Object result = executor(0).eval(init);
+        assertThat(result).isInstanceOf(int[].class);
+        assertThat((int[]) result).containsExactly(10, 20, 30);
+    }
+
+    // === InstanceOf ===
+
+    @Test void instanceOfMatchingType() {
+        var exec = executor(2);
+        var local = new Ir.Local("obj", Type.getType(Object.class), 0, false);
+        exec.runtime().frame()[0] = "hello";
+        var iof = new Ir.InstanceOf(new Ir.LocalLoad(local), Type.getType(String.class), null);
+        assertThat(exec.eval(iof)).isEqualTo(true);
+    }
+
+    @Test void instanceOfNonMatchingType() {
+        var exec = executor(2);
+        var local = new Ir.Local("obj", Type.getType(Object.class), 0, false);
+        exec.runtime().frame()[0] = 42;
+        var iof = new Ir.InstanceOf(new Ir.LocalLoad(local), Type.getType(String.class), null);
+        assertThat(exec.eval(iof)).isEqualTo(false);
+    }
+
+    @Test void instanceOfWithBinding() {
+        var exec = executor(4);
+        var local = new Ir.Local("obj", Type.getType(Object.class), 0, false);
+        var binding = new Ir.Local("s", Type.getType(String.class), 1, false);
+        exec.runtime().frame()[0] = "hello";
+        var iof = new Ir.InstanceOf(new Ir.LocalLoad(local), Type.getType(String.class), binding);
+        assertThat(exec.eval(iof)).isEqualTo(true);
+        assertThat(exec.runtime().frame()[1]).isEqualTo("hello");
+    }
+
+    // === Concat ===
+
+    @Test void concatJoinsStrings() {
+        var concat = new Ir.Concat(List.of(cStr("hello"), cStr(" "), cStr("world")));
+        assertThat(executor(0).eval(concat)).isEqualTo("hello world");
+    }
+
+    @Test void concatMixedTypes() {
+        var concat = new Ir.Concat(List.of(cStr("x="), c(42)));
+        assertThat(executor(0).eval(concat)).isEqualTo("x=42");
+    }
+
+    // === Seq ===
+
+    @Test void seqExecutesStatementsThenReturnsResult() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 0, false);
+        var seq = new Ir.Seq(
+                List.of(new Ir.ExprStmt(new Ir.LocalStore(local, c(42)))),
+                new Ir.LocalLoad(local));
+        assertThat(exec.eval(seq)).isEqualTo(42);
+    }
 }
