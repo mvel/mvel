@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="720" height="320" rx="8" fill="#0d1117"/>
+
+  <!-- Column headers -->
+  <text x="200" y="30" fill="#90cdf4" font-size="12" font-weight="600" text-anchor="middle">JLine</text>
+  <text x="380" y="30" fill="#9ae6b4" font-size="12" font-weight="600" text-anchor="middle">Tamboui</text>
+  <text x="560" y="30" fill="#d6bcfa" font-size="12" font-weight="600" text-anchor="middle">VS Code</text>
+
+  <!-- Level labels -->
+  <text x="70" y="68" fill="#718096" font-size="11" font-weight="500" text-anchor="middle">Level 1</text>
+  <text x="70" y="118" fill="#718096" font-size="11" font-weight="500" text-anchor="middle">Level 2</text>
+  <text x="70" y="168" fill="#718096" font-size="11" font-weight="500" text-anchor="middle">Level 3</text>
+  <text x="70" y="218" fill="#718096" font-size="11" font-weight="500" text-anchor="middle">Level 4</text>
+  <text x="70" y="268" fill="#718096" font-size="11" font-weight="500" text-anchor="middle">Level 5</text>
+
+  <!-- Grid lines -->
+  <line x1="130" y1="40" x2="130" y2="290" stroke="#2d3748" stroke-width="1"/>
+  <line x1="290" y1="40" x2="290" y2="290" stroke="#2d3748" stroke-width="1"/>
+  <line x1="470" y1="40" x2="470" y2="290" stroke="#2d3748" stroke-width="1"/>
+
+  <!-- Level 1 row -->
+  <rect x="140" y="50" width="140" height="30" rx="4" fill="#1e3a5f"/>
+  <text x="210" y="70" fill="#e2e8f0" font-size="10" text-anchor="middle">Basic eval (retrofit)</text>
+  <rect x="300" y="50" width="160" height="30" rx="4" fill="#1e3a2f"/>
+  <text x="380" y="70" fill="#e2e8f0" font-size="10" text-anchor="middle">Panel with eval</text>
+  <rect x="480" y="50" width="160" height="30" rx="4" fill="#2d1f4e"/>
+  <text x="560" y="70" fill="#e2e8f0" font-size="10" text-anchor="middle">Notebook cell eval</text>
+
+  <!-- Level 2 row -->
+  <rect x="140" y="100" width="140" height="30" rx="4" fill="#1e3a5f"/>
+  <text x="210" y="120" fill="#e2e8f0" font-size="10" text-anchor="middle">:vars text output</text>
+  <rect x="300" y="100" width="160" height="30" rx="4" fill="#1e3a2f"/>
+  <text x="380" y="120" fill="#e2e8f0" font-size="10" text-anchor="middle">Pills + chrono list</text>
+  <rect x="480" y="100" width="160" height="30" rx="4" fill="#2d1f4e"/>
+  <text x="560" y="120" fill="#e2e8f0" font-size="10" text-anchor="middle">Variable inspector</text>
+
+  <!-- Level 3 row -->
+  <rect x="140" y="150" width="140" height="30" rx="4" fill="#1e3a5f"/>
+  <text x="210" y="170" fill="#e2e8f0" font-size="10" text-anchor="middle">:context commands</text>
+  <rect x="300" y="150" width="160" height="30" rx="4" fill="#1e3a2f"/>
+  <text x="380" y="170" fill="#e2e8f0" font-size="10" text-anchor="middle">Context switcher</text>
+  <rect x="480" y="150" width="160" height="30" rx="4" fill="#2d1f4e"/>
+  <text x="560" y="170" fill="#e2e8f0" font-size="10" text-anchor="middle">Notebook per context</text>
+
+  <!-- Level 4 row -->
+  <rect x="140" y="200" width="140" height="30" rx="4" fill="#2d3748" stroke="#4a5568" stroke-width="1" stroke-dasharray="4"/>
+  <text x="210" y="220" fill="#718096" font-size="10" text-anchor="middle">— (no highlighting)</text>
+  <rect x="300" y="200" width="160" height="30" rx="4" fill="#1e3a2f"/>
+  <text x="380" y="220" fill="#e2e8f0" font-size="10" text-anchor="middle">Progressive highlight</text>
+  <rect x="480" y="200" width="160" height="30" rx="4" fill="#2d1f4e"/>
+  <text x="560" y="220" fill="#e2e8f0" font-size="10" text-anchor="middle">TextMate grammar</text>
+
+  <!-- Level 5 row -->
+  <rect x="140" y="250" width="140" height="30" rx="4" fill="#1e3a5f"/>
+  <text x="210" y="270" fill="#e2e8f0" font-size="10" text-anchor="middle">:deps text output</text>
+  <rect x="300" y="250" width="160" height="30" rx="4" fill="#1e3a2f"/>
+  <text x="380" y="270" fill="#e2e8f0" font-size="10" text-anchor="middle">Inline + graph overlay</text>
+  <rect x="480" y="250" width="160" height="30" rx="4" fill="#2d1f4e"/>
+  <text x="560" y="270" fill="#e2e8f0" font-size="10" text-anchor="middle">Dep webview panel</text>
+
+  <!-- Horizontal arrows showing "all three before advancing" -->
+  <line x1="140" y1="88" x2="640" y2="88" stroke="#e53e3e" stroke-width="1" stroke-dasharray="3"/>
+  <line x1="140" y1="138" x2="640" y2="138" stroke="#e53e3e" stroke-width="1" stroke-dasharray="3"/>
+  <line x1="140" y1="188" x2="640" y2="188" stroke="#e53e3e" stroke-width="1" stroke-dasharray="3"/>
+  <line x1="140" y1="238" x2="640" y2="238" stroke="#e53e3e" stroke-width="1" stroke-dasharray="3"/>
+
+  <!-- Legend -->
+  <line x1="140" y1="305" x2="170" y2="305" stroke="#e53e3e" stroke-width="1" stroke-dasharray="3"/>
+  <text x="180" y="309" fill="#718096" font-size="10">all three frontends at this level before advancing</text>
+</svg>
