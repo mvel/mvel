@@ -13,7 +13,7 @@ import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-public class JLineView implements ShellFrontend {
+public class JLineView implements ShellFrontend, org.mvel3.shell.spi.ExtensionListener {
 
     private final    MvelShell           shell;
     private final    ShellCommandHandler commandHandler;
@@ -144,4 +144,28 @@ public class JLineView implements ShellFrontend {
             out.println("Error: " + e.getCause());
         }
     }
+
+    @Override
+    public void onExtensionEvent(org.mvel3.shell.spi.ExtensionEvent event) {
+        if (out == null) {return;}
+        if (event instanceof org.mvel3.shell.spi.ExtensionEvent.Suggestion s) {
+            if (!s.streaming() || s.complete()) {
+                out.println("  > " + s.content());
+                if (s.codeSnippet() != null) {
+                    out.println("    Try: " + s.codeSnippet());
+                }
+            }
+        } else if (event instanceof org.mvel3.shell.spi.ExtensionEvent.Notification n) {
+            String prefix;
+            if (n.severity() == org.mvel3.shell.spi.ExtensionEvent.Severity.WARNING) {
+                prefix = "  [warn] ";
+            } else if (n.severity() == org.mvel3.shell.spi.ExtensionEvent.Severity.ERROR) {
+                prefix = "  [error] ";
+            } else {
+                prefix = "  [info] ";
+            }
+            out.println(prefix + n.message());
+        }
+    }
+
 }

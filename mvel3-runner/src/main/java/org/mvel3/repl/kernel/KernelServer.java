@@ -15,12 +15,13 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class KernelServer implements ShellFrontend {
+public class KernelServer implements ShellFrontend, org.mvel3.shell.spi.ExtensionListener {
 
     private final    MvelShell        shell;
     private final    ObjectMapper     mapper  = new ObjectMapper();
     private final    Consumer<String> output;
     private volatile boolean          running = true;
+    private          org.mvel3.shell.spi.ExtensionManager extensionManager;
 
     public KernelServer(MvelShell shell, Consumer<String> output) {
         this.shell  = shell;
@@ -33,6 +34,11 @@ public class KernelServer implements ShellFrontend {
             System.out.flush();
         });
     }
+
+    public void setExtensionManager(org.mvel3.shell.spi.ExtensionManager mgr) {
+        this.extensionManager = mgr;
+    }
+
 
     private static String formatValue(Object value) {
         if (value == null) {return "null";}
@@ -74,6 +80,7 @@ public class KernelServer implements ShellFrontend {
                 case "contextSwitch" -> handleContextSwitch(id, params);
                 case "contextList" -> handleContextList(id);
                 case "loadFile" -> handleLoadFile(id, params);
+                case "extensionCommand" -> handleExtensionCommand(id, params);
                 case "shutdown" -> handleShutdown(id);
                 default -> sendError(id, KernelProtocol.METHOD_NOT_FOUND,
                                      "Unknown method: " + method);
@@ -164,6 +171,76 @@ public class KernelServer implements ShellFrontend {
         running = false;
         sendResult(id, mapper.createObjectNode());
     }
+
+    private void handleExtensionCommand(int id, JsonNode params) {
+        String command  = params.get("command").asText();
+        String argument = params.has("argument") ? params.get("argument").asText() : null;
+
+        if (extensionManager == null) {
+            sendError(id, KernelProtocol.METHOD_NOT_FOUND, "No extension manager");
+            return;
+        }
+
+        java.util.List<String> outputLines = new java.util.ArrayList<>();
+        boolean handled = extensionManager.handleExtensionCommand(command, argument,
+                                                                  new org.mvel3.repl.ShellCommandOutput() {
+                                                                      @Override
+                                                                      public void println(String text)    {outputLines.add(text);}
+
+                                                                      @Override
+                                                                      public void printError(String text) {outputLines.add("ERROR: " + text);}
+
+                                                                      @Override
+                                                                      public void reset()                 {}
+
+                                                                      @Override
+                                                                      public void exit()                  {}
+                                                                  });
+
+        if (handled) {
+            ObjectNode result = mapper.createObjectNode();
+            result.put("output", String.join("\n", outputLines));
+            sendResult(id, result);
+        } else {
+            sendError(id, KernelProtocol.METHOD_NOT_FOUND, "Unknown extension command: " + command);
+        }
+    }
+
+    @Override
+    public void onExtensionEvent(org.mvel3.shell.spi.ExtensionEvent event) {
+        ObjectNode params = mapper.createObjectNode();
+        params.put("extensionId", event.extensionId());
+
+        if (event instanceof org.mvel3.shell.spi.ExtensionEvent.Suggestion s) {
+            params.put("type", "suggestion");
+            params.put("content", s.content());
+            if (s.codeSnippet() != null) {params.put("codeSnippet", s.codeSnippet());}
+            if (s.streamId() != null) {params.put("streamId", s.streamId());}
+            params.put("streaming", s.streaming());
+            params.put("complete", s.complete());
+        } else if (event instanceof org.mvel3.shell.spi.ExtensionEvent.Explanation e) {
+            params.put("type", "explanation");
+            params.put("content", e.content());
+            if (e.streamId() != null) {params.put("streamId", e.streamId());}
+            params.put("streaming", e.streaming());
+            params.put("complete", e.complete());
+        } else if (event instanceof org.mvel3.shell.spi.ExtensionEvent.CodeBlock cb) {
+            params.put("type", "codeBlock");
+            params.put("code", cb.code());
+            if (cb.description() != null) {params.put("description", cb.description());}
+        } else if (event instanceof org.mvel3.shell.spi.ExtensionEvent.Notification n) {
+            params.put("type", "notification");
+            params.put("message", n.message());
+            params.put("severity", n.severity().name().toLowerCase());
+        }
+
+        ObjectNode notification = mapper.createObjectNode();
+        notification.put("jsonrpc", KernelProtocol.JSONRPC);
+        notification.put("method", "extensionEvent");
+        notification.set("params", params);
+        send(notification);
+    }
+
 
     public boolean isRunning() {
         return running;

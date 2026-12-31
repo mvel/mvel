@@ -34,10 +34,21 @@ public class MvelRunner {
 
                 var cmdHandler = new org.mvel3.repl.ShellCommandHandler(shell, extMgr);
 
+                extMgr.addExtensionListener(presenter);
+
                 org.mvel3.repl.ShellFrontend frontend = switch (ui) {
-                    case "jline" -> new JLineView(shell, cmdHandler);
+                    case "jline" -> {
+                        var view = new JLineView(shell, cmdHandler);
+                        extMgr.addExtensionListener(view);
+                        yield view;
+                    }
                     case "tamboui" -> new org.mvel3.repl.tamboui.TambouiView(shell, cmdHandler, presenter);
-                    case "kernel" -> new KernelServer(shell);
+                    case "kernel" -> {
+                        var kernel = new KernelServer(shell);
+                        kernel.setExtensionManager(extMgr);
+                        extMgr.addExtensionListener(kernel);
+                        yield kernel;
+                    }
                     default -> throw new IllegalArgumentException("Unknown UI: " + ui);
                 };
                 frontend.run();

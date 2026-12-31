@@ -1,14 +1,18 @@
 package org.mvel3.repl;
 
+import org.mvel3.shell.spi.ExtensionEvent;
+import org.mvel3.shell.spi.ExtensionListener;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-public class ShellPresenter implements ShellListener {
+public class ShellPresenter implements ShellListener, ExtensionListener {
 
     public interface View {
         void onStateChanged();
@@ -19,6 +23,10 @@ public class ShellPresenter implements ShellListener {
     private final Map<SnippetId, Snippet> snippetsByOrder = new LinkedHashMap<>();
     private final List<View> views = new CopyOnWriteArrayList<>();
     private SnippetId selectedId;
+    private final List<ExtensionEvent> advisoryEvents      = new CopyOnWriteArrayList<>();
+    private final Map<String, StringBuilder> activeStreams = new ConcurrentHashMap<>();
+    private final Set<String> attachedExtensions           = ConcurrentHashMap.newKeySet();
+
 
     public ShellPresenter(MvelShell shell) {
         this.shell = shell;
@@ -120,5 +128,57 @@ public class ShellPresenter implements ShellListener {
         for (View v : views) {
             v.onStateChanged();
         }
+    }
+
+// --- ExtensionListener ---
+
+    @Override
+    public void onExtensionEvent(ExtensionEvent event) {
+        if (event instanceof ExtensionEvent.Suggestion s && s.streaming()) {
+            activeStreams.computeIfAbsent(s.streamId(), k -> new StringBuilder())
+                         .append(s.content());
+            if (s.complete()) {
+                String assembled = activeStreams.remove(s.streamId()).toString();
+                advisoryEvents.add(new ExtensionEvent.Suggestion(
+                        s.extensionId(), s.streamId(), assembled,
+                        s.codeSnippet(), false, true));
+            }
+        } else if (event instanceof ExtensionEvent.Explanation e && e.streaming()) {
+            activeStreams.computeIfAbsent(e.streamId(), k -> new StringBuilder())
+                         .append(e.content());
+            if (e.complete()) {
+                String assembled = activeStreams.remove(e.streamId()).toString();
+                advisoryEvents.add(new ExtensionEvent.Explanation(
+                        e.extensionId(), e.streamId(), assembled, false, true));
+            }
+        } else {
+            advisoryEvents.add(event);
+        }
+        notifyViews();
+    }
+
+    @Override
+    public void onExtensionAttached(String extensionId, String displayName) {
+        attachedExtensions.add(extensionId);
+        notifyViews();
+    }
+
+    @Override
+    public void onExtensionDetached(String extensionId) {
+        attachedExtensions.remove(extensionId);
+        notifyViews();
+    }
+
+    public List<ExtensionEvent> advisoryEvents() {
+        return Collections.unmodifiableList(advisoryEvents);
+    }
+
+    public String streamContent(String streamId) {
+        StringBuilder sb = activeStreams.get(streamId);
+        return sb != null ? sb.toString() : "";
+    }
+
+    public boolean hasExtensions() {
+        return !attachedExtensions.isEmpty();
     }
 }
