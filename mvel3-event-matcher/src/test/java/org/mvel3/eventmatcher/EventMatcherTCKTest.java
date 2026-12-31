@@ -196,4 +196,41 @@ class EventMatcherTCKTest {
             {"action": "ViewReport", "actor": {"role": "viewer", "name": "analyst"}}
             """)).isEmpty();
     }
+// --- Regex Matching ---
+
+    @Test
+    void regex_simpleDigitPattern() {
+        var matcher = EventMatcher.create();
+        matcher.addRule("numeric-id", "{ id: matches(\"^[0-9]+$\") }");
+
+        assertThat(matcher.match(Map.of("id", "12345")))
+                .containsExactly("numeric-id");
+        assertThat(matcher.match(Map.of("id", "abc123")))
+                .isEmpty();
+    }
+
+    @Test
+    void regex_patternWithBackslashSequences() {
+        var matcher = EventMatcher.create();
+        // Regex: \d{3}-\d{4} — digit sequences separated by hyphen
+        matcher.addRule("phone-suffix", "{ phone: matches(\"\\\\d{3}-\\\\d{4}\") }");
+
+        assertThat(matcher.match(Map.of("phone", "555-1234")))
+                .containsExactly("phone-suffix");
+        assertThat(matcher.match(Map.of("phone", "abc-defg")))
+                .isEmpty();
+    }
+
+    @Test
+    void regex_patternWithQuotesDoesNotCauseInjection() {
+        var matcher = EventMatcher.create();
+        // Regex contains escaped quote — would break string concatenation approach
+        matcher.addRule("quoted-value", "{ field: matches(\"^value\\\"end$\") }");
+
+        assertThat(matcher.match(Map.of("field", "value\"end")))
+                .containsExactly("quoted-value");
+        assertThat(matcher.match(Map.of("field", "value-end")))
+                .isEmpty();
+    }
+
 }

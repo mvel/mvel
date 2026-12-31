@@ -3,6 +3,7 @@ package org.mvel3.eventmatcher;
 import org.mvel3.eventmatcher.alpha.AlphaNetwork;
 import org.mvel3.eventmatcher.alpha.AlphaNode;
 import org.mvel3.eventmatcher.expr.ExpressionNode;
+import org.mvel3.eventmatcher.expr.RegexNode;
 import org.mvel3.eventmatcher.expr.WhereClauseNode;
 import org.mvel3.eventmatcher.trie.ByteTrie;
 import org.mvel3.pattern.FieldPredicate;
@@ -17,18 +18,14 @@ import java.util.Set;
 
 public class MatchingMachine<R> {
 
-    private final ByteTrie<R> trie = new ByteTrie<>();
-    private final AlphaNetwork<R> alphaNetwork = new AlphaNetwork<>();
-    private final Map<String, List<ExpressionNode<R>>> exprNodes = new HashMap<>();
-    private final List<WhereClauseNode<R>> whereNodes = new ArrayList<>();
-    private final Set<R> rulesWithWhere = new HashSet<>();
-    private final Map<R, Set<String>> ruleFields = new HashMap<>();
-    private final Map<R, Integer> ruleFieldCount = new HashMap<>();
+    private final ByteTrie<R>                     trie            = new ByteTrie<>();
+    private final AlphaNetwork<R>                 alphaNetwork    = new AlphaNetwork<>();
+    private final Map<String, List<AlphaNode<R>>> fieldEvaluators = new HashMap<>();
+    private final List<WhereClauseNode<R>>        whereNodes      = new ArrayList<>();
+    private final Set<R>                          rulesWithWhere  = new HashSet<>();
+    private final Map<R, Set<String>>             ruleFields      = new HashMap<>();
 
     public void addPattern(R rule, StructuralPattern pattern) {
-        int fieldCount = pattern.fieldPredicates().size();
-        ruleFieldCount.put(rule, fieldCount);
-
         for (FieldPredicate pred : pattern.fieldPredicates()) {
             ruleFields.computeIfAbsent(rule, k -> new HashSet<>()).add(pred.fieldPath());
             routePredicate(rule, pred);
@@ -53,12 +50,11 @@ public class MatchingMachine<R> {
             case PREFIX -> trie.addPrefix(pred.fieldPath(), (String) pred.value(), rule);
             case EXPRESSION -> {
                 ExpressionNode<R> node = ExpressionNode.compile((String) pred.value(), rule);
-                exprNodes.computeIfAbsent(pred.fieldPath(), k -> new ArrayList<>()).add(node);
+                fieldEvaluators.computeIfAbsent(pred.fieldPath(), k -> new ArrayList<>()).add(node);
             }
             case REGEX -> {
-                String regexExpr = "value.matches(\"" + pred.value() + "\")";
-                ExpressionNode<R> node = ExpressionNode.compile(regexExpr, rule);
-                exprNodes.computeIfAbsent(pred.fieldPath(), k -> new ArrayList<>()).add(node);
+                RegexNode<R> node = new RegexNode<>((String) pred.value(), rule);
+                fieldEvaluators.computeIfAbsent(pred.fieldPath(), k -> new ArrayList<>()).add(node);
             }
             case NUMERIC_RANGE -> {
                 AlphaNode<R> node = ExpressionNode.compile((String) pred.value(), rule);
@@ -72,44 +68,44 @@ public class MatchingMachine<R> {
     }
 
     public Set<R> match(Map<String, Object> flatEvent, Map<String, Object> originalEvent) {
-        Map<R, Integer> matchCounts = new HashMap<>();
+        Map<R, Set<String>> matchedFields = new HashMap<>();
 
         for (Map.Entry<String, Object> entry : flatEvent.entrySet()) {
             String fieldPath = entry.getKey();
-            Object value = entry.getValue();
+            Object value     = entry.getValue();
 
             Set<R> trieMatches = trie.match(fieldPath, String.valueOf(value));
             for (R rule : trieMatches) {
-                matchCounts.merge(rule, 1, Integer::sum);
+                matchedFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
             }
 
-            List<ExpressionNode<R>> fieldExprs = exprNodes.get(fieldPath);
-            if (fieldExprs != null) {
-                for (ExpressionNode<R> node : fieldExprs) {
-                    Set<R> exprMatches = node.evaluate(value);
-                    for (R rule : exprMatches) {
-                        matchCounts.merge(rule, 1, Integer::sum);
+            List<AlphaNode<R>> evaluators = fieldEvaluators.get(fieldPath);
+            if (evaluators != null) {
+                for (AlphaNode<R> node : evaluators) {
+                    Set<R> evalMatches = node.evaluate(value);
+                    for (R rule : evalMatches) {
+                        matchedFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
                     }
                 }
             }
 
             Set<R> alphaMatches = alphaNetwork.evaluate(fieldPath, value);
             for (R rule : alphaMatches) {
-                matchCounts.merge(rule, 1, Integer::sum);
+                matchedFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
             }
         }
 
         Set<R> survivors = new HashSet<>();
-        for (Map.Entry<R, Integer> entry : matchCounts.entrySet()) {
-            R rule = entry.getKey();
-            int matched = entry.getValue();
-            Integer required = ruleFieldCount.get(rule);
-            if (required != null && matched >= required) {
+        for (Map.Entry<R, Set<String>> entry : matchedFields.entrySet()) {
+            R           rule     = entry.getKey();
+            Set<String> matched  = entry.getValue();
+            Set<String> required = ruleFields.get(rule);
+            if (required != null && matched.containsAll(required)) {
                 survivors.add(rule);
             }
         }
 
-        if (whereNodes.isEmpty()) return survivors;
+        if (whereNodes.isEmpty()) {return survivors;}
 
         Set<R> result = new HashSet<>();
         for (R rule : survivors) {

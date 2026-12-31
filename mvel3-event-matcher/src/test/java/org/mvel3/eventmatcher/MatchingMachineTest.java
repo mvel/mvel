@@ -1,10 +1,14 @@
 package org.mvel3.eventmatcher;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.pattern.FieldPredicate;
 import org.mvel3.pattern.PatternParser;
+import org.mvel3.pattern.PredicateType;
+import org.mvel3.pattern.StructuralPattern;
 
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -109,4 +113,55 @@ class MatchingMachineTest {
         assertThat(machine.match(Map.of("source", "aws.ec2")))
             .containsExactlyInAnyOrder("aws-any", "ec2-specific");
     }
+
+    @Test
+    void fieldLevelCounting_sameFieldDifferentSubsystems_matchesOnFieldNotPredicateCount() {
+        var machine = new MatchingMachine<String>();
+        machine.addPattern("exact-and-expr", new StructuralPattern(
+                List.of(
+                        new FieldPredicate("source", PredicateType.EXACT, "aws.ec2"),
+                        new FieldPredicate("source", PredicateType.EXPRESSION, "value.length() > 3")
+                       ),
+                Optional.empty()
+        ));
+
+        // Both predicates satisfied — should match via field-level counting
+        assertThat(machine.match(Map.of("source", "aws.ec2")))
+                .containsExactly("exact-and-expr");
+    }
+
+    @Test
+    void fieldLevelCounting_prefixAndExactSameField_trieDedupDoesNotCauseUndercounting() {
+        var machine = new MatchingMachine<String>();
+        machine.addPattern("prefix-and-exact", new StructuralPattern(
+                List.of(
+                        new FieldPredicate("source", PredicateType.PREFIX, "aws."),
+                        new FieldPredicate("source", PredicateType.EXACT, "aws.ec2")
+                       ),
+                Optional.empty()
+        ));
+
+        // Both prefix "aws." and exact "aws.ec2" match — trie returns Set{rule}
+        // With predicate counting: count=1 < ruleFieldCount=2 → false negative
+        // With field-level counting: field "source" matched → correct positive
+        assertThat(machine.match(Map.of("source", "aws.ec2")))
+                .containsExactly("prefix-and-exact");
+    }
+
+    @Test
+    void fieldLevelCounting_exactOrMultiField_correctCounting() {
+        var machine = new MatchingMachine<String>();
+        machine.addPattern("multi-field-or", PatternParser.parse(
+                "{ tier: \"gold\" | \"silver\", status: \"active\" }"));
+
+        assertThat(machine.match(Map.of("tier", "gold", "status", "active")))
+                .containsExactly("multi-field-or");
+        assertThat(machine.match(Map.of("tier", "silver", "status", "active")))
+                .containsExactly("multi-field-or");
+        assertThat(machine.match(Map.of("tier", "gold", "status", "inactive")))
+                .isEmpty();
+        assertThat(machine.match(Map.of("tier", "bronze", "status", "active")))
+                .isEmpty();
+    }
+
 }
