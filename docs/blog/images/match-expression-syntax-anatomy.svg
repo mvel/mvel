@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" font-family="'SF Mono', 'Fira Code', monospace" font-size="14">
+  <defs>
+    <marker id="brace-arrow" markerWidth="6" markerHeight="6" refX="3" refY="6" orient="auto">
+      <path d="M0,0 L3,6" fill="none" stroke="#6366f1" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- Code line -->
+  <text y="45" fill="#1e293b">
+    <tspan x="30" fill="#7c3aed" font-weight="700">match</tspan><tspan fill="#475569">(</tspan><tspan fill="#0369a1">event</tspan><tspan fill="#475569">) {</tspan>
+  </text>
+  <text y="70" fill="#1e293b">
+    <tspan x="50" fill="#475569">{ </tspan><tspan fill="#059669">source</tspan><tspan fill="#475569">: </tspan><tspan fill="#b45309">"aws.ec2"</tspan><tspan fill="#475569">,</tspan>
+  </text>
+  <text y="95" fill="#1e293b">
+    <tspan x="70" fill="#059669">detail</tspan><tspan fill="#475569">: {</tspan>
+  </text>
+  <text y="120" fill="#1e293b">
+    <tspan x="90" fill="#059669">state</tspan><tspan fill="#475569">: </tspan><tspan fill="#b45309">"running"</tspan><tspan fill="#475569"> | </tspan><tspan fill="#b45309">"initializing"</tspan><tspan fill="#475569">,</tspan>
+  </text>
+  <text y="145" fill="#1e293b">
+    <tspan x="90" fill="#059669">cpu</tspan><tspan fill="#475569">: </tspan><tspan fill="#dc2626">value > 90.0</tspan>
+  </text>
+  <text y="170" fill="#1e293b">
+    <tspan x="70" fill="#475569">}</tspan>
+  </text>
+  <text y="195" fill="#1e293b">
+    <tspan x="50" fill="#475569">} </tspan><tspan fill="#7c3aed" font-weight="700">where</tspan><tspan fill="#475569"> </tspan><tspan fill="#dc2626">cpu + mem > 160</tspan>
+  </text>
+  <text y="220" fill="#1e293b">
+    <tspan x="30" fill="#475569">}</tspan>
+  </text>
+
+  <!-- Annotations -->
+  <line x1="380" y1="38" x2="420" y2="38" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="430" y="43" font-family="system-ui, sans-serif" font-size="12" fill="#6366f1">keyword — boolean expression</text>
+
+  <line x1="380" y1="63" x2="420" y2="63" stroke="#059669" stroke-width="1.5"/>
+  <text x="430" y="68" font-family="system-ui, sans-serif" font-size="12" fill="#059669">field name → flattened dotted path</text>
+
+  <line x1="460" y1="88" x2="500" y2="88" stroke="#b45309" stroke-width="1.5"/>
+  <text x="510" y="93" font-family="system-ui, sans-serif" font-size="12" fill="#b45309">EXACT — trie lookup</text>
+
+  <line x1="490" y1="113" x2="520" y2="113" stroke="#b45309" stroke-width="1.5"/>
+  <text x="530" y="118" font-family="system-ui, sans-serif" font-size="12" fill="#b45309">EXACT_OR — alternation</text>
+
+  <line x1="340" y1="138" x2="420" y2="138" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="430" y="143" font-family="system-ui, sans-serif" font-size="12" fill="#dc2626">EXPRESSION — alpha network</text>
+
+  <line x1="430" y1="188" x2="470" y2="188" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="480" y="193" font-family="system-ui, sans-serif" font-size="12" fill="#7c3aed">cross-field guard</text>
+
+  <!-- Legend box -->
+  <rect x="380" y="220" width="300" height="50" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="395" y="240" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Also supports: prefix("..."), matches("regex")</text>
+  <text x="395" y="258" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Nested { } for hierarchical field paths</text>
+</svg>

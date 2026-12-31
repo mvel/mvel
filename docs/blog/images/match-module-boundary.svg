@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="dep-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#475569"/>
+    </marker>
+    <marker id="gen-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- mvel3-core box -->
+  <rect x="20" y="40" width="380" height="240" rx="8" fill="#faf5ff" stroke="#a78bfa" stroke-width="2"/>
+  <text x="40" y="66" font-weight="700" fill="#5b21b6" font-size="14">mvel3-core</text>
+
+  <!-- Grammar -->
+  <rect x="40" y="80" width="160" height="30" rx="4" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="120" y="100" text-anchor="middle" font-size="12" fill="#5b21b6">Mvel3Parser.g4</text>
+  <text x="120" y="115" text-anchor="middle" font-size="10" fill="#7c3aed">matchExpression rule</text>
+
+  <!-- Pattern model -->
+  <rect x="40" y="130" width="160" height="30" rx="4" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="120" y="150" text-anchor="middle" font-size="12" fill="#5b21b6">StructuralPattern</text>
+
+  <!-- Interpreter -->
+  <rect x="40" y="180" width="160" height="30" rx="4" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="120" y="200" text-anchor="middle" font-size="12" fill="#5b21b6">InterpreterVisitor</text>
+
+  <!-- Evaluator -->
+  <rect x="40" y="230" width="160" height="30" rx="4" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="120" y="250" text-anchor="middle" font-size="12" fill="#5b21b6">PatternEvaluator</text>
+
+  <!-- Converter -->
+  <rect x="220" y="180" width="160" height="30" rx="4" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="300" y="200" text-anchor="middle" font-size="12" fill="#5b21b6">MatchExprConverter</text>
+
+  <!-- mvel3-event-matcher box -->
+  <rect x="440" y="40" width="220" height="240" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="2"/>
+  <text x="460" y="66" font-weight="700" fill="#065f46" font-size="14">mvel3-event-matcher</text>
+
+  <!-- MatchExpressionSupport -->
+  <rect x="460" y="130" width="180" height="30" rx="4" fill="#d1fae5" stroke="#059669"/>
+  <text x="550" y="150" text-anchor="middle" font-size="12" fill="#065f46">MatchExprSupport</text>
+
+  <!-- EventMatcher -->
+  <rect x="460" y="180" width="180" height="30" rx="4" fill="#d1fae5" stroke="#059669"/>
+  <text x="550" y="200" text-anchor="middle" font-size="12" fill="#065f46">EventMatcher</text>
+
+  <!-- Trie + Alpha -->
+  <rect x="460" y="230" width="180" height="30" rx="4" fill="#d1fae5" stroke="#059669"/>
+  <text x="550" y="250" text-anchor="middle" font-size="12" fill="#065f46">Trie + Alpha Network</text>
+
+  <!-- Dependencies -->
+  <line x1="460" y1="160" x2="400" y2="160" stroke="#475569" stroke-dasharray="6,3" marker-end="url(#dep-arrow)"/>
+  <text x="430" y="175" text-anchor="middle" font-size="10" fill="#64748b">depends on</text>
+
+  <!-- Generated code reference -->
+  <line x1="380" y1="195" x2="460" y2="145" stroke="#dc2626" stroke-dasharray="4,4" marker-end="url(#gen-arrow)"/>
+  <text x="440" y="120" text-anchor="middle" font-size="10" fill="#dc2626">generated code</text>
+  <text x="440" y="132" text-anchor="middle" font-size="10" fill="#dc2626">references</text>
+
+  <!-- Internal arrows -->
+  <line x1="120" y1="110" x2="120" y2="130" stroke="#8b5cf6" stroke-width="1" marker-end="url(#dep-arrow)"/>
+  <line x1="120" y1="160" x2="120" y2="180" stroke="#8b5cf6" stroke-width="1" marker-end="url(#dep-arrow)"/>
+  <line x1="120" y1="210" x2="120" y2="230" stroke="#8b5cf6" stroke-width="1" marker-end="url(#dep-arrow)"/>
+  <line x1="550" y1="160" x2="550" y2="180" stroke="#059669" stroke-width="1" marker-end="url(#dep-arrow)"/>
+  <line x1="550" y1="210" x2="550" y2="230" stroke="#059669" stroke-width="1" marker-end="url(#dep-arrow)"/>
+
+  <!-- Legend -->
+  <text x="40" y="300" font-size="11" fill="#64748b">── compile-time dependency</text>
+  <text x="260" y="300" font-size="11" fill="#dc2626">╌╌ runtime-only reference (no compile-time dep from core)</text>
+</svg>
