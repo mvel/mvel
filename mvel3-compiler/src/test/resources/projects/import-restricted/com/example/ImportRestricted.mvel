@@ -1,0 +1,9 @@
+package com.example;
+
+import java.lang.Runtime;
+
+class ImportRestricted {
+    String safeMethod() {
+        return "safe";
+    }
+}
