@@ -118,4 +118,4 @@ to prove it worked. Now the tests already exist — 2500 of them — and
 each IrBuilder gap closure lights up more green. The gap map is
 concrete: seven enums, three script types, four declared types, one
 switch. When those fifteen hit zero, the bytecode backend handles
-everything the transpiler does. That's when it becomes the default.
+everything the transpiler does. That's when it becomes the default.th
