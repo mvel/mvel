@@ -53,11 +53,14 @@ public class ByteTrie<R> {
     }
 
     public boolean containsMatch(String fieldPath, String value, R rule) {
+        return containsMatch(fieldPath, value.getBytes(StandardCharsets.UTF_8), rule);
+    }
+
+    public boolean containsMatch(String fieldPath, byte[] bytes, R rule) {
         TrieNode<R> root = fieldRoots.get(fieldPath);
         if (root == null) {return false;}
 
-        byte[]      bytes = value.getBytes(StandardCharsets.UTF_8);
-        TrieNode<R> node  = root;
+        TrieNode<R> node = root;
 
         for (byte b : bytes) {
             if (node == null) {break;}
@@ -71,5 +74,21 @@ public class ByteTrie<R> {
         return false;
     }
 
+    public void matchInto(String fieldPath, byte[] bytes, Set<R> target) {
+        TrieNode<R> root = fieldRoots.get(fieldPath);
+        if (root == null) return;
 
+        TrieNode<R> node = root;
+
+        for (byte b : bytes) {
+            if (node == null) break;
+            target.addAll(node.prefixRules);
+            node = node.get(b);
+        }
+
+        if (node != null) {
+            target.addAll(node.prefixRules);
+            target.addAll(node.exactRules);
+        }
+    }
 }

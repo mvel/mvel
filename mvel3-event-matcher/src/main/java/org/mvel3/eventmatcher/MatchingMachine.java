@@ -9,6 +9,7 @@ import org.mvel3.eventmatcher.trie.ByteTrie;
 import org.mvel3.pattern.FieldPredicate;
 import org.mvel3.pattern.StructuralPattern;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -95,7 +96,7 @@ public class MatchingMachine<R> {
         if (subsystems == null) { return candidates; }
 
         if (subsystems.contains(Subsystem.TRIE)) {
-            candidates.addAll(trie.match(field, String.valueOf(value)));
+            trie.matchInto(field, String.valueOf(value).getBytes(StandardCharsets.UTF_8), candidates);
         }
 
         if (subsystems.contains(Subsystem.FIELD_EVALUATOR)) {
@@ -124,11 +125,11 @@ public class MatchingMachine<R> {
         boolean checkTrie = subsystems.contains(Subsystem.TRIE);
         boolean checkEval = subsystems.contains(Subsystem.FIELD_EVALUATOR);
         boolean checkAlpha = subsystems.contains(Subsystem.ALPHA_NETWORK);
-        String strValue = checkTrie ? String.valueOf(value) : null;
+        byte[] bytes = checkTrie ? String.valueOf(value).getBytes(StandardCharsets.UTF_8) : null;
 
         candidates.removeIf(rule -> {
             if (!requiring.contains(rule)) {return false;}
-            if (checkTrie && trie.containsMatch(field, strValue, rule)) {return false;}
+            if (checkTrie && trie.containsMatch(field, bytes, rule)) {return false;}
 
             if (checkEval) {
                 List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);

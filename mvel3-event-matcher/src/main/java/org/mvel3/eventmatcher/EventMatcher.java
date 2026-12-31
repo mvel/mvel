@@ -6,6 +6,7 @@ import org.mvel3.MVELException;
 import org.mvel3.pattern.PatternParser;
 import org.mvel3.pattern.StructuralPattern;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -13,6 +14,8 @@ public class EventMatcher<R> {
 
     private final MatchingMachine<R> machine = new MatchingMachine<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ThreadLocal<Map<String, Object>> flattenBuffer =
+            ThreadLocal.withInitial(LinkedHashMap::new);
 
     public static EventMatcher<String> create() {
         return new EventMatcher<>();
@@ -34,7 +37,8 @@ public class EventMatcher<R> {
     }
 
     public Set<R> match(Map<String, Object> event) {
-        Map<String, Object> flat = EventFlattener.flatten(event);
+        Map<String, Object> flat = flattenBuffer.get();
+        EventFlattener.flattenInto(event, flat);
         return machine.match(flat, event);
     }
 }
