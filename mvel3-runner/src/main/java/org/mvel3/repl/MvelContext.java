@@ -1,5 +1,8 @@
 package org.mvel3.repl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.interpreter.EvalContext;
 import org.mvel3.interpreter.MapPropertyResolver;
@@ -7,10 +10,6 @@ import org.mvel3.interpreter.Mvel3InterpreterVisitor;
 import org.mvel3.interpreter.ReflectivePropertyResolver;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -392,24 +391,61 @@ public class MvelContext {
     }
 
     private void splitStatements(String content, List<String> texts, List<int[]> ranges) {
-        StringBuilder current = new StringBuilder();
-        int braceDepth = 0;
-        boolean inString = false;
-        char stringChar = 0;
-        int currentLine = 1;
-        int stmtStartLine = 1;
-        boolean stmtStarted = false;
+        StringBuilder current        = new StringBuilder();
+        int           braceDepth     = 0;
+        boolean       inString       = false;
+        boolean       inTextBlock    = false;
+        boolean       inLineComment  = false;
+        boolean       inBlockComment = false;
+        char          stringChar     = 0;
+        int           currentLine    = 1;
+        int           stmtStartLine  = 1;
+        boolean       stmtStarted    = false;
 
         for (int i = 0; i < content.length(); i++) {
             char c = content.charAt(i);
 
-            if (c == '\n') { currentLine++; }
+            if (c == '\n') {
+                currentLine++;
+                if (inLineComment) {
+                    inLineComment = false;
+                    current.append(c);
+                    continue;
+                }
+            }
+
+            if (inLineComment) {
+                current.append(c);
+                continue;
+            }
+
+            if (inBlockComment) {
+                current.append(c);
+                if (c == '*' && i + 1 < content.length() && content.charAt(i + 1) == '/') {
+                    current.append('/');
+                    i++;
+                    inBlockComment = false;
+                }
+                continue;
+            }
+
+            if (inTextBlock) {
+                current.append(c);
+                if (c == '"' && i + 2 < content.length()
+                    && content.charAt(i + 1) == '"' && content.charAt(i + 2) == '"') {
+                    current.append('"');
+                    current.append('"');
+                    i += 2;
+                    inTextBlock = false;
+                }
+                continue;
+            }
 
             if (inString) {
                 current.append(c);
                 if (c == '\\' && i + 1 < content.length()) {
                     char next = content.charAt(++i);
-                    if (next == '\n') { currentLine++; }
+                    if (next == '\n') {currentLine++;}
                     current.append(next);
                 } else if (c == stringChar) {
                     inString = false;
@@ -417,16 +453,62 @@ public class MvelContext {
                 continue;
             }
 
+            if (c == '/' && i + 1 < content.length()) {
+                char next = content.charAt(i + 1);
+                if (next == '/') {
+                    if (!stmtStarted) {
+                        stmtStartLine = currentLine;
+                        stmtStarted   = true;
+                    }
+                    inLineComment = true;
+                    current.append(c);
+                    current.append(next);
+                    i++;
+                    continue;
+                }
+                if (next == '*') {
+                    if (!stmtStarted) {
+                        stmtStartLine = currentLine;
+                        stmtStarted   = true;
+                    }
+                    inBlockComment = true;
+                    current.append(c);
+                    current.append(next);
+                    i++;
+                    continue;
+                }
+            }
+
+            if (c == '"' && i + 2 < content.length()
+                && content.charAt(i + 1) == '"' && content.charAt(i + 2) == '"') {
+                if (!stmtStarted) {
+                    stmtStartLine = currentLine;
+                    stmtStarted   = true;
+                }
+                inTextBlock = true;
+                current.append('"');
+                current.append('"');
+                current.append('"');
+                i += 2;
+                continue;
+            }
+
             if (c == '"' || c == '\'') {
-                if (!stmtStarted) { stmtStartLine = currentLine; stmtStarted = true; }
-                inString = true;
+                if (!stmtStarted) {
+                    stmtStartLine = currentLine;
+                    stmtStarted   = true;
+                }
+                inString   = true;
                 stringChar = c;
                 current.append(c);
                 continue;
             }
 
             if (c == '{') {
-                if (!stmtStarted) { stmtStartLine = currentLine; stmtStarted = true; }
+                if (!stmtStarted) {
+                    stmtStartLine = currentLine;
+                    stmtStarted   = true;
+                }
                 braceDepth++;
                 current.append(c);
                 continue;
@@ -437,7 +519,10 @@ public class MvelContext {
                 current.append(c);
                 if (braceDepth == 0) {
                     String stmt = current.toString().trim();
-                    if (!stmt.isEmpty()) { texts.add(stmt); ranges.add(new int[]{stmtStartLine}); }
+                    if (!stmt.isEmpty()) {
+                        texts.add(stmt);
+                        ranges.add(new int[]{stmtStartLine});
+                    }
                     current.setLength(0);
                     stmtStarted = false;
                 }
@@ -447,18 +532,27 @@ public class MvelContext {
             if (c == ';' && braceDepth == 0) {
                 current.append(c);
                 String stmt = current.toString().trim();
-                if (!stmt.isEmpty()) { texts.add(stmt); ranges.add(new int[]{stmtStartLine}); }
+                if (!stmt.isEmpty()) {
+                    texts.add(stmt);
+                    ranges.add(new int[]{stmtStartLine});
+                }
                 current.setLength(0);
                 stmtStarted = false;
                 continue;
             }
 
-            if (!Character.isWhitespace(c) && !stmtStarted) { stmtStartLine = currentLine; stmtStarted = true; }
+            if (!Character.isWhitespace(c) && !stmtStarted) {
+                stmtStartLine = currentLine;
+                stmtStarted   = true;
+            }
             current.append(c);
         }
 
         String remaining = current.toString().trim();
-        if (!remaining.isEmpty()) { texts.add(remaining); ranges.add(new int[]{stmtStartLine}); }
+        if (!remaining.isEmpty()) {
+            texts.add(remaining);
+            ranges.add(new int[]{stmtStartLine});
+        }
     }
 
     private void rebuildContext() {
