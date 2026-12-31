@@ -1,8 +1,12 @@
 package org.mvel3.repl;
 
 import org.junit.jupiter.api.Test;
+import org.mvel3.parser.antlr4.Mvel3Lexer;
 
+import java.lang.reflect.Field;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mvel3.repl.HighlightCategory.*;
@@ -168,5 +172,35 @@ class MvelHighlighterTest {
     void malformedInputProducesTokens() {
         List<HighlightToken> tokens = highlighter.highlight("int x = @#$");
         assertThat(tokens).isNotEmpty();
+    }
+
+    @Test
+    void allLexerTokenTypesCategorized() throws Exception {
+        Set<Integer> allCategorized = new HashSet<>();
+        for (Field f : MvelHighlighter.class.getDeclaredFields()) {
+            if (f.getType() == Set.class) {
+                f.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                Set<Integer> set = (Set<Integer>) f.get(null);
+                allCategorized.addAll(set);
+            }
+        }
+        allCategorized.add(Mvel3Lexer.IDENTIFIER);
+
+        Set<Integer> uncategorized = new HashSet<>();
+        for (Field f : Mvel3Lexer.class.getDeclaredFields()) {
+            if (f.getType() == int.class && !f.getName().startsWith("_")
+                    && !f.getName().equals("EOF")) {
+                int tokenType = f.getInt(null);
+                if (tokenType > 0 && !allCategorized.contains(tokenType)) {
+                    uncategorized.add(tokenType);
+                }
+            }
+        }
+
+        assertThat(uncategorized)
+                .as("Token types in Mvel3Lexer not mapped in MvelHighlighter — "
+                        + "add them to the appropriate category set")
+                .isEmpty();
     }
 }

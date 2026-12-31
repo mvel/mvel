@@ -46,6 +46,12 @@ public class MvelHighlighter {
             DIV_ASSIGN, AND_ASSIGN, OR_ASSIGN, XOR_ASSIGN, MOD_ASSIGN,
             LSHIFT_ASSIGN, RSHIFT_ASSIGN, URSHIFT_ASSIGN, ARROW, COLONCOLON, AT);
 
+    static final Set<Integer> PUNCTUATION_TOKENS = Set.of(
+            LPAREN, RPAREN, LBRACE, RBRACE, LBRACK, RBRACK,
+            SEMI, COMMA, DOT, ELLIPSIS);
+
+    static final Set<Integer> WHITESPACE_TOKENS = Set.of(WS);
+
     public List<HighlightToken> highlight(String input) {
         if (input.isEmpty()) {
             return List.of();
