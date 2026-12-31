@@ -3,7 +3,7 @@
 ## Last Session (2026-12-31 — Phase 2 Batches 1-4 implementation)
 
 Implemented the first four batches of the MVEL Shell Phase 2 plan.
-177 tests passing across the module.
+177 tests passing across the module. Review clean (0 issues filed, 6 notes acknowledged).
 
 ### What was built
 
@@ -40,21 +40,23 @@ Implemented the first four batches of the MVEL Shell Phase 2 plan.
 - Cross-context references: `ctx::var` resolved via inline substitution in MvelShell.submit()
 - Handles int, long, float, double, string, char, null; unknown contexts fall through
 
+### Review notes (acknowledged, not filed)
+
+1. ShellPresenter mixes entries from all contexts — known gap, needs `onContextSwitched` override
+2. Cross-context `::` in strings not handled — intentional text-level simplification
+3. `onVariableChanged` fires for new vars too — intentional per R1-09
+4. `selectedDependencies()` naming inverted — fix before Batch 6 (dependency capture)
+5. Duplicate displayResult logic in JLineView/TambouiView — future extraction
+6. JLineView.run() IOException narrowing — harmless
+
 ### Pre-existing build issue
 
 mvel3-runner failed to compile before this session (stale mvel3-core jar).
 Fixed by `mvn install -pl mvel3-core -DskipTests`.
 
-### Commits on `issue-500-mvel-repl`
+### Diary entry
 
-- `0c9ad6fba` — Task 1: Snippet.createdAt, SnippetStore.replace, context commands
-- `9108c1258` — Task 2: MvelContext, MvelShell, ShellListener
-- `9e2147139` — Task 3: ShellFrontend, ShellCommandHandler, JLineView retrofit
-- `d8e09bd11` — Task 4-5: Tamboui TUI frontend with two-panel layout
-- `e55d9a936` — Task 6: ShellPresenter with filtering, selection, dep highlighting
-- `0495fe79c` — Wire ShellPresenter into TambouiView state panel
-- `a34fa4438` — Context manager tests
-- `ebb094a85` — Cross-context references (ctx::var)
+`docs/blog/2026-12-31-mdp08-when-the-design-meets-code.md` — the extraction, Tamboui immediate-mode surprise, cross-context resolution trade-offs.
 
 ### Next steps
 
@@ -63,7 +65,8 @@ lexer-based instant + async semantic. Requires ANTLR4 lexer integration
 in the runner module.
 
 **Batch 6: Dependencies** (Tasks 11-12) — IdentifierCollector for
-dependency capture, graph overlay in Tamboui.
+dependency capture, graph overlay in Tamboui. Fix `selectedDependencies()`
+naming inversion (review note 4) before this batch.
 
 **Batch 7: VS Code Foundation** (Tasks 13-14) — JSON-RPC kernel protocol,
 VS Code extension scaffold.
