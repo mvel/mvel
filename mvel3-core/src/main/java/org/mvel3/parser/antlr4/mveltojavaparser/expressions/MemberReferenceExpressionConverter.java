@@ -79,10 +79,19 @@ public final class MemberReferenceExpressionConverter {
     private static Node handleThisReference(
             final Mvel3Parser.MemberReferenceExpressionContext ctx,
             final Expression scope) {
-        // expression.this
-        FieldAccessExpr fieldAccess = new FieldAccessExpr(scope, "this");
-        fieldAccess.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
-        return fieldAccess;
+        // expression.this → qualified this (e.g. Account.this)
+        String scopeName;
+        if (scope.isNameExpr()) {
+            scopeName = scope.asNameExpr().getNameAsString();
+        } else if (scope.isFieldAccessExpr()) {
+            scopeName = scope.asFieldAccessExpr().toString();
+        } else {
+            scopeName = scope.toString();
+        }
+        com.github.javaparser.ast.expr.ThisExpr thisExpr =
+                new com.github.javaparser.ast.expr.ThisExpr(new Name(scopeName));
+        thisExpr.setTokenRange(TokenRangeConverter.createTokenRange(ctx));
+        return thisExpr;
     }
 
     private static Node handleSuperReference(
