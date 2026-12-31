@@ -4,6 +4,7 @@ import org.mvel3.ClassManager;
 import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.compiler.backend.BytecodeBackend;
+import org.mvel3.repl.JLineView;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -22,7 +23,9 @@ public class MvelRunner {
 
         if ("repl".equals(args[0])) {
             try {
-                new org.mvel3.repl.JLineReplView(new org.mvel3.repl.ReplSession()).run();
+                var shell = new org.mvel3.repl.MvelShell();
+                org.mvel3.repl.ShellFrontend frontend = new JLineView(shell);
+                frontend.run();
             } catch (IOException e) {
                 System.err.println("REPL error: " + e.getMessage());
                 System.exit(1);
