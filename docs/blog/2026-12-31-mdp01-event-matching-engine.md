@@ -74,8 +74,20 @@ The design exploration surfaced an important relationship. DRLX — the redesign
 
 One syntax tension surfaced: DRLX's root navigation into working memory collections. Bare `/things` conflicts with MVEL's division operator. The `./` OOPath operator works after property names (`items./[pred]`) but reads poorly as a root navigator. How DRLX solves this is an open question — but `match()` doesn't depend on the answer.
 
+## Hardening: field-level counting and regex safety
+
+The spike review surfaced two structural issues, both fixed in the same session.
+
+**Match counting was predicate-level, not field-level.** The `MatchingMachine` counted how many predicate slots each rule filled, then compared against `ruleFieldCount` (the total number of predicates). This worked by coincidence — the trie returns a `Set`, so a rule appears at most once per field query. But if a rule registers both a prefix and an exact match on the same field, the trie deduplicates the result to one entry. The count says 1; the required count says 2; the rule doesn't match. False negative.
+
+The fix tracks *which fields matched* per rule (`Map<R, Set<String>>`), not *how many predicate slots fired*. A rule matches when its matched fields cover all its required fields. This is correct regardless of how many predicates target the same field or how many subsystems contribute matches.
+
+![Field-level counting before and after](images/event-matcher-field-counting.svg)
+
+**Regex patterns were built via string concatenation into MVEL expressions.** The code constructed `value.matches("` + regex + `")` and compiled it as an MVEL expression. If the regex contained a double quote, the concatenated expression was malformed. A new `RegexNode` compiles `java.util.regex.Pattern` directly — no MVEL expression compilation, no injection vector.
+
+Both fixes are small but structural: the counting change makes multi-field AND correct by design rather than by coincidence, and the regex change eliminates an entire class of injection.
+
 ## What's next
 
-The spike proves the architecture. Exact-match throughput is at parity with Event Ruler; multi-field performance needs optimisation. The structural pattern syntax works as MVEL-native — no separate DSL. OOPath integration (Phase 2) will add collection comprehension and recursive descent — the capabilities Event Ruler can't reach.
-
-Two issues filed from the review: `EXACT_OR` trie registration is structurally brittle (#811), and regex patterns built via string concatenation can break MVEL expression parsing (#812). Both are small fixes.
+The spike proves the architecture. Exact-match throughput is at parity with Event Ruler; the multi-field AND performance gap (6x slower) is the top priority for Phase 2 — the `HashMap` boxing, `HashSet` allocation per trie query, and lack of early termination are the cost drivers. OOPath integration will add collection comprehension and recursive descent — the capabilities Event Ruler can't reach.
