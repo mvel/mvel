@@ -427,4 +427,166 @@ class IrMethodExecutorTest {
                 new Ir.LocalLoad(local));
         assertThat(exec.eval(seq)).isEqualTo(42);
     }
+
+    // === If ===
+
+    @Test void ifExecutesThenOnTrue() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 0, false);
+        var ifStmt = new Ir.If(c(true),
+                new Ir.ExprStmt(new Ir.LocalStore(local, c(1))),
+                new Ir.ExprStmt(new Ir.LocalStore(local, c(2))));
+        exec.exec(ifStmt);
+        assertThat(exec.runtime().frame()[0]).isEqualTo(1);
+    }
+
+    @Test void ifExecutesElseOnFalse() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 0, false);
+        var ifStmt = new Ir.If(c(false),
+                new Ir.ExprStmt(new Ir.LocalStore(local, c(1))),
+                new Ir.ExprStmt(new Ir.LocalStore(local, c(2))));
+        exec.exec(ifStmt);
+        assertThat(exec.runtime().frame()[0]).isEqualTo(2);
+    }
+
+    // === Loop ===
+
+    @Test void whileLoopCountsToThree() {
+        var exec = executor(2);
+        var i = new Ir.Local("i", Type.INT_TYPE, 0, false);
+        exec.runtime().frame()[0] = 0;
+        var target = new Ir.JumpTarget(null);
+        var loop = new Ir.Loop(
+                List.of(),
+                new Ir.Compare(Ir.CompareOp.LT, new Ir.LocalLoad(i), c(3)),
+                List.of(new Ir.ExprStmt(new Ir.LocalInc(i, 1, false))),
+                new Ir.Block(),
+                true, target);
+        assertThat(exec.exec(loop).isNormal()).isTrue();
+        assertThat(exec.runtime().frame()[0]).isEqualTo(3);
+    }
+
+    @Test void breakStopsLoop() {
+        var exec = executor(2);
+        var i = new Ir.Local("i", Type.INT_TYPE, 0, false);
+        exec.runtime().frame()[0] = 0;
+        var target = new Ir.JumpTarget(null);
+        var body = new Ir.Block()
+                .add(new Ir.If(new Ir.Compare(Ir.CompareOp.EQ, new Ir.LocalLoad(i), c(2)),
+                        new Ir.Break(target), null));
+        var loop = new Ir.Loop(
+                List.of(),
+                new Ir.Compare(Ir.CompareOp.LT, new Ir.LocalLoad(i), c(10)),
+                List.of(new Ir.ExprStmt(new Ir.LocalInc(i, 1, false))),
+                body,
+                true, target);
+        assertThat(exec.exec(loop).isNormal()).isTrue();
+        assertThat(exec.runtime().frame()[0]).isEqualTo(2);
+    }
+
+    @Test void continueSkipsToUpdate() {
+        var exec = executor(4);
+        var i = new Ir.Local("i", Type.INT_TYPE, 0, false);
+        var sum = new Ir.Local("sum", Type.INT_TYPE, 1, false);
+        exec.runtime().frame()[0] = 0;
+        exec.runtime().frame()[1] = 0;
+        var target = new Ir.JumpTarget(null);
+        // sum += i, but skip i==2
+        var body = new Ir.Block()
+                .add(new Ir.If(new Ir.Compare(Ir.CompareOp.EQ, new Ir.LocalLoad(i), c(2)),
+                        new Ir.Continue(target), null))
+                .add(new Ir.ExprStmt(new Ir.LocalStore(sum,
+                        new Ir.Binary(Ir.BinaryOp.ADD, new Ir.LocalLoad(sum), new Ir.LocalLoad(i), Type.INT_TYPE))));
+        var loop = new Ir.Loop(
+                List.of(),
+                new Ir.Compare(Ir.CompareOp.LT, new Ir.LocalLoad(i), c(5)),
+                List.of(new Ir.ExprStmt(new Ir.LocalInc(i, 1, false))),
+                body,
+                true, target);
+        exec.exec(loop);
+        assertThat(exec.runtime().frame()[1]).isEqualTo(0 + 1 + 3 + 4); // skip 2
+    }
+
+    @Test void returnPropagatesFromNestedBlock() {
+        var exec = executor(2);
+        var inner = new Ir.Block().add(new Ir.Return(c(42)));
+        var outer = new Ir.Block()
+                .add(inner)
+                .add(new Ir.ExprStmt(c(99)));
+        Signal signal = exec.execBlock(outer);
+        assertThat(signal).isInstanceOf(Signal.Returning.class);
+        assertThat(((Signal.Returning) signal).value()).isEqualTo(42);
+    }
+
+    @Test void labeledConsumeMatchingBreak() {
+        var target = new Ir.JumpTarget("outer");
+        var labeled = new Ir.Labeled(target, new Ir.Break(target));
+        assertThat(executor(0).exec(labeled).isNormal()).isTrue();
+    }
+
+    // === Throw ===
+
+    @Test void throwThrowsActualException() {
+        var exec = executor(0);
+        var throwStmt = new Ir.Throw(
+                new Ir.New("java/lang/RuntimeException",
+                        "(Ljava/lang/String;)V", List.of(cStr("boom"))));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> exec.exec(throwStmt))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("boom");
+    }
+
+    // === Try ===
+
+    @Test void tryCatchesMatchingException() {
+        var exec = executor(4);
+        var exVar = new Ir.Local("ex", Type.getType(RuntimeException.class), 0, false);
+        var result = new Ir.Local("r", Type.INT_TYPE, 1, false);
+        var tryBody = new Ir.Block()
+                .add(new Ir.Throw(new Ir.New("java/lang/RuntimeException", "()V", List.of())));
+        var catchBody = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.LocalStore(result, c(42))));
+        var tryStmt = new Ir.Try(tryBody,
+                List.of(new Ir.Catch(List.of("java/lang/RuntimeException"), exVar, catchBody)),
+                null);
+        exec.exec(tryStmt);
+        assertThat(exec.runtime().frame()[1]).isEqualTo(42);
+    }
+
+    @Test void tryFinallyExecutesOnNormal() {
+        var exec = executor(4);
+        var flag = new Ir.Local("flag", Type.INT_TYPE, 0, false);
+        var tryBody = new Ir.Block().add(new Ir.ExprStmt(c(1)));
+        var finallyBody = new Ir.Block().add(new Ir.ExprStmt(new Ir.LocalStore(flag, c(99))));
+        exec.exec(new Ir.Try(tryBody, List.of(), finallyBody));
+        assertThat(exec.runtime().frame()[0]).isEqualTo(99);
+    }
+
+    // === Switch ===
+
+    @Test void switchDispatchesToMatchingCase() {
+        var exec = executor(4);
+        var result = new Ir.Local("r", Type.INT_TYPE, 0, false);
+        var target = new Ir.JumpTarget(null);
+        var cases = List.of(
+                new Ir.SwitchCase(List.of(1), List.of(new Ir.ExprStmt(new Ir.LocalStore(result, c(10))), new Ir.Break(target))),
+                new Ir.SwitchCase(List.of(2), List.of(new Ir.ExprStmt(new Ir.LocalStore(result, c(20))), new Ir.Break(target))),
+                new Ir.SwitchCase(List.of(), List.of(new Ir.ExprStmt(new Ir.LocalStore(result, c(30))), new Ir.Break(target)))
+        );
+        exec.exec(new Ir.Switch(c(2), cases, target));
+        assertThat(exec.runtime().frame()[0]).isEqualTo(20);
+    }
+
+    @Test void switchDefaultCase() {
+        var exec = executor(4);
+        var result = new Ir.Local("r", Type.INT_TYPE, 0, false);
+        var target = new Ir.JumpTarget(null);
+        var cases = List.of(
+                new Ir.SwitchCase(List.of(1), List.of(new Ir.ExprStmt(new Ir.LocalStore(result, c(10))), new Ir.Break(target))),
+                new Ir.SwitchCase(List.of(), List.of(new Ir.ExprStmt(new Ir.LocalStore(result, c(99))), new Ir.Break(target)))
+        );
+        exec.exec(new Ir.Switch(c(5), cases, target));
+        assertThat(exec.runtime().frame()[0]).isEqualTo(99);
+    }
 }

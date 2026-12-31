@@ -90,6 +90,43 @@ public final class IrMethodExecutor {
             return Signal.NORMAL;
         } else if (s instanceof Ir.Return r) {
             return Signal.returning(r.value != null ? eval(r.value) : null);
+        } else if (s instanceof Ir.Group g) {
+            for (Ir.Stmt member : g.statements) {
+                Signal signal = exec(member);
+                if (!signal.isNormal()) return signal;
+            }
+            return Signal.NORMAL;
+        } else if (s instanceof Ir.If i) {
+            return toBoolean(eval(i.condition)) ? exec(i.thenStmt) : (i.elseStmt != null ? exec(i.elseStmt) : Signal.NORMAL);
+        } else if (s instanceof Ir.Loop l) {
+            return execLoop(l);
+        } else if (s instanceof Ir.Labeled l) {
+            Signal signal = exec(l.body);
+            if (signal instanceof Signal.Breaking br && br.target() == l.target) {
+                return Signal.NORMAL;
+            }
+            return signal;
+        } else if (s instanceof Ir.Break b) {
+            return Signal.breaking(b.target, null);
+        } else if (s instanceof Ir.Continue c) {
+            return Signal.continuing(c.target);
+        } else if (s instanceof Ir.Throw t) {
+            Object exception = eval(t.exception);
+            if (exception instanceof RuntimeException re) throw re;
+            if (exception instanceof Error err) throw err;
+            if (exception instanceof Throwable th) throw new RuntimeException(th);
+            throw new RuntimeException("Not a Throwable: " + exception);
+        } else if (s instanceof Ir.LocalClass) {
+            return Signal.NORMAL;
+        } else if (s instanceof Ir.Try t) {
+            return execTry(t);
+        } else if (s instanceof Ir.Switch sw) {
+            return execSwitch(sw);
+        } else if (s instanceof Ir.Synchronized sy) {
+            synchronized (eval(sy.lock)) {
+                runtime.frame()[sy.lockTemp.slot] = eval(sy.lock);
+                return execBlock(sy.body);
+            }
         }
         throw new UnsupportedOperationException("Unsupported statement: " + s.getClass().getSimpleName());
     }
@@ -372,6 +409,91 @@ public final class IrMethodExecutor {
             result[i] = eval(args.get(i));
         }
         return result;
+    }
+
+    // --- loop ---
+
+    private Signal execLoop(Ir.Loop l) {
+        for (Ir.Stmt init : l.init) {
+            Signal s = exec(init);
+            if (!s.isNormal()) return s;
+        }
+        while (true) {
+            if (l.testFirst && l.condition != null) {
+                if (!toBoolean(eval(l.condition))) break;
+            }
+            Signal bodySignal = exec(l.body);
+            if (bodySignal instanceof Signal.Breaking br && br.target() == l.target) break;
+            if (bodySignal instanceof Signal.Continuing co && co.target() == l.target) {
+                // fall through to update
+            } else if (!bodySignal.isNormal()) {
+                return bodySignal;
+            }
+            for (Ir.Stmt upd : l.update) {
+                exec(upd);
+            }
+            if (!l.testFirst && l.condition != null) {
+                if (!toBoolean(eval(l.condition))) break;
+            }
+        }
+        return Signal.NORMAL;
+    }
+
+    // --- try ---
+
+    private Signal execTry(Ir.Try t) {
+        Signal bodySignal;
+        try {
+            bodySignal = execBlock(t.body);
+        } catch (Throwable caught) {
+            for (Ir.Catch c : t.catches) {
+                if (matchesCatch(c, caught)) {
+                    runtime.frame()[c.variable.slot] = caught;
+                    Signal catchSignal = execBlock(c.body);
+                    if (t.finallyBlock != null) execBlock(t.finallyBlock);
+                    return catchSignal;
+                }
+            }
+            if (t.finallyBlock != null) execBlock(t.finallyBlock);
+            throw caught;
+        }
+        if (t.finallyBlock != null) execBlock(t.finallyBlock);
+        return bodySignal;
+    }
+
+    private boolean matchesCatch(Ir.Catch c, Throwable caught) {
+        for (String exceptionType : c.exceptionTypes) {
+            if (runtime.resolveClass(exceptionType).isInstance(caught)) return true;
+        }
+        return false;
+    }
+
+    // --- switch ---
+
+    private Signal execSwitch(Ir.Switch sw) {
+        int selector = ((Number) eval(sw.selector)).intValue();
+        boolean matched = false;
+        for (Ir.SwitchCase sc : sw.cases) {
+            if (!matched) {
+                if (sc.keys.isEmpty()) {
+                    matched = true;
+                } else {
+                    for (int key : sc.keys) {
+                        if (key == selector) { matched = true; break; }
+                    }
+                }
+            }
+            if (matched) {
+                for (Ir.Stmt stmt : sc.body) {
+                    Signal signal = exec(stmt);
+                    if (signal instanceof Signal.Breaking br && br.target() == sw.target) {
+                        return Signal.NORMAL;
+                    }
+                    if (!signal.isNormal()) return signal;
+                }
+            }
+        }
+        return Signal.NORMAL;
     }
 
     // --- arrays ---
