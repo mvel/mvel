@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" font-family="Inter, system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 3.5 L 0 7 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="340" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Pattern Switch Lowering</text>
+
+  <!-- Source box -->
+  <rect x="20" y="44" width="280" height="120" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="160" y="64" text-anchor="middle" font-weight="600" fill="#334155">MVEL source</text>
+  <text x="36" y="86" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">switch (o) {</text>
+  <text x="36" y="102" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">  case A a -> a.v;</text>
+  <text x="36" y="118" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">  case B b -> b.f();</text>
+  <text x="36" y="134" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">  default  -> 0;</text>
+  <text x="36" y="150" fill="#475569" font-family="JetBrains Mono, monospace" font-size="11">}</text>
+
+  <!-- Arrow -->
+  <line x1="310" y1="104" x2="378" y2="104" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="344" y="96" text-anchor="middle" font-size="10" fill="#64748b">lowers to</text>
+
+  <!-- IR box -->
+  <rect x="388" y="44" width="272" height="180" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+  <text x="524" y="64" text-anchor="middle" font-weight="600" fill="#166534">IR (if-else chain)</text>
+  <text x="404" y="86" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">$t0 = o</text>
+  <text x="404" y="106" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">if ($t0 instanceof A) {</text>
+  <text x="404" y="122" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">  a = (A) $t0  // binding</text>
+  <text x="404" y="138" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">  yield a.v</text>
+  <text x="404" y="154" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">} else if ($t0 instanceof B){</text>
+  <text x="404" y="170" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">  yield b.f()</text>
+  <text x="404" y="186" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">} else {</text>
+  <text x="404" y="202" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">  yield 0</text>
+  <text x="404" y="218" fill="#166534" font-family="JetBrains Mono, monospace" font-size="11">}</text>
+
+  <!-- Key components -->
+  <rect x="20" y="260" width="200" height="64" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="120" y="280" text-anchor="middle" font-weight="600" fill="#1e40af">Ir.InstanceOf</text>
+  <text x="120" y="298" text-anchor="middle" font-size="11" fill="#3b82f6">check + cast + store binding</text>
+  <text x="120" y="312" text-anchor="middle" font-size="11" fill="#3b82f6">in one operation</text>
+
+  <rect x="240" y="260" width="200" height="64" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.2"/>
+  <text x="340" y="280" text-anchor="middle" font-weight="600" fill="#92400e">Ir.Labeled</text>
+  <text x="340" y="298" text-anchor="middle" font-size="11" fill="#b45309">wraps if-else chain with</text>
+  <text x="340" y="312" text-anchor="middle" font-size="11" fill="#b45309">break target for yields</text>
+
+  <rect x="460" y="260" width="200" height="64" rx="6" fill="#fce7f3" stroke="#f9a8d4" stroke-width="1.2"/>
+  <text x="560" y="280" text-anchor="middle" font-weight="600" fill="#9d174d">yielded()</text>
+  <text x="560" y="298" text-anchor="middle" font-size="11" fill="#be185d">same mechanism as</text>
+  <text x="560" y="312" text-anchor="middle" font-size="11" fill="#be185d">switchOn — reused as-is</text>
+</svg>

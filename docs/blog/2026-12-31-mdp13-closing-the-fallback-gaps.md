@@ -5,7 +5,7 @@ date: 2026-12-31
 entry_type: note
 subtype: diary
 projects: [mvel/mvel]
-tags: [bytecode, irbuilder, enum, switch, tri-mode, constants, interfaces]
+tags: [bytecode, irbuilder, enum, switch, tri-mode, constants, interfaces, inner-class, pattern-matching, solver]
 series: issue-805-close-irbuilder-fallback-gaps
 ---
 
@@ -61,12 +61,30 @@ For field access, there was a complication. The solver sometimes *does* resolve 
 
 ![IrBuilder name resolution for local types](images/irbuilder-local-type-resolution.svg)
 
-## What Remains
+## The Parser Was Wrong About `this`
+
+The inner class test looked like it needed `classNamedInMethod` wired into type resolution. It didn't. The problem was upstream: `MemberReferenceExpressionConverter.handleThisReference` was producing `FieldAccessExpr(scope, "this")` for `Account.this`. That's not what `Account.this` is in Java — it's a `ThisExpr` with a `typeName`, and IrBuilder already handled that case at line 3408, walking the `ClassContext` chain via `outerInstance()`.
+
+One line in the parser, and the entire inner class test passed — qualified types (`Account.Card`), qualified this (`Account.this`), scoped object creation (`account.new Card()`) — in all three modes. The IrBuilder machinery for inner classes (outer instance fields, `memberClass`, `scopedCreation`) was already complete. It just never received the right AST.
+
+## Pattern Matching Without a Switch
+
+JDK 21 pattern matching in switch — `case A a -> a.v` — doesn't need a JVM switch instruction at all. The pattern cases are `instanceof` checks, and IrBuilder already has `Ir.InstanceOf` with binding. The lowering is an if-else chain:
+
+![Pattern switch lowering](images/irbuilder-pattern-switch.svg)
+
+Each `case T var ->` becomes `if (selector instanceof T var)`, with the `default` as the final else. The existing `Ir.Labeled` node gives arrow entries a break target, and `yielded()` handles switch expression results — the same mechanism that `switchOn` uses, just without the JVM tableswitch/lookupswitch instruction.
+
+The implementation is seventy lines. Most of it is bookkeeping: separating pattern entries from the default, pushing/popping scopes around each binding variable, and mirroring `switchOn`'s body processing for arrow/yield. The actual lowering is just `new Ir.If(new Ir.InstanceOf(...), thenBody, chain)` in a loop.
+
+## The Solver Wall
 
 ![IrBuilder gap progress](images/irbuilder-gap-progress.svg)
 
-Five errors remain. The constant narrowing and symbol resolution gaps that looked deepest are mostly closed — the remaining five are genuinely distinct features.
+Three errors remain, and they share a root cause that isn't in IrBuilder: the JavaParser symbol solver has no knowledge of local classes' generic type parameters.
 
-Inner class qualified access (`Account.Card` as a type, `Account.this` as a receiver) needs `classNamedInMethod` wired into the type resolution path, not just the expression path. Generic type parameters (`new T<X>()`, resolving `a.v` through bounds) need deeper solver integration. Pattern matching in switch (`case A a -> a.v`) needs IR support for type test patterns. Lambda argument type inference (overload resolution when a lambda produces an argument of unknown type) is a solver limitation.
+This isn't an MVEL-specific limitation — it's a limitation of how the solver handles classes declared inside method bodies in general. The solver resolves types through `TypeSolver` implementations that look at the classpath (reflection) and source files (parsed `.java` files). Local classes inside methods are neither. In typical Java projects this rarely matters because local classes are uncommon and usually simple. In MVEL, every script-defined class is a local class — including generic classes with type parameters.
 
-Each is bounded. None has the cross-cutting character of the symbol resolution problem that's now mostly handled.
+The concrete failures: `for (var a : l)` where `l` is a local `L extends ArrayList<A>` — the solver can't determine the iterator element type, so `var` falls back to `Object`, and `a.v` fails. Generic field assignment `x = new B()` where `x` is of type parameter `X` — the solver can't resolve the assignment through the type variable. Cross-lambda type propagation `.map(x -> x.trim()).map(x -> overloaded(x))` — the solver can't carry the return type of the first lambda through `Stream.map()` to infer the parameter type of the second.
+
+The fix belongs in the javaparser-mvel fork: a `TypeSolver` implementation that exposes local class declarations from the parsed AST, including their generic supertype information. Filed as [javaparser-mvel#24](https://github.com/mvel/javaparser-mvel/issues/24).

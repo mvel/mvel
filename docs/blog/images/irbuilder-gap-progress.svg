@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 390">
   <style>
     text { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 12px; fill: #1a1a2e; }
     .title { font-size: 15px; font-weight: 600; }
@@ -6,10 +6,11 @@
     .code { font-family: 'SF Mono', 'Consolas', monospace; font-size: 10px; }
     .fixed { fill: #dcfce7; stroke: #22c55e; }
     .remaining { fill: #fef2f2; stroke: #ef4444; }
+    .blocked { fill: #fef3c7; stroke: #f59e0b; }
     .box { rx: 4; ry: 4; stroke-width: 1.2; }
   </style>
 
-  <text x="360" y="24" text-anchor="middle" class="title">IrBuilder Fallback Gaps: 15 → 5</text>
+  <text x="360" y="24" text-anchor="middle" class="title">IrBuilder Fallback Gaps: 15 → 3</text>
 
   <!-- Fixed row 1 (session 1) -->
   <text x="20" y="58" class="label" style="font-weight:600; fill:#16a34a;">FIXED — Session 1 (5)</text>
@@ -47,42 +48,40 @@
   <rect x="585" y="126" width="115" height="28" class="box fixed"/>
   <text x="642" y="144" text-anchor="middle" class="code">itf INVOKE kind</text>
 
-  <!-- Remaining -->
-  <text x="20" y="183" class="label" style="font-weight:600; fill:#dc2626;">REMAINING (5)</text>
+  <!-- Fixed row 3 (session 3) -->
+  <text x="20" y="178" class="label" style="font-weight:600; fill:#16a34a;">FIXED — Session 3 (2)</text>
 
-  <rect x="20" y="191" width="130" height="28" class="box remaining"/>
-  <text x="85" y="209" text-anchor="middle" class="code">Account.Card type</text>
+  <rect x="20" y="186" width="140" height="28" class="box fixed"/>
+  <text x="90" y="204" text-anchor="middle" class="code">Account.this qual</text>
 
-  <rect x="160" y="191" width="130" height="28" class="box remaining"/>
-  <text x="225" y="209" text-anchor="middle" class="code">pattern in switch</text>
+  <rect x="170" y="186" width="140" height="28" class="box fixed"/>
+  <text x="240" y="204" text-anchor="middle" class="code">pattern in switch</text>
 
-  <rect x="300" y="191" width="130" height="28" class="box remaining"/>
-  <text x="365" y="209" text-anchor="middle" class="code">new T&lt;X&gt;()</text>
+  <!-- Remaining (blocked) -->
+  <text x="20" y="238" class="label" style="font-weight:600; fill:#d97706;">BLOCKED — javaparser-mvel#24 (3)</text>
 
-  <rect x="440" y="191" width="130" height="28" class="box remaining"/>
-  <text x="505" y="209" text-anchor="middle" class="code">resolve a.v generic</text>
+  <rect x="20" y="246" width="150" height="28" class="box blocked"/>
+  <text x="95" y="264" text-anchor="middle" class="code">new T&lt;X&gt;() assign</text>
 
-  <rect x="580" y="191" width="120" height="28" class="box remaining"/>
-  <text x="640" y="209" text-anchor="middle" class="code">lambda arg type</text>
+  <rect x="180" y="246" width="150" height="28" class="box blocked"/>
+  <text x="255" y="264" text-anchor="middle" class="code">for-each var generic</text>
+
+  <rect x="340" y="246" width="150" height="28" class="box blocked"/>
+  <text x="415" y="264" text-anchor="middle" class="code">lambda arg inference</text>
 
   <!-- Cluster labels -->
-  <text x="20" y="250" class="label" style="font-weight:600;">Root cause clusters:</text>
+  <text x="20" y="300" class="label" style="font-weight:600;">Root cause clusters:</text>
 
-  <rect x="20" y="258" width="12" height="12" fill="#bbf7d0" stroke="#22c55e" rx="2"/>
-  <text x="40" y="269" class="label">Enum declarations — all closed (session 1)</text>
+  <rect x="20" y="308" width="12" height="12" fill="#bbf7d0" stroke="#22c55e" rx="2"/>
+  <text x="40" y="319" class="label">Enum declarations — all closed (session 1)</text>
 
-  <rect x="20" y="278" width="12" height="12" fill="#bfdbfe" stroke="#3b82f6" rx="2"/>
-  <text x="40" y="289" class="label">External constants + switch widening — all closed (sessions 1+2)</text>
+  <rect x="20" y="328" width="12" height="12" fill="#bfdbfe" stroke="#3b82f6" rx="2"/>
+  <text x="40" y="339" class="label">External constants + switch widening — all closed (sessions 1+2)</text>
 
-  <rect x="20" y="298" width="12" height="12" fill="#c4b5fd" stroke="#8b5cf6" rx="2"/>
-  <text x="40" y="309" class="label">Interface bytecode + local type resolution — mostly closed (session 2)</text>
+  <rect x="20" y="348" width="12" height="12" fill="#c4b5fd" stroke="#8b5cf6" rx="2"/>
+  <text x="40" y="359" class="label">Interface bytecode + local type resolution — all closed (sessions 2+3)</text>
 
-  <rect x="380" y="258" width="12" height="12" fill="#fecaca" stroke="#ef4444" rx="2"/>
-  <text x="400" y="269" class="label">Inner class qualified access (1 test)</text>
-
-  <rect x="380" y="278" width="12" height="12" fill="#fed7aa" stroke="#f97316" rx="2"/>
-  <text x="400" y="289" class="label">Generic type params (2 tests)</text>
-
-  <rect x="380" y="298" width="12" height="12" fill="#fde68a" stroke="#eab308" rx="2"/>
-  <text x="400" y="309" class="label">Pattern switch + lambda inference (2 tests)</text>
+  <rect x="380" y="308" width="12" height="12" fill="#fef3c7" stroke="#f59e0b" rx="2"/>
+  <text x="400" y="319" class="label">Solver: local class generic type params (3 tests)</text>
+  <text x="400" y="335" class="label" style="fill:#92400e;">Blocked on javaparser-mvel#24</text>
 </svg>
