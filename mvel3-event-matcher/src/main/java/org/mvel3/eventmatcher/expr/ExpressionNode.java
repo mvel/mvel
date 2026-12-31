@@ -1,0 +1,40 @@
+package org.mvel3.eventmatcher.expr;
+
+import org.mvel3.Evaluator;
+import org.mvel3.eventmatcher.alpha.AlphaNode;
+import org.mvel3.interpreter.InterpretedEvaluator;
+
+import java.util.Map;
+import java.util.Set;
+
+public class ExpressionNode<R> implements AlphaNode<R> {
+
+    private final Evaluator<Map<String, Object>, Void, Object> evaluator;
+    private final R rule;
+
+    @SuppressWarnings("unchecked")
+    private ExpressionNode(String expression, R rule) {
+        this.evaluator = (Evaluator<Map<String, Object>, Void, Object>)
+            (Evaluator<?, ?, ?>) new InterpretedEvaluator<>(expression);
+        this.rule = rule;
+    }
+
+    public static <R> ExpressionNode<R> compile(String expression, R rule) {
+        return new ExpressionNode<>(expression, rule);
+    }
+
+    @Override
+    public Set<R> evaluate(Object value) {
+        try {
+            if (value == null) return Set.of();
+            Map<String, Object> context = Map.of("value", value);
+            Object result = evaluator.eval(context);
+            if (result instanceof Boolean b && b) {
+                return Set.of(rule);
+            }
+            return Set.of();
+        } catch (Exception e) {
+            return Set.of();
+        }
+    }
+}
