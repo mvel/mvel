@@ -20,7 +20,7 @@
     <dependencies>
         <dependency>
             <groupId>org.mvel</groupId>
-            <artifactId>mvel3-core</artifactId>
+            <artifactId>mvel3</artifactId>
             <version>${project.version}</version>
         </dependency>
 
