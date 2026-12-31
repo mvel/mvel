@@ -358,4 +358,88 @@ class ShellIntegrationTest {
         req.set("params", params);
         return req;
     }
+
+// --- Extension SPI end-to-end ---
+
+    @Test
+    void extensionPipelineTypoProducesSuggestion() {
+        var shell = new MvelShell();
+        var mgr   = new org.mvel3.shell.spi.ExtensionManager(shell);
+        mgr.registerAndStart(new org.mvel3.shell.builtin.StaticAnalysisAdvisor());
+
+        java.util.List<org.mvel3.shell.spi.ExtensionEvent> events =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+        mgr.addExtensionListener(new org.mvel3.shell.spi.ExtensionListener() {
+            @Override
+            public void onExtensionEvent(org.mvel3.shell.spi.ExtensionEvent event) {
+                events.add(event);
+            }
+        });
+
+        shell.submit("var appointmentDate = \"2026-01-15\";");
+        try {shell.submit("apointmentDate.length()");} catch (Exception ignored) {}
+
+        assertThat(events).hasSize(1);
+        var suggestion = (org.mvel3.shell.spi.ExtensionEvent.Suggestion) events.get(0);
+        assertThat(suggestion.extensionId()).isEqualTo("static-analysis");
+        assertThat(suggestion.content()).contains("appointmentDate");
+        assertThat(suggestion.codeSnippet()).contains("appointmentDate");
+    }
+
+    @Test
+    void extensionErrorViaKernelProtocol() throws Exception {
+        var shell    = new MvelShell();
+        var messages = new java.util.ArrayList<String>();
+        var kernel   = new KernelServer(shell, messages::add);
+        var mgr      = new org.mvel3.shell.spi.ExtensionManager(shell);
+        kernel.setExtensionManager(mgr);
+        mgr.addExtensionListener(kernel);
+        mgr.registerAndStart(new org.mvel3.shell.builtin.StaticAnalysisAdvisor());
+
+        shell.submit("var dosage = 500;");
+        messages.clear();
+
+        String request = mapper.writeValueAsString(mapper.createObjectNode()
+                                                         .put("jsonrpc", "2.0").put("id", 10)
+                                                         .put("method", "execute")
+                                                         .set("params", mapper.createObjectNode().put("code", "dosge + 1")));
+        kernel.handleRequest(request);
+
+        boolean hasErrorResponse = messages.stream().anyMatch(m -> m.contains("\"error\""));
+        boolean hasExtensionEvent = messages.stream().anyMatch(m ->
+                                                                       m.contains("extensionEvent") && m.contains("dosage"));
+
+        assertThat(hasErrorResponse).isTrue();
+        assertThat(hasExtensionEvent).isTrue();
+    }
+
+    @Test
+    void serviceLoaderDiscoverAndAdvisorWorks() {
+        var shell = new MvelShell();
+        var mgr   = new org.mvel3.shell.spi.ExtensionManager(shell);
+        mgr.discoverAndStart();
+
+        shell.submit("var nurseStation = 3;");
+        java.util.List<org.mvel3.shell.spi.ExtensionEvent> events =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+        mgr.addExtensionListener(events::add);
+        try {shell.submit("nurseStaton + 1");} catch (Exception ignored) {}
+
+        assertThat(events).anyMatch(e ->
+                                            e instanceof org.mvel3.shell.spi.ExtensionEvent.Suggestion s
+                                            && s.content().contains("nurseStation"));
+    }
+
+    @Test
+    void extensionDoesNotInterfereWithNormalEval() {
+        var shell = new MvelShell();
+        var mgr   = new org.mvel3.shell.spi.ExtensionManager(shell);
+        mgr.discoverAndStart();
+
+        var result = shell.submit("var roomCapacity = 4;");
+        assertThat(result.snippet().value()).isEqualTo(4);
+
+        result = shell.submit("roomCapacity * 3");
+        assertThat(result.snippet().value()).isEqualTo(12);
+    }
 }
