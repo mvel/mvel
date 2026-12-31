@@ -10,6 +10,7 @@ import org.mvel3.pattern.FieldPredicate;
 import org.mvel3.pattern.StructuralPattern;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -24,10 +25,15 @@ public class MatchingMachine<R> {
     private final List<WhereClauseNode<R>>        whereNodes      = new ArrayList<>();
     private final Set<R>                          rulesWithWhere  = new HashSet<>();
     private final Map<R, Set<String>>             ruleFields      = new HashMap<>();
+    private final Map<String, Set<R>>             fieldToRules    = new HashMap<>();
+    private       String[]                        orderedFields   = new String[0];
+    private       boolean                         dirty           = false;
+
 
     public void addPattern(R rule, StructuralPattern pattern) {
         for (FieldPredicate pred : pattern.fieldPredicates()) {
             ruleFields.computeIfAbsent(rule, k -> new HashSet<>()).add(pred.fieldPath());
+            fieldToRules.computeIfAbsent(pred.fieldPath(), k -> new HashSet<>()).add(rule);
             routePredicate(rule, pred);
         }
 
@@ -35,6 +41,8 @@ public class MatchingMachine<R> {
             whereNodes.add(WhereClauseNode.compile(guard.expression(), rule));
             rulesWithWhere.add(rule);
         });
+
+        dirty = true;
     }
 
     private void routePredicate(R rule, FieldPredicate pred) {
@@ -63,52 +71,104 @@ public class MatchingMachine<R> {
         }
     }
 
+    private void recomputeFieldOrder() {
+        orderedFields = fieldToRules.entrySet().stream()
+                                    .sorted(Comparator.comparingInt(e -> e.getValue().size()))
+                                    .map(Map.Entry::getKey)
+                                    .toArray(String[]::new);
+        dirty         = false;
+    }
+
+    private Set<R> seedCandidates(String field, Object value) {
+        Set<R> candidates = new HashSet<>();
+        String strValue   = String.valueOf(value);
+
+        Set<R> trieMatches = trie.match(field, strValue);
+        candidates.addAll(trieMatches);
+
+        List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
+        if (evaluators != null) {
+            for (AlphaNode<R> node : evaluators) {
+                if (node.test(value)) {
+                    candidates.add(node.getRule());
+                }
+            }
+        }
+
+        Set<R> alphaMatches = alphaNetwork.evaluate(field, value);
+        candidates.addAll(alphaMatches);
+
+        return candidates;
+    }
+
+    private void narrowCandidates(String field, Object value, Set<R> candidates) {
+        Set<R> requiring = fieldToRules.get(field);
+        if (requiring == null) {return;}
+
+        String strValue = String.valueOf(value);
+
+        candidates.removeIf(rule -> {
+            if (!requiring.contains(rule)) {return false;}
+            if (trie.containsMatch(field, strValue, rule)) {return false;}
+
+            List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
+            if (evaluators != null) {
+                for (AlphaNode<R> node : evaluators) {
+                    if (node.getRule().equals(rule) && node.test(value)) {return false;}
+                }
+            }
+
+            if (alphaNetwork.containsMatch(field, value, rule)) {return false;}
+
+            return true;
+        });
+    }
+
+
     public Set<R> match(Map<String, Object> flatEvent) {
         return match(flatEvent, flatEvent);
     }
 
     public Set<R> match(Map<String, Object> flatEvent, Map<String, Object> originalEvent) {
-        Map<R, Set<String>> matchedFields = new HashMap<>();
+        if (dirty) {recomputeFieldOrder();}
 
-        for (Map.Entry<String, Object> entry : flatEvent.entrySet()) {
-            String fieldPath = entry.getKey();
-            Object value     = entry.getValue();
+        Set<R> candidates = null;
 
-            Set<R> trieMatches = trie.match(fieldPath, String.valueOf(value));
-            for (R rule : trieMatches) {
-                matchedFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
+        for (String field : orderedFields) {
+            Object value = flatEvent.get(field);
+
+            if (value == null) {
+                Set<R> requiring = fieldToRules.get(field);
+                if (requiring == null) {continue;}
+                if (candidates == null) {
+                    candidates = new HashSet<>(ruleFields.keySet());
+                }
+                candidates.removeAll(requiring);
+                if (candidates.isEmpty()) {return Set.of();}
+                continue;
             }
 
-            List<AlphaNode<R>> evaluators = fieldEvaluators.get(fieldPath);
-            if (evaluators != null) {
-                for (AlphaNode<R> node : evaluators) {
-                    Set<R> evalMatches = node.evaluate(value);
-                    for (R rule : evalMatches) {
-                        matchedFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
+            if (candidates == null) {
+                candidates = seedCandidates(field, value);
+                Set<R> requiring = fieldToRules.get(field);
+                if (requiring != null) {
+                    for (R rule : ruleFields.keySet()) {
+                        if (!requiring.contains(rule)) {candidates.add(rule);}
                     }
                 }
-            }
-
-            Set<R> alphaMatches = alphaNetwork.evaluate(fieldPath, value);
-            for (R rule : alphaMatches) {
-                matchedFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
-            }
-        }
-
-        Set<R> survivors = new HashSet<>();
-        for (Map.Entry<R, Set<String>> entry : matchedFields.entrySet()) {
-            R           rule     = entry.getKey();
-            Set<String> matched  = entry.getValue();
-            Set<String> required = ruleFields.get(rule);
-            if (required != null && matched.containsAll(required)) {
-                survivors.add(rule);
+                if (candidates.isEmpty()) {return Set.of();}
+            } else {
+                narrowCandidates(field, value, candidates);
+                if (candidates.isEmpty()) {return Set.of();}
             }
         }
 
-        if (whereNodes.isEmpty()) {return survivors;}
+        if (candidates == null || candidates.isEmpty()) {return Set.of();}
+
+        if (whereNodes.isEmpty()) {return candidates;}
 
         Set<R> result = new HashSet<>();
-        for (R rule : survivors) {
+        for (R rule : candidates) {
             if (!rulesWithWhere.contains(rule)) {
                 result.add(rule);
                 continue;
@@ -121,7 +181,6 @@ public class MatchingMachine<R> {
                 }
             }
         }
-
         return result;
     }
 }
