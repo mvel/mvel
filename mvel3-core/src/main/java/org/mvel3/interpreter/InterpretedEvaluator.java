@@ -9,13 +9,22 @@ import com.github.javaparser.ast.stmt.ReturnStmt;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
+import org.mvel3.CompilerParameters;
 import org.mvel3.ContextType;
 import org.mvel3.Evaluator;
+import org.mvel3.MVELBuilder;
+import org.mvel3.MVELCompiler;
 import org.mvel3.Type;
 import org.mvel3.imperfect.fuzzy.FuzzySetProvider;
 import org.mvel3.parser.antlr4.Antlr4MvelParser;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
+import org.mvel3.bytecode.BytecodeCompiler;
+import org.mvel3.bytecode.IrMethodExecutor;
+import org.mvel3.bytecode.IrRuntime;
+import org.mvel3.bytecode.Signal;
+import org.mvel3.bytecode.UnsupportedConstructException;
+import org.mvel3.bytecode.ir.Ir;
 import org.mvel3.transpiler.RuleChecker;
 import org.mvel3.transpiler.context.Declaration;
 
@@ -25,6 +34,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
 
@@ -114,6 +125,18 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
     private org.mvel3.ClassFilter               classFilter;
     private org.mvel3.operator.OperatorRegistry operators;
 
+    private CompilerParameters<C, W, O> compilerParameters;
+    private volatile List<Ir.ClassDef> cachedIr;
+    private volatile Ir.MethodDef cachedEvalMethod;
+    private volatile Map<String, Integer> varSlots;
+    private static final Map<IrRuntime.CallSiteKey, java.lang.invoke.MethodHandle> SHARED_HANDLE_CACHE = new ConcurrentHashMap<>();
+    private static final AtomicInteger IR_EVAL_COUNT = new AtomicInteger();
+    private static final AtomicInteger FALLBACK_COUNT = new AtomicInteger();
+
+    public static int irEvalCount() { return IR_EVAL_COUNT.get(); }
+    public static int irFallbackCount() { return FALLBACK_COUNT.get(); }
+    public static void resetCountersForTests() { IR_EVAL_COUNT.set(0); FALLBACK_COUNT.set(0); }
+
     public InterpretedEvaluator<C, W, O> withClassFilter(org.mvel3.ClassFilter classFilter) {
         this.classFilter = classFilter;
         return this;
@@ -124,6 +147,11 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         if (operators != null && !operators.isEmpty()) { // which names are operators decides what (Price) near + 1 is
             this.tree = Antlr4MvelParser.parseExpressionAsAntlrAST(expression, name -> operators.get(name) != null);
         }
+        return this;
+    }
+
+    public InterpretedEvaluator<C, W, O> withCompilerParameters(CompilerParameters<C, W, O> params) {
+        this.compilerParameters = params;
         return this;
     }
 
@@ -240,6 +268,18 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         if (metaModel != null) {
             evalCtx.withMetaModel(metaModel);
         }
+        // Try IR path first if CompilerParameters are available
+        if (compilerParameters != null) {
+            try {
+                Object irResult = irEval(vars);
+                IR_EVAL_COUNT.incrementAndGet();
+                return (O) ((irResult instanceof Number || irResult instanceof Character) && outType != null ? Conversions.assign(irResult, outType) : irResult);
+            } catch (UnsupportedOperationException | UnsupportedConstructException e) {
+                FALLBACK_COUNT.incrementAndGet();
+                // fall through to old interpreter
+            }
+        }
+
         // The variables that a script declares stay in it. Only the assignment of a single expression adds one to the context.
         boolean isExpression = tree instanceof Mvel3Parser.MvelStartContext start && start.mvelExpression() != null;
         Object  result;
@@ -251,5 +291,52 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
             throw new InterpreterException(e.getMessage(), 0, 0, expression, null, e);
         }
         return (O) ((result instanceof Number || result instanceof Character) && outType != null ? Conversions.assign(result, outType) : result);
+    }
+
+    private Object irEval(Map<String, Object> vars) {
+        if (cachedIr == null) {
+            buildIrCache();
+        }
+        IrRuntime runtime = new IrRuntime(cachedEvalMethod.firstFreeSlot,
+                classLoader != null ? classLoader : getClass().getClassLoader(), SHARED_HANDLE_CACHE);
+        for (Map.Entry<String, Integer> entry : varSlots.entrySet()) {
+            String name = entry.getKey();
+            int slot = entry.getValue();
+            if (MVELBuilder.CONTEXT_NAME.equals(name)) {
+                runtime.frame()[slot] = vars;
+            } else {
+                runtime.frame()[slot] = vars.get(name);
+            }
+        }
+        Signal signal = new IrMethodExecutor(runtime).execBlock(cachedEvalMethod.body);
+        if (signal instanceof Signal.Returning r) {
+            return r.value();
+        }
+        return null;
+    }
+
+    private synchronized void buildIrCache() {
+        if (cachedIr != null) return;
+        com.github.javaparser.ast.CompilationUnit unit = new MVELCompiler().transpileToCompilationUnit(compilerParameters);
+        List<Ir.ClassDef> irClasses = BytecodeCompiler.buildIr(unit,
+                classLoader != null ? classLoader : getClass().getClassLoader(), null);
+        Ir.ClassDef mainClass = irClasses.get(0);
+        Ir.MethodDef evalMethod = null;
+        for (Ir.MethodDef m : mainClass.methods) {
+            if ("eval".equals(m.name) || m.name.startsWith("eval")) {
+                evalMethod = m;
+                break;
+            }
+        }
+        if (evalMethod == null) {
+            throw new UnsupportedOperationException("No eval method found in IR");
+        }
+        Map<String, Integer> slots = new HashMap<>();
+        for (Ir.Local param : evalMethod.params) {
+            slots.put(param.name, param.slot);
+        }
+        this.varSlots = slots;
+        this.cachedEvalMethod = evalMethod;
+        this.cachedIr = irClasses;
     }
 }

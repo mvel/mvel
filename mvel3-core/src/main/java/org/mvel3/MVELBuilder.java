@@ -455,6 +455,11 @@ public class MVELBuilder<C, W, O> {
         eval.withClassFilter(classFilter);
         eval.validate(staticImports != null ? staticImports : Set.of(), !withDeclaration.type().isVoid(),
                       outType == null || !outType.isVoid());
+        try {
+            eval.withCompilerParameters(build());
+        } catch (Exception ignored) {
+            // If build() fails (e.g., missing context declaration), IR path is not available — old interpreter handles it
+        }
         return eval;
     }
 

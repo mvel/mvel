@@ -52,6 +52,17 @@ public final class BytecodeCompiler {
      * @throws UnsupportedConstructException if the unit holds something this backend cannot compile yet;
      *                                       nothing has been produced then. The unit is never changed
      */
+    public static List<Ir.ClassDef> buildIr(CompilationUnit unit, ClassLoader classLoader, String sourceFile) {
+        ClassHierarchy hierarchy = new ClassHierarchy(classLoader);
+        try {
+            return new IrBuilder(hierarchy, sourceFile).build(solvable(unit));
+        } catch (UnsupportedConstructException e) {
+            throw e;
+        } catch (RuntimeException | StackOverflowError e) {
+            throw new UnsupportedConstructException("builder failure", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
     public static Map<String, byte[]> compile(CompilationUnit unit, ClassLoader classLoader, String sourceFile) {
         ClassHierarchy hierarchy = new ClassHierarchy(classLoader);
         List<Ir.ClassDef> classes;
