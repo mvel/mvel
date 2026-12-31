@@ -115,10 +115,15 @@ import org.mvel3.bytecode.ir.Ir;
 import org.mvel3.javacompiler.JavaConfiguration;
 import org.mvel3.transpiler.Reachability;
 import org.mvel3.util.JavaLiterals;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
@@ -2368,6 +2373,7 @@ public final class IrBuilder {
             Ir.Expr receiver = isStatic ? null : outerInstance(c, at);
             return new Place(type) {
                 @Override Ir.Expr load() {
+                    resolveExternalConstants(owner);
                     Ir.Const constant = fieldConstants.get(owner + "." + name);
                     if (constant != null) {
                         return new Ir.Const(constant.value, constant.type);
@@ -3557,6 +3563,7 @@ public final class IrBuilder {
         if (at instanceof NameExpr) {
             receiver = receiverOf(f, at);
         }
+        resolveExternalConstants(owner);
         // Only x and Type.x are constants to Java, not object.x (JLS 15.29).
         Ir.Const constant = at instanceof NameExpr || (f.isStatic() && isType(scope)) ? fieldConstants.get(owner + "." + f.getName()) : null;
         if (constant != null) {
@@ -3668,6 +3675,47 @@ public final class IrBuilder {
         undecidedConstants.remove(key);
         return true;
     }
+
+
+    /**
+     * Reads the ConstantValue attributes of an external class so that its compile-time constants
+     * are known to {@link #fieldConstants} and {@link #mayBeConstant} no longer has to guess.
+     */
+    private void resolveExternalConstants(String owner) {
+        if (withKnownConstants.contains(owner)) {
+            return;
+        }
+        Class<?> c = hierarchy.load(owner);
+        if (c == null || ClassHierarchy.isStub(c)) {
+            return;
+        }
+        try (InputStream is = c.getResourceAsStream("/" + owner + ".class")) {
+            if (is == null) {return;}
+            byte[] bytes = is.readAllBytes();
+            patchClassFileVersion(bytes);
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                    if (value != null) {
+                        fieldConstants.put(owner + "." + name, new Ir.Const(value, Type.getType(descriptor)));
+                    }
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            withKnownConstants.add(owner);
+        } catch (IOException | IllegalArgumentException e) {
+            // cannot read; fall back to existing behavior
+        }
+    }
+
+    private static void patchClassFileVersion(byte[] bytes) {
+        int version = (bytes[6] & 0xFF) << 8 | bytes[7] & 0xFF;
+        if (version > Opcodes.V21) {
+            bytes[6] = 0;
+            bytes[7] = (byte) Opcodes.V21;
+        }
+    }
+
 
     /** Whether an expression has nothing in it that a constant cannot have (JLS 15.29). */
     private static boolean hasConstantForm(Expression e) {
