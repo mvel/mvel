@@ -1,26 +1,47 @@
 package org.mvel3.repl;
 
+import org.mvel3.shell.spi.SessionSnapshot;
+import org.mvel3.shell.spi.ShellEvent;
+
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 public class MvelShell {
 
     private final Map<String, MvelContext> contexts = new LinkedHashMap<>();
     private String activeContextName = "default";
     private final List<ShellListener> listeners = new CopyOnWriteArrayList<>();
+    private Consumer<ShellEvent.ErrorOccurred> errorCallback;
+    private SessionSnapshot.ErrorInfo lastError;
 
     public MvelShell() {
         contexts.put("default", new MvelContext("default", listeners));
     }
 
+    public void setErrorCallback(Consumer<ShellEvent.ErrorOccurred> cb) {
+        this.errorCallback = cb;
+    }
+
     public SnippetResult submit(String input) {
-        String resolved = resolveCrossContextRefs(input);
-        return activeContext().submit(resolved);
+        try {
+            String resolved = resolveCrossContextRefs(input);
+            return activeContext().submit(resolved);
+        } catch (ReplException e) {
+            lastError = new SessionSnapshot.ErrorInfo(input, e.getMessage());
+            if (errorCallback != null) {
+                errorCallback.accept(new ShellEvent.ErrorOccurred(
+                        activeContext().name(), input, e.getMessage(), e));
+            }
+            throw e;
+        }
     }
 
     public MvelContext activeContext() {
@@ -64,6 +85,35 @@ public class MvelShell {
 
     public MvelContext context(String name) {
         return contexts.get(name);
+    }
+
+    public SessionSnapshot snapshot() {
+        MvelContext ctx = activeContext();
+        Map<String, SessionSnapshot.VariableInfo> vars = new LinkedHashMap<>();
+        for (var entry : ctx.variables().entrySet()) {
+            vars.put(entry.getKey(), new SessionSnapshot.VariableInfo(
+                    entry.getKey(), entry.getValue(),
+                    entry.getValue() != null
+                            ? entry.getValue().getClass().getSimpleName() : "null"));
+        }
+        List<Snippet> all = ctx.snippets();
+        int start = Math.max(0, all.size() - 50);
+        List<SessionSnapshot.HistoryEntry> history = new ArrayList<>();
+        for (int i = start; i < all.size(); i++) {
+            Snippet s = all.get(i);
+            history.add(new SessionSnapshot.HistoryEntry(
+                    s.source(),
+                    s.value() != null ? String.valueOf(s.value()) : "null",
+                    s.type() != null ? s.type().getSimpleName() : "void",
+                    s.status() == SnippetStatus.VALID));
+        }
+        ContextSnapshot ctxSnap = ctx.snapshot();
+        return new SessionSnapshot(
+                ctx.name(), Map.copyOf(vars),
+                List.copyOf(history), Set.copyOf(ctx.imports()),
+                Set.copyOf(ctxSnap.methodNames()),
+                Set.copyOf(ctxSnap.typeNames()),
+                lastError);
     }
 
     private String resolveCrossContextRefs(String input) {
