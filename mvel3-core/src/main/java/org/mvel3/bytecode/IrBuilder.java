@@ -2517,7 +2517,8 @@ public final class IrBuilder {
                 def.params.add(p);
                 args.add(coerce(new Ir.LocalLoad(p), to[i]));
             }
-            Ir.Expr call = new Ir.Call(Ir.CallKind.VIRTUAL, cls.name, target.name, target.descriptor, false,
+            boolean itf = (cls.access & Opcodes.ACC_INTERFACE) != 0;
+            Ir.Expr call = new Ir.Call(itf ? Ir.CallKind.INTERFACE : Ir.CallKind.VIRTUAL, cls.name, target.name, target.descriptor, itf,
                                        new Ir.LocalLoad(ctx.thisLocal), args);
             def.body = new Ir.Block();
             if (call.type.getSort() == Type.VOID) {
@@ -5350,7 +5351,8 @@ public final class IrBuilder {
         } else if (onThis) {
             Ir.Expr receiver = outerInstance(looksIn, c);
             List<Ir.Expr> args = arguments(m, descriptor, c.getArguments(), scope.orElse(null));
-            call = new Ir.Call(Ir.CallKind.VIRTUAL, looksIn.def.name, m.getName(), descriptor, false, receiver, args);
+            boolean itf = (looksIn.def.access & Opcodes.ACC_INTERFACE) != 0;
+            call = new Ir.Call(itf ? Ir.CallKind.INTERFACE : Ir.CallKind.VIRTUAL, looksIn.def.name, m.getName(), descriptor, itf, receiver, args);
             site = looksIn.stub != null ? looksIn.type : declaringType;
         } else {
             Ir.Expr receiver = expression(scope.get());
@@ -6154,7 +6156,8 @@ public final class IrBuilder {
         }
         site.append(')').append(target.interfaceType.getDescriptor());
 
-        Handle implementation = new Handle(usesThis ? Opcodes.H_INVOKESPECIAL : Opcodes.H_INVOKESTATIC, cls.name, body.name, body.descriptor, false);
+        boolean itf = (cls.access & Opcodes.ACC_INTERFACE) != 0;
+        Handle implementation = new Handle(usesThis ? Opcodes.H_INVOKESPECIAL : Opcodes.H_INVOKESTATIC, cls.name, body.name, body.descriptor, itf);
         Type instantiated = Type.getMethodType(target.returnType, parameterTypes);
         return new Ir.Dynamic(target.methodName, site.toString(), LAMBDA_METAFACTORY,
                               new Object[] {Type.getMethodType(target.declaredDescriptor), implementation, instantiated}, args);
@@ -6399,7 +6402,7 @@ public final class IrBuilder {
             def.firstFreeSlot = 1;
             Type instantiated = instantiated(target, new Type[] {Type.INT_TYPE}, type, List.of(), r);
             cls.methods.add(def);
-            Handle h = new Handle(Opcodes.H_INVOKESTATIC, cls.name, def.name, def.descriptor, false);
+            Handle h = new Handle(Opcodes.H_INVOKESTATIC, cls.name, def.name, def.descriptor, (cls.access & Opcodes.ACC_INTERFACE) != 0);
             return new Ir.Dynamic(target.methodName, site, LAMBDA_METAFACTORY, new Object[] {declared, h, instantiated}, List.of());
         }
         Class<?> owner = type.getSort() == Type.OBJECT ? hierarchy.load(type.getInternalName()) : null;
@@ -6569,7 +6572,7 @@ public final class IrBuilder {
             ctx = saved;
         }
         cls.methods.add(def);
-        Handle h = new Handle(Opcodes.H_INVOKESTATIC, cls.name, def.name, def.descriptor, false);
+        Handle h = new Handle(Opcodes.H_INVOKESTATIC, cls.name, def.name, def.descriptor, (cls.access & Opcodes.ACC_INTERFACE) != 0);
         String site = Type.getMethodDescriptor(target.interfaceType, captured.stream().map(c -> c.type).toArray(Type[]::new));
         return new Ir.Dynamic(target.methodName, site, LAMBDA_METAFACTORY,
                               new Object[] {Type.getMethodType(target.declaredDescriptor), h, Type.getMethodType(target.returnType, target.parameterTypes)}, captured);
