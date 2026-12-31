@@ -5,6 +5,7 @@ import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.compiler.backend.BytecodeBackend;
 import org.mvel3.repl.JLineView;
+import org.mvel3.repl.kernel.KernelServer;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -28,6 +29,7 @@ public class MvelRunner {
                 org.mvel3.repl.ShellFrontend frontend = switch (ui) {
                     case "jline" -> new JLineView(shell);
                     case "tamboui" -> new org.mvel3.repl.tamboui.TambouiView(shell);
+                    case "kernel" -> new KernelServer(shell);
                     default -> throw new IllegalArgumentException("Unknown UI: " + ui);
                 };
                 frontend.run();
