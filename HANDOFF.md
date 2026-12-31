@@ -1,68 +1,60 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-31 — Phase 2 design and planning)
+## Last Session (2026-12-31 — Phase 2 Batch 1 implementation)
 
-Brainstormed and designed the MVEL Shell Phase 2 architecture, evolving
-the Phase 1 REPL into a multi-viewed notebook architecture. Produced a
-comprehensive spec (26 decisions) and implementation plan (15 tasks,
-8 batches).
+Implemented Batch 1 (Backend Foundation) of the MVEL Shell Phase 2
+plan — all three tasks completed, 157 tests passing.
 
-### What was designed
+### What was built
 
-- **Unified backend:** ReplSession → MvelShell with ContextManager
-  supporting 1..n named MvelContexts. Qualified cross-context
-  references via `ctx::var` syntax.
-- **Four-layer reuse:** MvelShell (eval) → ShellPresenter (presentation
-  logic) → Page model (CaseHub Pages rendering spec) → Frontend renderer
-- **Three frontends in parallel:** JLine (retrofit), Tamboui (new),
-  VS Code notebook (new). Developed in horizontal increments — each
-  feature level across all three before going deeper.
-- **Tamboui UI:** PanelManager with dynamic add/remove, shell panel
-  (output + TextInput), state panel (toggle pills + chronological
-  snippet list), dependency graph overlay (Ctrl+G), progressive syntax
-  highlighting (lexer instant → parser async).
-- **VS Code extension:** Notebook API with MvelShell as kernel process
-  (JSON-RPC over stdio), variable inspector sidebar, dependency webview.
-- **CaseHub Pages rendering:** Declarative component tree as universal
-  output format, capability profiles per renderer, three-tier rendering
-  (native / preview+link / link only).
+- **Task 1: Data Model Updates**
+  - `Snippet` record gains `createdAt` (Instant) field — 5th position
+  - `SnippetStore.replace` now remove+re-insert for chronological order (R1-02)
+  - `ReplCommand` gains `CONTEXT` and `CONTEXTS` enum values
+  - All existing call sites migrated, all tests updated
 
-### Future directions captured (not Phase 2 scope)
+- **Task 2: MvelContext, MvelShell, ShellListener**
+  - `MvelContext` — extracted core logic from ReplSession, fires ShellListener events
+  - `MvelShell` — manages named contexts, delegates to active context, CopyOnWriteArrayList of listeners
+  - `ShellListener` — interface with default methods for snippet/variable/import/context/reset events
+  - `ContextSnapshot` — immutable record for thread-safe state reads
+  - `ReplSession` — now a thin delegate to MvelContext (backward compatible)
+  - ShellListener events fire for: snippetAdded, snippetRemoved, snippetRedefined, variableChanged (R1-09), importAdded, contextCreated, contextSwitched, reset (R1-16)
 
-- Interactive tutorials: MVEL scripts driving the shell with narration
-  panel, chapters/sections/steps from CaseHub playbook prior art
-- CaseHub LLM integration: NLP for voice/text, connectors for TTS/STT,
-  peered Tambouis for multi-surface coordination
-- MVEL as playbook source for CaseHub NLP catalogs
-- Live dashboards as catalog entries
-- Ad-hoc LLM agent management via the shell
+- **Task 3: ShellFrontend, ShellCommandHandler, JLineView retrofit**
+  - `ShellFrontend` — interface with `run() throws IOException`
+  - `ShellCommandOutput` — interface with println/printError/reset/exit
+  - `ShellCommandHandler` — extracted from JLineReplView, handles all commands including `:context`/`:contexts`
+  - `JLineReplView` renamed to `JLineView`, implements `ShellFrontend`, takes `MvelShell`, delegates commands
+  - `MvelRunner` updated to use `MvelShell` + `JLineView`
 
-### Design review findings
+### Pre-existing build issue resolved
 
-17 findings from light review (R1-01 to R1-17), incorporated into the
-implementation plan's global constraints. Key items:
-- R1-01: `::` grammar resolved at semantic level, not grammar change
-- R1-02: SnippetStore.replace must remove+re-insert for chronological order
-- R1-03: Clear dependency graph edges before re-add on redefinition
-- R1-04: Add :context/:contexts to ShellCommandHandler
-- R1-09: Fire onVariableChanged for STATEMENT reassignments (diff before/after)
+The mvel3-runner module failed to compile before this session started
+(stale mvel3-core jar). Fixed by rebuilding mvel3-core (`mvn install -pl mvel3-core -DskipTests`). The errors were about `parseReplSnippet`, `EvalContext.transparent`, and `ReplSnippetContext` — all resolved by installing the latest core jar.
+
+### Blocker for Batch 2
+
+The implementation plan specifies Tamboui at version 0.8.0-SNAPSHOT,
+but only 0.4.0 is available locally in `~/.m2/repository/dev/tamboui/`.
+Before starting Batch 2 (Tamboui Level 1 — Basic Eval), need to:
+1. Confirm which Tamboui version to use (0.4.0 or build a newer SNAPSHOT)
+2. Verify the API matches the plan's pseudo-code (`ToolkitApp`, `TextInput`, `Pilot`, `ToolkitTestRunner`, `Layout.horizontal()`, `Constraint`)
+3. Determine the correct Maven coordinates and repository
 
 ### Artifacts produced
 
-- **Spec:** `.notes/specs/issue-500-mvel-repl/2026-12-31-phase2-tamboui-console-design.md`
-- **Decisions:** `.notes/specs/issue-500-mvel-repl/decisions.md` (D1-D26)
-- **Plan:** `.notes/plans/2026-12-31-mvel-shell-phase2.md` (15 tasks, 8 batches)
-- **Diary:** `docs/blog/2026-12-31-mdp07-the-notebook-that-isnt.md`
-- **Memory:** `project_mvel_shell_vision.md` — vision captured for future sessions
+- Plan tasks 1-3 checked off (mentally — plan file not modified per convention)
+- 4 commits on `issue-500-mvel-repl`:
+  - `0c9ad6fba` — Task 1: Snippet.createdAt, SnippetStore.replace, context commands
+  - `9108c1258` — Task 2: MvelContext, MvelShell, ShellListener
+  - `9e2147139` — Task 3: ShellFrontend, ShellCommandHandler, JLineView retrofit
 
 ### Next steps
 
-**Execute the implementation plan.** Start with Batch 1 (Backend
-Foundation): data model updates, MvelContext + MvelShell + ShellListener,
-ShellFrontend + ShellCommandHandler + JLineView retrofit. The plan is
-self-contained at `.notes/plans/2026-12-31-mvel-shell-phase2.md`.
+**Resolve Tamboui version** and start Batch 2 (Tasks 4-5): Tamboui dependency, TambouiView scaffold, PanelManager, ShellPanel with OutputHistory and TextInput.
 
 ### Queue state
 
 Branch: `issue-500-mvel-repl`
-Active: #500 — mvel-repl (Phase 2 designed and planned, implementation pending)
+Active: #500 — mvel-repl (Phase 2 Batch 1 complete, Batch 2 pending Tamboui version)
