@@ -30,6 +30,7 @@ public class MvelContext {
     private final List<ShellListener> listeners;
     private final SnippetStore store = new SnippetStore();
     private final DependencyGraph graph = new DependencyGraph();
+    private final IdentifierCollector identifierCollector = new IdentifierCollector();
     private final Set<String> imports = new LinkedHashSet<>(
             List.of("java.util.*", "java.lang.*"));
     private EvalContext rootContext;
@@ -158,12 +159,15 @@ public class MvelContext {
 
         var snippet = new Snippet(id, kind, input, SnippetStatus.VALID, Instant.now(), result, type);
         if (existing != null) {
+            graph.remove(id);
             store.replace(id, snippet);
             fireSnippetRedefined(existing, snippet, invalidated);
         } else {
             store.add(snippet);
             fireSnippetAdded(snippet);
         }
+
+        recordDependencies(id, input);
 
         // R1-09: fire onVariableChanged for any changed variables
         Map<String, Object> varsAfter = rootContext.getVariables();
@@ -186,13 +190,28 @@ public class MvelContext {
         var snippet = new Snippet(id, SnippetKind.METHOD, input,
                 SnippetStatus.VALID, Instant.now(), null, void.class);
         if (existing != null) {
+            graph.remove(id);
             store.replace(id, snippet);
             fireSnippetRedefined(existing, snippet, invalidated);
         } else {
             store.add(snippet);
             fireSnippetAdded(snippet);
         }
+        recordDependencies(id, input);
         return new SnippetResult(snippet, invalidated);
+    }
+
+    private void recordDependencies(SnippetId id, String input) {
+        Set<String> knownNames = new LinkedHashSet<>();
+        for (Snippet s : store.all()) {
+            if (!s.id().equals(id)) {
+                knownNames.add(s.id().name());
+            }
+        }
+        Set<String> referenced = identifierCollector.collect(input, knownNames);
+        for (String name : referenced) {
+            graph.addDependency(id, new SnippetId(name));
+        }
     }
 
     private String extractVariableNameFromMvelStart(String input) {
@@ -281,6 +300,10 @@ public class MvelContext {
 
     public Set<SnippetId> dependentsOf(SnippetId id) {
         return graph.dependentsOf(id);
+    }
+
+    public Set<SnippetId> dependenciesOf(SnippetId id) {
+        return graph.dependenciesOf(id);
     }
 
     public void reset() {

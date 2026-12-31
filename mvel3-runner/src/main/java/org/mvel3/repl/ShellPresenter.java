@@ -2,7 +2,6 @@ package org.mvel3.repl;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,18 +63,12 @@ public class ShellPresenter implements ShellListener {
 
     public Set<SnippetId> selectedDependencies() {
         if (selectedId == null) return Set.of();
-        return shell.activeContext().dependentsOf(selectedId);
+        return shell.activeContext().dependenciesOf(selectedId);
     }
 
     public Set<SnippetId> selectedDependents() {
         if (selectedId == null) return Set.of();
-        Set<SnippetId> result = new HashSet<>();
-        for (Snippet s : snippetsByOrder.values()) {
-            if (shell.activeContext().dependentsOf(s.id()).contains(selectedId)) {
-                result.add(s.id());
-            }
-        }
-        return result;
+        return shell.activeContext().dependentsOf(selectedId);
     }
 
     public void addView(View view) {
