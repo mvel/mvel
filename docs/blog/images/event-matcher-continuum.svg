@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <rect width="680" height="260" fill="#fafafa" rx="8"/>
+
+  <text x="340" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#111827">Pattern Matching Continuum</text>
+
+  <!-- MVEL Expressions - base layer -->
+  <rect x="40" y="50" width="600" height="50" rx="8" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="340" y="72" text-anchor="middle" font-weight="600" fill="#3730a3">MVEL Expressions</text>
+  <text x="340" y="90" text-anchor="middle" font-size="11" fill="#4f46e5">predicates · OOPath · property navigation · traits</text>
+
+  <!-- match() layer -->
+  <rect x="60" y="120" width="260" height="60" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="190" y="145" text-anchor="middle" font-weight="600" fill="#166534">match()</text>
+  <text x="190" y="163" text-anchor="middle" font-size="11" fill="#166534">single-event · trie + alpha · structural patterns</text>
+
+  <!-- rule layer -->
+  <rect x="360" y="120" width="260" height="60" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="490" y="145" text-anchor="middle" font-weight="600" fill="#92400e">rule (DRLX)</text>
+  <text x="490" y="163" text-anchor="middle" font-size="11" fill="#92400e">multi-fact · joins · recursion · RETE/PHREAK</text>
+
+  <!-- Shared elements -->
+  <text x="340" y="210" text-anchor="middle" font-size="12" fill="#6b7280">Shared: OOPath navigation · MVEL predicates · modify/with</text>
+
+  <!-- Labels -->
+  <text x="190" y="240" text-anchor="middle" font-size="11" fill="#22c55e" font-weight="500">Entry point — fast filtering</text>
+  <text x="490" y="240" text-anchor="middle" font-size="11" fill="#f59e0b" font-weight="500">Graduate to — expressive reasoning</text>
+
+  <!-- Arrow -->
+  <line x1="320" y1="150" x2="355" y2="150" stroke="#374151" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.5"/>
+    </marker>
+  </defs>
+</svg>
