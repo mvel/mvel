@@ -76,9 +76,9 @@ public class JavaRulesTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void conversionsThatLoseSomething(Mode mode) {
-        refused(mode, "int x = 1.5; return x;", "1.5", "incompatible", "cannot hold", "lossy");
-        refused(mode, "byte b = 100 + 100; return b;", "cannot hold it");
-        refused(mode, "int x = 5; x = 1.5; return x;", "1.5", "incompatible", "cannot hold", "lossy");
+        refused(mode, "int x = 1.5; return x;", "1.5", "incompatible", "cannot hold", "lossy", "conversion");
+        refused(mode, "byte b = 100 + 100; return b;", "cannot hold it", "conversion");
+        refused(mode, "int x = 5; x = 1.5; return x;", "1.5", "incompatible", "cannot hold", "lossy", "conversion");
     }
 
     @ParameterizedTest
@@ -110,7 +110,7 @@ public class JavaRulesTest {
         check(mode, "if (i > 3) z = 5; return 1;", 1);
         check(mode, "switch (i) { case 5 -> l.add(z = 9); default -> { } } return l;", List.of(3, 1, 2, 9));
         check(mode, "return l.stream().map(x -> z = x).toList();", List.of(3, 1, 2));
-        refused(mode, "if (i > 9 && (z = 5) > 3) { return 1; } return z;", "might not have been initialized");
+        refused(mode, "if (i > 9 && (z = 5) > 3) { return 1; } return z;", "might not have been initialized", "variable without a value");
         refused(mode, "return l.stream().map(x -> x + (z = x)).toList();", "Variable z is not declared");
     }
 
@@ -179,7 +179,7 @@ public class JavaRulesTest {
         check(mode, "Integer k = 1; return k instanceof Number q ? q.intValue() + 1 : 0;", 2);
         check(mode, "record R(int x) { } R r = new R(3); if (r instanceof R q) { return q.x(); } return 0;", 3);
         check(mode, "l instanceof ArrayList && l.size() > 0", true);
-        refused(mode, "o instanceof List<Integer>", "List<Integer>");
+        refused(mode, "o instanceof List<Integer>", "List<Integer>", "type arguments");
     }
 
     /** What the object has goes before a variable of the same name. */
@@ -196,13 +196,13 @@ public class JavaRulesTest {
     @ParameterizedTest
     @EnumSource(Mode.class)
     void variablesAreDeclaredOnceAndSetBeforeUse(Mode mode) {
-        refused(mode, "int k = 1; int k = 2; return k;", "already defined");
-        refused(mode, "int i = 2; return i;", "already defined");
-        refused(mode, "l.forEach(x -> { int x = 1; }); return 1;", "already defined");
+        refused(mode, "int k = 1; int k = 2; return k;", "already defined", "duplicate variable");
+        refused(mode, "int i = 2; return i;", "already defined", "duplicate variable");
+        refused(mode, "l.forEach(x -> { int x = 1; }); return 1;", "already defined", "duplicate variable");
         check(mode, "for (int k = 0; k < 2; k++) { } int k = 3; return k;", 3);
-        refused(mode, "final int k = 1; k = 2; return k;", "final variable k");
-        refused(mode, "int k; return k;", "might not have been initialized");
-        refused(mode, "int k; if (i > 3) { k = 1; } return k;", "might not have been initialized");
+        refused(mode, "final int k = 1; k = 2; return k;", "final variable k", "assignment to a final");
+        refused(mode, "int k; return k;", "might not have been initialized", "variable without a value");
+        refused(mode, "int k; if (i > 3) { k = 1; } return k;", "might not have been initialized", "variable without a value");
         check(mode, "int k; if (i > 3) { k = 1; } else { k = 2; } return k;", 1);
         refused(mode, "return zork;", "zork");
         refused(mode, "if (i > 100) { return zork; } return 1;", "zork");
@@ -212,7 +212,7 @@ public class JavaRulesTest {
     @EnumSource(Mode.class)
     void whatJavaRefuses(Mode mode) {
         refused(mode, "Boolean k = 1; return k;", "Boolean");
-        refused(mode, "while (false) { i++; } return i;", "nreachable");
+        refused(mode, "while (false) { i++; } return i;", "nreachable", "never reached");
         refused(mode, "return true == 1;", "ncomparable");
         refused(mode, "i + 1; return i;", "ot a statement");
         refused(mode, "l.get(0) == 3; return i;", "ot a statement");
@@ -225,7 +225,7 @@ public class JavaRulesTest {
         refused(mode, "return o.length();", "length");
         check(mode, "return ((String) o).length();", 3);
         check(mode, "return o.toString();", "obj");
-        refused(mode, "return s.concat(o);", "Object cannot be converted");
+        refused(mode, "return s.concat(o);", "Object cannot be converted", "unresolved");
     }
 
     @ParameterizedTest

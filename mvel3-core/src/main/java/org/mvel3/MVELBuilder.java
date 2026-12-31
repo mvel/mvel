@@ -415,6 +415,7 @@ public class MVELBuilder<C, W, O> {
         if (mode == Mode.BYTECODE) {
             org.mvel3.bytecode.DirectBytecode.Mode prev = org.mvel3.bytecode.DirectBytecode.mode();
             org.mvel3.bytecode.DirectBytecode.setMode(org.mvel3.bytecode.DirectBytecode.Mode.REQUIRE);
+            org.mvel3.lambdaextractor.LambdaRuntime.getInstance().resetAndRemoveAllPersistedFiles();
             try {
                 return compile(build());
             } finally {

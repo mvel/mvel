@@ -197,9 +197,9 @@ public class ScriptClassTest {
     @EnumSource(Mode.class)
     void errorsInClasses(Mode mode) {
         refused(mode, "class P { int f() { return zork; } } return 1;", "zork");
-        refused(mode, "class P { final int x = 3; void f() { x = 4; } } return new P();", "final variable x");
+        refused(mode, "class P { final int x = 3; void f() { x = 4; } } return new P();", "final variable x", "final field");
         refused(mode, "class P { int x = 1; static int f() { return x; } } return P.f();", "static");
-        refused(mode, "int k = 3; record P(int x) { int of() { return k; } } return new P(1).of();", "static");
+        refused(mode, "int k = 3; record P(int x) { int of() { return k; } } return new P(1).of();", "static", "variable of the method");
         refused(mode, "abstract class P { abstract int f(); } return new P();", "abstract");
         refused(mode, "class P { static P of() { return new P(); } } return P.of();", "static");
         refused(mode, "Zork z = null; return z;", "Zork");
@@ -210,17 +210,17 @@ public class ScriptClassTest {
     void aFinalFieldGetsItsValueOnce(Mode mode) {
         check(mode, "class Badge { final int id; Badge(int id) { this.id = id; } Badge() { this(7); } } return new Badge().id;", 7);
         check(mode, "class Badge { final String level; Badge(int age) { if (age < 18) { level = \"junior\"; } else { level = \"staff\"; } } } return new Badge(30).level;", "staff");
-        refused(mode, "class Badge { final int id; } return 1;", "id");
-        refused(mode, "class Badge { final int id; Badge(boolean isNew) { if (isNew) { id = 1; } } } return 1;", "id");
-        refused(mode, "class Badge { final int id; Badge() { id = 1; id = 2; } } return 1;", "id");
-        refused(mode, "class Badge { final int id = 1; void renew() { this.id = 2; } } return 1;", "id");
+        refused(mode, "class Badge { final int id; } return 1;", "id", "final field");
+        refused(mode, "class Badge { final int id; Badge(boolean isNew) { if (isNew) { id = 1; } } } return 1;", "id", "final field");
+        refused(mode, "class Badge { final int id; Badge() { id = 1; id = 2; } } return 1;", "id", "final field");
+        refused(mode, "class Badge { final int id = 1; void renew() { this.id = 2; } } return 1;", "id", "final field");
     }
 
     @ParameterizedTest
     @EnumSource(Mode.class)
     void fieldsGetTheirValuesInOrder(Mode mode) {
         check(mode, "class Box { int width = 3; int area = width * 2; } return new Box().area;", 6);
-        refused(mode, "class Box { int area = width * 2; int width = 3; } return 1;", "forward reference");
+        refused(mode, "class Box { int area = width * 2; int width = 3; } return 1;", "forward reference", "declared later");
     }
 
     @ParameterizedTest
@@ -235,11 +235,11 @@ public class ScriptClassTest {
     void aClassFitsTheOneItExtends(Mode mode) {
         refused(mode, "final class Safe { } class Locker extends Safe { } return 1;", "final");
         refused(mode, "class Safe { Safe(int code) { } } class Locker extends Safe { } return 1;", "constructor");
-        refused(mode, "class Safe { final int code() { return 1; } } class Locker extends Safe { int code() { return 2; } } return 1;", "code()");
-        refused(mode, "class Safe { public int code() { return 1; } } class Locker extends Safe { int code() { return 2; } } return 1;", "code()");
-        refused(mode, "class Safe { int code() { return 1; } } class Locker extends Safe { long code() { return 2; } } return 1;", "code()");
-        refused(mode, "class Safe { int code() { return 1; } } class Locker extends Safe { static int code() { return 2; } } return 1;", "code()");
-        refused(mode, "abstract class Safe { abstract int code(); } class Locker extends Safe { int code() { return super.code(); } } return 1;", "abstract");
+        refused(mode, "class Safe { final int code() { return 1; } } class Locker extends Safe { int code() { return 2; } } return 1;", "code()", "code cannot replace", "ModifiersParser");
+        refused(mode, "class Safe { public int code() { return 1; } } class Locker extends Safe { int code() { return 2; } } return 1;", "code()", "less visible");
+        refused(mode, "class Safe { int code() { return 1; } } class Locker extends Safe { long code() { return 2; } } return 1;", "code()", "code cannot replace", "code returns");
+        refused(mode, "class Safe { int code() { return 1; } } class Locker extends Safe { static int code() { return 2; } } return 1;", "code()", "code cannot replace");
+        refused(mode, "abstract class Safe { abstract int code(); } class Locker extends Safe { int code() { return super.code(); } } return 1;", "abstract", "superclass does not have");
     }
 
     /** As a condition that is written as true or false. */

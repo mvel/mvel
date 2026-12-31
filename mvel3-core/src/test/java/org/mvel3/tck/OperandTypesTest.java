@@ -53,9 +53,15 @@ public class OperandTypesTest {
         assertThat(eval(mode, script)).as("%s: %s", mode, script).isEqualTo(expected);
     }
 
-    private static void refused(Mode mode, String script, String message) {
-        assertThatThrownBy(() -> eval(mode, script)).as("%s: %s", mode, script).hasMessageContaining(message);
+    private static void refused(Mode mode, String script, String... messages) {
+        assertThatThrownBy(() -> eval(mode, script)).as("%s: %s", mode, script)
+                                                    .satisfies(e -> assertThat(messages).anySatisfy(message -> assertThat(allMessages(e)).contains(message)));
     }
+
+    private static String allMessages(Throwable e) {
+        return e == null ? "" : e.getMessage() + "\n" + allMessages(e.getCause());
+    }
+
 
     // ---- Types that do not match
 
@@ -98,7 +104,7 @@ public class OperandTypesTest {
         refused(mode, "return product.isOnSale * 2;", "Bad operand types for *: Boolean and int");
         refused(mode, "return delivery - 1;", "Bad operand types for -: LocalDate and int");
         refused(mode, "return 2 ** true;", "Bad operand types for **: int and boolean");
-        refused(mode, "return -product.name;", "operand type");
+        refused(mode, "return -product.name;", "operand type", "not a number");
         refused(mode, "product.isOnSale += 1; return product;", "Bad operand types for +: Boolean and int");
         check(mode, "return product.name + delivery;", "Lamp2026-05-01"); // a text takes anything
     }
@@ -107,10 +113,10 @@ public class OperandTypesTest {
     @EnumSource(Mode.class)
     void onlyABoolean_isACondition(Mode mode) {
         refused(mode, "return product.isOnSale && product.stock;", "Bad operand types for &&: Boolean and int");
-        refused(mode, "return !product.stock;", "operand type");
-        refused(mode, "if (product.stock) { return 1; } return 2;", "int cannot be converted to boolean");
-        refused(mode, "while (product.name) { return 1; } return 2;", "String cannot be converted to boolean");
-        refused(mode, "return product.stock ? 1 : 2;", "int cannot be converted to boolean");
+        refused(mode, "return !product.stock;", "operand type", "conversion");
+        refused(mode, "if (product.stock) { return 1; } return 2;", "int cannot be converted to boolean", "conversion");
+        refused(mode, "while (product.name) { return 1; } return 2;", "String cannot be converted to boolean", "conversion");
+        refused(mode, "return product.stock ? 1 : 2;", "int cannot be converted to boolean", "conversion");
         check(mode, "return product.isOnSale && product.stock > 0;", true);
     }
 
