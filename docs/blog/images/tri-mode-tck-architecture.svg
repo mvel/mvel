@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340">
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: bold; }
+    .label { font-size: 12px; }
+    .small { font-size: 10px; fill: #555; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="300" y="24" text-anchor="middle" class="title">Tri-Mode TCK: One Test, Three Backends</text>
+
+  <!-- TCK Test box -->
+  <rect x="180" y="45" width="240" height="50" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="300" y="68" text-anchor="middle" class="label" font-weight="bold">@EnumSource(ExecutionMode.class)</text>
+  <text x="300" y="84" text-anchor="middle" class="small">void literalCreatesIterable(ExecutionMode mode)</text>
+
+  <!-- Three arrows down -->
+  <path d="M230 95 L230 140" class="arrow" stroke="#34a853"/>
+  <path d="M300 95 L300 140" class="arrow" stroke="#4285f4"/>
+  <path d="M370 95 L370 140" class="arrow" stroke="#ea4335"/>
+
+  <!-- Three mode boxes -->
+  <rect x="160" y="140" width="140" height="36" class="box" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="230" y="163" text-anchor="middle" class="label">COMPILED</text>
+
+  <rect x="230" y="185" width="140" height="36" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="300" y="208" text-anchor="middle" class="label">INTERPRETED</text>
+
+  <rect x="300" y="140" width="140" height="36" class="box" fill="#fce8e6" stroke="#ea4335"/>
+  <text x="370" y="163" text-anchor="middle" class="label">BYTECODE</text>
+
+  <!-- Pipeline arrows -->
+  <path d="M230 176 L230 240" class="arrow" stroke="#34a853"/>
+  <path d="M300 221 L300 240" class="arrow" stroke="#4285f4"/>
+  <path d="M370 176 L370 240" class="arrow" stroke="#ea4335"/>
+
+  <!-- Pipeline descriptions -->
+  <rect x="120" y="240" width="140" height="50" class="box" fill="#f8f9fa" stroke="#dadce0"/>
+  <text x="190" y="260" text-anchor="middle" class="small">ANTLR → JavaParser</text>
+  <text x="190" y="275" text-anchor="middle" class="small">→ Java source → javac</text>
+
+  <rect x="230" y="240" width="140" height="50" class="box" fill="#f8f9fa" stroke="#dadce0"/>
+  <text x="300" y="260" text-anchor="middle" class="small">ANTLR AST</text>
+  <text x="300" y="275" text-anchor="middle" class="small">→ InterpreterVisitor</text>
+
+  <rect x="340" y="240" width="140" height="50" class="box" fill="#f8f9fa" stroke="#dadce0"/>
+  <text x="410" y="260" text-anchor="middle" class="small">ANTLR → JavaParser</text>
+  <text x="410" y="275" text-anchor="middle" class="small">→ IR → ASM bytecode</text>
+
+  <!-- Result -->
+  <text x="300" y="320" text-anchor="middle" class="label">Same expression, same result, three paths</text>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 240">
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #1a1a2e; }
+    .title { font-size: 13px; font-weight: bold; }
+    .label { font-size: 11px; }
+    .small { font-size: 10px; }
+    .box { rx: 5; ry: 5; stroke-width: 1.5; }
+  </style>
+
+  <text x="250" y="20" text-anchor="middle" class="title">IrBuilder Gap Map — 15 Remaining Errors</text>
+
+  <!-- Bars -->
+  <rect x="160" y="40" width="280" height="22" class="box" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="40" y="55" class="label">Enum</text>
+  <text x="165" y="55" class="small" fill="#1a1a2e">constants with bodies · fields/ctors · switch · standard methods</text>
+  <text x="445" y="55" class="label" fill="#34a853" font-weight="bold">7</text>
+
+  <rect x="160" y="70" width="140" height="22" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="40" y="85" class="label">Script types</text>
+  <text x="165" y="85" class="small" fill="#1a1a2e">inner class · generic interface · interface constants</text>
+  <text x="445" y="85" class="label" fill="#4285f4" font-weight="bold">3</text>
+
+  <rect x="160" y="100" width="120" height="22" class="box" fill="#fff3e0" stroke="#ff9800"/>
+  <text x="40" y="115" class="label">Declared types</text>
+  <text x="165" y="115" class="small" fill="#1a1a2e">pattern switch · lambda args · conditionals</text>
+  <text x="445" y="115" class="label" fill="#ff9800" font-weight="bold">4</text>
+
+  <rect x="160" y="130" width="40" height="22" class="box" fill="#fce8e6" stroke="#ea4335"/>
+  <text x="40" y="145" class="label">Switch parity</text>
+  <text x="165" y="145" class="small" fill="#1a1a2e">mixed types</text>
+  <text x="445" y="145" class="label" fill="#ea4335" font-weight="bold">1</text>
+
+  <!-- Total -->
+  <line x1="40" y1="168" x2="460" y2="168" stroke="#dadce0" stroke-width="1"/>
+  <text x="40" y="188" class="label" font-weight="bold">Total gaps</text>
+  <text x="445" y="188" class="label" font-weight="bold">15</text>
+
+  <!-- Context -->
+  <text x="250" y="218" text-anchor="middle" class="small" fill="#555">7752 tests pass in BYTECODE mode · 15 constructs remain</text>
+  <text x="250" y="234" text-anchor="middle" class="small" fill="#555">Each gap closed = one fewer error in the tri-mode TCK</text>
+</svg>

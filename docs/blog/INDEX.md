@@ -101,3 +101,4 @@
 | [2026-12-31-mdp08-when-the-design-meets-code.md](2026-12-31-mdp08-when-the-design-meets-code.md) | 2026-12-31 | Implementing MVEL Shell Phase 2 Batches 1-4 — extraction, Tamboui immediate-mode surprise, cross-context resolution trade-offs |
 | [2026-12-31-mdp10-opening-the-door.md](2026-12-31-mdp10-opening-the-door.md) | 2026-12-31 | Kernel protocol opens the shell to VS Code and external clients |
 | [2026-12-31-mdp11-the-socket-in-the-shell.md](2026-12-31-mdp11-the-socket-in-the-shell.md) | 2026-12-31 | Shell Extension SPI — general-purpose extension model with bidirectional communication, built-in static analysis advisor, PF4J plugin architecture vision |
+| [2026-12-31-mdp12-the-third-rail.md](2026-12-31-mdp12-the-third-rail.md) | 2026-12-31 | Tri-mode TCK — BYTECODE as third execution mode, lambda cache contamination, 15 IrBuilder gaps mapped |

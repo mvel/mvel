@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 280">
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #1a1a2e; }
+    .title { font-size: 13px; font-weight: bold; }
+    .label { font-size: 11px; }
+    .small { font-size: 10px; }
+    .box { rx: 5; ry: 5; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+    .danger { fill: #ea4335; }
+    .safe { fill: #34a853; }
+  </style>
+  <defs>
+    <marker id="ah" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+      <polygon points="0 0, 7 2.5, 0 5" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="280" y="20" text-anchor="middle" class="title">Lambda Cache Cross-Contamination</text>
+
+  <!-- Before: broken -->
+  <text x="140" y="48" text-anchor="middle" class="label" font-weight="bold" fill="#ea4335">Before (broken)</text>
+
+  <rect x="30" y="58" width="100" height="30" class="box" fill="#fce8e6" stroke="#ea4335"/>
+  <text x="80" y="78" text-anchor="middle" class="small">BYTECODE test</text>
+
+  <path d="M130 73 L170 73" class="arrow" stroke="#ea4335"/>
+
+  <rect x="170" y="58" width="90" height="30" class="box" fill="#fff3e0" stroke="#ff9800"/>
+  <text x="215" y="78" text-anchor="middle" class="small">LambdaRuntime</text>
+
+  <text x="215" y="105" text-anchor="middle" class="small danger">persists IR bytecode</text>
+
+  <rect x="30" y="120" width="100" height="30" class="box" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="80" y="140" text-anchor="middle" class="small">COMPILED test</text>
+
+  <path d="M130 135 L170 135" class="arrow" stroke="#34a853"/>
+
+  <rect x="170" y="120" width="90" height="30" class="box" fill="#fff3e0" stroke="#ff9800"/>
+  <text x="215" y="140" text-anchor="middle" class="small">LambdaRuntime</text>
+
+  <text x="215" y="167" text-anchor="middle" class="small danger">loads stale bytecode!</text>
+
+  <!-- After: fixed -->
+  <text x="420" y="48" text-anchor="middle" class="label" font-weight="bold" fill="#34a853">After (fixed)</text>
+
+  <rect x="310" y="58" width="100" height="30" class="box" fill="#fce8e6" stroke="#ea4335"/>
+  <text x="360" y="78" text-anchor="middle" class="small">BYTECODE test</text>
+
+  <path d="M410 73 L440 73" class="arrow" stroke="#ea4335"/>
+
+  <rect x="440" y="58" width="90" height="30" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="485" y="78" text-anchor="middle" class="small">reset cache</text>
+
+  <text x="485" y="105" text-anchor="middle" class="small safe">fresh compilation</text>
+
+  <rect x="310" y="120" width="100" height="30" class="box" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="360" y="140" text-anchor="middle" class="small">COMPILED test</text>
+
+  <path d="M410 135 L440 135" class="arrow" stroke="#34a853"/>
+
+  <rect x="440" y="120" width="90" height="30" class="box" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="485" y="140" text-anchor="middle" class="small">own cache</text>
+
+  <text x="485" y="167" text-anchor="middle" class="small safe">correct javac path</text>
+
+  <!-- Stats -->
+  <rect x="80" y="200" width="400" height="55" class="box" fill="#f8f9fa" stroke="#dadce0"/>
+  <text x="280" y="220" text-anchor="middle" class="label">Without reset: 733 errors, 84 failures</text>
+  <text x="280" y="240" text-anchor="middle" class="label safe">With reset: 0 failures, 15 genuine gaps</text>
+</svg>
