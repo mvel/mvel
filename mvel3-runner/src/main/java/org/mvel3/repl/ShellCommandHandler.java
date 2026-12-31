@@ -164,7 +164,7 @@ public class ShellCommandHandler {
         out.println("  :exit       Exit the REPL");
     }
 
-    static String formatValue(Object value) {
+    public static String formatValue(Object value) {
         if (value instanceof String s) return "\"" + s + "\"";
         return String.valueOf(value);
     }

@@ -23,10 +23,15 @@ public class MvelRunner {
 
         if ("repl".equals(args[0])) {
             try {
+                String ui = parseUiFlag(args, "jline");
                 var shell = new org.mvel3.repl.MvelShell();
-                org.mvel3.repl.ShellFrontend frontend = new JLineView(shell);
+                org.mvel3.repl.ShellFrontend frontend = switch (ui) {
+                    case "jline" -> new JLineView(shell);
+                    case "tamboui" -> new org.mvel3.repl.tamboui.TambouiView(shell);
+                    default -> throw new IllegalArgumentException("Unknown UI: " + ui);
+                };
                 frontend.run();
-            } catch (IOException e) {
+            } catch (Exception e) {
                 System.err.println("REPL error: " + e.getMessage());
                 System.exit(1);
             }
@@ -51,6 +56,16 @@ public class MvelRunner {
             System.exit(1);
         }
     }
+
+    private static String parseUiFlag(String[] args, String defaultUi) {
+        for (int i = 1; i < args.length; i++) {
+            if ("--ui".equals(args[i]) && i + 1 < args.length) {
+                return args[i + 1];
+            }
+        }
+        return defaultUi;
+    }
+
 
     static int run(Path scriptPath, String[] args) throws Exception {
         Path sourceRoot = prepareSourceRoot(scriptPath);
