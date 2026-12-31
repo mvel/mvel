@@ -50,7 +50,6 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
         this.shell          = shell;
         this.commandHandler = commandHandler;
         this.presenter      = presenter;
-        shell.addListener(presenter);
     }
 
     @Override

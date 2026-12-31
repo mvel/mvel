@@ -101,7 +101,12 @@ public class StaticAnalysisAdvisor implements ShellExtension {
     }
 
     private String[] extractIdentifiers(String expression) {
-        return expression.split("[^a-zA-Z0-9_]+");
+        String[]               tokens = expression.split("[^a-zA-Z0-9_]+");
+        java.util.List<String> result = new java.util.ArrayList<>();
+        for (String t : tokens) {
+            if (t.length() >= 2) {result.add(t);}
+        }
+        return result.toArray(new String[0]);
     }
 
     private String findClosest(String target, Set<String> candidates) {
