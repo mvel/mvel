@@ -1,60 +1,76 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-31 — Phase 2 Batch 1 implementation)
+## Last Session (2026-12-31 — Phase 2 Batches 1-4 implementation)
 
-Implemented Batch 1 (Backend Foundation) of the MVEL Shell Phase 2
-plan — all three tasks completed, 157 tests passing.
+Implemented the first four batches of the MVEL Shell Phase 2 plan.
+177 tests passing across the module.
 
 ### What was built
 
-- **Task 1: Data Model Updates**
-  - `Snippet` record gains `createdAt` (Instant) field — 5th position
-  - `SnippetStore.replace` now remove+re-insert for chronological order (R1-02)
-  - `ReplCommand` gains `CONTEXT` and `CONTEXTS` enum values
-  - All existing call sites migrated, all tests updated
+**Batch 1: Backend Foundation (Tasks 1-3)**
+- `Snippet.createdAt` (Instant) — 5th field in record, all call sites migrated
+- `SnippetStore.replace` — remove+re-insert for chronological order (R1-02)
+- `ReplCommand.CONTEXT`/`CONTEXTS` — new enum values
+- `MvelContext` — extracted from ReplSession, fires ShellListener events
+- `MvelShell` — manages named contexts, delegates to active, CopyOnWriteArrayList listeners
+- `ShellListener` — 8 event callbacks with default methods
+- `ContextSnapshot` — immutable record for thread-safe reads
+- `ReplSession` — thin delegate to MvelContext (backward compatible)
+- `ShellFrontend` — interface (`void run() throws Exception`)
+- `ShellCommandOutput` — println/printError/reset/exit interface
+- `ShellCommandHandler` — extracted from JLineReplView, handles all commands
+- `JLineView` (renamed from JLineReplView) — implements ShellFrontend, uses MvelShell
+- `MvelRunner` — updated with `--ui` flag (jline default, tamboui available)
 
-- **Task 2: MvelContext, MvelShell, ShellListener**
-  - `MvelContext` — extracted core logic from ReplSession, fires ShellListener events
-  - `MvelShell` — manages named contexts, delegates to active context, CopyOnWriteArrayList of listeners
-  - `ShellListener` — interface with default methods for snippet/variable/import/context/reset events
-  - `ContextSnapshot` — immutable record for thread-safe state reads
-  - `ReplSession` — now a thin delegate to MvelContext (backward compatible)
-  - ShellListener events fire for: snippetAdded, snippetRemoved, snippetRedefined, variableChanged (R1-09), importAdded, contextCreated, contextSwitched, reset (R1-16)
+**Batch 2: Tamboui Level 1 (Tasks 4-5)**
+- Tamboui 0.4.0 dependency added (`tamboui-toolkit` + `tamboui-jline3-backend`)
+- `TambouiView` — dock-based layout: output panel (60%), state panel (40%), text input at bottom
+- Input history (up/down arrows), command dispatch, context-aware prompt
+- Output lines colored: errors red, input echo cyan bold
 
-- **Task 3: ShellFrontend, ShellCommandHandler, JLineView retrofit**
-  - `ShellFrontend` — interface with `run() throws IOException`
-  - `ShellCommandOutput` — interface with println/printError/reset/exit
-  - `ShellCommandHandler` — extracted from JLineReplView, handles all commands including `:context`/`:contexts`
-  - `JLineReplView` renamed to `JLineView`, implements `ShellFrontend`, takes `MvelShell`, delegates commands
-  - `MvelRunner` updated to use `MvelShell` + `JLineView`
+**Batch 3: Level 2 — State Display (Task 6)**
+- `ShellPresenter` implements ShellListener — chronological snippet tracking
+- `FilterState` — EnumSet-based toggle filtering by SnippetKind
+- `FormattedEntry` — immutable record with display name/value/type, dep highlighting flags
+- Push-based View callbacks for frontend updates
+- TambouiView state panel wired through ShellPresenter with dep highlighting (yellow/magenta)
 
-### Pre-existing build issue resolved
+**Batch 4: Named Contexts (Tasks 8-9)**
+- Context management tested: creation, switching, isolation, events
+- Cross-context references: `ctx::var` resolved via inline substitution in MvelShell.submit()
+- Handles int, long, float, double, string, char, null; unknown contexts fall through
 
-The mvel3-runner module failed to compile before this session started
-(stale mvel3-core jar). Fixed by rebuilding mvel3-core (`mvn install -pl mvel3-core -DskipTests`). The errors were about `parseReplSnippet`, `EvalContext.transparent`, and `ReplSnippetContext` — all resolved by installing the latest core jar.
+### Pre-existing build issue
 
-### Blocker for Batch 2
+mvel3-runner failed to compile before this session (stale mvel3-core jar).
+Fixed by `mvn install -pl mvel3-core -DskipTests`.
 
-The implementation plan specifies Tamboui at version 0.8.0-SNAPSHOT,
-but only 0.4.0 is available locally in `~/.m2/repository/dev/tamboui/`.
-Before starting Batch 2 (Tamboui Level 1 — Basic Eval), need to:
-1. Confirm which Tamboui version to use (0.4.0 or build a newer SNAPSHOT)
-2. Verify the API matches the plan's pseudo-code (`ToolkitApp`, `TextInput`, `Pilot`, `ToolkitTestRunner`, `Layout.horizontal()`, `Constraint`)
-3. Determine the correct Maven coordinates and repository
+### Commits on `issue-500-mvel-repl`
 
-### Artifacts produced
-
-- Plan tasks 1-3 checked off (mentally — plan file not modified per convention)
-- 4 commits on `issue-500-mvel-repl`:
-  - `0c9ad6fba` — Task 1: Snippet.createdAt, SnippetStore.replace, context commands
-  - `9108c1258` — Task 2: MvelContext, MvelShell, ShellListener
-  - `9e2147139` — Task 3: ShellFrontend, ShellCommandHandler, JLineView retrofit
+- `0c9ad6fba` — Task 1: Snippet.createdAt, SnippetStore.replace, context commands
+- `9108c1258` — Task 2: MvelContext, MvelShell, ShellListener
+- `9e2147139` — Task 3: ShellFrontend, ShellCommandHandler, JLineView retrofit
+- `d8e09bd11` — Task 4-5: Tamboui TUI frontend with two-panel layout
+- `e55d9a936` — Task 6: ShellPresenter with filtering, selection, dep highlighting
+- `0495fe79c` — Wire ShellPresenter into TambouiView state panel
+- `a34fa4438` — Context manager tests
+- `ebb094a85` — Cross-context references (ctx::var)
 
 ### Next steps
 
-**Resolve Tamboui version** and start Batch 2 (Tasks 4-5): Tamboui dependency, TambouiView scaffold, PanelManager, ShellPanel with OutputHistory and TextInput.
+**Batch 5: Syntax Highlighting** (Task 10) — progressive highlighting:
+lexer-based instant + async semantic. Requires ANTLR4 lexer integration
+in the runner module.
+
+**Batch 6: Dependencies** (Tasks 11-12) — IdentifierCollector for
+dependency capture, graph overlay in Tamboui.
+
+**Batch 7: VS Code Foundation** (Tasks 13-14) — JSON-RPC kernel protocol,
+VS Code extension scaffold.
+
+**Batch 8: System Verification** (Task 15) — end-to-end integration tests.
 
 ### Queue state
 
 Branch: `issue-500-mvel-repl`
-Active: #500 — mvel-repl (Phase 2 Batch 1 complete, Batch 2 pending Tamboui version)
+Active: #500 — mvel-repl (Phase 2 Batches 1-4 complete, 177 tests passing)
