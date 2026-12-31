@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .label { font-size: 11px; }
+    .small { font-size: 9px; fill: #555; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #555; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .input-box { fill: #e8f4f8; stroke: #4a9ebb; }
+    .core-box { fill: #f0e6ff; stroke: #7b4dba; }
+    .jline-box { fill: #e6f2e6; stroke: #4a8c4a; }
+    .tamboui-box { fill: #fff3e0; stroke: #c77800; }
+    .token-box { fill: #fce4ec; stroke: #c62828; }
+    .shared-box { fill: #f5f5f5; stroke: #888; stroke-dasharray: 4,3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Input -->
+  <rect x="20" y="30" width="140" height="50" class="box input-box"/>
+  <text x="90" y="52" text-anchor="middle" class="title">MVEL Input</text>
+  <text x="90" y="68" text-anchor="middle" class="small">int tax = salary * 0.1</text>
+
+  <!-- Mvel3Lexer -->
+  <rect x="220" y="30" width="140" height="50" class="box core-box"/>
+  <text x="290" y="52" text-anchor="middle" class="title">Mvel3Lexer</text>
+  <text x="290" y="68" text-anchor="middle" class="small">ANTLR4 tokenizer</text>
+
+  <!-- MvelHighlighter -->
+  <rect x="420" y="30" width="150" height="50" class="box core-box"/>
+  <text x="495" y="52" text-anchor="middle" class="title">MvelHighlighter</text>
+  <text x="495" y="68" text-anchor="middle" class="small">token → category</text>
+
+  <!-- Arrows top row -->
+  <path d="M 160 55 L 218 55" class="arrow"/>
+  <path d="M 360 55 L 418 55" class="arrow"/>
+
+  <!-- Token categories -->
+  <rect x="230" y="110" width="330" height="45" class="box token-box"/>
+  <text x="395" y="128" text-anchor="middle" class="label">List&lt;HighlightToken(start, end, category)&gt;</text>
+  <text x="395" y="143" text-anchor="middle" class="small">KEYWORD · MVEL_KEYWORD · STRING · NUMBER · OPERATOR · COMMENT · LITERAL · IDENTIFIER</text>
+
+  <!-- Arrow down from MvelHighlighter to tokens -->
+  <path d="M 495 80 L 495 95 L 395 95 L 395 108" class="arrow"/>
+
+  <!-- Shared core label -->
+  <rect x="210" y="15" width="370" height="150" class="shared-box" fill="none"/>
+  <text x="395" y="12" text-anchor="middle" class="small">shared core (MvelHighlighter)</text>
+
+  <!-- JLine path -->
+  <rect x="40" y="210" width="200" height="55" class="box jline-box"/>
+  <text x="140" y="230" text-anchor="middle" class="title">JLineMvelHighlighter</text>
+  <text x="140" y="248" text-anchor="middle" class="small">AttributedString + styles</text>
+
+  <rect x="40" y="290" width="200" height="40" class="box jline-box"/>
+  <text x="140" y="314" text-anchor="middle" class="label">LineReader (live input)</text>
+
+  <!-- Tamboui path -->
+  <rect x="340" y="210" width="200" height="55" class="box tamboui-box"/>
+  <text x="440" y="230" text-anchor="middle" class="title">HighlightRenderer</text>
+  <text x="440" y="248" text-anchor="middle" class="small">Line / Span + styles</text>
+
+  <rect x="340" y="290" width="200" height="40" class="box tamboui-box"/>
+  <text x="440" y="314" text-anchor="middle" class="label">TambouiView (output echo)</text>
+
+  <!-- Arrows to frontends -->
+  <path d="M 320 155 L 140 155 L 140 208" class="arrow"/>
+  <path d="M 470 155 L 440 155 L 440 208" class="arrow"/>
+
+  <!-- Arrows to renderers -->
+  <path d="M 140 265 L 140 288" class="arrow"/>
+  <path d="M 440 265 L 440 288" class="arrow"/>
+
+  <!-- Frontend labels -->
+  <text x="140" y="195" text-anchor="middle" class="small">JLine frontend</text>
+  <text x="440" y="195" text-anchor="middle" class="small">Tamboui frontend</text>
+</svg>
