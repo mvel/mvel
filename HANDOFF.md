@@ -1,49 +1,53 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-31 — Phase 2 Batches 5-6 implementation)
+## Last Session (2026-12-31 — Phase 2 Batches 7-8 implementation)
 
-Implemented syntax highlighting and dependency tracking for the MVEL Shell.
-235 tests passing across the runner module. Review clean (0 issues filed, 8 notes acknowledged).
+Implemented the kernel protocol server and VS Code extension scaffold,
+then wrote system-level integration tests. 264 tests passing across
+the runner module. All Phase 2 batches (1-8) are complete.
 
 ### What was built
 
-**Batch 5: Syntax Highlighting (Task 10)**
-- `HighlightCategory` — enum: KEYWORD, MVEL_KEYWORD, OPERATOR, STRING, NUMBER, COMMENT, LITERAL, IDENTIFIER, DEFAULT
-- `HighlightToken` — record: (start, end, category)
-- `MvelHighlighter` — core: runs ANTLR4 `Mvel3Lexer`, maps all 150 token types to categories, contiguous coverage
-- `JLineMvelHighlighter` — JLine `Highlighter` adapter: real-time input coloring while typing (blue bold keywords, magenta MVEL keywords, green strings, cyan numbers, yellow operators, dim comments)
-- `HighlightRenderer` — Tamboui adapter: produces `Line` with styled `Span`s per token
-- `TambouiView` refactored from `List<String>` to `List<Element>` for output panel; echoed input rendered as `richText(Text)` with per-token highlighting
-- Guard test: `allLexerTokenTypesCategorized` reflects over `Mvel3Lexer` constants and fails when new grammar tokens aren't mapped — grammar evolution gets highlighting for free
+**Batch 7: VS Code Foundation (Tasks 13-14)**
+- `KernelProtocol` — JSON-RPC 2.0 error codes and constants
+- `KernelServer` — newline-delimited JSON-RPC server over stdio; handles execute, variables, contextCreate, contextSwitch, contextList, loadFile, shutdown; pushes stateUpdate notifications after each execution
+- Wired into `MvelRunner` via `--ui kernel` flag
+- VS Code extension scaffold in `vscode-extension/` (co-located, not separate repo):
+  - `MvelKernel` TypeScript client matching the KernelServer protocol
+  - `MvelNotebookSerializer` for `.mvel-notebook` JSON cell format
+  - `MvelNotebookController` using VS Code Notebook API
+  - `extension.ts` entry point with activation on `mvel3-notebook` type
+  - TypeScript compiles cleanly
 
-**Batch 6: Dependencies (Tasks 11-12)**
-- Fixed `selectedDependencies()`/`selectedDependents()` naming inversion (review note 4 from previous session)
-- `IdentifierCollector` — extracts referenced variable names via ANTLR4 lexer; excludes declared name, matches against known snippet names
-- `MvelContext.recordDependencies()` — wires `IdentifierCollector` into `submit()` for both `handleEval` and `handleMethod`
-- `DependencyGraph` now populated on every snippet submission (was always empty before)
-- `MvelContext.dependenciesOf()` — new method exposing graph queries
-- TambouiView state panel dep highlighting (yellow/magenta) now has real data flowing through
-- 10 integration tests covering the full chain from submit through presenter to display flags
+**Batch 8: System Verification (Task 15)**
+- `ShellIntegrationTest` — 14 end-to-end tests covering the full pipeline:
+  - MvelShell + ShellPresenter (submit, filter, context accumulation)
+  - Multi-context isolation with cross-context references (ctx::var)
+  - Dependency graph population and presenter highlighting
+  - Redefinition with invalidation propagation
+  - Syntax highlighting token coverage and contiguous gap-free spans
+  - Kernel protocol round-trips (execute, variables, contexts, file load)
+  - Multi-request kernel session via BufferedReader with shutdown
+  - Full pipeline: submit → evaluate → observe → reset
+- Made KernelServer.handleRequest, run(BufferedReader), isRunning public (API surface)
 
-### Review notes (acknowledged, not filed)
+### Design decision: extension co-location
 
-1. TambouiView outputElements grows unbounded — pre-existing (old `List<String>` had same issue)
-2. MvelHighlighter creates a new Mvel3Lexer per call — under a millisecond for single-line input
-3. Comment identifiers reach IdentifierCollector loop but are single tokens, not individual IDENTIFIERs — correct behavior
-4. ShellPresenter still mixes entries from all contexts — known gap carried from previous session
-
-### Diary entry
-
-`docs/blog/2026-12-31-mdp09-making-it-see.md` — one lexer powering both features, guard test pattern, naming inversion fix, dependency visualization.
+VS Code extension lives in `vscode-extension/` within the mvel repo rather
+than a separate `mvel/mvel-vscode` repo. The extension is tightly coupled
+to the kernel protocol — protocol changes should land in one commit.
 
 ### Next steps
 
-**Batch 7: VS Code Foundation** (Tasks 13-14) — JSON-RPC kernel protocol,
-VS Code extension scaffold.
+**#810** — splitStatements missing comment/text-block awareness (in queue)
 
-**Batch 8: System Verification** (Task 15) — end-to-end integration tests.
+**#804** — jbang-interactive-shell (next in queue after #500 completes)
+
+**Phase 2 is complete.** #500 covers Phase 1 (minimal REPL) and Phase 2
+(rich console UI). Phases 3-5 (LLM integration, agent mode, notebook
+surface) are future work — file separate issues when ready.
 
 ### Queue state
 
 Branch: `issue-500-mvel-repl`
-Active: #500 — mvel-repl (Phase 2 Batches 1-6 complete, 235 tests passing)
+Active: #500 — mvel-repl (Phase 2 Batches 1-8 complete, 264 tests passing)
