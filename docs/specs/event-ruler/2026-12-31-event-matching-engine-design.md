@@ -36,7 +36,7 @@ match(event) {
   { source: "aws.ec2",
     detail: {
       state: "running" | "initializing",
-      cCount: > 0 && <= 5,
+      cCount: value > 0 && value <= 5,
       sourceIp: cidr("10.0.0.0/24")
     }
   }
@@ -51,7 +51,7 @@ nested structure. Field predicates use MVEL expression syntax:
 | `"running"` | Exact string match | Trie |
 | `"running" \| "stopped"` | OR of exact matches | Trie (multiple entries) |
 | `prefix("m5.")` | String prefix | Trie (prefix transitions) |
-| `> 0 && <= 5` | Numeric range (half-binary) | Alpha network |
+| `value > 0 && value <= 5` | Numeric range | Alpha network |
 | `cidr("10.0.0.0/24")` | CIDR block | Alpha network |
 | `matches("^A.*")` | Regex | Alpha network |
 | Arbitrary MVEL expression | Computed predicate | Compiled expression node |
@@ -326,7 +326,7 @@ Set<MyRuleType> matches = matcher.match(event);
 - `switch` integration for structural cases
 - Rule deletion
 - Concurrent read/write thread safety
-- Half-binary expression syntax (grammar change needed)
+- Half-binary expression syntax in pattern predicates (grammar change needed)
 
 ## Performance Target
 
