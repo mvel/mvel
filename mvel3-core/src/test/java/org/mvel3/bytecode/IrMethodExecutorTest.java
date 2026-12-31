@@ -1,0 +1,252 @@
+package org.mvel3.bytecode;
+
+import org.junit.jupiter.api.Test;
+import org.mvel3.bytecode.ir.Ir;
+import org.objectweb.asm.Type;
+
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class IrMethodExecutorTest {
+
+    private IrMethodExecutor executor(int frameSize) {
+        return new IrMethodExecutor(new IrRuntime(
+                frameSize, getClass().getClassLoader(), new ConcurrentHashMap<>()));
+    }
+
+    private static Ir.Const c(int v) { return new Ir.Const(v, Type.INT_TYPE); }
+    private static Ir.Const c(long v) { return new Ir.Const(v, Type.LONG_TYPE); }
+    private static Ir.Const c(double v) { return new Ir.Const(v, Type.DOUBLE_TYPE); }
+    private static Ir.Const c(boolean v) { return new Ir.Const(v, Type.BOOLEAN_TYPE); }
+    private static Ir.Const cStr(String v) { return new Ir.Const(v, Type.getType(String.class)); }
+
+    // === Const ===
+
+    @Test void constInteger() {
+        assertThat(executor(0).eval(c(42))).isEqualTo(42);
+    }
+
+    @Test void constString() {
+        assertThat(executor(0).eval(cStr("hello"))).isEqualTo("hello");
+    }
+
+    @Test void constNull() {
+        assertThat(executor(0).eval(new Ir.Const(null, Type.getType(Object.class)))).isNull();
+    }
+
+    @Test void constLong() {
+        assertThat(executor(0).eval(c(99L))).isEqualTo(99L);
+    }
+
+    @Test void constDouble() {
+        assertThat(executor(0).eval(c(3.14))).isEqualTo(3.14);
+    }
+
+    // === LocalLoad / LocalStore ===
+
+    @Test void localLoadReturnsFrameValue() {
+        var exec = executor(2);
+        exec.runtime().frame()[1] = "value";
+        var local = new Ir.Local("x", Type.getType(String.class), 1, false);
+        assertThat(exec.eval(new Ir.LocalLoad(local))).isEqualTo("value");
+    }
+
+    @Test void localStoreWritesAndReturns() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 1, false);
+        var store = new Ir.LocalStore(local, c(7));
+        assertThat(exec.eval(store)).isEqualTo(7);
+        assertThat(exec.runtime().frame()[1]).isEqualTo(7);
+    }
+
+    // === LocalInc ===
+
+    @Test void localIncPreIncrement() {
+        var exec = executor(2);
+        var local = new Ir.Local("i", Type.INT_TYPE, 0, false);
+        exec.runtime().frame()[0] = 5;
+        assertThat(exec.eval(new Ir.LocalInc(local, 1, false))).isEqualTo(6);
+        assertThat(exec.runtime().frame()[0]).isEqualTo(6);
+    }
+
+    @Test void localIncPostIncrement() {
+        var exec = executor(2);
+        var local = new Ir.Local("i", Type.INT_TYPE, 0, false);
+        exec.runtime().frame()[0] = 5;
+        assertThat(exec.eval(new Ir.LocalInc(local, 1, true))).isEqualTo(5);
+        assertThat(exec.runtime().frame()[0]).isEqualTo(6);
+    }
+
+    @Test void localIncDecrement() {
+        var exec = executor(2);
+        var local = new Ir.Local("i", Type.INT_TYPE, 0, false);
+        exec.runtime().frame()[0] = 10;
+        assertThat(exec.eval(new Ir.LocalInc(local, -1, false))).isEqualTo(9);
+    }
+
+    // === Binary ===
+
+    @Test void binaryAddInts() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.ADD, c(3), c(4), Type.INT_TYPE))).isEqualTo(7);
+    }
+
+    @Test void binaryAddLongs() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.ADD, c(3L), c(4L), Type.LONG_TYPE))).isEqualTo(7L);
+    }
+
+    @Test void binarySubInts() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.SUB, c(10), c(3), Type.INT_TYPE))).isEqualTo(7);
+    }
+
+    @Test void binaryMulDivRem() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.MUL, c(6), c(7), Type.INT_TYPE))).isEqualTo(42);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.DIV, c(10), c(3), Type.INT_TYPE))).isEqualTo(3);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.REM, c(10), c(3), Type.INT_TYPE))).isEqualTo(1);
+    }
+
+    @Test void binaryBitwiseOps() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.AND, c(0b1100), c(0b1010), Type.INT_TYPE))).isEqualTo(0b1000);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.OR, c(0b1100), c(0b1010), Type.INT_TYPE))).isEqualTo(0b1110);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.XOR, c(0b1100), c(0b1010), Type.INT_TYPE))).isEqualTo(0b0110);
+    }
+
+    @Test void binaryShiftOps() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.SHL, c(1), c(3), Type.INT_TYPE))).isEqualTo(8);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.SHR, c(8), c(2), Type.INT_TYPE))).isEqualTo(2);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.USHR, c(-1), c(28), Type.INT_TYPE))).isEqualTo(15);
+    }
+
+    @Test void binaryDoubleArithmetic() {
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.ADD, c(1.5), c(2.5), Type.DOUBLE_TYPE))).isEqualTo(4.0);
+        assertThat(executor(0).eval(new Ir.Binary(Ir.BinaryOp.MUL, c(3.0), c(2.0), Type.DOUBLE_TYPE))).isEqualTo(6.0);
+    }
+
+    // === Unary ===
+
+    @Test void unaryNegInt() {
+        assertThat(executor(0).eval(new Ir.Unary(Ir.UnaryOp.NEG, c(5)))).isEqualTo(-5);
+    }
+
+    @Test void unaryNegDouble() {
+        assertThat(executor(0).eval(new Ir.Unary(Ir.UnaryOp.NEG, c(3.14)))).isEqualTo(-3.14);
+    }
+
+    @Test void unaryBitNot() {
+        assertThat(executor(0).eval(new Ir.Unary(Ir.UnaryOp.BIT_NOT, c(0)))).isEqualTo(-1);
+    }
+
+    // === Compare ===
+
+    @Test void compareEqInts() {
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.EQ, c(5), c(5)))).isEqualTo(true);
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.EQ, c(5), c(6)))).isEqualTo(false);
+    }
+
+    @Test void compareNeInts() {
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.NE, c(5), c(6)))).isEqualTo(true);
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.NE, c(5), c(5)))).isEqualTo(false);
+    }
+
+    @Test void compareLtInts() {
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.LT, c(3), c(5)))).isEqualTo(true);
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.LT, c(5), c(3)))).isEqualTo(false);
+    }
+
+    @Test void compareLeGeGt() {
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.LE, c(3), c(3)))).isEqualTo(true);
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.GE, c(3), c(3)))).isEqualTo(true);
+        assertThat(executor(0).eval(new Ir.Compare(Ir.CompareOp.GT, c(5), c(3)))).isEqualTo(true);
+    }
+
+    // === And / Or / Not ===
+
+    @Test void andShortCircuits() {
+        assertThat(executor(0).eval(new Ir.And(c(false), c(true)))).isEqualTo(false);
+        assertThat(executor(0).eval(new Ir.And(c(true), c(true)))).isEqualTo(true);
+    }
+
+    @Test void orShortCircuits() {
+        assertThat(executor(0).eval(new Ir.Or(c(true), c(false)))).isEqualTo(true);
+        assertThat(executor(0).eval(new Ir.Or(c(false), c(false)))).isEqualTo(false);
+    }
+
+    @Test void notInverts() {
+        assertThat(executor(0).eval(new Ir.Not(c(true)))).isEqualTo(false);
+        assertThat(executor(0).eval(new Ir.Not(c(false)))).isEqualTo(true);
+    }
+
+    // === Conditional ===
+
+    @Test void conditionalTrue() {
+        assertThat(executor(0).eval(new Ir.Conditional(
+                c(true), cStr("yes"), cStr("no"), Type.getType(String.class)))).isEqualTo("yes");
+    }
+
+    @Test void conditionalFalse() {
+        assertThat(executor(0).eval(new Ir.Conditional(
+                c(false), cStr("yes"), cStr("no"), Type.getType(String.class)))).isEqualTo("no");
+    }
+
+    // === Cast ===
+
+    @Test void castIntToLong() {
+        var cast = new Ir.Cast(c(42), Type.LONG_TYPE);
+        assertThat(executor(0).eval(cast)).isEqualTo(42L);
+    }
+
+    @Test void castDoubleToInt() {
+        var cast = new Ir.Cast(c(3.9), Type.INT_TYPE);
+        assertThat(executor(0).eval(cast)).isEqualTo(3);
+    }
+
+    @Test void castIntToDouble() {
+        var cast = new Ir.Cast(c(5), Type.DOUBLE_TYPE);
+        assertThat(executor(0).eval(cast)).isEqualTo(5.0);
+    }
+
+    // === Statements ===
+
+    @Test void exprStmtEvaluatesAndDiscards() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 0, false);
+        var stmt = new Ir.ExprStmt(new Ir.LocalStore(local, c(42)));
+        assertThat(exec.exec(stmt).isNormal()).isTrue();
+        assertThat(exec.runtime().frame()[0]).isEqualTo(42);
+    }
+
+    @Test void localDeclInitializesSlot() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 0, false);
+        var decl = new Ir.LocalDecl(local, c(99));
+        assertThat(exec.exec(decl).isNormal()).isTrue();
+        assertThat(exec.runtime().frame()[0]).isEqualTo(99);
+    }
+
+    @Test void returnCarriesValue() {
+        var ret = new Ir.Return(c(42));
+        Signal signal = executor(0).exec(ret);
+        assertThat(signal).isInstanceOf(Signal.Returning.class);
+        assertThat(((Signal.Returning) signal).value()).isEqualTo(42);
+    }
+
+    @Test void blockExecutesInOrder() {
+        var exec = executor(2);
+        var local = new Ir.Local("x", Type.INT_TYPE, 0, false);
+        var block = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.LocalStore(local, c(1))))
+                .add(new Ir.ExprStmt(new Ir.LocalStore(local, c(2))));
+        assertThat(exec.execBlock(block).isNormal()).isTrue();
+        assertThat(exec.runtime().frame()[0]).isEqualTo(2);
+    }
+
+    @Test void blockPropagatesReturn() {
+        var block = new Ir.Block()
+                .add(new Ir.Return(c(42)))
+                .add(new Ir.ExprStmt(c(99)));
+        Signal signal = executor(0).execBlock(block);
+        assertThat(signal).isInstanceOf(Signal.Returning.class);
+        assertThat(((Signal.Returning) signal).value()).isEqualTo(42);
+    }
+}
