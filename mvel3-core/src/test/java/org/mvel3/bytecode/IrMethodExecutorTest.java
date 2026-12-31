@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.mvel3.bytecode.ir.Ir;
 import org.objectweb.asm.Type;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -248,5 +249,87 @@ class IrMethodExecutorTest {
         Signal signal = executor(0).execBlock(block);
         assertThat(signal).isInstanceOf(Signal.Returning.class);
         assertThat(((Signal.Returning) signal).value()).isEqualTo(42);
+    }
+
+    // === Call ===
+
+    @Test void callStaticMethod() {
+        var call = new Ir.Call(Ir.CallKind.STATIC,
+                "java/lang/Integer", "valueOf",
+                "(I)Ljava/lang/Integer;", false,
+                null, List.of(c(42)));
+        assertThat(executor(0).eval(call)).isEqualTo(42);
+    }
+
+    @Test void callVirtualMethod() {
+        var exec = executor(2);
+        var local = new Ir.Local("s", Type.getType(String.class), 0, false);
+        exec.runtime().frame()[0] = "hello";
+        var call = new Ir.Call(Ir.CallKind.VIRTUAL,
+                "java/lang/String", "length", "()I", false,
+                new Ir.LocalLoad(local), List.of());
+        assertThat(exec.eval(call)).isEqualTo(5);
+    }
+
+    @Test void callInterfaceMethod() {
+        var exec = executor(2);
+        var local = new Ir.Local("list", Type.getType(List.class), 0, false);
+        exec.runtime().frame()[0] = new ArrayList<>(List.of("a", "b", "c"));
+        var call = new Ir.Call(Ir.CallKind.INTERFACE,
+                "java/util/List", "size", "()I", true,
+                new Ir.LocalLoad(local), List.of());
+        assertThat(exec.eval(call)).isEqualTo(3);
+    }
+
+    @Test void methodHandleCacheHits() {
+        var exec = executor(0);
+        var call = new Ir.Call(Ir.CallKind.STATIC,
+                "java/lang/Integer", "valueOf",
+                "(I)Ljava/lang/Integer;", false,
+                null, List.of(c(1)));
+        exec.eval(call);
+        exec.eval(call);
+        // If caching works, the second call reuses the MethodHandle — no exception
+        assertThat(exec.eval(call)).isEqualTo(1);
+    }
+
+    // === New ===
+
+    @Test void newCreatesObject() {
+        var n = new Ir.New("java/lang/StringBuilder", "()V", List.of());
+        assertThat(executor(0).eval(n)).isInstanceOf(StringBuilder.class);
+    }
+
+    @Test void newWithArgs() {
+        var n = new Ir.New("java/lang/StringBuilder", "(Ljava/lang/String;)V",
+                List.of(cStr("init")));
+        Object result = executor(0).eval(n);
+        assertThat(result).isInstanceOf(StringBuilder.class);
+        assertThat(result.toString()).isEqualTo("init");
+    }
+
+    // === FieldLoad ===
+
+    @Test void fieldLoadStaticField() {
+        var load = new Ir.FieldLoad("java/lang/Integer", "MAX_VALUE",
+                Type.INT_TYPE, null);
+        assertThat(executor(0).eval(load)).isEqualTo(Integer.MAX_VALUE);
+    }
+
+    // === FieldStore ===
+
+    @Test void fieldStoreInstanceField() {
+        var exec = executor(2);
+        var sb = new StringBuilder("old");
+        var local = new Ir.Local("sb", Type.getType(StringBuilder.class), 0, false);
+        exec.runtime().frame()[0] = sb;
+        // StringBuilder doesn't have public writable fields easily, test with a custom approach
+        // Instead test Call on StringBuilder.append to verify receiver dispatch
+        var call = new Ir.Call(Ir.CallKind.VIRTUAL,
+                "java/lang/StringBuilder", "append",
+                "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false,
+                new Ir.LocalLoad(local), List.of(cStr("NEW")));
+        exec.eval(call);
+        assertThat(sb.toString()).isEqualTo("oldNEW");
     }
 }

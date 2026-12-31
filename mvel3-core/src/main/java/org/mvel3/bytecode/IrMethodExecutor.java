@@ -3,6 +3,8 @@ package org.mvel3.bytecode;
 import org.mvel3.bytecode.ir.Ir;
 import org.objectweb.asm.Type;
 
+import java.lang.invoke.MethodHandle;
+
 public final class IrMethodExecutor {
 
     private final IrRuntime runtime;
@@ -43,6 +45,14 @@ public final class IrMethodExecutor {
             return toBoolean(eval(c.condition)) ? eval(c.whenTrue) : eval(c.whenFalse);
         } else if (e instanceof Ir.Cast c) {
             return evalCast(eval(c.operand), c.operand.type, c.type);
+        } else if (e instanceof Ir.Call call) {
+            return evalCall(call);
+        } else if (e instanceof Ir.New n) {
+            return evalNew(n);
+        } else if (e instanceof Ir.FieldLoad f) {
+            return evalFieldLoad(f);
+        } else if (e instanceof Ir.FieldStore f) {
+            return evalFieldStore(f);
         }
         throw new UnsupportedOperationException("Unsupported expression: " + e.getClass().getSimpleName());
     }
@@ -268,5 +278,79 @@ public final class IrMethodExecutor {
         if (value instanceof Boolean b) return b;
         if (value instanceof Number n) return n.intValue() != 0;
         return value != null;
+    }
+
+    // --- call, new, fields ---
+
+    private Object evalCall(Ir.Call call) {
+        try {
+            MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
+            Object[] evalArgs = evalArgs(call.args);
+            if (call.kind == Ir.CallKind.STATIC) {
+                return handle.invokeWithArguments(evalArgs);
+            } else {
+                Object receiver = eval(call.receiver);
+                Object[] allArgs = new Object[evalArgs.length + 1];
+                allArgs[0] = receiver;
+                System.arraycopy(evalArgs, 0, allArgs, 1, evalArgs.length);
+                return handle.invokeWithArguments(allArgs);
+            }
+        } catch (Throwable t) {
+            if (t instanceof RuntimeException re) throw re;
+            if (t instanceof Error err) throw err;
+            throw new RuntimeException(t);
+        }
+    }
+
+    private Object evalNew(Ir.New n) {
+        try {
+            MethodHandle handle = runtime.resolveConstructor(n.owner, n.descriptor);
+            Object[] evalArgs = evalArgs(n.args);
+            return handle.invokeWithArguments(evalArgs);
+        } catch (Throwable t) {
+            if (t instanceof RuntimeException re) throw re;
+            if (t instanceof Error err) throw err;
+            throw new RuntimeException(t);
+        }
+    }
+
+    private Object evalFieldLoad(Ir.FieldLoad f) {
+        try {
+            MethodHandle handle = runtime.resolveFieldGetter(f.owner, f.name);
+            if (f.receiver == null) {
+                return handle.invoke();
+            } else {
+                return handle.invoke(eval(f.receiver));
+            }
+        } catch (Throwable t) {
+            if (t instanceof RuntimeException re) throw re;
+            if (t instanceof Error err) throw err;
+            throw new RuntimeException(t);
+        }
+    }
+
+    private Object evalFieldStore(Ir.FieldStore f) {
+        try {
+            MethodHandle handle = runtime.resolveFieldSetter(f.owner, f.name);
+            Object value = eval(f.value);
+            if (f.receiver == null) {
+                handle.invoke(value);
+            } else {
+                handle.invoke(eval(f.receiver), value);
+            }
+            return value;
+        } catch (Throwable t) {
+            if (t instanceof RuntimeException re) throw re;
+            if (t instanceof Error err) throw err;
+            throw new RuntimeException(t);
+        }
+    }
+
+    private Object[] evalArgs(java.util.List<Ir.Expr> args) {
+        Object[] result = new Object[args.size()];
+        for (int i = 0; i < args.size(); i++) {
+            result[i] = eval(args.get(i));
+        }
+        return result;
     }
 }
