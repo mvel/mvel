@@ -5,13 +5,13 @@ date: 2026-12-31
 entry_type: note
 subtype: diary
 projects: [mvel/mvel]
-tags: [bytecode, irbuilder, enum, switch, tri-mode]
+tags: [bytecode, irbuilder, enum, switch, tri-mode, constants, interfaces]
 series: issue-805-close-irbuilder-fallback-gaps
 ---
 
 # Closing the Fallback Gaps
 
-The tri-mode TCK surfaced 15 constructs that IrBuilder can't compile — where the bytecode backend catches `UnsupportedConstructException` and falls back to javac. This session started closing them. Five down, ten to go.
+The tri-mode TCK surfaced 15 constructs that IrBuilder can't compile — where the bytecode backend catches `UnsupportedConstructException` and falls back to javac. Two sessions on this branch brought that down to five.
 
 The first thing I had to do was land 119 commits from `issue-500-mvel-repl` onto main. That branch had accumulated the REPL, the tri-mode TCK, bytecode record support, sealed types, and a CVE fix across months of work. Without it on main, the new branch couldn't even see the errors it was meant to fix. Squash-merged, resolved five conflicts, stamped the branch.
 
@@ -35,12 +35,38 @@ Three smaller fixes fell out of the enum work. `getEnumConstants()` returns null
 
 The last fix was switch expressions with mixed types. `var grade = switch (onHand) { case 5 -> 'm'; default -> 0; }` — char and int in the same switch. The common type calculator only knew about int, long, float, and double. Adding char was straightforward, but the semantics are subtle: when an int constant fits in a char, the common type stays char. When it doesn't, it widens to int. And for `var stock = switch (x) { case 5 -> 1; default -> "none"; }` — int and String — the common type is Object with boxing.
 
+## Reading Constants from Class Files
+
+The ternary narrowing gap turned out to be about information the IrBuilder already had — just not from external classes. When javac sees `5 > 3 ? Desk.WIDTH : 'a'`, it knows `WIDTH` is 98 (a compile-time constant), knows 98 fits in a char, and narrows the result type to char. IrBuilder could already do this for script-defined constants through `findConstants`, but for external classes like `Desk` or `Character`, it only knew the field *might* be a constant — not its value. So `numericWithConstant` threw.
+
+The fix reads the ConstantValue attribute straight from the class file. Every `static final` field that's a compile-time constant has this attribute in the bytecode — it's how javac communicates constant values across compilation units. The interpreter's `Constants` class was already doing exactly this. I added `resolveExternalConstants` to IrBuilder: on first access to any field of an external class, it reads all ConstantValue entries via ASM ClassReader, populates `fieldConstants`, and marks the class in `withKnownConstants`. After that, `mayBeConstant` returns false for non-constant finals — the right answer, not a guess.
+
+One wrinkle: ASM rejects class files from newer JDKs than it supports. The JDK's own classes (like `Character`) might have a version ASM hasn't seen. But the ConstantValue attribute hasn't changed format since Java 1.0 — the bytes are the same, only the version header differs. `patchClassFileVersion` caps the version to V21 before reading, same trick the interpreter uses.
+
+## Interfaces and the isInterface Flag
+
+A test with generic interfaces and default methods — `Rule<T>` with a `not()` that returns a lambda — produced an `IncompatibleClassChangeError` about `CONSTANT_MethodRef` versus `CONSTANT_InterfaceMethodRef`. The JVM is strict about this: when a method handle points to a method on an interface, the constant pool entry must use the interface variant.
+
+Three places in IrBuilder create `Handle` objects with `cls.name` as the owner: lambda bodies, array-creation method references, and method-reference forwarding stubs. All three hardcoded `isInterface = false`. When `cls` is a script-defined interface, all three are wrong.
+
+The fix checks `(cls.access & ACC_INTERFACE) != 0` and passes it through. But fixing the Handle wasn't enough — the lambda body called `allows(value)` on `this`, which is the `Rule` interface. The call used `INVOKEVIRTUAL`, which the JVM rejects for interface receivers. The same `onThis` branch in the method call builder also hardcoded `Ir.CallKind.VIRTUAL` and `false` for `ownerIsInterface`. Now it checks the access flags of the ClassContext's definition.
+
+## Teaching IrBuilder About Local Types
+
+The deepest gap was symbol resolution. When a script defines `interface Greeter { ... }` and then writes `Greeter.of("Ann")` or `Greeter.END`, the symbol solver can't resolve `Greeter` — it only knows about classes on the classpath. IrBuilder already tracked local types through `classNamedInMethod` (using `scope.classes` in the method context), but the method call and field access paths never consulted it.
+
+For method calls, the fix was in `namedClass`, which resolves a scope expression to a `Class<?>` for `callBySignature`. It already tried `classNamed(text)` to load the class by name from the hierarchy — but script-defined types have internal names like `GeneratorEvaluator___0$1Greeter`, not `Greeter`. Adding a fallback to `classNamedInMethod` connects the simple name to the stub.
+
+For field access, there was a complication. The solver sometimes *does* resolve `Greeter.END` — to some field declaration — but gets the flags wrong. The resolved declaration claims the field isn't static, so IrBuilder takes the non-static branch and tries to evaluate `Greeter` as a scope expression, which fails. The fix wraps the solver's resolution in a try-catch: if it throws for a scope that matches a local class, the local class lookup takes over and resolves the field via reflection on the stub.
+
+![IrBuilder name resolution for local types](images/irbuilder-local-type-resolution.svg)
+
 ## What Remains
 
 ![IrBuilder gap progress](images/irbuilder-gap-progress.svg)
 
-Ten errors remain. The deepest problem is symbol resolution for script-defined types. When MVEL compiles `interface I { int X = 98; } Object o = I.X;`, the bytecode builder tries to resolve `I` through JavaParser's symbol solver — which knows nothing about types defined within the same script. The same issue blocks `Greeter.of("Ann")`, `Account.this`, and any static access on a local type.
+Five errors remain. The constant narrowing and symbol resolution gaps that looked deepest are mostly closed — the remaining five are genuinely distinct features.
 
-The constant narrowing gaps are self-contained — ternary expressions where one branch is a narrowing constant and the other is a char. Pattern matching in switch (`case A a -> a.v`) and generic type parameter resolution (`new T<X>()`) are each individual features that need their own implementations. They're real gaps, but they're bounded.
+Inner class qualified access (`Account.Card` as a type, `Account.this` as a receiver) needs `classNamedInMethod` wired into the type resolution path, not just the expression path. Generic type parameters (`new T<X>()`, resolving `a.v` through bounds) need deeper solver integration. Pattern matching in switch (`case A a -> a.v`) needs IR support for type test patterns. Lambda argument type inference (overload resolution when a lambda produces an argument of unknown type) is a solver limitation.
 
-The symbol resolution issue isn't bounded. It's a design question about how much of JavaParser's type system the bytecode backend should replicate versus intercept.
+Each is bounded. None has the cross-cutting character of the symbol resolution problem that's now mostly handled.

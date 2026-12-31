@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" font-family="system-ui,-apple-system,sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#334155" stroke-width="1.2"/>
+    </marker>
+    <marker id="arrG" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#16a34a" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="340" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#1e293b">Name Resolution for Script-Defined Types</text>
+
+  <!-- Source expression -->
+  <rect x="20" y="44" width="180" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="110" y="66" text-anchor="middle" font-weight="500" fill="#334155">Greeter.of("Ann")</text>
+
+  <!-- Arrow to solver -->
+  <line x1="200" y1="62" x2="240" y2="62" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- Symbol solver -->
+  <rect x="244" y="44" width="160" height="36" rx="6" fill="#fef3c7" stroke="#d97706"/>
+  <text x="324" y="66" text-anchor="middle" fill="#92400e">Symbol Solver</text>
+
+  <!-- Solver throws -->
+  <line x1="324" y1="80" x2="324" y2="110" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="380" y="100" font-size="11" fill="#dc2626">UnsolvedSymbolException</text>
+
+  <!-- callBySignature -->
+  <rect x="244" y="114" width="160" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="324" y="136" text-anchor="middle" fill="#334155">callBySignature()</text>
+
+  <!-- Arrow to namedClass -->
+  <line x1="324" y1="150" x2="324" y2="176" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- namedClass -->
+  <rect x="244" y="180" width="160" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="324" y="202" text-anchor="middle" fill="#334155">namedClass(scope)</text>
+
+  <!-- Arrow to classNamed -->
+  <line x1="324" y1="216" x2="324" y2="242" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- classNamed -->
+  <rect x="244" y="246" width="160" height="36" rx="6" fill="#fef3c7" stroke="#d97706"/>
+  <text x="324" y="263" text-anchor="middle" font-size="12" fill="#92400e">classNamed("Greeter")</text>
+  <text x="324" y="277" text-anchor="middle" font-size="10" fill="#92400e">hierarchy.load → null</text>
+
+  <!-- Arrow to new fallback -->
+  <line x1="404" y1="264" x2="460" y2="264" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrG)"/>
+  <text x="432" y="256" font-size="10" fill="#16a34a" font-weight="500">NEW</text>
+
+  <!-- classNamedInMethod -->
+  <rect x="464" y="246" width="196" height="36" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="562" y="263" text-anchor="middle" font-size="12" fill="#166534">classNamedInMethod("Greeter")</text>
+  <text x="562" y="277" text-anchor="middle" font-size="10" fill="#166534">scope.classes → stub</text>
+
+  <!-- Arrow down to result -->
+  <line x1="562" y1="282" x2="562" y2="308" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrG)"/>
+
+  <!-- Result -->
+  <rect x="464" y="296" width="196" height="30" rx="6" fill="#bbf7d0" stroke="#16a34a"/>
+  <text x="562" y="315" text-anchor="middle" font-weight="500" fill="#166534">Class&lt;?&gt; stub → overloads.choose()</text>
+
+  <!-- Field access path (right side) -->
+  <rect x="20" y="114" width="180" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="110" y="136" text-anchor="middle" font-weight="500" fill="#334155">Greeter.END</text>
+
+  <!-- Arrow to fieldAccess -->
+  <line x1="110" y1="150" x2="110" y2="176" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- fieldAccess -->
+  <rect x="20" y="180" width="180" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="110" y="202" text-anchor="middle" fill="#334155">fieldAccess(f)</text>
+
+  <!-- Arrow to local class check -->
+  <line x1="110" y1="216" x2="110" y2="246" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrG)"/>
+  <text x="60" y="236" font-size="10" fill="#16a34a" font-weight="500">NEW</text>
+
+  <!-- Local class field lookup -->
+  <rect x="10" y="246" width="200" height="50" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="110" y="265" text-anchor="middle" font-size="12" fill="#166534">classNamedInMethod → stub</text>
+  <text x="110" y="280" text-anchor="middle" font-size="12" fill="#166534">fieldOf(stub, "END")</text>
+  <text x="110" y="292" text-anchor="middle" font-size="10" fill="#166534">fieldConstants → Ir.Const</text>
+</svg>
