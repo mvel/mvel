@@ -1,46 +1,68 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-30 — REPL Phase 1 complete)
+## Last Session (2026-12-31 — Phase 2 design and planning)
 
-Implemented the `:load` command, completing Phase 1 of the MVEL REPL (#500).
+Brainstormed and designed the MVEL Shell Phase 2 architecture, evolving
+the Phase 1 REPL into a multi-viewed notebook architecture. Produced a
+comprehensive spec (26 decisions) and implementation plan (15 tasks,
+8 batches).
 
-### What was built
+### What was designed
 
-- **`LoadResult` record** — reports loaded count and error list
-- **`ReplSession.loadJson(Path)`** — parses JSON object via Jackson, injects key-value pairs as session variables
-- **`ReplSession.loadMvel(Path)`** — splits `.mvel` file into statements (brace-depth/string-aware), executes each via `submit()`, continues past errors with line-numbered reporting
-- **`ReplSession.loadFile(Path)`** — routes by extension (`.json` or `.mvel`)
-- **`splitStatements()`** — character-walking splitter tracking brace depth, string literals, and line numbers
-- **`JLineReplView.handleLoad()`** — wired to call `session.loadFile()` with result display
-- **20 tests** in `ReplLoadTest` — JSON seeding, MVEL execution, error handling, merge behavior, edge cases
+- **Unified backend:** ReplSession → MvelShell with ContextManager
+  supporting 1..n named MvelContexts. Qualified cross-context
+  references via `ctx::var` syntax.
+- **Four-layer reuse:** MvelShell (eval) → ShellPresenter (presentation
+  logic) → Page model (CaseHub Pages rendering spec) → Frontend renderer
+- **Three frontends in parallel:** JLine (retrofit), Tamboui (new),
+  VS Code notebook (new). Developed in horizontal increments — each
+  feature level across all three before going deeper.
+- **Tamboui UI:** PanelManager with dynamic add/remove, shell panel
+  (output + TextInput), state panel (toggle pills + chronological
+  snippet list), dependency graph overlay (Ctrl+G), progressive syntax
+  highlighting (lexer instant → parser async).
+- **VS Code extension:** Notebook API with MvelShell as kernel process
+  (JSON-RPC over stdio), variable inspector sidebar, dependency webview.
+- **CaseHub Pages rendering:** Declarative component tree as universal
+  output format, capability profiles per renderer, three-tier rendering
+  (native / preview+link / link only).
 
-### Review findings
+### Future directions captured (not Phase 2 scope)
 
-- **Comment/text block gaps in `splitStatements`** — filed as #810, queued. Low impact for Phase 1 (ANTLR catches downstream), matters when REPL becomes a script runner.
-- **Dead ternary** in string detection — fixed and committed.
+- Interactive tutorials: MVEL scripts driving the shell with narration
+  panel, chapters/sections/steps from CaseHub playbook prior art
+- CaseHub LLM integration: NLP for voice/text, connectors for TTS/STT,
+  peered Tambouis for multi-surface coordination
+- MVEL as playbook source for CaseHub NLP catalogs
+- Live dashboards as catalog entries
+- Ad-hoc LLM agent management via the shell
 
-### Phase 1 status
+### Design review findings
 
-All Phase 1 spec items from #500 are complete:
-- Persistent `EvalContext` across inputs
-- Snippet model with dependency graph and impact analysis
-- JLine3 view with all commands (`:vars`, `:methods`, `:types`, `:imports`, `:snippets`, `:remove`, `:deps`, `:load`, `:reset`, `:help`, `:exit`)
-- Multi-line input, history
-- Error display with source position
-- File loading (JSON and MVEL)
+17 findings from light review (R1-01 to R1-17), incorporated into the
+implementation plan's global constraints. Key items:
+- R1-01: `::` grammar resolved at semantic level, not grammar change
+- R1-02: SnippetStore.replace must remove+re-insert for chronological order
+- R1-03: Clear dependency graph edges before re-add on redefinition
+- R1-04: Add :context/:contexts to ShellCommandHandler
+- R1-09: Fire onVariableChanged for STATEMENT reassignments (diff before/after)
+
+### Artifacts produced
+
+- **Spec:** `.notes/specs/issue-500-mvel-repl/2026-12-31-phase2-tamboui-console-design.md`
+- **Decisions:** `.notes/specs/issue-500-mvel-repl/decisions.md` (D1-D26)
+- **Plan:** `.notes/plans/2026-12-31-mvel-shell-phase2.md` (15 tasks, 8 batches)
+- **Diary:** `docs/blog/2026-12-31-mdp07-the-notebook-that-isnt.md`
+- **Memory:** `project_mvel_shell_vision.md` — vision captured for future sessions
+
+### Next steps
+
+**Execute the implementation plan.** Start with Batch 1 (Backend
+Foundation): data model updates, MvelContext + MvelShell + ShellListener,
+ShellFrontend + ShellCommandHandler + JLineView retrofit. The plan is
+self-contained at `.notes/plans/2026-12-31-mvel-shell-phase2.md`.
 
 ### Queue state
 
 Branch: `issue-500-mvel-repl`
-Active: #500 — mvel-repl (Phase 1 done, Phases 2–5 remain)
-
-Queue (remaining open items after #500):
-- #810 — splitStatements comment/textblock gaps (new, queued)
-
-### Key files modified this session
-
-- `mvel3-runner/src/main/java/org/mvel3/repl/LoadResult.java` (new)
-- `mvel3-runner/src/main/java/org/mvel3/repl/ReplSession.java` (loadJson, loadMvel, loadFile, splitStatements)
-- `mvel3-runner/src/main/java/org/mvel3/repl/JLineReplView.java` (handleLoad wired)
-- `mvel3-runner/src/test/java/org/mvel3/repl/ReplLoadTest.java` (new, 20 tests)
-- `mvel3-runner/src/test/resources/repl/` (5 test resource files)
+Active: #500 — mvel-repl (Phase 2 designed and planned, implementation pending)
