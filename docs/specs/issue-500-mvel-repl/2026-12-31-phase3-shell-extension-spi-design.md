@@ -254,7 +254,7 @@ public SnippetResult submit(String input) {
     } catch (ReplException e) {
         if (errorCallback != null) {
             errorCallback.accept(new ShellEvent.ErrorOccurred(
-                activeContextName, input, e.getMessage(), e));
+                activeContext().name(), input, e.getMessage(), e));
         }
         throw e;
     }
@@ -391,8 +391,12 @@ public record SessionSnapshot(
 `SessionSnapshot` from the active context. Variable values are
 shallow-copied (the map is new, values are references — acceptable
 for advisory context where the advisor reads but doesn't mutate).
-`recentHistory` is bounded to the last 50 entries from `InputHistory`
-to keep the snapshot compact for LLM context windows.
+`recentHistory` is populated from `SnippetStore.all()` — each snippet's
+source and result become a `HistoryEntry`. Bounded to the last 50
+entries to keep the snapshot compact for LLM context windows.
+(`InputHistory` from the Phase 2 spec was not implemented — when it
+is, `recentHistory` can include failed submissions too. For now,
+`SnippetStore` captures all successful evaluations.)
 
 **Thread safety:** The record and its nested records are immutable.
 `Map` and `List` fields are unmodifiable copies. Safe to pass to
@@ -511,33 +515,14 @@ falling through to its built-in command switch, it checks
 `extensionManager.handleExtensionCommand()`. Built-in commands always
 take priority.
 
-```java
-// In ShellCommandHandler
-public void handle(ReplCommand cmd, String argument, ShellCommandOutput out) {
-    if (cmd == null && extensionManager != null) {
-        // Unknown command — try extensions
-        if (extensionManager.handleExtensionCommand(argument, ...)) {
-            return;
-        }
-    }
-    switch (cmd) { ... }
-}
-```
-
-This requires a small refactor: `ShellCommandHandler.handle()` currently
-takes a `ReplCommand` enum. Extension commands aren't in the enum.
-The handler needs a pre-check path for unrecognized command strings
-before enum parsing.
-
 The refactor: `ShellCommandHandler` receives the raw command string
-first, checks extension commands, then parses to `ReplCommand` for
-built-ins. This keeps the enum clean (no dynamic entries) while
-supporting extension commands.
+first, parses to `ReplCommand` for built-ins, then falls through to
+extension commands. This keeps the enum clean (no dynamic entries)
+while supporting extension commands.
 
 ```java
 public void handle(String commandName, String argument, ShellCommandOutput out) {
-    // Extension commands first (but built-in names are reserved)
-    ReplCommand builtIn = ReplCommand.fromString(commandName);
+    ReplCommand builtIn = ReplCommand.parse(commandName);
     if (builtIn != null) {
         handleBuiltIn(builtIn, argument, out);
     } else if (extensionManager != null
@@ -550,6 +535,18 @@ public void handle(String commandName, String argument, ShellCommandOutput out) 
     }
 }
 ```
+
+**Namespace protection:** Two extensions registering the same command
+name creates a silent conflict (first-registered wins). This is
+acceptable for the REPL use case where extensions are curated, not
+arbitrary. If namespace collisions become a problem, a prefix
+convention can be introduced later without changing the SPI.
+
+**Wiring:** `ShellCommandHandler` currently takes only `MvelShell` in
+its constructor and is created by JLineView directly. The refactor
+adds `ExtensionManager` as an optional constructor parameter.
+`MvelRunner` creates the handler (with `ExtensionManager` wired) and
+passes it to frontends, rather than frontends creating their own.
 
 ## Built-in StaticAnalysisAdvisor (D32)
 
@@ -759,13 +756,23 @@ Minimal changes to MvelShell:
                entry.getValue() != null
                    ? entry.getValue().getClass().getSimpleName() : "null"));
        }
-       // recentHistory from InputHistory (last 50)
-       // ... build from InputHistory entries
+       List<Snippet> all = ctx.snippets();
+       int start = Math.max(0, all.size() - 50);
+       List<SessionSnapshot.HistoryEntry> history = new ArrayList<>();
+       for (int i = start; i < all.size(); i++) {
+           Snippet s = all.get(i);
+           history.add(new SessionSnapshot.HistoryEntry(
+               s.source(),
+               s.value() != null ? String.valueOf(s.value()) : "null",
+               s.type() != null ? s.type().getSimpleName() : "void",
+               s.status() == SnippetStatus.VALID));
+       }
+       ContextSnapshot ctxSnap = ctx.snapshot();
        return new SessionSnapshot(
-           activeContextName, Map.copyOf(vars),
-           List.copyOf(recentHistory), Set.copyOf(ctx.imports()),
-           Set.copyOf(ctx.snapshot().methodNames()),
-           Set.copyOf(ctx.snapshot().typeNames()),
+           ctx.name(), Map.copyOf(vars),
+           List.copyOf(history), Set.copyOf(ctx.imports()),
+           Set.copyOf(ctxSnap.methodNames()),
+           Set.copyOf(ctxSnap.typeNames()),
            lastError);
    }
    ```
@@ -840,8 +847,8 @@ Each feature level across all three frontends before advancing:
   type hint, unclosed delimiter)
 - ServiceLoader registration for `StaticAnalysisAdvisor`
 
-**Out of scope (CaseHub delivers when ready):**
-- LLM-powered advisors (CaseHub implements `ShellExtension`)
+**Out of scope (tracked in #814 — CaseHub available locally, not yet on Maven Central):**
+- LLM-powered CaseHub advisor (`ShellExtension` implementation) — #814
 - NLP action mapping (CaseHub playbook catalogs, D23)
 - Langchain4j integration (CaseHub's concern, not the shell's)
 - Agent mode — Phase 4 (extensions calling `shell.submit()`)
@@ -950,9 +957,11 @@ public class CaseHubAdvisor implements ShellExtension {
 }
 ```
 
-The CaseHub module lives in CaseHub's codebase, depending on
-`mvel3-runner` for the SPI. It ships as an optional JAR that users
-add to the classpath. ServiceLoader discovers it automatically.
+CaseHub is available for local builds today (not yet on Maven Central).
+The CaseHub advisor module depends on `mvel3-runner` for the SPI and
+on CaseHub for LLM/NLP. It ships as an optional JAR that users add
+to the classpath. ServiceLoader discovers it automatically. Tracked
+as #814 — to be implemented when the current MVEL queue clears.
 
 Phase 4 (agent mode) requires no SPI changes — the extension already
 has `host.shell()` for expression execution. CaseHub's agent mode
