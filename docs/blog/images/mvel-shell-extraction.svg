@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- Before -->
+  <text x="180" y="24" text-anchor="middle" font-size="13" font-weight="bold" fill="#555">Before</text>
+  <rect x="60" y="40" width="240" height="120" rx="8" fill="#f8f0f0" stroke="#c88" stroke-width="1.5"/>
+  <text x="180" y="62" text-anchor="middle" font-size="12" font-weight="bold" fill="#a44">ReplSession</text>
+  <text x="180" y="82" text-anchor="middle" font-size="10" fill="#666">submit() classify() handleImport()</text>
+  <text x="180" y="96" text-anchor="middle" font-size="10" fill="#666">handleEval() handleMethod() reset()</text>
+  <text x="180" y="110" text-anchor="middle" font-size="10" fill="#666">loadFile() loadJson() loadMvel()</text>
+  <text x="180" y="124" text-anchor="middle" font-size="10" fill="#666">splitStatements() rebuildContext()</text>
+  <text x="180" y="145" text-anchor="middle" font-size="10" fill="#888" font-style="italic">416 lines — everything in one class</text>
+
+  <rect x="80" y="180" width="200" height="40" rx="6" fill="#f0f0f8" stroke="#88a" stroke-width="1.5"/>
+  <text x="180" y="204" text-anchor="middle" font-size="11" fill="#446">JLineReplView</text>
+  <text x="180" y="232" text-anchor="middle" font-size="10" fill="#888" font-style="italic">commands + display + I/O mixed</text>
+
+  <line x1="180" y1="160" x2="180" y2="180" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Arrow -->
+  <text x="400" y="130" text-anchor="middle" font-size="20" fill="#999">→</text>
+
+  <!-- After -->
+  <text x="560" y="24" text-anchor="middle" font-size="13" font-weight="bold" fill="#555">After</text>
+
+  <rect x="440" y="40" width="120" height="50" rx="6" fill="#e8f5e8" stroke="#6a6" stroke-width="1.5"/>
+  <text x="500" y="60" text-anchor="middle" font-size="11" font-weight="bold" fill="#363">MvelShell</text>
+  <text x="500" y="76" text-anchor="middle" font-size="9" fill="#666">contexts + listeners</text>
+
+  <rect x="580" y="40" width="120" height="50" rx="6" fill="#e8f0f8" stroke="#68a" stroke-width="1.5"/>
+  <text x="640" y="60" text-anchor="middle" font-size="11" font-weight="bold" fill="#346">MvelContext</text>
+  <text x="640" y="76" text-anchor="middle" font-size="9" fill="#666">eval + state + events</text>
+
+  <rect x="440" y="110" width="120" height="40" rx="6" fill="#f8f0e8" stroke="#a86" stroke-width="1.5"/>
+  <text x="500" y="134" text-anchor="middle" font-size="11" fill="#643">ShellPresenter</text>
+
+  <rect x="580" y="110" width="120" height="40" rx="6" fill="#f0e8f8" stroke="#86a" stroke-width="1.5"/>
+  <text x="640" y="134" text-anchor="middle" font-size="11" fill="#436">ShellCommandHandler</text>
+
+  <rect x="440" y="175" width="80" height="35" rx="6" fill="#f0f0f8" stroke="#88a" stroke-width="1.5"/>
+  <text x="480" y="196" text-anchor="middle" font-size="10" fill="#446">JLineView</text>
+
+  <rect x="540" y="175" width="80" height="35" rx="6" fill="#f0f0f8" stroke="#88a" stroke-width="1.5"/>
+  <text x="580" y="196" text-anchor="middle" font-size="10" fill="#446">TambouiView</text>
+
+  <rect x="640" y="175" width="80" height="35" rx="6" fill="#f0f0f8" stroke="#88a" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="680" y="196" text-anchor="middle" font-size="10" fill="#88a">VS Code</text>
+
+  <rect x="440" y="230" width="260" height="30" rx="6" fill="#fff8e8" stroke="#aa8" stroke-width="1"/>
+  <text x="570" y="250" text-anchor="middle" font-size="10" fill="#664">ReplSession — thin delegate (backward compat)</text>
+
+  <line x1="500" y1="90" x2="500" y2="110" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="500" y1="90" x2="640" y2="110" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="500" y1="150" x2="480" y2="175" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="500" y1="150" x2="580" y2="175" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+  <line x1="500" y1="150" x2="680" y2="175" stroke="#666" stroke-width="1" marker-end="url(#arr)" stroke-dasharray="4,2"/>
+</svg>

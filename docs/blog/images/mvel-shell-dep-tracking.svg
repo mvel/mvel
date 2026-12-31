@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300">
+  <style>
+    text { font-family: 'Inter', 'Helvetica Neue', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 13px; font-weight: 600; }
+    .label { font-size: 11px; }
+    .small { font-size: 9px; fill: #555; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke: #555; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead2); }
+    .dep-arrow { stroke: #c77800; stroke-width: 2; fill: none; marker-end: url(#deparrow); stroke-dasharray: 5,3; }
+    .submit-box { fill: #e8f4f8; stroke: #4a9ebb; }
+    .collect-box { fill: #f0e6ff; stroke: #7b4dba; }
+    .graph-box { fill: #e6f2e6; stroke: #4a8c4a; }
+    .presenter-box { fill: #fff3e0; stroke: #c77800; }
+    .snippet-box { fill: #f5f5f5; stroke: #888; }
+    .yellow { fill: #fff9c4; stroke: #c77800; }
+    .magenta { fill: #fce4ec; stroke: #ad1457; }
+  </style>
+  <defs>
+    <marker id="arrowhead2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+    <marker id="deparrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#c77800"/>
+    </marker>
+  </defs>
+
+  <!-- Submit -->
+  <rect x="20" y="30" width="150" height="50" class="box submit-box"/>
+  <text x="95" y="52" text-anchor="middle" class="title">MvelContext</text>
+  <text x="95" y="68" text-anchor="middle" class="small">submit("var tax = salary * 0.1")</text>
+
+  <!-- IdentifierCollector -->
+  <rect x="220" y="30" width="170" height="50" class="box collect-box"/>
+  <text x="305" y="52" text-anchor="middle" class="title">IdentifierCollector</text>
+  <text x="305" y="68" text-anchor="middle" class="small">lexer scan → {salary}</text>
+
+  <!-- DependencyGraph -->
+  <rect x="440" y="30" width="170" height="50" class="box graph-box"/>
+  <text x="525" y="52" text-anchor="middle" class="title">DependencyGraph</text>
+  <text x="525" y="68" text-anchor="middle" class="small">addDependency(tax → salary)</text>
+
+  <!-- Arrows -->
+  <path d="M 170 55 L 218 55" class="arrow"/>
+  <path d="M 390 55 L 438 55" class="arrow"/>
+
+  <!-- ShellPresenter -->
+  <rect x="250" y="120" width="200" height="50" class="box presenter-box"/>
+  <text x="350" y="140" text-anchor="middle" class="title">ShellPresenter</text>
+  <text x="350" y="158" text-anchor="middle" class="small">selectedDependencies / selectedDependents</text>
+
+  <path d="M 525 80 L 525 100 L 350 100 L 350 118" class="arrow"/>
+
+  <!-- State panel rendering -->
+  <text x="340" y="200" text-anchor="middle" class="label">State panel (selected: tax)</text>
+
+  <!-- Snippet boxes -->
+  <rect x="80" y="220" width="150" height="35" class="box yellow"/>
+  <text x="155" y="237" text-anchor="middle" class="label">salary: Integer = 50000</text>
+  <text x="155" y="250" text-anchor="middle" class="small">dependency (yellow)</text>
+
+  <rect x="265" y="220" width="150" height="35" class="box snippet-box"/>
+  <text x="340" y="237" text-anchor="middle" class="label">tax: Double = 5000.0</text>
+  <text x="340" y="250" text-anchor="middle" class="small">selected</text>
+
+  <rect x="450" y="220" width="150" height="35" class="box magenta"/>
+  <text x="525" y="237" text-anchor="middle" class="label">net: Double = 45000.0</text>
+  <text x="525" y="250" text-anchor="middle" class="small">dependent (magenta)</text>
+
+  <!-- Dep arrows between snippets -->
+  <path d="M 265 237 L 232 237" class="dep-arrow"/>
+  <path d="M 450 237 L 417 237" class="dep-arrow"/>
+
+  <text x="248" y="275" text-anchor="middle" class="small">tax depends on salary</text>
+  <text x="434" y="275" text-anchor="middle" class="small">net depends on tax</text>
+</svg>

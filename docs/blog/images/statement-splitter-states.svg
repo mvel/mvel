@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 280" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="620" height="280" rx="8" fill="#fafafa" stroke="#e0e0e0"/>
+  <text x="310" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#333">splitStatements — state tracking</text>
+
+  <!-- Normal state -->
+  <circle cx="120" cy="130" r="40" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="120" y="126" text-anchor="middle" font-weight="600" font-size="12" fill="#1565c0">Normal</text>
+  <text x="120" y="141" text-anchor="middle" font-size="10" fill="#1565c0">depth=0</text>
+
+  <!-- InString state -->
+  <circle cx="310" cy="130" r="40" fill="#fce4ec" stroke="#c62828" stroke-width="1.5"/>
+  <text x="310" y="126" text-anchor="middle" font-weight="600" font-size="12" fill="#c62828">In</text>
+  <text x="310" y="141" text-anchor="middle" font-weight="600" font-size="12" fill="#c62828">String</text>
+
+  <!-- InBrace state -->
+  <circle cx="500" cy="130" r="40" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+  <text x="500" y="126" text-anchor="middle" font-weight="600" font-size="12" fill="#e65100">In</text>
+  <text x="500" y="141" text-anchor="middle" font-weight="600" font-size="12" fill="#e65100">Braces</text>
+
+  <!-- Normal → InString -->
+  <line x1="160" y1="118" x2="270" y2="118" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="215" y="112" text-anchor="middle" font-size="10" fill="#666">" or '</text>
+
+  <!-- InString → Normal -->
+  <line x1="270" y1="142" x2="160" y2="142" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="215" y="158" text-anchor="middle" font-size="10" fill="#666">matching quote</text>
+
+  <!-- Normal → InBrace -->
+  <line x1="160" y1="105" x2="460" y2="105" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="310" y="98" text-anchor="middle" font-size="10" fill="#666">{  (depth++)</text>
+
+  <!-- InBrace → Normal -->
+  <line x1="460" y1="155" x2="160" y2="155" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="310" y="172" text-anchor="middle" font-size="10" fill="#666">}  when depth→0</text>
+
+  <!-- InBrace self-loop -->
+  <path d="M 530 95 C 570 60 570 190 530 160" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="580" y="130" text-anchor="middle" font-size="10" fill="#666">{/}</text>
+
+  <!-- Emit box -->
+  <rect x="60" y="210" width="120" height="36" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="120" y="233" text-anchor="middle" font-size="12" font-weight="600" fill="#2e7d32">emit stmt</text>
+
+  <!-- Normal → emit on ; -->
+  <line x1="100" y1="170" x2="100" y2="210" stroke="#2e7d32" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="85" y="195" text-anchor="end" font-size="10" fill="#2e7d32">;</text>
+
+  <!-- InBrace → emit on } -->
+  <line x1="470" y1="168" x2="180" y2="224" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="350" y="208" text-anchor="middle" font-size="10" fill="#2e7d32">} → depth=0</text>
+
+  <!-- Line tracking note -->
+  <text x="310" y="262" text-anchor="middle" font-size="11" fill="#888">Tracks currentLine and stmtStartLine throughout — error reports show source position</text>
+</svg>

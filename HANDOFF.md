@@ -1,38 +1,59 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-31 — orientation, housekeeping)
+## Last Session (2026-12-31 — Tri-mode TCK + Backend Fixes)
 
-Context-loading session only. No code changes. Verified build green, 71 tests passing. Closed #811 and #812 on GitHub (commits existed but slots don't push, so GitHub hadn't seen the `Closes` directives). Added scale/complexity labels to #813.
+Closed 5 issues, filed 1, and established tri-mode TCK for bytecode backend.
 
-### Issues closed this session
+### Completed
 
-- #811 — Field-level match counting (code fixed prior session, GitHub issue closed now)
-- #812 — Regex injection via string concatenation (code fixed prior session, GitHub issue closed now)
+- **#815** (XS/Low) — `StaticAnalysisAdvisor.suggestImport()` word-boundary
+  matching. `isWholeWord()` prevents "Path" matching inside "Paths".
+- **#816** (XS/Low) — `ExtensionManager.stopAll()` fires `onExtensionDetached()`.
+- **#810** — Already implemented. Closed.
+- **#794** — Already fixed (diagnostics returned in Result record). Closed.
+- **#760** (S/Low) — `MvelFileInterpreter` now extracts imports from ANTLR AST
+  and passes them to `EvalContext`. ClassFilter enforcement at import resolution.
+- **Tri-mode TCK** — `Mode.BYTECODE` added. All `@EnumSource(ExecutionMode.class)`
+  and `@EnumSource(Mode.class)` tests now run three ways automatically.
+  7767 tests, 0 failures, 15 errors (genuine IrBuilder gaps), 69 skipped.
+- **#820** filed — IR-based expression interpreter to replace
+  `Mvel3InterpreterVisitor` with an IR walker (L/High).
 
-### Current benchmarks (this run)
+### Deferred
 
-| Scenario | MVEL | Event Ruler | Ratio |
-|----------|------|-------------|-------|
-| Multi-field, 101 rules | 110K/sec | 857K/sec | 0.13x (~8x gap) |
-| Exact match, 1000 rules | 1.76M/sec | 1.61M/sec | 1.09x |
-| 100 rules scaling | 2.17M/sec | 2.96M/sec | 0.73x |
-| 10,000 rules scaling | 3.05M/sec | 2.71M/sec | 1.13x |
+- **#804** — JBang interactive shell. Blocked on JBang fork in MVEL org (#806).
 
-### What's next
+### The 15 IrBuilder gaps (#805)
 
-**#813 — Multi-field AND performance** is the immediate next task. The ~8x gap on multi-field matching. Current `MatchingMachine.match()` uses `Map<R, Set<String>>` to accumulate field matches per rule, then scans for completeness. No early termination, allocates HashSets per rule per event.
+These are the genuine constructs IrBuilder can't yet compile. They show as
+errors (not failures) in BYTECODE mode:
 
-Proposed approach (from #813): candidate-set narrowing — start with all rules, intersect per field, short-circuit when empty.
+| Test | Construct |
+|------|-----------|
+| `DeclaredTypeTest.insideAndOfClassesOfTheScript[8,11]` | Script-defined type usage |
+| `DeclaredTypeTest.ofAPatternInASwitch` | Pattern matching in switch |
+| `DeclaredTypeTest.constantsOfOtherTypes` | Enum-like constants |
+| `DeclaredTypeTest.ofAnArgumentThatALambdaMakes[1]` | Lambda argument types |
+| `DeclaredTypeTest.aConstantInAConditional[7,16]` | Constants in ternary |
+| `ModeParityTest.switchWithValuesOfDifferentTypes[3]` | Switch on mixed types |
+| `ScriptTypesTest.aConstantOfAnEnumCanHaveItsOwnMethods[3]` | Enum constant bodies |
+| `ScriptTypesTest.anInterfaceWithATypeParameterAndOneThatExtendsIt[3]` | Generic interface hierarchy |
+| `ScriptTypesTest.anInnerClassUsesTheObjectAroundIt[3]` | Inner class field access |
+| `ScriptTypesTest.anEnumHasTheMethodsOfAnyEnum[3]` | Enum standard methods |
+| `ScriptTypesTest.anInterfaceWithConstantsAndDefaultPrivateAndStaticMethods[3]` | Interface constants |
+| `ScriptTypesTest.anEnumInASwitchAndInCollections[3]` | Enum in switch |
+| `ScriptTypesTest.anEnumWithFieldsConstructorsAndMethods[3]` | Enum with fields/ctors |
 
-### Test state
+### Design insight: lambda cache cross-contamination
 
-71 tests, all passing. BUILD SUCCESS.
+`DirectBytecode.mode()` is global (volatile static). When BYTECODE mode
+sets REQUIRE and compiles an expression, `LambdaRuntime` persists the
+result. A subsequent COMPILED-mode test for the same expression loads the
+persisted bytecode instead of recompiling via javac. Fix: reset lambda
+cache before each BYTECODE compilation in `MVELBuilder.compile(Mode)`.
 
 ### Queue state
 
-Branch: `event-ruler`
-Active: #809 — Event matching engine (Phase 1 complete, hardening done, Phase 2 performance ahead)
-
-### Note on dependency
-
-The `mvel3-event-matcher` pom uses `mvel3` as the artifactId for the core dependency (not `mvel3-core` — the directory name and artifactId differ).
+Branch: `issue-500-mvel-repl`
+Active: #805 — close IrBuilder fallback gaps (15 errors remaining)
+Done: #794, #760

@@ -270,17 +270,39 @@ public class MVEL {
         return evaluator.eval(vars);
     }
 
+
+    @SuppressWarnings("unchecked")
+    private static <R> Evaluator<Map<String, Object>, Void, R> compileExpression(Mode mode, String expr, Set<String> imports, Map<String, Object> vars, Class<R> outClass) {
+        MvelValidation.validateNotEmpty(expr);
+        if (mode == Mode.INTERPRETED) {
+            return new org.mvel3.interpreter.InterpretedEvaluator<Map<String, Object>, Void, R>(expr, imports).withOutType(outClass);
+        }
+        Map<String, Type<?>> types = getTypeMap(vars);
+        ContentBuilder<Map<String, Object>, Void, R> contentBuilder = MVEL.map(Declaration.from(types))
+                                                                          .<R>out(outClass != null ? Type.type(outClass) : null);
+        MVELBuilder<Map<String, Object>, Void, R> mvelBuilder;
+        if (MvelRuntime.containsBlockSemicolon(expr)) {
+            mvelBuilder = contentBuilder.block(expr);
+        } else {
+            mvelBuilder = contentBuilder.expression(expr);
+        }
+        return mvelBuilder.imports(imports)
+                          .classManager(new ClassManager())
+                          .classLoader(ClassLoader.getSystemClassLoader())
+                          .compile(mode);
+    }
+
     public static Object eval(String expression, Map<String, Object> vars) {
         return instance(Mode.INTERPRETED).executeExpression(expression, new HashSet<>(), vars);
     }
 
     public static Object executeExpression(Mode mode, final String expression, Set<String> imports, final Map<String, Object> vars) {
-        return instance(mode).executeExpression(expression, imports, vars);
+        return compileExpression(mode, expression, imports, vars, Object.class).eval(vars);
     }
 
     @SuppressWarnings("unchecked")
     public static <R> R executeExpression(Mode mode, final String expr, Set<String> imports, final Map<String, Object> vars, Class<R> outClass) {
-        return instance(mode).executeExpression(expr, imports, vars, outClass);
+        return compileExpression(mode, expr, imports, vars, outClass).eval(vars);
     }
 
     public static <R> R executeExpression(Mode mode, final String expr, Set<String> imports,

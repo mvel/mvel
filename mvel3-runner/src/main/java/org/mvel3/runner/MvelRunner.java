@@ -4,6 +4,8 @@ import org.mvel3.ClassManager;
 import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.compiler.backend.BytecodeBackend;
+import org.mvel3.repl.JLineView;
+import org.mvel3.repl.kernel.KernelServer;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -16,8 +18,46 @@ public class MvelRunner {
 
     public static void main(String[] args) {
         if (args.length == 0) {
-            System.err.println("Usage: mvel3 <script.mvel> [args...]");
+            System.err.println("Usage: mvel3 <script.mvel> [args...] | mvel3 repl");
             System.exit(1);
+        }
+
+        if ("repl".equals(args[0])) {
+            try {
+                String ui = parseUiFlag(args, "jline");
+                var shell = new org.mvel3.repl.MvelShell();
+                var extMgr = new org.mvel3.shell.spi.ExtensionManager(shell);
+                extMgr.discoverAndStart();
+
+                var presenter = new org.mvel3.repl.ShellPresenter(shell);
+                shell.addListener(presenter);
+
+                var cmdHandler = new org.mvel3.repl.ShellCommandHandler(shell, extMgr);
+
+                extMgr.addExtensionListener(presenter);
+
+                org.mvel3.repl.ShellFrontend frontend = switch (ui) {
+                    case "jline" -> {
+                        var view = new JLineView(shell, cmdHandler);
+                        extMgr.addExtensionListener(view);
+                        yield view;
+                    }
+                    case "tamboui" -> new org.mvel3.repl.tamboui.TambouiView(shell, cmdHandler, presenter);
+                    case "kernel" -> {
+                        var kernel = new KernelServer(shell);
+                        kernel.setExtensionManager(extMgr);
+                        extMgr.addExtensionListener(kernel);
+                        yield kernel;
+                    }
+                    default -> throw new IllegalArgumentException("Unknown UI: " + ui);
+                };
+                frontend.run();
+                extMgr.stopAll();
+            } catch (Exception e) {
+                System.err.println("REPL error: " + e.getMessage());
+                System.exit(1);
+            }
+            return;
         }
 
         Path scriptPath = Path.of(args[0]).toAbsolutePath();
@@ -38,6 +78,16 @@ public class MvelRunner {
             System.exit(1);
         }
     }
+
+    private static String parseUiFlag(String[] args, String defaultUi) {
+        for (int i = 1; i < args.length; i++) {
+            if ("--ui".equals(args[i]) && i + 1 < args.length) {
+                return args[i + 1];
+            }
+        }
+        return defaultUi;
+    }
+
 
     static int run(Path scriptPath, String[] args) throws Exception {
         Path sourceRoot = prepareSourceRoot(scriptPath);

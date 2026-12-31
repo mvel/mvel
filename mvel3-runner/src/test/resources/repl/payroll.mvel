@@ -1,0 +1,4 @@
+var baseSalary = 50000;
+var bonus = 10000;
+var taxRate = 0.3;
+var netPay = (baseSalary + bonus) * (1 - taxRate);

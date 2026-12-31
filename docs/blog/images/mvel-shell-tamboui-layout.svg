@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" font-family="system-ui, -apple-system, sans-serif">
+  <!-- Terminal frame -->
+  <rect x="20" y="20" width="560" height="280" rx="10" fill="#1e1e2e" stroke="#444" stroke-width="2"/>
+
+  <!-- Title bar -->
+  <rect x="20" y="20" width="560" height="28" rx="10" fill="#2a2a3e"/>
+  <rect x="20" y="38" width="560" height="10" fill="#2a2a3e"/>
+  <circle cx="40" cy="34" r="5" fill="#ff5f57"/>
+  <circle cx="58" cy="34" r="5" fill="#febc2e"/>
+  <circle cx="76" cy="34" r="5" fill="#28c840"/>
+  <text x="300" y="38" text-anchor="middle" font-size="11" fill="#aaa">MVEL3 Shell</text>
+
+  <!-- Header -->
+  <text x="30" y="68" font-size="12" font-weight="bold" fill="#89b4fa"> MVEL3 Shell</text>
+
+  <!-- Output panel -->
+  <rect x="30" y="78" width="320" height="176" rx="6" fill="#252538" stroke="#555" stroke-width="1"/>
+  <text x="40" y="94" font-size="10" fill="#888">Output</text>
+  <text x="40" y="114" font-size="11" fill="#89dceb">> var baseSalary = 50000;</text>
+  <text x="40" y="130" font-size="11" fill="#cdd6f4">baseSalary: Integer = 50000</text>
+  <text x="40" y="150" font-size="11" fill="#89dceb">> var bonus = 10000;</text>
+  <text x="40" y="166" font-size="11" fill="#cdd6f4">bonus: Integer = 10000</text>
+  <text x="40" y="186" font-size="11" fill="#89dceb">> baseSalary + bonus</text>
+  <text x="40" y="202" font-size="11" fill="#cdd6f4">$1: Integer = 60000</text>
+  <text x="40" y="222" font-size="11" fill="#89dceb">> import java.util.List;</text>
+  <text x="40" y="238" font-size="11" fill="#cdd6f4">Import added</text>
+
+  <!-- State panel -->
+  <rect x="360" y="78" width="210" height="176" rx="6" fill="#252538" stroke="#555" stroke-width="1"/>
+  <text x="370" y="94" font-size="10" fill="#888">State</text>
+  <text x="370" y="118" font-size="11" fill="#cdd6f4">  baseSalary: Integer = 50000</text>
+  <text x="370" y="138" font-size="11" fill="#cdd6f4">  bonus: Integer = 10000</text>
+  <text x="370" y="158" font-size="11" fill="#94e2d5">  $1: Integer = 60000</text>
+
+  <!-- Input area -->
+  <rect x="30" y="262" width="540" height="28" rx="4" fill="#313244" stroke="#555" stroke-width="1"/>
+  <text x="40" y="280" font-size="12" font-weight="bold" fill="#89b4fa">></text>
+  <text x="56" y="280" font-size="12" fill="#cdd6f4">baseSalary * 1.1</text>
+  <rect x="168" y="268" width="2" height="16" fill="#89b4fa">
+    <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>
+  </rect>
+</svg>

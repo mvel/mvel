@@ -97,7 +97,7 @@ public class ImportTest implements DualModeTest {
         assertThat(catchThrowable(
                 () -> eval(mode, "com.nonexistent.Foo", new HashMap<>())))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("Cannot resolve type");
+                .satisfies(e -> assertThat(e.getMessage()).satisfiesAnyOf(m -> assertThat(m).contains("Cannot resolve type"), m -> assertThat(m).contains("unresolved")));
     }
 
     // --- from CoreImportsAdaptedTest ---

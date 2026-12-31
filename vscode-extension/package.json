@@ -1,0 +1,58 @@
+{
+  "name": "mvel3-notebook",
+  "displayName": "MVEL3 Notebook",
+  "description": "Interactive MVEL3 notebooks with syntax highlighting and expression evaluation",
+  "version": "0.1.0",
+  "publisher": "mvel",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Notebooks",
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onNotebook:mvel3-notebook"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "notebooks": [
+      {
+        "type": "mvel3-notebook",
+        "displayName": "MVEL3 Notebook",
+        "selector": [
+          {
+            "filenamePattern": "*.mvel-notebook"
+          }
+        ]
+      }
+    ],
+    "languages": [
+      {
+        "id": "mvel3",
+        "aliases": [
+          "MVEL3",
+          "mvel"
+        ],
+        "extensions": [
+          ".mvel"
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.0"
+  }
+}

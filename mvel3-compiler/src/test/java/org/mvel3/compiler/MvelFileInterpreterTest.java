@@ -153,6 +153,21 @@ class MvelFileInterpreterTest {
                 .hasMessageContaining("not permitted");
     }
 
+    @Test
+    void classFilterBlocksAtImportResolution() {
+        ProjectCompilationResult result = MvelProjectCompiler.builder()
+                                                             .sourceRoot(Path.of("src/test/resources/projects/import-restricted"))
+                                                             .mode(Mode.INTERPRETED)
+                                                             .build().compile();
+        assertThat(result.hasErrors()).isFalse();
+
+        org.mvel3.ClassFilter blockRuntime = clazz ->
+                                                     !clazz.getName().equals("java.lang.Runtime");
+        assertThatThrownBy(() -> new MvelFileInterpreter(result, blockRuntime))
+                .hasMessageContaining("Runtime");
+    }
+
+
     static Object invokeOn(Object instance, String methodName, Object... args) {
         try {
             for (Method method : instance.getClass().getMethods()) {

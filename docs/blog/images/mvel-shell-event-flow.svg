@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 240" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666"/>
+    </marker>
+  </defs>
+
+  <!-- MvelContext -->
+  <rect x="20" y="80" width="130" height="80" rx="8" fill="#e8f0f8" stroke="#68a" stroke-width="1.5"/>
+  <text x="85" y="102" text-anchor="middle" font-size="12" font-weight="bold" fill="#346">MvelContext</text>
+  <text x="85" y="120" text-anchor="middle" font-size="9" fill="#666">submit("var x = 42;")</text>
+  <text x="85" y="136" text-anchor="middle" font-size="9" fill="#666">↓ evaluate</text>
+  <text x="85" y="150" text-anchor="middle" font-size="9" fill="#666">↓ fire listeners</text>
+
+  <!-- ShellListener events -->
+  <rect x="190" y="40" width="180" height="160" rx="8" fill="#fff8e8" stroke="#aa8" stroke-width="1.5"/>
+  <text x="280" y="62" text-anchor="middle" font-size="12" font-weight="bold" fill="#664">ShellListener</text>
+  <text x="280" y="84" text-anchor="middle" font-size="10" fill="#666">onSnippetAdded(ctx, snippet)</text>
+  <text x="280" y="102" text-anchor="middle" font-size="10" fill="#666">onSnippetRedefined(ctx, old, new)</text>
+  <text x="280" y="120" text-anchor="middle" font-size="10" fill="#666">onVariableChanged(ctx, name, val)</text>
+  <text x="280" y="138" text-anchor="middle" font-size="10" fill="#666">onImportAdded(ctx, decl)</text>
+  <text x="280" y="156" text-anchor="middle" font-size="10" fill="#666">onReset(ctx)</text>
+  <text x="280" y="174" text-anchor="middle" font-size="10" fill="#666">onContextCreated / Switched</text>
+
+  <!-- Consumers -->
+  <rect x="420" y="50" width="120" height="40" rx="6" fill="#f8f0e8" stroke="#a86" stroke-width="1.5"/>
+  <text x="480" y="74" text-anchor="middle" font-size="11" fill="#643">ShellPresenter</text>
+
+  <rect x="560" y="50" width="100" height="40" rx="6" fill="#f0f0f8" stroke="#88a" stroke-width="1.5"/>
+  <text x="610" y="74" text-anchor="middle" font-size="11" fill="#446">TambouiView</text>
+
+  <rect x="420" y="120" width="120" height="40" rx="6" fill="#f0e8f8" stroke="#86a" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="480" y="144" text-anchor="middle" font-size="11" fill="#648">KernelServer</text>
+
+  <rect x="560" y="120" width="100" height="40" rx="6" fill="#e8f5e8" stroke="#6a6" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="610" y="144" text-anchor="middle" font-size="11" fill="#363">Custom...</text>
+
+  <!-- Arrows -->
+  <line x1="150" y1="120" x2="190" y2="120" stroke="#666" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <line x1="370" y1="80" x2="420" y2="70" stroke="#666" stroke-width="1" marker-end="url(#ar2)"/>
+  <line x1="370" y1="80" x2="560" y2="70" stroke="#666" stroke-width="1" marker-end="url(#ar2)"/>
+  <line x1="370" y1="140" x2="420" y2="140" stroke="#666" stroke-width="1" marker-end="url(#ar2)" stroke-dasharray="4,2"/>
+  <line x1="370" y1="140" x2="560" y2="140" stroke="#666" stroke-width="1" marker-end="url(#ar2)" stroke-dasharray="4,2"/>
+
+  <!-- Label -->
+  <text x="480" y="190" text-anchor="middle" font-size="10" fill="#888" font-style="italic">Any number of listeners — submit thread, never render thread</text>
+
+  <!-- Push label -->
+  <text x="400" y="30" text-anchor="middle" font-size="10" fill="#999">push events</text>
+</svg>

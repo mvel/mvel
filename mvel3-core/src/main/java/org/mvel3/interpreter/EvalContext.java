@@ -95,7 +95,7 @@ public class EvalContext {
     /** Whether a variable that is assigned without a declaration goes to the parent. */
     private boolean isTransparent;
 
-    static EvalContext transparent(EvalContext parent) {
+    public static EvalContext transparent(EvalContext parent) {
         EvalContext context = new EvalContext(parent);
         context.isTransparent = true;
         return context;

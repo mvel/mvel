@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="340" fill="#f8fafc" rx="8"/>
+
+  <!-- VS Code side -->
+  <rect x="30" y="30" width="200" height="280" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="130" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">VS Code Extension</text>
+
+  <rect x="50" y="75" width="160" height="40" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="130" y="100" text-anchor="middle" font-size="11" fill="#1e40af">NotebookController</text>
+
+  <rect x="50" y="130" width="160" height="40" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="130" y="155" text-anchor="middle" font-size="11" fill="#1e40af">MvelKernel (client)</text>
+
+  <rect x="50" y="185" width="160" height="40" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="130" y="210" text-anchor="middle" font-size="11" fill="#1e40af">NotebookSerializer</text>
+
+  <rect x="50" y="240" width="160" height="30" rx="4" fill="#bfdbfe" stroke="#93c5fd"/>
+  <text x="130" y="260" text-anchor="middle" font-size="10" fill="#1e40af">.mvel-notebook files</text>
+
+  <!-- Arrows within VS Code -->
+  <line x1="130" y1="115" x2="130" y2="130" stroke="#93c5fd" stroke-width="1.2"/>
+  <line x1="130" y1="225" x2="130" y2="240" stroke="#93c5fd" stroke-width="1.2"/>
+
+  <!-- stdio pipe -->
+  <rect x="270" y="120" width="180" height="60" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="360" y="143" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">JSON-RPC 2.0 / stdio</text>
+  <text x="360" y="160" text-anchor="middle" font-size="9" fill="#92400e">newline-delimited JSON</text>
+
+  <!-- Request arrow -->
+  <line x1="210" y1="142" x2="268" y2="142" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="239" y="136" text-anchor="middle" font-size="8" fill="#3b82f6">request</text>
+
+  <!-- Response arrow -->
+  <line x1="268" y1="158" x2="210" y2="158" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="239" y="172" text-anchor="middle" font-size="8" fill="#475569">response</text>
+
+  <!-- Java side -->
+  <rect x="490" y="30" width="200" height="280" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="590" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="#166534">Java Process</text>
+
+  <rect x="510" y="75" width="160" height="40" rx="4" fill="#dcfce7" stroke="#86efac"/>
+  <text x="590" y="100" text-anchor="middle" font-size="11" fill="#166534">KernelServer</text>
+
+  <rect x="510" y="130" width="160" height="40" rx="4" fill="#dcfce7" stroke="#86efac"/>
+  <text x="590" y="155" text-anchor="middle" font-size="11" fill="#166534">MvelShell</text>
+
+  <rect x="510" y="185" width="160" height="40" rx="4" fill="#dcfce7" stroke="#86efac"/>
+  <text x="590" y="210" text-anchor="middle" font-size="11" fill="#166534">MvelContext</text>
+
+  <rect x="510" y="240" width="160" height="30" rx="4" fill="#bbf7d0" stroke="#86efac"/>
+  <text x="590" y="260" text-anchor="middle" font-size="10" fill="#166534">EvalContext + ANTLR4</text>
+
+  <!-- Arrows within Java -->
+  <line x1="590" y1="115" x2="590" y2="130" stroke="#86efac" stroke-width="1.2"/>
+  <line x1="590" y1="170" x2="590" y2="185" stroke="#86efac" stroke-width="1.2"/>
+  <line x1="590" y1="225" x2="590" y2="240" stroke="#86efac" stroke-width="1.2"/>
+
+  <!-- Connect pipe to sides -->
+  <line x1="450" y1="142" x2="508" y2="92" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <line x1="508" y1="100" x2="450" y2="158" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Protocol methods -->
+  <text x="360" y="210" text-anchor="middle" font-size="9" fill="#64748b">execute | variables | contextCreate</text>
+  <text x="360" y="224" text-anchor="middle" font-size="9" fill="#64748b">contextSwitch | contextList | loadFile</text>
+  <text x="360" y="238" text-anchor="middle" font-size="9" fill="#64748b">shutdown → stateUpdate ↑</text>
+</svg>
