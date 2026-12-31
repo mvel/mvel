@@ -9,10 +9,8 @@ import java.util.Set;
 public class ByteTrie<R> {
 
     private final Map<String, TrieNode<R>> fieldRoots = new HashMap<>();
-    private final Map<R, Set<String>> ruleFields = new HashMap<>();
 
     public void addExact(String fieldPath, String value, R rule) {
-        ruleFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
         TrieNode<R> root = fieldRoots.computeIfAbsent(fieldPath, k -> new TrieNode<>());
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         TrieNode<R> node = root;
@@ -23,7 +21,6 @@ public class ByteTrie<R> {
     }
 
     public void addPrefix(String fieldPath, String prefix, R rule) {
-        ruleFields.computeIfAbsent(rule, k -> new HashSet<>()).add(fieldPath);
         TrieNode<R> root = fieldRoots.computeIfAbsent(fieldPath, k -> new TrieNode<>());
         byte[] bytes = prefix.getBytes(StandardCharsets.UTF_8);
         TrieNode<R> node = root;
@@ -75,30 +72,4 @@ public class ByteTrie<R> {
     }
 
 
-    public Set<R> matchAll(Map<String, String> fieldValues) {
-        Map<R, Integer> matchCounts = new HashMap<>();
-
-        for (Map.Entry<String, String> entry : fieldValues.entrySet()) {
-            Set<R> fieldMatches = match(entry.getKey(), entry.getValue());
-            for (R rule : fieldMatches) {
-                matchCounts.merge(rule, 1, Integer::sum);
-            }
-        }
-
-        Set<R> result = new HashSet<>();
-        for (Map.Entry<R, Integer> entry : matchCounts.entrySet()) {
-            R rule = entry.getKey();
-            int matched = entry.getValue();
-            Set<String> required = ruleFields.get(rule);
-            if (required != null && matched == required.size()) {
-                result.add(rule);
-            }
-        }
-
-        return result;
-    }
-
-    public Set<String> getFieldsForRule(R rule) {
-        return ruleFields.getOrDefault(rule, Set.of());
-    }
 }

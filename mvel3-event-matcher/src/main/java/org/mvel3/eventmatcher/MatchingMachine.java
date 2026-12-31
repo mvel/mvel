@@ -151,9 +151,9 @@ public class MatchingMachine<R> {
             if (candidates == null) {
                 candidates = seedCandidates(field, value);
                 Set<R> requiring = fieldToRules.get(field);
-                if (requiring != null) {
+                if (requiring != null && requiring.size() < ruleFields.size()) {
                     for (R rule : ruleFields.keySet()) {
-                        if (!requiring.contains(rule)) {candidates.add(rule);}
+                        if (!requiring.contains(rule)) candidates.add(rule);
                     }
                 }
                 if (candidates.isEmpty()) {return Set.of();}

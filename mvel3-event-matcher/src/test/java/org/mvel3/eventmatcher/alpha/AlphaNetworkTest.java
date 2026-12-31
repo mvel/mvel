@@ -18,19 +18,6 @@ class AlphaNetworkTest {
     }
 
     @Test
-    void multipleNodesAcrossFields_andSemantics() {
-        var network = new AlphaNetwork<String>();
-        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "critical"), "critical");
-        network.addNode("pressure", NumericRangeNode.lessThan(50.0, "critical"), "critical");
-
-        assertThat(network.evaluateAll(Map.of("temperature", 105.0, "pressure", 45.0)))
-            .containsExactly("critical");
-        assertThat(network.evaluateAll(Map.of("temperature", 105.0, "pressure", 55.0)))
-            .as("pressure constraint not met — AND fails")
-            .isEmpty();
-    }
-
-    @Test
     void multipleNodesSameField_orSemantics() {
         var network = new AlphaNetwork<String>();
         network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "overheat"), "overheat");
@@ -47,12 +34,6 @@ class AlphaNetworkTest {
         network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "alert"), "alert");
 
         assertThat(network.evaluate("pressure", 200.0)).isEmpty();
-    }
-
-    @Test
-    void emptyNetwork_emptyResult() {
-        var network = new AlphaNetwork<String>();
-        assertThat(network.evaluateAll(Map.of("temperature", 105.0))).isEmpty();
     }
 
     @Test

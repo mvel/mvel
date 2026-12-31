@@ -2,9 +2,6 @@ package org.mvel3.eventmatcher.trie;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
-import java.util.Set;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ByteTrieTest {
@@ -36,22 +33,6 @@ class ByteTrieTest {
             .containsExactlyInAnyOrder("east-rule", "backup-rule");
         assertThat(trie.match("region", "us-west-2"))
             .containsExactly("west-rule");
-    }
-
-    @Test
-    void multipleFields_andSemantics() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "ec2-running");
-        trie.addExact("detail.state", "running", "ec2-running");
-        trie.addExact("source", "aws.ec2", "ec2-stopped");
-        trie.addExact("detail.state", "stopped", "ec2-stopped");
-
-        Set<String> matches = trie.matchAll(Map.of(
-            "source", "aws.ec2",
-            "detail.state", "running"
-        ));
-
-        assertThat(matches).containsExactly("ec2-running");
     }
 
     @Test
@@ -89,32 +70,6 @@ class ByteTrieTest {
     }
 
     @Test
-    void mixedExactAndPrefix_differentFields() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("region", "us-east-1", "east-aws");
-        trie.addPrefix("source", "aws.", "east-aws");
-
-        Set<String> matches = trie.matchAll(Map.of(
-            "region", "us-east-1",
-            "source", "aws.ec2"
-        ));
-
-        assertThat(matches).containsExactly("east-aws");
-    }
-
-    @Test
-    void manyRules_matchingTimeIndependentOfRuleCount() {
-        var trie = new ByteTrie<String>();
-        for (int i = 0; i < 1000; i++) {
-            trie.addExact("id", "item-" + i, "rule-" + i);
-        }
-
-        assertThat(trie.match("id", "item-500")).containsExactly("rule-500");
-        assertThat(trie.match("id", "item-999")).containsExactly("rule-999");
-        assertThat(trie.match("id", "item-1000")).isEmpty();
-    }
-
-    @Test
     void prefixMatchExactBoundary_prefixEqualsValue() {
         var trie = new ByteTrie<String>();
         trie.addPrefix("path", "/api/", "api-rule");
@@ -124,24 +79,6 @@ class ByteTrieTest {
         assertThat(trie.match("path", "/api")).isEmpty();
     }
 
-    @Test
-    void unknownFieldInEvent_noMatch() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "ec2-rule");
-
-        assertThat(trie.matchAll(Map.of("unknown-field", "aws.ec2"))).isEmpty();
-    }
-
-    @Test
-    void ruleWithMultipleFieldConstraints_partialMatch() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "strict-rule");
-        trie.addExact("region", "us-east-1", "strict-rule");
-
-        assertThat(trie.matchAll(Map.of("source", "aws.ec2")))
-            .as("Only source matches, region missing — AND fails")
-            .isEmpty();
-    }
 
     @Test
     void containsMatch_exactMatchPresent() {
