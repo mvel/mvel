@@ -2,23 +2,27 @@
 
 ## Last Session
 
-Branch: `issue-805-close-irbuilder-fallback-gaps`
+Branch: `issue-820-ir-interpreted-mode`
 
-Closed 2 more IrBuilder fallback gaps (5 → 3 errors). Two commits:
-parser fix for qualified this (`Account.this` was producing FieldAccessExpr
-instead of ThisExpr), and pattern matching in switch expressions (JDK 21+)
-lowered to if-else chains with instanceof binding.
+Scaffolded only — no code changes. Branch created from main for #820
+(replace Mvel3InterpreterVisitor with IR walker). Needs brainstorming
+before implementation.
+
+Prior session landed #805 (IrBuilder fallback gaps, 15 → 3 errors).
+Remaining 3 blocked on javaparser-mvel#24 (solver can't resolve local
+class generics).
 
 ## Immediate Next Step
 
-The 3 remaining errors are all deep solver integration issues — the
-JavaParser solver can't resolve types through script-defined generic
-classes. Two approaches: teach the solver about local class type params,
-or build parallel type inference in IrBuilder from class declarations
-and stubs. Both are significant.
+Brainstorm the IR interpreter architecture. Key questions:
+- How much of IrBuilder can be reused vs needs a separate IR construction path
+- How to handle Ir.Dynamic (lambdas, method refs) in the walker
+- Fallback strategy during migration (keep Mvel3InterpreterVisitor as fallback?)
+- Gate: all interpreted-mode TCK tests pass via IR walker
 
 ## References
 
-- Work notes: `.notes/queue/issue-805-close-irbuilder-fallback-gaps/WORK-NOTES.md`
-- Diary entry: `docs/blog/2026-12-31-mdp13-closing-the-fallback-gaps.md`
-- Run tests: `mvn test -pl mvel3-core -Dtest="ScriptTypesTest,DeclaredTypeTest,ModeParityTest"`
+- Issue: mvel/mvel#820
+- Related: #763 (IR file interpreter), #783 (Ir.Dynamic), #498 (perf epic)
+- Current interpreter: `Mvel3InterpreterVisitor` in `org.mvel3.parser.antlr4`
+- IR layer: `org.mvel3.bytecode.ir.Ir`, `IrBuilder`
