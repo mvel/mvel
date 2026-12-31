@@ -412,6 +412,15 @@ public class MVELBuilder<C, W, O> {
         if (mode == Mode.INTERPRETED) {
             return buildInterpretedEvaluator();
         }
+        if (mode == Mode.BYTECODE) {
+            org.mvel3.bytecode.DirectBytecode.Mode prev = org.mvel3.bytecode.DirectBytecode.mode();
+            org.mvel3.bytecode.DirectBytecode.setMode(org.mvel3.bytecode.DirectBytecode.Mode.REQUIRE);
+            try {
+                return compile(build());
+            } finally {
+                org.mvel3.bytecode.DirectBytecode.setMode(prev);
+            }
+        }
         return compile(build());
     }
 
