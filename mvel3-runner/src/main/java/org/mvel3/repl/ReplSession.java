@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -101,7 +102,7 @@ public class ReplSession {
 
         var id = new SnippetId(input);
         var snippet = new Snippet(id, SnippetKind.IMPORT, input,
-            SnippetStatus.VALID, null, void.class);
+            SnippetStatus.VALID, Instant.now(), null, void.class);
         store.add(snippet);
         return new SnippetResult(snippet, List.of());
     }
@@ -142,7 +143,7 @@ public class ReplSession {
             id = store.allocateAutoId();
         }
 
-        var snippet = new Snippet(id, kind, input, SnippetStatus.VALID, result, type);
+        var snippet = new Snippet(id, kind, input, SnippetStatus.VALID, Instant.now(), result, type);
         store.add(snippet);
         return new SnippetResult(snippet, invalidated);
     }
@@ -153,7 +154,7 @@ public class ReplSession {
         var existing = store.get(id);
         List<Snippet> invalidated = existing != null ? invalidateAndCollect(id) : List.of();
         var snippet = new Snippet(id, SnippetKind.METHOD, input,
-            SnippetStatus.VALID, null, void.class);
+            SnippetStatus.VALID, Instant.now(), null, void.class);
         store.add(snippet);
         return new SnippetResult(snippet, invalidated);
     }

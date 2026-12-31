@@ -2,7 +2,8 @@ package org.mvel3.repl;
 
 public enum ReplCommand {
     VARS, METHODS, TYPES, IMPORTS, SNIPPETS,
-    REMOVE, DEPS, LOAD, RESET, REFRESH, HELP, EXIT;
+    REMOVE, DEPS, LOAD, RESET, REFRESH, HELP, EXIT,
+    CONTEXT, CONTEXTS;
 
     public static ReplCommand parse(String input) {
         if (input == null || !input.startsWith(":")) return null;

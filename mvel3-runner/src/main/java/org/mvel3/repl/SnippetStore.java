@@ -27,6 +27,7 @@ public class SnippetStore {
     }
 
     public void replace(SnippetId id, Snippet snippet) {
+        snippets.remove(id);
         snippets.put(id, snippet);
     }
 

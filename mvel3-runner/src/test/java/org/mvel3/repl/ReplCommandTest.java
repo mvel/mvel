@@ -74,4 +74,17 @@ class ReplCommandTest {
     void argumentOfNoArg() {
         assertThat(ReplCommand.argumentOf(":vars")).isNull();
     }
+
+    @Test
+    void parseContextCommand() {
+        assertThat(ReplCommand.parse(":context")).isEqualTo(ReplCommand.CONTEXT);
+        assertThat(ReplCommand.parse(":context customers")).isEqualTo(ReplCommand.CONTEXT);
+        assertThat(ReplCommand.argumentOf(":context customers")).isEqualTo("customers");
+    }
+
+    @Test
+    void parseContextsCommand() {
+        assertThat(ReplCommand.parse(":contexts")).isEqualTo(ReplCommand.CONTEXTS);
+    }
+
 }
