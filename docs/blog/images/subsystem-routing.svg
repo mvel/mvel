@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <style>
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 12px; fill: #333; }
+    .sub { font-size: 11px; fill: #555; }
+    .skip { fill: #fce4e4; stroke: #c44; stroke-width: 1.5; rx: 6; }
+    .check { fill: #e4fce4; stroke: #4a4; stroke-width: 1.5; rx: 6; }
+    .field { fill: #f0f0ff; stroke: #66a; stroke-width: 1.5; rx: 6; }
+    .arrow { stroke: #888; stroke-width: 1.2; fill: none; marker-end: url(#arr); }
+    .dim { fill: #999; font-size: 10px; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#888"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" class="title">Field-to-subsystem routing</text>
+  <text x="340" y="44" text-anchor="middle" class="dim">EnumSet per field — skip subsystems with no predicates</text>
+
+  <!-- Field boxes -->
+  <rect x="20" y="70" width="120" height="36" class="field"/>
+  <text x="80" y="93" text-anchor="middle" class="label">source</text>
+  <text x="80" y="113" class="sub" text-anchor="middle">{TRIE}</text>
+
+  <rect x="280" y="70" width="120" height="36" class="field"/>
+  <text x="340" y="93" text-anchor="middle" class="label">detail.cpu</text>
+  <text x="340" y="113" class="sub" text-anchor="middle">{FIELD_EVALUATOR}</text>
+
+  <rect x="540" y="70" width="120" height="36" class="field"/>
+  <text x="600" y="93" text-anchor="middle" class="label">temperature</text>
+  <text x="600" y="113" class="sub" text-anchor="middle">{ALPHA_NETWORK}</text>
+
+  <!-- Subsystem checks -->
+  <line x1="80" y1="130" x2="80" y2="150" class="arrow"/>
+  <rect x="20" y="150" width="120" height="28" class="check"/><text x="80" y="169" text-anchor="middle" class="sub">Trie ✓</text>
+  <rect x="20" y="186" width="120" height="28" class="skip"/><text x="80" y="205" text-anchor="middle" class="sub">FieldEval ✗</text>
+  <rect x="20" y="222" width="120" height="28" class="skip"/><text x="80" y="241" text-anchor="middle" class="sub">Alpha ✗</text>
+
+  <line x1="340" y1="130" x2="340" y2="150" class="arrow"/>
+  <rect x="280" y="150" width="120" height="28" class="skip"/><text x="340" y="169" text-anchor="middle" class="sub">Trie ✗</text>
+  <rect x="280" y="186" width="120" height="28" class="check"/><text x="340" y="205" text-anchor="middle" class="sub">FieldEval ✓</text>
+  <rect x="280" y="222" width="120" height="28" class="skip"/><text x="340" y="241" text-anchor="middle" class="sub">Alpha ✗</text>
+
+  <line x1="600" y1="130" x2="600" y2="150" class="arrow"/>
+  <rect x="540" y="150" width="120" height="28" class="skip"/><text x="600" y="169" text-anchor="middle" class="sub">Trie ✗</text>
+  <rect x="540" y="186" width="120" height="28" class="skip"/><text x="600" y="205" text-anchor="middle" class="sub">FieldEval ✗</text>
+  <rect x="540" y="222" width="120" height="28" class="check"/><text x="600" y="241" text-anchor="middle" class="sub">Alpha ✓</text>
+</svg>

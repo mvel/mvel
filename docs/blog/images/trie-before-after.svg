@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <style>
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #555; }
+    .node { fill: #e8f4f8; stroke: #2d6a8e; stroke-width: 1.5; rx: 4; }
+    .node-radix { fill: #e8f8e8; stroke: #2d8e4e; stroke-width: 1.5; rx: 4; }
+    .edge { stroke: #888; stroke-width: 1.2; fill: none; marker-end: url(#arrow); }
+    .dim { fill: #999; font-size: 10px; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#888"/>
+    </marker>
+  </defs>
+
+  <!-- Before: byte-per-node -->
+  <text x="170" y="24" text-anchor="middle" class="title">Before: byte-per-node</text>
+  <rect x="145" y="40" width="50" height="28" class="node"/><text x="170" y="59" text-anchor="middle" class="label">root</text>
+  <line x1="170" y1="68" x2="170" y2="90" class="edge"/>
+  <rect x="145" y="90" width="50" height="28" class="node"/><text x="170" y="109" text-anchor="middle" class="label">a</text>
+  <text x="210" y="105" class="dim">128[]</text>
+  <line x1="170" y1="118" x2="170" y2="140" class="edge"/>
+  <rect x="145" y="140" width="50" height="28" class="node"/><text x="170" y="159" text-anchor="middle" class="label">w</text>
+  <text x="210" y="155" class="dim">128[]</text>
+  <line x1="170" y1="168" x2="170" y2="190" class="edge"/>
+  <rect x="145" y="190" width="50" height="28" class="node"/><text x="170" y="209" text-anchor="middle" class="label">s</text>
+  <text x="210" y="205" class="dim">128[]</text>
+  <line x1="170" y1="218" x2="170" y2="240" class="edge"/>
+  <rect x="145" y="240" width="50" height="28" class="node"/><text x="170" y="259" text-anchor="middle" class="label">.</text>
+  <text x="210" y="255" class="dim">128[]</text>
+  <line x1="170" y1="268" x2="120" y2="286" class="edge"/>
+  <line x1="170" y1="268" x2="220" y2="286" class="edge"/>
+  <rect x="85" y="286" width="50" height="28" class="node"/><text x="110" y="305" text-anchor="middle" class="label">e...</text>
+  <rect x="200" y="286" width="50" height="28" class="node"/><text x="225" y="305" text-anchor="middle" class="label">s...</text>
+  <text x="170" y="310" text-anchor="middle" class="dim">7 nodes × 1 KB each</text>
+
+  <!-- Arrow -->
+  <text x="380" y="170" text-anchor="middle" font-size="28" fill="#666">→</text>
+
+  <!-- After: radix compressed -->
+  <text x="570" y="24" text-anchor="middle" class="title">After: radix compressed</text>
+  <rect x="545" y="40" width="50" height="28" class="node-radix"/><text x="570" y="59" text-anchor="middle" class="label">root</text>
+  <line x1="570" y1="68" x2="570" y2="110" class="edge"/>
+  <rect x="520" y="110" width="100" height="28" class="node-radix"/><text x="570" y="129" text-anchor="middle" class="label">aws.</text>
+  <text x="635" y="125" class="dim">128[] (lazy)</text>
+  <line x1="545" y1="138" x2="500" y2="170" class="edge"/>
+  <line x1="595" y1="138" x2="640" y2="170" class="edge"/>
+  <rect x="470" y="170" width="60" height="28" class="node-radix"/><text x="500" y="189" text-anchor="middle" class="label">ec2</text>
+  <text x="445" y="205" class="dim">leaf</text>
+  <rect x="610" y="170" width="60" height="28" class="node-radix"/><text x="640" y="189" text-anchor="middle" class="label">s3</text>
+  <text x="685" y="205" class="dim">leaf</text>
+  <text x="570" y="240" text-anchor="middle" class="dim">3 nodes, leaves have no array</text>
+</svg>
