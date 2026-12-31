@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#22c55e" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">Shell Extension SPI — Bidirectional Architecture</text>
+
+  <!-- MvelShell box -->
+  <rect x="240" y="50" width="240" height="80" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="360" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">MvelShell</text>
+  <text x="360" y="95" text-anchor="middle" font-size="11" fill="#64748b">MvelContext · SnippetStore</text>
+  <text x="360" y="110" text-anchor="middle" font-size="11" fill="#64748b">DependencyGraph · EvalContext</text>
+
+  <!-- ExtensionManager box -->
+  <rect x="240" y="160" width="240" height="60" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="360" y="185" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">ExtensionManager</text>
+  <text x="360" y="202" text-anchor="middle" font-size="10" fill="#3b82f6">ServiceLoader · lifecycle · routing</text>
+
+  <!-- Shell → ExtensionManager arrow -->
+  <line x1="360" y1="130" x2="360" y2="158" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="380" y="148" font-size="9" fill="#475569">ShellListener</text>
+
+  <!-- Extensions -->
+  <rect x="40" y="270" width="180" height="55" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="130" y="293" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">StaticAnalysisAdvisor</text>
+  <text x="130" y="310" text-anchor="middle" font-size="10" fill="#22c55e">built-in · did-you-mean</text>
+
+  <rect x="270" y="270" width="180" height="55" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="360" y="293" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">CaseHub Advisor</text>
+  <text x="360" y="310" text-anchor="middle" font-size="10" fill="#a16207">future · Langchain4j</text>
+
+  <rect x="500" y="270" width="180" height="55" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="590" y="293" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">Remote Bridge</text>
+  <text x="590" y="310" text-anchor="middle" font-size="10" fill="#a16207">future · JSON-RPC proxy</text>
+
+  <!-- ExtensionManager → Extensions arrows (host) -->
+  <line x1="300" y1="220" x2="160" y2="268" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <line x1="360" y1="220" x2="360" y2="268" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <line x1="420" y1="220" x2="560" y2="268" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="200" y="250" font-size="9" fill="#3b82f6">ShellExtensionHost</text>
+
+  <!-- Extensions → ExtensionManager arrows (publish) -->
+  <line x1="145" y1="270" x2="310" y2="222" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-green)" stroke-dasharray="4,2"/>
+  <text x="175" y="238" font-size="9" fill="#22c55e">publish()</text>
+
+  <!-- Frontends -->
+  <rect x="40" y="380" width="130" height="45" rx="6" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="105" y="405" text-anchor="middle" font-size="12" font-weight="bold" fill="#6b21a8">JLine</text>
+  <text x="105" y="418" text-anchor="middle" font-size="9" fill="#a855f7">inline suggestions</text>
+
+  <rect x="200" y="380" width="130" height="45" rx="6" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="265" y="405" text-anchor="middle" font-size="12" font-weight="bold" fill="#6b21a8">Tamboui</text>
+  <text x="265" y="418" text-anchor="middle" font-size="9" fill="#a855f7">advisory panel</text>
+
+  <rect x="360" y="380" width="130" height="45" rx="6" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="425" y="405" text-anchor="middle" font-size="12" font-weight="bold" fill="#6b21a8">VS Code</text>
+  <text x="425" y="418" text-anchor="middle" font-size="9" fill="#a855f7">kernel events</text>
+
+  <rect x="520" y="380" width="160" height="45" rx="6" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="600" y="405" text-anchor="middle" font-size="12" font-weight="bold" fill="#6b21a8">ShellPresenter</text>
+  <text x="600" y="418" text-anchor="middle" font-size="9" fill="#a855f7">stream buffering</text>
+
+  <!-- ExtensionManager → Frontends -->
+  <line x1="300" y1="220" x2="105" y2="378" stroke="#a855f7" stroke-width="1" marker-end="url(#arrow)"/>
+  <line x1="340" y1="220" x2="265" y2="378" stroke="#a855f7" stroke-width="1" marker-end="url(#arrow)"/>
+  <line x1="380" y1="220" x2="425" y2="378" stroke="#a855f7" stroke-width="1" marker-end="url(#arrow)"/>
+  <line x1="420" y1="220" x2="600" y2="378" stroke="#a855f7" stroke-width="1" marker-end="url(#arrow)"/>
+  <text x="470" y="360" font-size="9" fill="#a855f7">ExtensionListener</text>
+
+  <!-- Legend -->
+  <rect x="20" y="450" width="680" height="25" rx="4" fill="#f8fafc"/>
+  <line x1="30" y1="462" x2="60" y2="462" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="65" y="466" font-size="9" fill="#64748b">observe (subscribe)</text>
+  <line x1="170" y1="462" x2="200" y2="462" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="205" y="466" font-size="9" fill="#64748b">contribute (publish)</text>
+  <line x1="320" y1="462" x2="350" y2="462" stroke="#a855f7" stroke-width="1"/>
+  <text x="355" y="466" font-size="9" fill="#64748b">deliver (ExtensionListener)</text>
+  <rect x="490" y="456" width="30" height="12" rx="2" fill="none" stroke="#eab308" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="525" y="466" font-size="9" fill="#64748b">future (not built yet)</text>
+</svg>
