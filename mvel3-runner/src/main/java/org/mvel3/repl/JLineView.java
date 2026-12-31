@@ -44,6 +44,7 @@ public class JLineView implements ShellFrontend {
         reader = LineReaderBuilder.builder()
                                   .terminal(terminal)
                                   .parser(parser)
+                                  .highlighter(new JLineMvelHighlighter())
                                   .variable(LineReader.HISTORY_FILE, historyDir.resolve("history"))
                                   .build();
 

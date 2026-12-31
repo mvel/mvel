@@ -1,10 +1,14 @@
 package org.mvel3.repl.tamboui;
 
 import dev.tamboui.layout.Constraint;
+import dev.tamboui.text.Line;
+import dev.tamboui.text.Span;
+import dev.tamboui.text.Text;
 import dev.tamboui.toolkit.app.ToolkitApp;
 import dev.tamboui.toolkit.element.Element;
 import dev.tamboui.toolkit.event.EventResult;
 import dev.tamboui.widgets.input.TextInputState;
+import org.mvel3.repl.HighlightRenderer;
 import org.mvel3.repl.MvelShell;
 import org.mvel3.repl.ReplCommand;
 import org.mvel3.repl.ReplException;
@@ -21,6 +25,7 @@ import java.util.List;
 import static dev.tamboui.toolkit.Toolkit.column;
 import static dev.tamboui.toolkit.Toolkit.dock;
 import static dev.tamboui.toolkit.Toolkit.panel;
+import static dev.tamboui.toolkit.Toolkit.richText;
 import static dev.tamboui.toolkit.Toolkit.row;
 import static dev.tamboui.toolkit.Toolkit.scrollable;
 import static dev.tamboui.toolkit.Toolkit.text;
@@ -31,8 +36,9 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
     private final MvelShell           shell;
     private final ShellCommandHandler commandHandler;
     private final ShellPresenter      presenter;
+    private final HighlightRenderer   highlightRenderer = new HighlightRenderer();
     private final TextInputState      inputState   = new TextInputState();
-    private final List<String>        outputLines  = new ArrayList<>();
+    private final List<Element>       outputElements = new ArrayList<>();
     private final List<String>        inputHistory = new ArrayList<>();
     private       int                 historyIndex = -1;
 
@@ -50,18 +56,6 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
 
     @Override
     protected Element render() {
-        var outputElements = outputLines.stream()
-                                        .map(line -> {
-                                            if (line.startsWith("Error: ")) {
-                                                return (Element) text(line).red();
-                                            }
-                                            if (line.startsWith("> ")) {
-                                                return (Element) text(line).cyan().bold();
-                                            }
-                                            return (Element) text(line);
-                                        })
-                                        .toArray(Element[]::new);
-
         String prompt = shell.contextNames().size() > 1
                         ? shell.activeContext().name() + "> " : "> ";
 
@@ -79,8 +73,8 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
                                dock()
                                        .left(
                                                panel("Output",
-                                                     scrollable(outputElements.length > 0
-                                                                ? column(outputElements)
+                                                     scrollable(!outputElements.isEmpty()
+                                                                ? column(outputElements.toArray(Element[]::new))
                                                                 : text("Type an expression to begin").dim())
                                                     ).rounded(),
                                                Constraint.percentage(60)
@@ -153,37 +147,43 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
                 quit();
                 return;
             }
-            outputLines.add("> " + input);
+            addInputEcho(input);
             commandHandler.handle(cmd, ReplCommand.argumentOf(input), new TambouiCommandOutput());
             return;
         }
 
-        outputLines.add("> " + input);
+        addInputEcho(input);
         try {
             SnippetResult result = shell.submit(input);
             displayResult(result);
         } catch (ReplException e) {
-            outputLines.add("Error: " + (e.getMessage() != null ? e.getMessage() : e.getCause().toString()));
+            outputElements.add(text("Error: " + (e.getMessage() != null ? e.getMessage() : e.getCause().toString())).red());
         }
+    }
+
+    private void addInputEcho(String input) {
+        Line highlighted = highlightRenderer.highlightLine(input);
+        Line withPrompt = Line.from(Span.raw("> ").cyan().bold()).append(highlighted);
+        outputElements.add(richText(Text.from(withPrompt)));
     }
 
     private void displayResult(SnippetResult result) {
         var snippet = result.snippet();
         if (snippet.kind() == SnippetKind.IMPORT) {
-            outputLines.add("Import added");
+            outputElements.add(text("Import added"));
         } else if (snippet.kind() == SnippetKind.TYPE) {
-            outputLines.add("Defined " + snippet.id().name());
+            outputElements.add(text("Defined " + snippet.id().name()));
         } else if (snippet.kind() == SnippetKind.METHOD) {
-            outputLines.add("Defined method " + snippet.id().name());
+            outputElements.add(text("Defined method " + snippet.id().name()));
         } else if (snippet.value() != null) {
             String typeName = snippet.type() != null
                               ? snippet.type().getSimpleName() : "Object";
-            outputLines.add(snippet.id().name() + ": " + typeName
-                            + " = " + ShellCommandHandler.formatValue(snippet.value()));
+            outputElements.add(text(snippet.id().name() + ": " + typeName
+                            + " = " + ShellCommandHandler.formatValue(snippet.value())));
         }
         if (!result.invalidated().isEmpty()) {
-            outputLines.add("  Invalidated: " + result.invalidated().stream()
-                                                      .map(s -> s.id().name()).toList());
+            outputElements.add(text("  Invalidated: " + result.invalidated().stream()
+                                                      .map(s -> s.id().name()).toList()));
         }
     }
 
@@ -199,13 +199,13 @@ public class TambouiView extends ToolkitApp implements ShellFrontend {
 
     private class TambouiCommandOutput implements ShellCommandOutput {
         @Override
-        public void println(String text)    {outputLines.add(text);}
+        public void println(String msg)     {outputElements.add(text(msg));}
 
         @Override
-        public void printError(String text) {outputLines.add("Error: " + text);}
+        public void printError(String msg)  {outputElements.add(text("Error: " + msg).red());}
 
         @Override
-        public void reset()                 {outputLines.add("Session reset");}
+        public void reset()                 {outputElements.add(text("Session reset"));}
 
         @Override
         public void exit()                  {quit();}
