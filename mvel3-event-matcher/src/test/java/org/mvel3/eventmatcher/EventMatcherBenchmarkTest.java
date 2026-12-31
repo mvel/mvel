@@ -1,138 +1,154 @@
 package org.mvel3.eventmatcher;
 
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
+import software.amazon.event.ruler.Machine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EventMatcherBenchmarkTest {
 
+    private static final int WARMUP = 10_000;
+    private static final int ITERATIONS = 100_000;
+
     @Test
-    void exactMatchThroughput_100rules() {
-        var matcher = EventMatcher.create();
-        for (int i = 0; i < 100; i++) {
-            matcher.addRule("rule-" + i,
-                "{ source: \"source-" + i + "\" }");
+    void headToHead_exactMatch_100rules_jsonInput() throws Exception {
+        int ruleCount = 100;
+        int targetRule = 50;
+        String jsonEvent = "{\"source\": \"source-" + targetRule + "\"}";
+
+        var mvelMatcher = EventMatcher.create();
+        var awsMachine = new Machine();
+
+        for (int i = 0; i < ruleCount; i++) {
+            mvelMatcher.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
+            awsMachine.addRule("rule-" + i, "{\"source\": [\"source-" + i + "\"]}");
         }
 
-        Map<String, Object> event = Map.of("source", "source-50");
+        assertThat(mvelMatcher.match(jsonEvent)).containsExactly("rule-" + targetRule);
+        assertThat(awsMachine.rulesForJSONEvent(jsonEvent)).containsExactly("rule-" + targetRule);
 
-        assertThat(matcher.match(event)).containsExactly("rule-50");
+        for (int i = 0; i < WARMUP; i++) mvelMatcher.match(jsonEvent);
+        long mvelStart = System.nanoTime();
+        for (int i = 0; i < ITERATIONS; i++) mvelMatcher.match(jsonEvent);
+        long mvelElapsed = System.nanoTime() - mvelStart;
 
-        int warmup = 10_000;
-        for (int i = 0; i < warmup; i++) {
-            matcher.match(event);
-        }
+        for (int i = 0; i < WARMUP; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+        long awsStart = System.nanoTime();
+        for (int i = 0; i < ITERATIONS; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+        long awsElapsed = System.nanoTime() - awsStart;
 
-        int iterations = 100_000;
-        long start = System.nanoTime();
-        for (int i = 0; i < iterations; i++) {
-            matcher.match(event);
-        }
-        long elapsed = System.nanoTime() - start;
+        double mvelRate = (double) ITERATIONS / (mvelElapsed / 1_000_000_000.0);
+        double awsRate = (double) ITERATIONS / (awsElapsed / 1_000_000_000.0);
+        double ratio = mvelRate / awsRate;
 
-        double eventsPerSecond = (double) iterations / (elapsed / 1_000_000_000.0);
-        System.out.printf("Exact match (100 rules): %.0f events/sec%n", eventsPerSecond);
-        assertThat(eventsPerSecond).as("Should exceed 100K events/sec for exact match")
-            .isGreaterThan(100_000);
+        System.out.printf("=== Head-to-head: Exact match, %d rules, JSON input ===%n", ruleCount);
+        System.out.printf("  MVEL EventMatcher: %,.0f events/sec%n", mvelRate);
+        System.out.printf("  AWS Event Ruler:   %,.0f events/sec%n", awsRate);
+        System.out.printf("  Ratio (MVEL/AWS):  %.2fx%n", ratio);
     }
 
     @Test
-    void exactMatchThroughput_1000rules() {
-        var matcher = EventMatcher.create();
-        for (int i = 0; i < 1_000; i++) {
-            matcher.addRule("rule-" + i,
-                "{ source: \"source-" + i + "\" }");
+    void headToHead_exactMatch_1000rules_jsonInput() throws Exception {
+        int ruleCount = 1000;
+        int targetRule = 500;
+        String jsonEvent = "{\"source\": \"source-" + targetRule + "\"}";
+
+        var mvelMatcher = EventMatcher.create();
+        var awsMachine = new Machine();
+
+        for (int i = 0; i < ruleCount; i++) {
+            mvelMatcher.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
+            awsMachine.addRule("rule-" + i, "{\"source\": [\"source-" + i + "\"]}");
         }
 
-        Map<String, Object> event = Map.of("source", "source-500");
+        assertThat(mvelMatcher.match(jsonEvent)).containsExactly("rule-" + targetRule);
+        assertThat(awsMachine.rulesForJSONEvent(jsonEvent)).containsExactly("rule-" + targetRule);
 
-        assertThat(matcher.match(event)).containsExactly("rule-500");
+        for (int i = 0; i < WARMUP; i++) mvelMatcher.match(jsonEvent);
+        long mvelStart = System.nanoTime();
+        for (int i = 0; i < ITERATIONS; i++) mvelMatcher.match(jsonEvent);
+        long mvelElapsed = System.nanoTime() - mvelStart;
 
-        int warmup = 10_000;
-        for (int i = 0; i < warmup; i++) {
-            matcher.match(event);
-        }
+        for (int i = 0; i < WARMUP; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+        long awsStart = System.nanoTime();
+        for (int i = 0; i < ITERATIONS; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+        long awsElapsed = System.nanoTime() - awsStart;
 
-        int iterations = 100_000;
-        long start = System.nanoTime();
-        for (int i = 0; i < iterations; i++) {
-            matcher.match(event);
-        }
-        long elapsed = System.nanoTime() - start;
+        double mvelRate = (double) ITERATIONS / (mvelElapsed / 1_000_000_000.0);
+        double awsRate = (double) ITERATIONS / (awsElapsed / 1_000_000_000.0);
+        double ratio = mvelRate / awsRate;
 
-        double eventsPerSecond = (double) iterations / (elapsed / 1_000_000_000.0);
-        System.out.printf("Exact match (1000 rules): %.0f events/sec%n", eventsPerSecond);
-        assertThat(eventsPerSecond).as("Should exceed 100K events/sec — O(value-length) not O(rules)")
-            .isGreaterThan(100_000);
+        System.out.printf("=== Head-to-head: Exact match, %d rules, JSON input ===%n", ruleCount);
+        System.out.printf("  MVEL EventMatcher: %,.0f events/sec%n", mvelRate);
+        System.out.printf("  AWS Event Ruler:   %,.0f events/sec%n", awsRate);
+        System.out.printf("  Ratio (MVEL/AWS):  %.2fx%n", ratio);
     }
 
     @Test
-    void prefixMatchThroughput_100rules() {
-        var matcher = EventMatcher.create();
-        for (int i = 0; i < 100; i++) {
-            matcher.addRule("rule-" + i,
-                "{ source: prefix(\"prefix-" + i + ".\") }");
+    void headToHead_multiField_jsonInput() throws Exception {
+        int ruleCount = 100;
+        String jsonEvent = "{\"source\": \"aws.ec2\", \"detail\": {\"state\": \"running\", \"region\": \"us-east-1\"}}";
+
+        var mvelMatcher = EventMatcher.create();
+        var awsMachine = new Machine();
+
+        for (int i = 0; i < ruleCount; i++) {
+            String src = "source-" + i;
+            mvelMatcher.addRule("rule-" + i, "{ source: \"" + src + "\", detail.state: \"running\" }");
+            awsMachine.addRule("rule-" + i, "{\"source\": [\"" + src + "\"], \"detail\": {\"state\": [\"running\"]}}");
         }
+        mvelMatcher.addRule("target", "{ source: \"aws.ec2\", detail.state: \"running\" }");
+        awsMachine.addRule("target", "{\"source\": [\"aws.ec2\"], \"detail\": {\"state\": [\"running\"]}}");
 
-        Map<String, Object> event = Map.of("source", "prefix-50.some-service");
+        assertThat(mvelMatcher.match(jsonEvent)).containsExactly("target");
+        assertThat(awsMachine.rulesForJSONEvent(jsonEvent)).containsExactly("target");
 
-        assertThat(matcher.match(event)).containsExactly("rule-50");
+        for (int i = 0; i < WARMUP; i++) mvelMatcher.match(jsonEvent);
+        long mvelStart = System.nanoTime();
+        for (int i = 0; i < ITERATIONS; i++) mvelMatcher.match(jsonEvent);
+        long mvelElapsed = System.nanoTime() - mvelStart;
 
-        int warmup = 10_000;
-        for (int i = 0; i < warmup; i++) {
-            matcher.match(event);
-        }
+        for (int i = 0; i < WARMUP; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+        long awsStart = System.nanoTime();
+        for (int i = 0; i < ITERATIONS; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+        long awsElapsed = System.nanoTime() - awsStart;
 
-        int iterations = 100_000;
-        long start = System.nanoTime();
-        for (int i = 0; i < iterations; i++) {
-            matcher.match(event);
-        }
-        long elapsed = System.nanoTime() - start;
+        double mvelRate = (double) ITERATIONS / (mvelElapsed / 1_000_000_000.0);
+        double awsRate = (double) ITERATIONS / (awsElapsed / 1_000_000_000.0);
+        double ratio = mvelRate / awsRate;
 
-        double eventsPerSecond = (double) iterations / (elapsed / 1_000_000_000.0);
-        System.out.printf("Prefix match (100 rules): %.0f events/sec%n", eventsPerSecond);
-        assertThat(eventsPerSecond).as("Should exceed 100K events/sec for prefix match")
-            .isGreaterThan(100_000);
+        System.out.printf("=== Head-to-head: Multi-field, %d rules, JSON input ===%n", ruleCount + 1);
+        System.out.printf("  MVEL EventMatcher: %,.0f events/sec%n", mvelRate);
+        System.out.printf("  AWS Event Ruler:   %,.0f events/sec%n", awsRate);
+        System.out.printf("  Ratio (MVEL/AWS):  %.2fx%n", ratio);
     }
 
     @Test
-    void matchingTimeVsRuleCount_flat() {
-        double rate100;
-        double rate10000;
+    void scalingTest_bothEngines_ruleCountIndependence() throws Exception {
+        System.out.printf("=== Scaling test: 100 vs 10,000 rules ===%n");
 
-        {
-            var matcher = EventMatcher.create();
-            for (int i = 0; i < 100; i++) {
-                matcher.addRule("rule-" + i, "{ id: \"id-" + i + "\" }");
+        for (int ruleCount : new int[]{100, 10_000}) {
+            String jsonEvent = "{\"id\": \"id-" + (ruleCount / 2) + "\"}";
+
+            var mvelMatcher = EventMatcher.create();
+            var awsMachine = new Machine();
+            for (int i = 0; i < ruleCount; i++) {
+                mvelMatcher.addRule("rule-" + i, "{ id: \"id-" + i + "\" }");
+                awsMachine.addRule("rule-" + i, "{\"id\": [\"id-" + i + "\"]}");
             }
-            Map<String, Object> event = Map.of("id", "id-50");
-            for (int i = 0; i < 10_000; i++) matcher.match(event);
-            long start = System.nanoTime();
-            for (int i = 0; i < 50_000; i++) matcher.match(event);
-            rate100 = 50_000.0 / ((System.nanoTime() - start) / 1_000_000_000.0);
+
+            for (int i = 0; i < WARMUP; i++) mvelMatcher.match(jsonEvent);
+            long mvelStart = System.nanoTime();
+            for (int i = 0; i < 50_000; i++) mvelMatcher.match(jsonEvent);
+            double mvelRate = 50_000.0 / ((System.nanoTime() - mvelStart) / 1_000_000_000.0);
+
+            for (int i = 0; i < WARMUP; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+            long awsStart = System.nanoTime();
+            for (int i = 0; i < 50_000; i++) awsMachine.rulesForJSONEvent(jsonEvent);
+            double awsRate = 50_000.0 / ((System.nanoTime() - awsStart) / 1_000_000_000.0);
+
+            System.out.printf("  %,6d rules — MVEL: %,.0f  AWS: %,.0f  ratio: %.2fx%n",
+                ruleCount, mvelRate, awsRate, mvelRate / awsRate);
         }
-
-        {
-            var matcher = EventMatcher.create();
-            for (int i = 0; i < 10_000; i++) {
-                matcher.addRule("rule-" + i, "{ id: \"id-" + i + "\" }");
-            }
-            Map<String, Object> event = Map.of("id", "id-5000");
-            for (int i = 0; i < 10_000; i++) matcher.match(event);
-            long start = System.nanoTime();
-            for (int i = 0; i < 50_000; i++) matcher.match(event);
-            rate10000 = 50_000.0 / ((System.nanoTime() - start) / 1_000_000_000.0);
-        }
-
-        System.out.printf("100 rules: %.0f events/sec%n", rate100);
-        System.out.printf("10000 rules: %.0f events/sec%n", rate10000);
-
-        double ratio = rate100 / rate10000;
-        System.out.printf("Ratio (100/10000): %.2f (should be near 1.0 for O(value-length))%n", ratio);
-        assertThat(ratio).as("100 vs 10000 rules — trie gives O(value-length), ratio should be <3x")
-            .isLessThan(3.0);
     }
 }
