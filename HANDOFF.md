@@ -1,46 +1,37 @@
 # HANDOFF — mvel
 
-## Last Session (2026-12-31 — hardening fixes for event matching engine)
+## Last Session (2026-12-31 — orientation, housekeeping)
 
-Fixed two issues from the Phase 1 review: #811 (field-level match counting) and #812 (regex injection via RegexNode).
+Context-loading session only. No code changes. Verified build green, 71 tests passing. Closed #811 and #812 on GitHub (commits existed but slots don't push, so GitHub hadn't seen the `Closes` directives). Added scale/complexity labels to #813.
 
-### What was built
+### Issues closed this session
 
-**#811 fix — field-level counting in MatchingMachine:**
-- Replaced `Map<R, Integer> matchCounts` with `Map<R, Set<String>> matchedFields`
-- Removed `ruleFieldCount` — uses `ruleFields` (distinct fields) instead
-- Survivors check: `matchedFields.containsAll(ruleFields)` instead of `count >= predicateCount`
-- Prevents false negatives when trie deduplicates same-field results (prefix + exact on same field)
+- #811 — Field-level match counting (code fixed prior session, GitHub issue closed now)
+- #812 — Regex injection via string concatenation (code fixed prior session, GitHub issue closed now)
 
-**#812 fix — RegexNode:**
-- New `RegexNode<R>` in `expr/` package — compiles `Pattern.compile()` directly
-- No more string concatenation into MVEL expressions
-- Renamed `exprNodes` to `fieldEvaluators` with type `Map<String, List<AlphaNode<R>>>`
+### Current benchmarks (this run)
 
-### Key files changed
-
-- `mvel3-event-matcher/src/main/java/org/mvel3/eventmatcher/MatchingMachine.java` — field-level counting + regex routing
-- `mvel3-event-matcher/src/main/java/org/mvel3/eventmatcher/expr/RegexNode.java` — new file
-- `mvel3-event-matcher/src/test/java/org/mvel3/eventmatcher/MatchingMachineTest.java` — 3 new tests for field-level counting
-- `mvel3-event-matcher/src/test/java/org/mvel3/eventmatcher/EventMatcherTCKTest.java` — 3 new regex tests including injection test
-
-### Issues closed
-
-- #811 — Field-level match counting
-- #812 — Regex injection via string concatenation
-
-### Test state
-
-71 tests, all passing (was 65 last session, +6 new).
+| Scenario | MVEL | Event Ruler | Ratio |
+|----------|------|-------------|-------|
+| Multi-field, 101 rules | 110K/sec | 857K/sec | 0.13x (~8x gap) |
+| Exact match, 1000 rules | 1.76M/sec | 1.61M/sec | 1.09x |
+| 100 rules scaling | 2.17M/sec | 2.96M/sec | 0.73x |
+| 10,000 rules scaling | 3.05M/sec | 2.71M/sec | 1.13x |
 
 ### What's next
 
-**Multi-field AND performance (#813)** is the top priority. The 6x gap vs Event Ruler on multi-field matching. Cost drivers: HashMap boxing, HashSet allocation per trie query, no early termination. Event Ruler encodes multi-field AND in its automaton; MVEL intersects externally across three subsystems.
+**#813 — Multi-field AND performance** is the immediate next task. The ~8x gap on multi-field matching. Current `MatchingMachine.match()` uses `Map<R, Set<String>>` to accumulate field matches per rule, then scans for completeness. No early termination, allocates HashSets per rule per event.
+
+Proposed approach (from #813): candidate-set narrowing — start with all rules, intersect per field, short-circuit when empty.
+
+### Test state
+
+71 tests, all passing. BUILD SUCCESS.
 
 ### Queue state
 
 Branch: `event-ruler`
-Active: #809 — Event matching engine (Phase 1 spike complete, hardening done, Phase 2 ahead)
+Active: #809 — Event matching engine (Phase 1 complete, hardening done, Phase 2 performance ahead)
 
 ### Note on dependency
 
