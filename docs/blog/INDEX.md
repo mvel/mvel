@@ -100,3 +100,4 @@
 | [2026-12-30-mdp04-fuzzy-pipeline-last-mile.md](2026-12-30-mdp04-fuzzy-pipeline-last-mile.md) | 2026-12-30 | Closing the fuzzy pipeline's last mile — defuzzification and aggregation now work end-to-end in MVEL expressions; JBang integration design pivots on discovering JBang has no extension SPI |
 | [2026-12-30-mdp05-script-runner-jsr223.md](2026-12-30-mdp05-script-runner-jsr223.md) | 2026-12-30 | New mvel3-runner module: JSR-223 ScriptEngine and CLI runner for standalone .mvel script execution |
 | [2026-12-31-mdp01-event-matching-engine.md](2026-12-31-mdp01-event-matching-engine.md) | 2026-12-31 | Structural pattern matching engine spike — trie + alpha network, head-to-head benchmark vs Event Ruler |
+| [2026-12-31-mdp02-candidate-narrowing.md](2026-12-31-mdp02-candidate-narrowing.md) | 2026-12-31 | Candidate-narrowing match loop beats Event Ruler on every benchmark — multi-field went from 8x slower to 2x faster |

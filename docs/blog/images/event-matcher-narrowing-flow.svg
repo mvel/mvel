@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 350" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="8" markerHeight="6" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#374151"/>
+    </marker>
+  </defs>
+
+  <text x="350" y="24" font-size="15" font-weight="bold" text-anchor="middle" fill="#374151">Candidate narrowing: seed → filter → short-circuit</text>
+
+  <!-- addPattern time -->
+  <rect x="20" y="45" width="660" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text x="350" y="65" text-anchor="middle" fill="#6b7280" font-size="11" font-weight="600">COMPILE TIME (addPattern)</text>
+
+  <rect x="40" y="75" width="180" height="30" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="130" y="95" text-anchor="middle" fill="#1e40af" font-size="11">ruleFields: R → fields</text>
+
+  <rect x="240" y="75" width="210" height="30" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="345" y="95" text-anchor="middle" fill="#1e40af" font-size="11">fieldToRules: field → rules</text>
+
+  <rect x="470" y="75" width="190" height="30" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="565" y="95" text-anchor="middle" fill="#1e40af" font-size="11">orderedFields (↑ selectivity)</text>
+
+  <!-- match time -->
+  <rect x="20" y="135" width="660" height="200" rx="8" fill="#fff" stroke="#d1d5db"/>
+  <text x="350" y="155" text-anchor="middle" fill="#6b7280" font-size="11" font-weight="600">MATCH TIME</text>
+
+  <!-- Step 1: Seed -->
+  <rect x="40" y="165" width="140" height="55" rx="6" fill="#fef3c7" stroke="#d97706"/>
+  <text x="110" y="185" text-anchor="middle" fill="#92400e" font-weight="600" font-size="12">SEED</text>
+  <text x="110" y="200" text-anchor="middle" fill="#92400e" font-size="10">Most selective field</text>
+  <text x="110" y="212" text-anchor="middle" fill="#92400e" font-size="10">trie.match() → {1 rule}</text>
+
+  <line x1="180" y1="192" x2="210" y2="192" stroke="#374151" marker-end="url(#a)"/>
+
+  <!-- Step 2: Narrow -->
+  <rect x="215" y="165" width="175" height="55" rx="6" fill="#d1fae5" stroke="#059669"/>
+  <text x="302" y="185" text-anchor="middle" fill="#065f46" font-weight="600" font-size="12">NARROW</text>
+  <text x="302" y="200" text-anchor="middle" fill="#065f46" font-size="10">Per candidate: containsMatch?</text>
+  <text x="302" y="212" text-anchor="middle" fill="#065f46" font-size="10">No allocation, in-place remove</text>
+
+  <line x1="390" y1="192" x2="420" y2="192" stroke="#374151" marker-end="url(#a)"/>
+
+  <!-- Step 3: Short-circuit -->
+  <rect x="425" y="165" width="120" height="55" rx="6" fill="#fce7f3" stroke="#db2777"/>
+  <text x="485" y="185" text-anchor="middle" fill="#9d174d" font-weight="600" font-size="12">EMPTY?</text>
+  <text x="485" y="200" text-anchor="middle" fill="#9d174d" font-size="10">candidates.isEmpty()</text>
+  <text x="485" y="212" text-anchor="middle" fill="#9d174d" font-size="10">→ return Set.of()</text>
+
+  <line x1="545" y1="192" x2="575" y2="192" stroke="#374151" marker-end="url(#a)"/>
+
+  <!-- Result -->
+  <rect x="580" y="172" width="85" height="40" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="622" y="196" text-anchor="middle" fill="#1e40af" font-weight="600" font-size="12">Result</text>
+
+  <!-- Loop arrow from short-circuit back to narrow -->
+  <path d="M 485 220 L 485 250 L 302 250 L 302 220" fill="none" stroke="#6b7280" stroke-dasharray="4,3" marker-end="url(#a)"/>
+  <text x="393" y="265" text-anchor="middle" fill="#6b7280" font-size="10">next field</text>
+
+  <!-- Subsystem detail -->
+  <rect x="40" y="280" width="190" height="40" rx="4" fill="#f9fafb" stroke="#d1d5db"/>
+  <text x="135" y="296" text-anchor="middle" fill="#6b7280" font-size="10" font-weight="600">ByteTrie.containsMatch()</text>
+  <text x="135" y="311" text-anchor="middle" fill="#6b7280" font-size="10">walks trie, checks 1 rule</text>
+
+  <rect x="250" y="280" width="200" height="40" rx="4" fill="#f9fafb" stroke="#d1d5db"/>
+  <text x="350" y="296" text-anchor="middle" fill="#6b7280" font-size="10" font-weight="600">AlphaNode.test()</text>
+  <text x="350" y="311" text-anchor="middle" fill="#6b7280" font-size="10">boolean check, zero alloc</text>
+
+  <rect x="470" y="280" width="200" height="40" rx="4" fill="#f9fafb" stroke="#d1d5db"/>
+  <text x="570" y="296" text-anchor="middle" fill="#6b7280" font-size="10" font-weight="600">AlphaNetwork.containsMatch()</text>
+  <text x="570" y="311" text-anchor="middle" fill="#6b7280" font-size="10">only evaluates candidate's rule</text>
+</svg>
