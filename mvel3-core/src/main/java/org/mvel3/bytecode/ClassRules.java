@@ -321,7 +321,7 @@ final class ClassRules {
     static int modifiers(NodeList<Modifier> modifiers, Modifier.Keyword... allowed) {
         int flags = 0;
         for (Modifier m : modifiers) {
-            if (m.getKeyword() == Modifier.Keyword.SEALED || m.getKeyword() == Modifier.Keyword.NON_SEALED) {
+            if (m.getKeyword() == Modifier.Keyword.SEALED || m.getKeyword() == Modifier.Keyword.NON_SEALED || m.getKeyword() == Modifier.Keyword.DEFAULT) {
                 continue;
             }
             int flag = Arrays.asList(allowed).contains(m.getKeyword()) ? IrBuilder.accessFlag(m) : 0;

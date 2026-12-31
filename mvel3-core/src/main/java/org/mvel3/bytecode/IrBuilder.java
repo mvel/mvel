@@ -943,7 +943,8 @@ public final class IrBuilder {
                 }
                 for (VariableDeclarator v : f.getVariables()) {
                     Ir.FieldDef def = new Ir.FieldDef();
-                    def.access = isInMethod ? ClassRules.modifiers(f.getModifiers(), FIELD_MODIFIERS) : accessFlags(f.getModifiers());
+                    def.access = (cls.access & Opcodes.ACC_INTERFACE) != 0 ? Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL
+                                 : isInMethod ? ClassRules.modifiers(f.getModifiers(), FIELD_MODIFIERS) : accessFlags(f.getModifiers());
                     def.name = v.getNameAsString();
                     def.descriptor = resolve(v.getType()).getDescriptor();
                     def.signature = signature(v.getType(), decl, f.isStatic(), List.of());
