@@ -23,26 +23,34 @@ public class EventMatcherBenchmark {
         @Param({"1", "100", "1000", "10000"})
         int ruleCount;
 
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         Machine ruler;
         String json;
 
         @Setup(Level.Trial)
         public void setup() throws Exception {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             ruler = new Machine();
             int target = ruleCount / 2;
             json = "{\"source\": \"source-" + target + "\"}";
             for (int i = 0; i < ruleCount; i++) {
-                mvel.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
+                tree.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
+                streaming.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
                 ruler.addRule("rule-" + i, "{\"source\": [\"source-" + i + "\"]}");
             }
         }
     }
 
     @Benchmark
-    public Set<String> exactMatch_mvel(ExactMatchState s) {
-        return s.mvel.match(s.json);
+    public Set<String> exactMatch_tree(ExactMatchState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> exactMatch_streaming(ExactMatchState s) {
+        return s.streaming.match(s.json);
     }
 
     @Benchmark
@@ -54,20 +62,24 @@ public class EventMatcherBenchmark {
 
     @State(Scope.Thread)
     public static class HighMatchRatioState {
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         Machine ruler;
         String json;
 
         @Setup(Level.Trial)
         public void setup() throws Exception {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             ruler = new Machine();
             for (int i = 0; i < 95; i++) {
-                mvel.addRule("broad-" + i, "{ type: \"alert\" }");
+                tree.addRule("broad-" + i, "{ type: \"alert\" }");
+                streaming.addRule("broad-" + i, "{ type: \"alert\" }");
                 ruler.addRule("broad-" + i, "{\"type\": [\"alert\"]}");
             }
             for (int i = 0; i < 5; i++) {
-                mvel.addRule("narrow-" + i, "{ type: \"rare-" + i + "\" }");
+                tree.addRule("narrow-" + i, "{ type: \"rare-" + i + "\" }");
+                streaming.addRule("narrow-" + i, "{ type: \"rare-" + i + "\" }");
                 ruler.addRule("narrow-" + i, "{\"type\": [\"rare-" + i + "\"]}");
             }
             json = "{\"type\": \"alert\", \"severity\": \"high\"}";
@@ -75,8 +87,13 @@ public class EventMatcherBenchmark {
     }
 
     @Benchmark
-    public Set<String> highMatchRatio_mvel(HighMatchRatioState s) {
-        return s.mvel.match(s.json);
+    public Set<String> highMatchRatio_tree(HighMatchRatioState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> highMatchRatio_streaming(HighMatchRatioState s) {
+        return s.streaming.match(s.json);
     }
 
     @Benchmark
@@ -88,13 +105,15 @@ public class EventMatcherBenchmark {
 
     @State(Scope.Thread)
     public static class ManyFieldsState {
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         Machine ruler;
         String json;
 
         @Setup(Level.Trial)
         public void setup() throws Exception {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             ruler = new Machine();
 
             StringBuilder sb = new StringBuilder("{");
@@ -106,19 +125,24 @@ public class EventMatcherBenchmark {
             json = sb.toString();
 
             for (int i = 0; i < 100; i++) {
-                mvel.addRule("rule-" + i,
-                        "{ f3: \"v3\", f12: \"val-" + i + "\" }");
-                ruler.addRule("rule-" + i,
-                        "{\"f3\": [\"v3\"], \"f12\": [\"val-" + i + "\"]}");
+                tree.addRule("rule-" + i, "{ f3: \"v3\", f12: \"val-" + i + "\" }");
+                streaming.addRule("rule-" + i, "{ f3: \"v3\", f12: \"val-" + i + "\" }");
+                ruler.addRule("rule-" + i, "{\"f3\": [\"v3\"], \"f12\": [\"val-" + i + "\"]}");
             }
-            mvel.addRule("target", "{ f3: \"v3\", f12: \"v12\" }");
+            tree.addRule("target", "{ f3: \"v3\", f12: \"v12\" }");
+            streaming.addRule("target", "{ f3: \"v3\", f12: \"v12\" }");
             ruler.addRule("target", "{\"f3\": [\"v3\"], \"f12\": [\"v12\"]}");
         }
     }
 
     @Benchmark
-    public Set<String> manyFields_mvel(ManyFieldsState s) {
-        return s.mvel.match(s.json);
+    public Set<String> manyFields_tree(ManyFieldsState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> manyFields_streaming(ManyFieldsState s) {
+        return s.streaming.match(s.json);
     }
 
     @Benchmark
@@ -127,48 +151,60 @@ public class EventMatcherBenchmark {
     }
 
     // ── Mixed Predicates (exact + prefix + expression + regex) ───────────
-    // No Event Ruler equivalent — expression and regex are MVEL-only.
 
     @State(Scope.Thread)
     public static class MixedPredicatesState {
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         String json;
 
         @Setup(Level.Trial)
         public void setup() {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             for (int i = 0; i < 25; i++) {
-                mvel.addRule("exact-" + i, "{ source: \"src-" + i + "\" }");
+                tree.addRule("exact-" + i, "{ source: \"src-" + i + "\" }");
+                streaming.addRule("exact-" + i, "{ source: \"src-" + i + "\" }");
             }
             for (int i = 0; i < 25; i++) {
-                mvel.addRule("prefix-" + i, "{ source: prefix(\"pfx-" + i + "\") }");
+                tree.addRule("prefix-" + i, "{ source: prefix(\"pfx-" + i + "\") }");
+                streaming.addRule("prefix-" + i, "{ source: prefix(\"pfx-" + i + "\") }");
             }
             for (int i = 0; i < 25; i++) {
-                mvel.addRule("expr-" + i, "{ count: value > " + (i * 10) + " }");
+                tree.addRule("expr-" + i, "{ count: value > " + (i * 10) + " }");
+                streaming.addRule("expr-" + i, "{ count: value > " + (i * 10) + " }");
             }
             for (int i = 0; i < 25; i++) {
-                mvel.addRule("regex-" + i, "{ id: matches(\"id-" + i + "-[a-f0-9]+\") }");
+                tree.addRule("regex-" + i, "{ id: matches(\"id-" + i + "-[a-f0-9]+\") }");
+                streaming.addRule("regex-" + i, "{ id: matches(\"id-" + i + "-[a-f0-9]+\") }");
             }
             json = "{\"source\": \"src-12\", \"count\": 500, \"id\": \"id-7-deadbeef\"}";
         }
     }
 
     @Benchmark
-    public Set<String> mixedPredicates_mvel(MixedPredicatesState s) {
-        return s.mvel.match(s.json);
+    public Set<String> mixedPredicates_tree(MixedPredicatesState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> mixedPredicates_streaming(MixedPredicatesState s) {
+        return s.streaming.match(s.json);
     }
 
     // ── Large Values (200-char field values) ─────────────────────────────
 
     @State(Scope.Thread)
     public static class LargeValuesState {
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         Machine ruler;
         String json;
 
         @Setup(Level.Trial)
         public void setup() throws Exception {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             ruler = new Machine();
 
             String baseUrl = "https://api.example.com/v2/resources/";
@@ -179,17 +215,24 @@ public class EventMatcherBenchmark {
             for (int i = 0; i < 100; i++) {
                 String suffix = String.valueOf((char) ('a' + (i % 26))).repeat(160);
                 String val = baseUrl + i + "/" + suffix;
-                mvel.addRule("rule-" + i, "{ url: \"" + val + "\" }");
+                tree.addRule("rule-" + i, "{ url: \"" + val + "\" }");
+                streaming.addRule("rule-" + i, "{ url: \"" + val + "\" }");
                 ruler.addRule("rule-" + i, "{\"url\": [\"" + val + "\"]}");
             }
-            mvel.addRule("target", "{ url: \"" + targetValue + "\" }");
+            tree.addRule("target", "{ url: \"" + targetValue + "\" }");
+            streaming.addRule("target", "{ url: \"" + targetValue + "\" }");
             ruler.addRule("target", "{\"url\": [\"" + targetValue + "\"]}");
         }
     }
 
     @Benchmark
-    public Set<String> largeValues_mvel(LargeValuesState s) {
-        return s.mvel.match(s.json);
+    public Set<String> largeValues_tree(LargeValuesState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> largeValues_streaming(LargeValuesState s) {
+        return s.streaming.match(s.json);
     }
 
     @Benchmark
@@ -198,60 +241,81 @@ public class EventMatcherBenchmark {
     }
 
     // ── Rule Churn (add rule + match, triggers orderedFields recompute) ──
-    // No Event Ruler equivalent — tests MVEL-specific recomputation cost.
 
     @State(Scope.Thread)
     public static class RuleChurnState {
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         String json;
-        int counter;
+        int treeCounter;
+        int streamingCounter;
 
         @Setup(Level.Iteration)
         public void setup() {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             json = "{\"source\": \"target\"}";
             for (int i = 0; i < 100; i++) {
-                mvel.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
+                tree.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
+                streaming.addRule("rule-" + i, "{ source: \"source-" + i + "\" }");
             }
-            mvel.addRule("target", "{ source: \"target\" }");
-            mvel.match(json);
-            counter = 0;
+            tree.addRule("target", "{ source: \"target\" }");
+            streaming.addRule("target", "{ source: \"target\" }");
+            tree.match(json);
+            streaming.match(json);
+            treeCounter = 0;
+            streamingCounter = 0;
         }
     }
 
     @Benchmark
-    public Set<String> ruleChurn_addAndMatch(RuleChurnState s) {
-        s.mvel.addRule("churn-" + s.counter++, "{ source: \"churn-" + s.counter + "\" }");
-        return s.mvel.match(s.json);
+    public Set<String> ruleChurn_tree(RuleChurnState s) {
+        s.tree.addRule("churn-" + s.treeCounter++, "{ source: \"churn-" + s.treeCounter + "\" }");
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> ruleChurn_streaming(RuleChurnState s) {
+        s.streaming.addRule("churn-" + s.streamingCounter++, "{ source: \"churn-" + s.streamingCounter + "\" }");
+        return s.streaming.match(s.json);
     }
 
     // ── Multi-field (existing scenario, now with JMH) ────────────────────
 
     @State(Scope.Thread)
     public static class MultiFieldState {
-        EventMatcher<String> mvel;
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
         Machine ruler;
         String json;
 
         @Setup(Level.Trial)
         public void setup() throws Exception {
-            mvel = EventMatcher.create();
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
             ruler = new Machine();
             json = "{\"source\": \"aws.ec2\", \"detail\": {\"state\": \"running\", \"region\": \"us-east-1\"}}";
 
             for (int i = 0; i < 100; i++) {
                 String src = "source-" + i;
-                mvel.addRule("rule-" + i, "{ source: \"" + src + "\", detail.state: \"running\" }");
+                tree.addRule("rule-" + i, "{ source: \"" + src + "\", detail.state: \"running\" }");
+                streaming.addRule("rule-" + i, "{ source: \"" + src + "\", detail.state: \"running\" }");
                 ruler.addRule("rule-" + i, "{\"source\": [\"" + src + "\"], \"detail\": {\"state\": [\"running\"]}}");
             }
-            mvel.addRule("target", "{ source: \"aws.ec2\", detail.state: \"running\" }");
+            tree.addRule("target", "{ source: \"aws.ec2\", detail.state: \"running\" }");
+            streaming.addRule("target", "{ source: \"aws.ec2\", detail.state: \"running\" }");
             ruler.addRule("target", "{\"source\": [\"aws.ec2\"], \"detail\": {\"state\": [\"running\"]}}");
         }
     }
 
     @Benchmark
-    public Set<String> multiField_mvel(MultiFieldState s) {
-        return s.mvel.match(s.json);
+    public Set<String> multiField_tree(MultiFieldState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> multiField_streaming(MultiFieldState s) {
+        return s.streaming.match(s.json);
     }
 
     @Benchmark
@@ -264,7 +328,6 @@ public class EventMatcherBenchmark {
     public static void main(String[] args) throws Exception {
         Options opt = new OptionsBuilder()
                 .include(EventMatcherBenchmark.class.getSimpleName())
-
                 .build();
         new Runner(opt).run();
     }

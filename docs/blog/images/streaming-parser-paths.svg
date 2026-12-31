@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#111827">Tree Parser vs Streaming Parser</text>
+
+  <!-- Tree parser path -->
+  <text x="20" y="60" font-weight="600" fill="#6B7280" font-size="11">TREE PARSER (JacksonEventParser)</text>
+  <rect x="20" y="72" width="140" height="44" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+  <text x="90" y="90" text-anchor="middle" font-weight="500" fill="#92400E">ObjectMapper</text>
+  <text x="90" y="106" text-anchor="middle" font-size="11" fill="#92400E">readValue(Map.class)</text>
+
+  <line x1="160" y1="94" x2="200" y2="94" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="200" y="72" width="120" height="44" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+  <text x="260" y="90" text-anchor="middle" font-weight="500" fill="#92400E">Nested Map</text>
+  <text x="260" y="106" text-anchor="middle" font-size="11" fill="#92400E">15 entries built</text>
+
+  <line x1="320" y1="94" x2="360" y2="94" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="360" y="72" width="140" height="44" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+  <text x="430" y="90" text-anchor="middle" font-weight="500" fill="#92400E">flattenRecursive</text>
+  <text x="430" y="106" text-anchor="middle" font-size="11" fill="#92400E">walk + push 15 pairs</text>
+
+  <line x1="500" y1="94" x2="540" y2="94" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="540" y="72" width="140" height="44" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="610" y="90" text-anchor="middle" font-weight="500" fill="#1E40AF">MatchingMachine</text>
+  <text x="610" y="106" text-anchor="middle" font-size="11" fill="#1E40AF">.match(flat, original)</text>
+
+  <!-- Streaming parser path -->
+  <text x="20" y="168" font-weight="600" fill="#6B7280" font-size="11">STREAMING PARSER (full mode — where-clauses present)</text>
+  <rect x="20" y="180" width="140" height="44" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.2"/>
+  <text x="90" y="198" text-anchor="middle" font-weight="500" fill="#065F46">JsonParser</text>
+  <text x="90" y="214" text-anchor="middle" font-size="11" fill="#065F46">token walk</text>
+
+  <line x1="160" y1="202" x2="200" y2="186" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="160" y1="202" x2="200" y2="218" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="200" y="164" width="120" height="34" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.2"/>
+  <text x="260" y="186" text-anchor="middle" font-size="11" fill="#065F46">Build nested Map</text>
+
+  <rect x="200" y="206" width="120" height="34" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.2"/>
+  <text x="260" y="228" text-anchor="middle" font-size="11" fill="#065F46">Push flat pairs</text>
+
+  <text x="346" y="195" text-anchor="middle" font-size="11" fill="#6B7280">simultaneous</text>
+
+  <line x1="320" y1="181" x2="390" y2="202" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="320" y1="223" x2="390" y2="202" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="390" y="180" width="140" height="44" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="460" y="198" text-anchor="middle" font-weight="500" fill="#1E40AF">MatchingMachine</text>
+  <text x="460" y="214" text-anchor="middle" font-size="11" fill="#1E40AF">.match(flat, original)</text>
+
+  <!-- Flat-only path -->
+  <text x="20" y="276" font-weight="600" fill="#6B7280" font-size="11">STREAMING PARSER (flat-only — no where-clauses)</text>
+  <rect x="20" y="288" width="140" height="44" rx="6" fill="#E0E7FF" stroke="#4F46E5" stroke-width="1.2"/>
+  <text x="90" y="306" text-anchor="middle" font-weight="500" fill="#3730A3">JsonParser</text>
+  <text x="90" y="322" text-anchor="middle" font-size="11" fill="#3730A3">token walk</text>
+
+  <line x1="160" y1="310" x2="200" y2="310" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="200" y="288" width="120" height="44" rx="6" fill="#E0E7FF" stroke="#4F46E5" stroke-width="1.2"/>
+  <text x="260" y="306" text-anchor="middle" font-weight="500" fill="#3730A3">Push flat pairs</text>
+  <text x="260" y="322" text-anchor="middle" font-size="11" fill="#3730A3">no Map built</text>
+
+  <line x1="320" y1="310" x2="360" y2="310" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="360" y="288" width="140" height="44" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="430" y="306" text-anchor="middle" font-weight="500" fill="#1E40AF">MatchingMachine</text>
+  <text x="430" y="322" text-anchor="middle" font-size="11" fill="#1E40AF">.match(flat, flat)</text>
+</svg>

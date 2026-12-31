@@ -103,6 +103,7 @@
 | [2026-12-31-mdp01-event-matching-engine.md](2026-12-31-mdp01-event-matching-engine.md) | 2026-12-31 | Structural pattern matching engine spike — trie + alpha network, head-to-head benchmark vs Event Ruler |
 | [2026-12-31-mdp02-candidate-narrowing.md](2026-12-31-mdp02-candidate-narrowing.md) | 2026-12-31 | Candidate-narrowing match loop beats Event Ruler on every benchmark — multi-field went from 8x slower to 2x faster |
 | [2026-12-31-mdp03-five-layers-of-trie-performance.md](2026-12-31-mdp03-five-layers-of-trie-performance.md) | 2026-12-31 | Five stacked optimizations: flat ASCII array, subsystem routing, allocation elimination, radix compression, pluggable parser |
+| [2026-12-31-mdp04-measuring-and-streaming.md](2026-12-31-mdp04-measuring-and-streaming.md) | 2026-12-31 | JMH benchmark suite with 10 scenarios and streaming JSON parser — 10-24% faster across all workloads |
 | [2026-12-31-mdp08-when-the-design-meets-code.md](2026-12-31-mdp08-when-the-design-meets-code.md) | 2026-12-31 | Implementing MVEL Shell Phase 2 Batches 1-4 — extraction, Tamboui immediate-mode surprise, cross-context resolution trade-offs |
 | [2026-12-31-mdp10-opening-the-door.md](2026-12-31-mdp10-opening-the-door.md) | 2026-12-31 | Kernel protocol opens the shell to VS Code and external clients |
 | [2026-12-31-mdp11-the-socket-in-the-shell.md](2026-12-31-mdp11-the-socket-in-the-shell.md) | 2026-12-31 | Shell Extension SPI — general-purpose extension model with bidirectional communication, built-in static analysis advisor, PF4J plugin architecture vision |

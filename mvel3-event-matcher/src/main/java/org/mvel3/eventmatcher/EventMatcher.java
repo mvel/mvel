@@ -9,10 +9,11 @@ import java.util.Set;
 
 public class EventMatcher<R> {
 
-    private final MatchingMachine<R> machine = new MatchingMachine<>();
-    private final EventParser parser;
+    private final MatchingMachine<R>               machine       = new MatchingMachine<>();
+    private final EventParser                      parser;
     private final ThreadLocal<Map<String, Object>> flattenBuffer =
             ThreadLocal.withInitial(LinkedHashMap::new);
+    private       boolean                          parserOptimized;
 
     public EventMatcher() {
         this(new JacksonEventParser());
@@ -33,9 +34,11 @@ public class EventMatcher<R> {
     public void addRule(R name, String patternSource) {
         StructuralPattern pattern = PatternParser.parse(patternSource);
         machine.addPattern(name, pattern);
+        parserOptimized = false;
     }
 
     public Set<R> match(String input) {
+        optimizeParserIfNeeded();
         Map<String, Object> flat = flattenBuffer.get();
         flat.clear();
         Map<String, Object> original = parser.parse(input, flat::put);
@@ -46,5 +49,12 @@ public class EventMatcher<R> {
         Map<String, Object> flat = flattenBuffer.get();
         EventFlattener.flattenInto(event, flat);
         return machine.match(flat, event);
+    }
+
+    private void optimizeParserIfNeeded() {
+        if (!parserOptimized && parser instanceof StreamingEventParser streaming) {
+            streaming.setBuildOriginalMap(machine.hasWhereNodes());
+            parserOptimized = true;
+        }
     }
 }

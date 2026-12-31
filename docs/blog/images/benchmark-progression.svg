@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <!-- Title -->
+  <text x="350" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#111827">EventMatcher vs Event Ruler — three phases</text>
+
+  <!-- Axis labels -->
+  <text x="350" y="285" text-anchor="middle" font-size="11" fill="#6B7280">MVEL / Event Ruler ratio (higher = MVEL faster)</text>
+
+  <!-- Grid lines -->
+  <line x1="140" y1="50" x2="140" y2="260" stroke="#E5E7EB" stroke-width="0.5"/>
+  <line x1="280" y1="50" x2="280" y2="260" stroke="#E5E7EB" stroke-width="0.5"/>
+  <line x1="420" y1="50" x2="420" y2="260" stroke="#E5E7EB" stroke-width="0.5"/>
+  <line x1="560" y1="50" x2="560" y2="260" stroke="#E5E7EB" stroke-width="0.5"/>
+
+  <!-- Y-axis: scenarios -->
+  <text x="10" y="92" font-size="11" fill="#374151">Exact 100</text>
+  <text x="10" y="137" font-size="11" fill="#374151">Multi-field</text>
+  <text x="10" y="182" font-size="11" fill="#374151">Many fields</text>
+  <text x="10" y="227" font-size="11" fill="#374151">Large values</text>
+
+  <!-- X-axis markers -->
+  <text x="140" y="274" text-anchor="middle" font-size="10" fill="#6B7280">1x</text>
+  <text x="280" y="274" text-anchor="middle" font-size="10" fill="#6B7280">2x</text>
+  <text x="420" y="274" text-anchor="middle" font-size="10" fill="#6B7280">3x</text>
+  <text x="560" y="274" text-anchor="middle" font-size="10" fill="#6B7280">4x</text>
+
+  <!-- Parity line -->
+  <line x1="140" y1="50" x2="140" y2="260" stroke="#DC2626" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="142" y="47" font-size="10" fill="#DC2626">parity</text>
+
+  <!-- Phase 1 bars (orange) -->
+  <rect x="80" y="78" width="49" height="12" rx="2" fill="#FBBF24"/>
+  <text x="135" y="89" font-size="10" fill="#92400E">0.92x</text>
+
+  <rect x="80" y="123" width="11" height="12" rx="2" fill="#FBBF24"/>
+  <text x="97" y="134" font-size="10" fill="#92400E">0.16x</text>
+
+  <!-- Phase 2 bars (green) -->
+  <rect x="80" y="92" width="179" height="12" rx="2" fill="#34D399"/>
+  <text x="265" y="103" font-size="10" fill="#065F46">1.28x</text>
+
+  <rect x="80" y="137" width="277" height="12" rx="2" fill="#34D399"/>
+  <text x="363" y="148" font-size="10" fill="#065F46">1.98x</text>
+
+  <!-- Phase 3 bars (blue - streaming parser) -->
+  <rect x="80" y="106" width="336" height="12" rx="2" fill="#60A5FA"/>
+  <text x="422" y="117" font-size="10" fill="#1E40AF">2.4x</text>
+
+  <rect x="80" y="151" width="304" height="12" rx="2" fill="#60A5FA"/>
+  <text x="390" y="162" font-size="10" fill="#1E40AF">2.2x</text>
+
+  <rect x="80" y="175" width="182" height="12" rx="2" fill="#60A5FA"/>
+  <text x="268" y="186" font-size="10" fill="#1E40AF">1.3x</text>
+
+  <rect x="80" y="220" width="336" height="12" rx="2" fill="#60A5FA"/>
+  <text x="422" y="231" font-size="10" fill="#1E40AF">2.4x</text>
+
+  <!-- Legend -->
+  <rect x="470" y="50" width="10" height="10" rx="2" fill="#FBBF24"/>
+  <text x="485" y="59" font-size="11" fill="#374151">Phase 1 (initial)</text>
+  <rect x="470" y="68" width="10" height="10" rx="2" fill="#34D399"/>
+  <text x="485" y="77" font-size="11" fill="#374151">Phase 2 (narrowing)</text>
+  <rect x="470" y="86" width="10" height="10" rx="2" fill="#60A5FA"/>
+  <text x="485" y="95" font-size="11" fill="#374151">Phase 3 (streaming)</text>
+</svg>
