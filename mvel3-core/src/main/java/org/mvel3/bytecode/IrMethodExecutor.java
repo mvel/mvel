@@ -324,6 +324,10 @@ public final class IrMethodExecutor {
     }
 
     private static Object numericCast(Object value, int fromSort, int toSort) {
+        if (toSort == Type.BOOLEAN) {
+            if (value instanceof Boolean) {return value;}
+            return ((Number) value).intValue() != 0;
+        }
         Number n = (value instanceof Character c) ? (int) c : (Number) value;
         return switch (toSort) {
             case Type.BYTE -> n.byteValue();
@@ -361,6 +365,7 @@ public final class IrMethodExecutor {
                 Object[] allArgs = new Object[evalArgs.length + 1];
                 allArgs[0] = receiver;
                 System.arraycopy(evalArgs, 0, allArgs, 1, evalArgs.length);
+                coerceArgsForHandle(handle, allArgs);
                 return handle.invokeWithArguments(allArgs);
             } catch (Throwable t) {
                 if (t instanceof RuntimeException re) throw re;
@@ -381,6 +386,7 @@ public final class IrMethodExecutor {
         try {
             MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
             Object[] evalArgs = evalArgs(call.args);
+            coerceArgsForHandle(handle, evalArgs);
             return handle.invokeWithArguments(evalArgs);
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
@@ -513,6 +519,7 @@ public final class IrMethodExecutor {
         try {
             MethodHandle handle = runtime.resolveConstructor(n.owner, n.descriptor);
             Object[] evalArgs = evalArgs(n.args);
+            coerceArgsForHandle(handle, evalArgs);
             return handle.invokeWithArguments(evalArgs);
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
@@ -572,7 +579,8 @@ public final class IrMethodExecutor {
             }
             try {
                 MethodHandle handle = runtime.resolveFieldSetter(f.owner, f.name);
-                handle.invoke(receiver, value);
+                Object coerced = coerceForType(handle.type().lastParameterType(), value);
+                handle.invoke(receiver, coerced);
                 return value;
             } catch (Throwable t) {
                 if (t instanceof RuntimeException re) throw re;
@@ -588,7 +596,8 @@ public final class IrMethodExecutor {
         }
         try {
             MethodHandle handle = runtime.resolveFieldSetter(f.owner, f.name);
-            handle.invoke(value);
+            Object coerced = coerceForType(handle.type().lastParameterType(), value);
+            handle.invoke(coerced);
             return value;
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
@@ -736,6 +745,29 @@ public final class IrMethodExecutor {
         return value;
     }
 
+    private static void coerceArgsForHandle(MethodHandle handle, Object[] args) {
+        java.lang.invoke.MethodType mt    = handle.type();
+        int                         count = Math.min(args.length, mt.parameterCount());
+        for (int i = 0; i < count; i++) {
+            if (args[i] instanceof Integer n) {
+                Class<?> pt = mt.parameterType(i);
+                if (pt == boolean.class || pt == Boolean.class) {
+                    args[i] = n != 0;
+                } else if (pt == char.class || pt == Character.class) {
+                    args[i] = (char) n.intValue();
+                }
+            }
+        }
+    }
+
+    private static Object coerceForType(Class<?> targetType, Object value) {
+        if (value instanceof Integer n) {
+            if (targetType == boolean.class || targetType == Boolean.class) {return n != 0;}
+            if (targetType == char.class || targetType == Character.class) {return (char) n.intValue();}
+        }
+        return value;
+    }
+
 
     // --- instanceof ---
 
@@ -757,6 +789,8 @@ public final class IrMethodExecutor {
             Object val = eval(part);
             if (val instanceof IrInstance instance) {
                 val = irToString(instance);
+            } else if (val instanceof Integer n && part.type.getSort() == Type.CHAR) {
+                val = (char) n.intValue();
             }
             sb.append(val);
         }
