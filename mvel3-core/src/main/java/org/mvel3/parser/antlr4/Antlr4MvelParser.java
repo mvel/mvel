@@ -250,9 +250,8 @@ public class Antlr4MvelParser implements MvelParser {
             ParseTree tree = start.parse(parser);
             logger.trace("Parse tree: {}", tree.toStringTree(parser));
 
-            // The block rule has no EOF anchor, so ANTLR stops silently at the first unusable token.
-            // EXPRESSION uses mvelStart which has its own EOF anchor.
-            if (start == Antlr4ParseStart.BLOCK) {
+            // The expression and block rules have no EOF anchor, so ANTLR stops silently at the first unusable token
+            if (start == Antlr4ParseStart.EXPRESSION || start == Antlr4ParseStart.BLOCK) {
                 int index = tokens.LA(1) == Mvel3Parser.SEMI ? 2 : 1; // allow a single trailing ';'
                 Token next = tokens.LT(index);
                 if (next.getType() != Token.EOF) {
