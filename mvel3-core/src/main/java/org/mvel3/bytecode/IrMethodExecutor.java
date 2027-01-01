@@ -720,19 +720,23 @@ public final class IrMethodExecutor {
 
     private Signal execSwitch(Ir.Switch sw) {
         int selector = ((Number) eval(sw.selector)).intValue();
-        boolean matched = false;
-        for (Ir.SwitchCase sc : sw.cases) {
-            if (!matched) {
-                if (sc.keys.isEmpty()) {
-                    matched = true;
-                } else {
-                    for (int key : sc.keys) {
-                        if (key == selector) { matched = true; break; }
-                    }
+        int matchedIndex = -1;
+        int defaultIndex = -1;
+        for (int i = 0; i < sw.cases.size(); i++) {
+            Ir.SwitchCase sc = sw.cases.get(i);
+            if (sc.keys.isEmpty()) {
+                defaultIndex = i;
+            } else {
+                for (int key : sc.keys) {
+                    if (key == selector) { matchedIndex = i; break; }
                 }
+                if (matchedIndex >= 0) break;
             }
-            if (matched) {
-                for (Ir.Stmt stmt : sc.body) {
+        }
+        if (matchedIndex < 0) matchedIndex = defaultIndex;
+        if (matchedIndex >= 0) {
+            for (int i = matchedIndex; i < sw.cases.size(); i++) {
+                for (Ir.Stmt stmt : sw.cases.get(i).body) {
                     Signal signal = exec(stmt);
                     if (signal instanceof Signal.Breaking br && br.target() == sw.target) {
                         return Signal.NORMAL;
