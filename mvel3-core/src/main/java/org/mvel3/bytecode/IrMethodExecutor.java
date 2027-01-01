@@ -8,6 +8,8 @@ import org.objectweb.asm.Type;
 import java.lang.invoke.MethodHandle;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class IrMethodExecutor {
 
@@ -18,6 +20,13 @@ public final class IrMethodExecutor {
     }
 
     public IrRuntime runtime() { return runtime; }
+
+    static IrInstance asIrInstance(Object obj) {
+        if (obj instanceof IrInstance inst) {return inst;}
+        if (obj instanceof IrInstanceHolder h) {return h.irInstance();}
+        return null;
+    }
+
 
     public Object eval(Ir.Expr e) {
         if (e instanceof Ir.Const c) {
@@ -352,8 +361,9 @@ public final class IrMethodExecutor {
     private Object evalCall(Ir.Call call) {
         if (call.kind != Ir.CallKind.STATIC && call.receiver != null) {
             Object receiver = eval(call.receiver);
-            if (receiver instanceof IrInstance instance) {
-                return evalCallOnInstance(call, instance);
+            IrInstance irInst = asIrInstance(receiver);
+            if (irInst != null) {
+                return evalCallOnInstance(call, irInst);
             }
             if (receiver instanceof ScriptLambdaProxy proxy) {
                 Ir.MethodDef defaultMethod = resolveInterfaceMethod(proxy.samInterfaceName, call.name, call.descriptor);
@@ -575,19 +585,83 @@ public final class IrMethodExecutor {
 
     private Object evalNewScriptClass(Ir.ClassDef classDef, Ir.New n) {
         ensureClassInitialized(classDef);
-        IrInstance instance = new IrInstance(classDef, runtime.classes());
-        Ir.MethodDef ctor = findConstructor(classDef, n.descriptor);
+        IrInstance   instance = new IrInstance(classDef, runtime.classes());
+        Ir.MethodDef ctor     = findConstructor(classDef, n.descriptor);
         if (ctor == null) {
             throw new UnsupportedOperationException("Constructor not found: " + n.owner + n.descriptor);
         }
         invokeIrMethod(ctor, instance, evalArgs(n.args));
-        return instance;
+        return wrapWithJavaInterfaces(instance);
     }
+
+    private Object wrapWithJavaInterfaces(IrInstance instance) {
+        Ir.ClassDef    classDef       = instance.classDef();
+        List<Class<?>> javaInterfaces = new ArrayList<>();
+        collectJavaInterfaces(classDef, javaInterfaces);
+        if (javaInterfaces.isEmpty()) {
+            return instance;
+        }
+        javaInterfaces.add(IrInstanceHolder.class);
+        IrMethodExecutor executor = this;
+        return Proxy.newProxyInstance(
+                runtime.classLoader(),
+                javaInterfaces.toArray(new Class<?>[0]),
+                (proxy, method, methodArgs) -> {
+                    if (method.getDeclaringClass() == IrInstanceHolder.class) {
+                        return instance;
+                    }
+                    if (method.getDeclaringClass() == Object.class) {
+                        return switch (method.getName()) {
+                            case "toString" -> executor.irToString(instance);
+                            case "hashCode" -> System.identityHashCode(proxy);
+                            case "equals" -> proxy == (methodArgs != null ? methodArgs[0] : null);
+                            default -> throw new UnsupportedOperationException(method.getName());
+                        };
+                    }
+                    String       methodName = method.getName();
+                    String       descriptor = Type.getMethodDescriptor(method);
+                    Ir.MethodDef irMethod   = executor.resolveVirtualMethod(classDef, methodName, descriptor);
+                    if (irMethod == null) {
+                        for (String iface : classDef.interfaces) {
+                            irMethod = executor.resolveInterfaceMethod(iface, methodName, descriptor);
+                            if (irMethod != null) {break;}
+                        }
+                    }
+                    if (irMethod != null) {
+                        Object[] args = methodArgs != null ? methodArgs : new Object[0];
+                        return executor.invokeIrMethod(irMethod, instance, args);
+                    }
+                    throw new UnsupportedOperationException("Method not found: " + methodName + descriptor
+                                                            + " on " + classDef.name);
+                }
+                                     );
+    }
+
+    private void collectJavaInterfaces(Ir.ClassDef classDef, List<Class<?>> result) {
+        for (String iface : classDef.interfaces) {
+            if (!runtime.classes().containsKey(iface)) {
+                try {
+                    result.add(runtime.resolveType(Type.getObjectType(iface)));
+                } catch (Exception ignored) {
+                }
+            } else {
+                collectJavaInterfaces(runtime.classes().get(iface), result);
+            }
+        }
+        if (classDef.superName != null) {
+            Ir.ClassDef superDef = runtime.classes().get(classDef.superName);
+            if (superDef != null) {
+                collectJavaInterfaces(superDef, result);
+            }
+        }
+    }
+
 
     private Object evalFieldLoad(Ir.FieldLoad f) {
         if (f.receiver != null) {
             Object receiver = eval(f.receiver);
-            if (receiver instanceof IrInstance instance) {
+            IrInstance instance = asIrInstance(receiver);
+            if (instance != null) {
                 return instance.getField(f.owner, f.name);
             }
             try {
@@ -618,7 +692,8 @@ public final class IrMethodExecutor {
         Object value = eval(f.value);
         if (f.receiver != null) {
             Object receiver = eval(f.receiver);
-            if (receiver instanceof IrInstance instance) {
+            IrInstance instance = asIrInstance(receiver);
+            if (instance != null) {
                 instance.setField(f.owner, f.name, value);
                 return value;
             }
@@ -825,7 +900,8 @@ public final class IrMethodExecutor {
         String testName = i.testType.getSort() == Type.OBJECT ? i.testType.getInternalName() : null;
         boolean result;
         if (testName != null && runtime.classes().containsKey(testName)) {
-            if (operand instanceof IrInstance inst) {
+            IrInstance inst = asIrInstance(operand);
+            if (inst != null) {
                 result = isScriptInstanceOf(inst.classDef(), testName);
             } else if (operand instanceof ScriptLambdaProxy proxy) {
                 result = proxy.samInterfaceName.equals(testName);
@@ -862,8 +938,9 @@ public final class IrMethodExecutor {
         StringBuilder sb = new StringBuilder();
         for (Ir.Expr part : c.parts) {
             Object val = eval(part);
-            if (val instanceof IrInstance instance) {
-                val = irToString(instance);
+            IrInstance concatInst = asIrInstance(val);
+            if (concatInst != null) {
+                val = irToString(concatInst);
             } else if (val instanceof Integer n && part.type.getSort() == Type.BOOLEAN) {
                 val = n != 0;
             } else if (val instanceof Integer n && part.type.getSort() == Type.CHAR) {
