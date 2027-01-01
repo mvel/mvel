@@ -1,7 +1,6 @@
 package org.mvel3.bytecode;
 
 import org.mvel3.bytecode.ir.Ir;
-
 import org.objectweb.asm.Type;
 
 import java.lang.invoke.MethodHandle;
@@ -81,12 +80,12 @@ public final class IrRuntime {
     }
 
     public MethodHandle resolveMethod(String owner, String name, String descriptor) {
-        var key = new CallSiteKey(owner, name, descriptor);
+        var          key    = new CallSiteKey(owner, name, descriptor);
         MethodHandle cached = handleCache.get(key);
-        if (cached != null) return cached;
+        if (cached != null) {return cached;}
 
-        Class<?> ownerClass = resolveClass(owner);
-        Type[] argTypes = Type.getArgumentTypes(descriptor);
+        Class<?>   ownerClass = resolveClass(owner);
+        Type[]     argTypes   = Type.getArgumentTypes(descriptor);
         Class<?>[] paramTypes = new Class<?>[argTypes.length];
         for (int i = 0; i < argTypes.length; i++) {
             paramTypes[i] = resolveType(argTypes[i]);
@@ -96,6 +95,9 @@ public final class IrRuntime {
             Method method = findMethod(ownerClass, name, paramTypes);
             method.setAccessible(true);
             MethodHandle handle = MethodHandles.lookup().unreflect(method);
+            if (handle.isVarargsCollector()) {
+                handle = handle.asFixedArity();
+            }
             handleCache.put(key, handle);
             return handle;
         } catch (ReflectiveOperationException e) {
@@ -129,12 +131,12 @@ public final class IrRuntime {
     }
 
     public MethodHandle resolveConstructor(String owner, String descriptor) {
-        var key = new CallSiteKey(owner, "<init>", descriptor);
+        var          key    = new CallSiteKey(owner, "<init>", descriptor);
         MethodHandle cached = handleCache.get(key);
-        if (cached != null) return cached;
+        if (cached != null) {return cached;}
 
-        Class<?> ownerClass = resolveClass(owner);
-        Type[] argTypes = Type.getArgumentTypes(descriptor);
+        Class<?>   ownerClass = resolveClass(owner);
+        Type[]     argTypes   = Type.getArgumentTypes(descriptor);
         Class<?>[] paramTypes = new Class<?>[argTypes.length];
         for (int i = 0; i < argTypes.length; i++) {
             paramTypes[i] = resolveType(argTypes[i]);
@@ -144,6 +146,9 @@ public final class IrRuntime {
             Constructor<?> ctor = ownerClass.getDeclaredConstructor(paramTypes);
             ctor.setAccessible(true);
             MethodHandle handle = MethodHandles.lookup().unreflectConstructor(ctor);
+            if (handle.isVarargsCollector()) {
+                handle = handle.asFixedArity();
+            }
             handleCache.put(key, handle);
             return handle;
         } catch (ReflectiveOperationException e) {

@@ -1,9 +1,13 @@
 package org.mvel3.bytecode;
 
 import org.mvel3.bytecode.ir.Ir;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 
 public final class IrMethodExecutor {
 
@@ -59,7 +63,7 @@ public final class IrMethodExecutor {
             Object array = eval(a.array);
             int index = ((Number) eval(a.index)).intValue();
             Object value = eval(a.value);
-            java.lang.reflect.Array.set(array, index, value);
+            java.lang.reflect.Array.set(array, index, coerceForArray(array.getClass().getComponentType(), value));
             return value;
         } else if (e instanceof Ir.ArrayLength a) {
             return java.lang.reflect.Array.getLength(eval(a.array));
@@ -73,6 +77,8 @@ public final class IrMethodExecutor {
             return evalConcat(c);
         } else if (e instanceof Ir.Seq s) {
             return evalSeq(s);
+        } else if (e instanceof Ir.Dynamic d) {
+            return evalDynamic(d);
         }
         throw new UnsupportedOperationException("Unsupported expression: " + e.getClass().getSimpleName());
     }
@@ -536,8 +542,8 @@ public final class IrMethodExecutor {
                 MethodHandle handle = runtime.resolveFieldGetter(f.owner, f.name);
                 return handle.invoke(receiver);
             } catch (Throwable t) {
-                if (t instanceof RuntimeException re) throw re;
-                if (t instanceof Error err) throw err;
+                if (t instanceof RuntimeException re) {throw re;}
+                if (t instanceof Error err) {throw err;}
                 throw new RuntimeException(t);
             }
         }
@@ -550,8 +556,8 @@ public final class IrMethodExecutor {
             MethodHandle handle = runtime.resolveFieldGetter(f.owner, f.name);
             return handle.invoke();
         } catch (Throwable t) {
-            if (t instanceof RuntimeException re) throw re;
-            if (t instanceof Error err) throw err;
+            if (t instanceof RuntimeException re) {throw re;}
+            if (t instanceof Error err) {throw err;}
             throw new RuntimeException(t);
         }
     }
@@ -686,12 +692,20 @@ public final class IrMethodExecutor {
 
     // --- arrays ---
 
+
+    private Class<?> resolveComponentType(Type elementType) {
+        if (elementType.getSort() == Type.OBJECT && runtime.classes().containsKey(elementType.getInternalName())) {
+            return Object.class;
+        }
+        return runtime.resolveType(elementType);
+    }
+
     private Object evalNewArray(Ir.NewArray n) {
         Type elementType = n.type;
         while (elementType.getSort() == Type.ARRAY) {
             elementType = Type.getType(elementType.getDescriptor().substring(1));
         }
-        Class<?> componentClass = runtime.resolveType(elementType);
+        Class<?> componentClass = resolveComponentType(elementType);
         if (n.dimensions.size() == 1) {
             return java.lang.reflect.Array.newInstance(componentClass, ((Number) eval(n.dimensions.get(0))).intValue());
         }
@@ -703,14 +717,25 @@ public final class IrMethodExecutor {
     }
 
     private Object evalArrayInit(Ir.ArrayInit a) {
-        Type elementType = Type.getType(a.type.getDescriptor().substring(1));
-        Class<?> componentClass = runtime.resolveType(elementType);
-        Object array = java.lang.reflect.Array.newInstance(componentClass, a.elements.size());
+        Type     elementType    = Type.getType(a.type.getDescriptor().substring(1));
+        Class<?> componentClass = resolveComponentType(elementType);
+        Object   array          = java.lang.reflect.Array.newInstance(componentClass, a.elements.size());
         for (int i = 0; i < a.elements.size(); i++) {
-            java.lang.reflect.Array.set(array, i, eval(a.elements.get(i)));
+            Object value = eval(a.elements.get(i));
+            java.lang.reflect.Array.set(array, i, coerceForArray(componentClass, value));
         }
         return array;
     }
+
+    private static Object coerceForArray(Class<?> componentType, Object value) {
+        if (value == null) {return null;}
+        if (componentType == boolean.class && value instanceof Number n) {return n.intValue() != 0;}
+        if (componentType == byte.class && value instanceof Number n) {return n.byteValue();}
+        if (componentType == char.class && value instanceof Number n) {return (char) n.intValue();}
+        if (componentType == short.class && value instanceof Number n) {return n.shortValue();}
+        return value;
+    }
+
 
     // --- instanceof ---
 
@@ -759,4 +784,112 @@ public final class IrMethodExecutor {
         }
         return s.result != null ? eval(s.result) : null;
     }
+// --- dynamic (lambdas, method references) ---
+
+    private Object evalDynamic(Ir.Dynamic d) {
+        if (isLambdaMetafactory(d.bootstrap)) {
+            return createLambdaProxy(d);
+        }
+        throw new UnsupportedOperationException("Unsupported bootstrap: " + d.bootstrap.getOwner() + "." + d.bootstrap.getName());
+    }
+
+    private static boolean isLambdaMetafactory(Handle h) {
+        return "java/lang/invoke/LambdaMetafactory".equals(h.getOwner())
+               && "metafactory".equals(h.getName());
+    }
+
+    private Object createLambdaProxy(Ir.Dynamic d) {
+        Handle   implHandle     = (Handle) d.bootstrapArgs[1];
+        Object[] capturedValues = evalArgs(d.args);
+        Class<?> samInterface   = runtime.resolveType(d.type);
+
+        Ir.ClassDef ownerClass = runtime.classes().get(implHandle.getOwner());
+        if (ownerClass != null) {
+            return createScriptLambdaProxy(implHandle, ownerClass, capturedValues, samInterface);
+        }
+        return createExternalMethodRefProxy(implHandle, capturedValues, samInterface);
+    }
+
+    private Object createScriptLambdaProxy(Handle implHandle, Ir.ClassDef ownerClass,
+                                           Object[] capturedValues, Class<?> samInterface) {
+        Ir.MethodDef body = findMethodInClass(ownerClass, implHandle.getName(), implHandle.getDesc());
+        if (body == null) {
+            throw new UnsupportedOperationException(
+                    "Lambda body not found: " + implHandle.getOwner() + "." + implHandle.getName() + implHandle.getDesc());
+        }
+        boolean          isStatic  = (implHandle.getTag() == Opcodes.H_INVOKESTATIC);
+        IrMethodExecutor enclosing = this;
+
+        return Proxy.newProxyInstance(
+                runtime.classLoader(),
+                new Class<?>[]{samInterface},
+                (proxy, method, methodArgs) -> {
+                    if (method.getDeclaringClass() == Object.class) {
+                        return handleObjectMethod(proxy, method, methodArgs);
+                    }
+                    if (method.isDefault()) {
+                        return InvocationHandler.invokeDefault(proxy, method, methodArgs);
+                    }
+                    Object[] samArgs = methodArgs != null ? methodArgs : new Object[0];
+                    if (isStatic) {
+                        Object[] allArgs = new Object[capturedValues.length + samArgs.length];
+                        System.arraycopy(capturedValues, 0, allArgs, 0, capturedValues.length);
+                        System.arraycopy(samArgs, 0, allArgs, capturedValues.length, samArgs.length);
+                        return enclosing.invokeIrStaticMethod(body, allArgs);
+                    } else {
+                        Object   receiver = capturedValues[0];
+                        Object[] allArgs  = new Object[capturedValues.length - 1 + samArgs.length];
+                        System.arraycopy(capturedValues, 1, allArgs, 0, capturedValues.length - 1);
+                        System.arraycopy(samArgs, 0, allArgs, capturedValues.length - 1, samArgs.length);
+                        return enclosing.invokeIrMethod(body, receiver, allArgs);
+                    }
+                }
+                                     );
+    }
+
+    private Object createExternalMethodRefProxy(Handle implHandle, Object[] capturedValues, Class<?> samInterface) {
+        if (implHandle.getTag() == Opcodes.H_NEWINVOKESPECIAL) {
+            MethodHandle ctorHandle = runtime.resolveConstructor(implHandle.getOwner(), implHandle.getDesc());
+            return Proxy.newProxyInstance(
+                    runtime.classLoader(),
+                    new Class<?>[]{samInterface},
+                    (proxy, method, methodArgs) -> {
+                        if (method.getDeclaringClass() == Object.class) {
+                            return handleObjectMethod(proxy, method, methodArgs);
+                        }
+                        if (method.isDefault()) {return InvocationHandler.invokeDefault(proxy, method, methodArgs);}
+                        Object[] samArgs = methodArgs != null ? methodArgs : new Object[0];
+                        return ctorHandle.invokeWithArguments(samArgs);
+                    }
+                                         );
+        }
+
+        MethodHandle mh = runtime.resolveMethod(implHandle.getOwner(), implHandle.getName(), implHandle.getDesc());
+
+        return Proxy.newProxyInstance(
+                runtime.classLoader(),
+                new Class<?>[]{samInterface},
+                (proxy, method, methodArgs) -> {
+                    if (method.getDeclaringClass() == Object.class) {
+                        return handleObjectMethod(proxy, method, methodArgs);
+                    }
+                    if (method.isDefault()) {return InvocationHandler.invokeDefault(proxy, method, methodArgs);}
+                    Object[] samArgs = methodArgs != null ? methodArgs : new Object[0];
+                    Object[] allArgs = new Object[capturedValues.length + samArgs.length];
+                    System.arraycopy(capturedValues, 0, allArgs, 0, capturedValues.length);
+                    System.arraycopy(samArgs, 0, allArgs, capturedValues.length, samArgs.length);
+                    return mh.invokeWithArguments(allArgs);
+                }
+                                     );
+    }
+
+    private static Object handleObjectMethod(Object proxy, java.lang.reflect.Method method, Object[] args) {
+        return switch (method.getName()) {
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "toString" -> "IrLambdaProxy@" + Integer.toHexString(System.identityHashCode(proxy));
+            default -> throw new UnsupportedOperationException(method.getName());
+        };
+    }
+
 }
