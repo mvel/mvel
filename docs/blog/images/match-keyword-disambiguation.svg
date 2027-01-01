@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .label { font-size: 12px; }
+    .small { font-size: 10px; fill: #555; }
+    .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 12px; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .dash { stroke-dasharray: 5,3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" class="title">MATCH_KW Token — Disambiguation via Semantic Predicate</text>
+
+  <!-- Lexer -->
+  <rect x="30" y="48" width="140" height="40" class="box" fill="#f5f0ff" stroke="#6a4c93"/>
+  <text x="100" y="64" text-anchor="middle" class="small" fill="#6a4c93">Lexer sees "match"</text>
+  <text x="100" y="78" text-anchor="middle" class="code" fill="#6a4c93">→ MATCH_KW</text>
+
+  <!-- Branch point -->
+  <path d="M170,68 L230,68" class="arrow" stroke="#555"/>
+
+  <rect x="230" y="48" width="220" height="40" class="box" fill="#fff8e0" stroke="#b08020"/>
+  <text x="340" y="64" text-anchor="middle" class="small" fill="#b08020">Semantic predicate</text>
+  <text x="340" y="78" text-anchor="middle" class="code" fill="#b08020">LT(1).getType()==MATCH_KW?</text>
+
+  <!-- Match expression path -->
+  <path d="M340,88 L340,120" class="arrow" stroke="#555"/>
+  <text x="355" y="106" class="small">true</text>
+
+  <rect x="230" y="120" width="220" height="40" class="box" fill="#e8f0e8" stroke="#3a7a3a"/>
+  <text x="340" y="136" text-anchor="middle" class="label" fill="#3a7a3a">Try matchExpression</text>
+  <text x="340" y="150" text-anchor="middle" class="code" fill="#3a7a3a">MATCH_KW '(' expr ')' '{' ... '}'</text>
+
+  <!-- Success -->
+  <path d="M340,160 L240,190" class="arrow" stroke="#3a7a3a"/>
+  <rect x="120" y="185" width="240" height="30" class="box" fill="#e8f0e8" stroke="#3a7a3a"/>
+  <text x="240" y="205" text-anchor="middle" class="code" fill="#3a7a3a">match(event) { { source: "x" } }</text>
+  <text x="100" y="205" text-anchor="end" class="small" fill="#3a7a3a">✓</text>
+
+  <!-- Fallback -->
+  <path d="M340,160 L440,190" class="arrow" stroke="#b07030"/>
+  <text x="410" y="180" class="small" fill="#b07030">no '(' or '{'</text>
+  <rect x="380" y="185" width="270" height="30" class="box" fill="#fff8f0" stroke="#b07030"/>
+  <text x="515" y="205" text-anchor="middle" class="label" fill="#b07030">Fall through → identifier rule</text>
+
+  <!-- Identifier examples -->
+  <path d="M515,215 L415,245" class="arrow" stroke="#b07030"/>
+  <rect x="300" y="240" width="230" height="28" class="box" fill="#fff8f0" stroke="#b07030"/>
+  <text x="415" y="259" text-anchor="middle" class="code" fill="#b07030">var match = 5; match + 1</text>
+  <text x="285" y="259" text-anchor="end" class="small" fill="#b07030">✓</text>
+</svg>

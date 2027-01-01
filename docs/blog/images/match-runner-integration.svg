@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; fill: #1a1a2e; }
+    .title { font-size: 14px; font-weight: 600; }
+    .label { font-size: 12px; }
+    .small { font-size: 10px; fill: #555; }
+    .box { rx: 6; ry: 6; stroke-width: 1.5; }
+    .arrow { stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="24" text-anchor="middle" class="title">match() Expression — Two Runtime Paths</text>
+
+  <!-- Compiled path -->
+  <rect x="30" y="50" width="310" height="260" class="box" fill="#f0f4ff" stroke="#4a6fa5"/>
+  <text x="185" y="72" text-anchor="middle" class="title" fill="#4a6fa5">Compiled Path (Transpiler)</text>
+
+  <rect x="60" y="90" width="250" height="32" class="box" fill="#fff" stroke="#4a6fa5"/>
+  <text x="185" y="111" text-anchor="middle" class="label">MvelScriptEngine / MvelRunner</text>
+
+  <path d="M185,122 L185,142" class="arrow" stroke="#555"/>
+
+  <rect x="60" y="142" width="250" height="32" class="box" fill="#fff" stroke="#4a6fa5"/>
+  <text x="185" y="163" text-anchor="middle" class="label">ANTLR → MatchExpressionConverter</text>
+
+  <path d="M185,174 L185,194" class="arrow" stroke="#555"/>
+
+  <rect x="60" y="194" width="250" height="32" class="box" fill="#fff" stroke="#4a6fa5"/>
+  <text x="185" y="215" text-anchor="middle" class="label">Transpiled Java → javac → bytecode</text>
+
+  <path d="M185,226 L185,246" class="arrow" stroke="#555"/>
+
+  <rect x="60" y="246" width="250" height="42" class="box" fill="#e8f0e8" stroke="#3a7a3a"/>
+  <text x="185" y="264" text-anchor="middle" class="label" fill="#3a7a3a">MatchExpressionSupport</text>
+  <text x="185" y="280" text-anchor="middle" class="small" fill="#3a7a3a">mvel3-event-matcher (NEW dep)</text>
+
+  <!-- Interpreted path -->
+  <rect x="380" y="50" width="310" height="260" class="box" fill="#fff8f0" stroke="#b07030"/>
+  <text x="535" y="72" text-anchor="middle" class="title" fill="#b07030">Interpreted Path</text>
+
+  <rect x="410" y="90" width="250" height="32" class="box" fill="#fff" stroke="#b07030"/>
+  <text x="535" y="111" text-anchor="middle" class="label">InterpretedEvaluator</text>
+
+  <path d="M535,122 L535,142" class="arrow" stroke="#555"/>
+
+  <rect x="410" y="142" width="250" height="32" class="box" fill="#fff" stroke="#b07030"/>
+  <text x="535" y="163" text-anchor="middle" class="label">ANTLR → Mvel3InterpreterVisitor</text>
+
+  <path d="M535,174 L535,246" class="arrow" stroke="#555"/>
+
+  <rect x="410" y="246" width="250" height="42" class="box" fill="#fff8f0" stroke="#b07030"/>
+  <text x="535" y="264" text-anchor="middle" class="label" fill="#b07030">StructuralPatternEvaluator</text>
+  <text x="535" y="280" text-anchor="middle" class="small" fill="#b07030">mvel3-core (already transitive)</text>
+
+  <!-- No intermediate box for interpreted - it goes direct -->
+  <text x="535" y="208" text-anchor="middle" class="small">Direct evaluation</text>
+  <text x="535" y="220" text-anchor="middle" class="small">(no javac)</text>
+</svg>
