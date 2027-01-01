@@ -1,11 +1,11 @@
 package org.mvel3.eventmatcher;
 
-import org.mvel3.MVEL;
-import org.mvel3.Mode;
-import org.mvel3.transpiler.context.Declaration;
-import org.mvel3.interpreter.InterpretedEvaluator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mvel3.MVEL;
+import org.mvel3.Mode;
+import org.mvel3.interpreter.InterpretedEvaluator;
+import org.mvel3.transpiler.context.Declaration;
 
 import java.util.Map;
 
@@ -156,4 +156,23 @@ class MatchExpressionTCKTest {
             "event", Map.of("event", Map.of("source", "aws.ec2"))))
             .isEqualTo("matched");
     }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void matchAsVariableName(Mode mode) {
+        assertThat(eval(mode,
+                        "\"value=\" + match",
+                        "match", Map.of("match", "yes")))
+                .isEqualTo("value=yes");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void matchExpressionStillWorksAfterIdentifierChange(Mode mode) {
+        assertThat(eval(mode,
+                        "match(event) { { source: \"aws.ec2\" } }",
+                        "event", Map.of("event", Map.of("source", "aws.ec2"))))
+                .isEqualTo(true);
+    }
+
 }

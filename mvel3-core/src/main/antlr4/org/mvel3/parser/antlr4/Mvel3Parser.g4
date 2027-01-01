@@ -333,6 +333,7 @@ infixIdentifier
     | IN
     | WHERE
     | PREFIX_KW
+    | MATCH_KW
     ;
 
 // Override identifier to allow MVEL keyword tokens as method names.
