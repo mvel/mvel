@@ -58,8 +58,31 @@ public final class IrInstance {
         return null;
     }
 
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {return true;}
+        if (!(o instanceof IrInstance other)) {return false;}
+        Object myName = fields.get("java/lang/Enum.name");
+        if (myName != null) {
+            return classDef.name.equals(other.classDef.name) && myName.equals(other.fields.get("java/lang/Enum.name"));
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        Object enumName = fields.get("java/lang/Enum.name");
+        if (enumName != null) {
+            return classDef.name.hashCode() * 31 + enumName.hashCode();
+        }
+        return System.identityHashCode(this);
+    }
+
     @Override
     public String toString() {
+        Object enumName = fields.get("java/lang/Enum.name");
+        if (enumName != null) {return enumName.toString();}
         return classDef.name + "@" + Integer.toHexString(System.identityHashCode(this));
     }
 }

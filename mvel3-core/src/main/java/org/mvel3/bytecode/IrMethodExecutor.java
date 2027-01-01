@@ -659,6 +659,19 @@ public final class IrMethodExecutor {
         if (classDef != null) {
             return evalNewScriptClass(classDef, n);
         }
+        if ("java/util/EnumMap".equals(n.owner)) {
+            Object[] evalArgs = evalArgs(n.args);
+            if (evalArgs.length > 0 && evalArgs[0] instanceof Type) {
+                return new java.util.TreeMap<>((a, b) -> {
+                    if (a instanceof IrInstance ia && b instanceof IrInstance ib) {
+                        Object oa = ia.getField("java/lang/Enum", "ordinal");
+                        Object ob = ib.getField("java/lang/Enum", "ordinal");
+                        if (oa instanceof Integer && ob instanceof Integer) return Integer.compare((int) oa, (int) ob);
+                    }
+                    return 0;
+                });
+            }
+        }
         try {
             MethodHandle handle = runtime.resolveConstructor(n.owner, n.descriptor);
             Object[] evalArgs = evalArgs(n.args);
@@ -1084,7 +1097,19 @@ public final class IrMethodExecutor {
 
     private Object createLambdaProxy(Ir.Dynamic d) {
         Handle   implHandle     = (Handle) d.bootstrapArgs[1];
-        Object[] capturedValues = evalArgs(d.args);
+        Object[] capturedValues;
+        try {
+            capturedValues = evalArgs(d.args);
+        } catch (NullPointerException npe) {
+            if (implHandle.getTag() != Opcodes.H_INVOKESTATIC && implHandle.getTag() != Opcodes.H_NEWINVOKESPECIAL) {
+                throw new NullPointerException("Cannot create method reference on null");
+            }
+            throw npe;
+        }
+        if (implHandle.getTag() != Opcodes.H_INVOKESTATIC && implHandle.getTag() != Opcodes.H_NEWINVOKESPECIAL
+                && capturedValues.length > 0 && capturedValues[0] == null) {
+            throw new NullPointerException("Cannot create method reference on null");
+        }
         String   samTypeName    = d.type.getSort() == Type.OBJECT ? d.type.getInternalName() : null;
 
         Ir.ClassDef ownerClass = runtime.classes().get(implHandle.getOwner());
