@@ -133,6 +133,11 @@ public final class IrRuntime {
                 return iface.getDeclaredMethod(name, paramTypes);
             } catch (NoSuchMethodException ignored) {}
         }
+        if (clazz.isInterface()) {
+            try {
+                return Object.class.getDeclaredMethod(name, paramTypes);
+            } catch (NoSuchMethodException ignored) {}
+        }
         throw new NoSuchMethodException(clazz.getName() + "." + name);
     }
 

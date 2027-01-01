@@ -356,6 +356,10 @@ public final class IrMethodExecutor {
                 return evalCallOnInstance(call, instance);
             }
             if (receiver instanceof ScriptLambdaProxy proxy) {
+                Ir.MethodDef defaultMethod = resolveInterfaceMethod(proxy.samInterfaceName, call.name, call.descriptor);
+                if (defaultMethod != null) {
+                    return invokeIrMethod(defaultMethod, proxy, evalArgs(call.args));
+                }
                 return proxy.invoke(evalArgs(call.args));
             }
             if (call.kind == Ir.CallKind.SPECIAL && "<init>".equals(call.name)
@@ -412,11 +416,17 @@ public final class IrMethodExecutor {
         } else {
             method = resolveVirtualMethod(instance.classDef(), call.name, call.descriptor);
         }
-        if (method == null) {
-            throw new UnsupportedOperationException("Method not found: " + call.name + call.descriptor
-                    + " on " + instance.classDef().name);
+        if (method != null) {
+            return invokeIrMethod(method, instance, evalArgs(call.args));
         }
-        return invokeIrMethod(method, instance, evalArgs(call.args));
+        for (String iface : instance.classDef().interfaces) {
+            Ir.MethodDef ifaceMethod = resolveInterfaceMethod(iface, call.name, call.descriptor);
+            if (ifaceMethod != null) {
+                return invokeIrMethod(ifaceMethod, instance, evalArgs(call.args));
+            }
+        }
+        throw new UnsupportedOperationException("Method not found: " + call.name + call.descriptor
+                + " on " + instance.classDef().name);
     }
 
     private static Ir.MethodDef findMethodInClass(Ir.ClassDef classDef, String name, String descriptor) {
@@ -450,6 +460,20 @@ public final class IrMethodExecutor {
         }
         return null;
     }
+
+    private Ir.MethodDef resolveInterfaceMethod(String interfaceName, String name, String descriptor) {
+        Ir.ClassDef def = runtime.classes().get(interfaceName);
+        if (def == null) {return null;}
+        for (Ir.MethodDef m : def.methods) {
+            if (m.name.equals(name) && m.descriptor.equals(descriptor) && m.body != null) {return m;}
+        }
+        for (String parent : def.interfaces) {
+            Ir.MethodDef found = resolveInterfaceMethod(parent, name, descriptor);
+            if (found != null) {return found;}
+        }
+        return null;
+    }
+
 
     private static Ir.MethodDef findConstructor(Ir.ClassDef classDef, String descriptor) {
         for (Ir.MethodDef m : classDef.methods) {
