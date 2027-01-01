@@ -376,6 +376,9 @@ public final class IrMethodExecutor {
                     && runtime.classes().containsKey(call.owner)) {
                 return evalSuperConstructor(call, receiver);
             }
+            if ("clone".equals(call.name) && receiver != null && receiver.getClass().isArray()) {
+                return java.util.Arrays.copyOf((Object[]) receiver, java.lang.reflect.Array.getLength(receiver));
+            }
             try {
                 MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
                 Object[] evalArgs = evalArgs(call.args);
@@ -400,6 +403,12 @@ public final class IrMethodExecutor {
                 }
             }
         }
+        if ("java/lang/Enum".equals(call.owner) && "valueOf".equals(call.name)) {
+            Object[] evalArgs = evalArgs(call.args);
+            if (evalArgs[0] instanceof Type enumType) {
+                return evalEnumValueOf(enumType.getInternalName(), (String) evalArgs[1]);
+            }
+        }
         try {
             MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
             Object[] evalArgs = evalArgs(call.args);
@@ -414,7 +423,7 @@ public final class IrMethodExecutor {
 
     private Object evalCallOnInstance(Ir.Call call, IrInstance instance) {
         if ("<init>".equals(call.name)) {
-            if (runtime.classes().containsKey(call.owner)) {
+            if (runtime.classes().containsKey(call.owner) || "java/lang/Enum".equals(call.owner)) {
                 return evalSuperConstructor(call, instance);
             }
             return null;
@@ -445,9 +454,56 @@ public final class IrMethodExecutor {
                 return invokeIrMethod(ifaceMethod, instance, evalArgs(call.args));
             }
         }
+        if ((instance.classDef().access & Opcodes.ACC_ENUM) != 0) {
+            Object enumResult = evalEnumMethod(call, instance);
+            if (enumResult != ENUM_NOT_HANDLED) return enumResult;
+        }
         throw new UnsupportedOperationException("Method not found: " + call.name + call.descriptor
                 + " on " + instance.classDef().name);
     }
+
+    private static final Object ENUM_NOT_HANDLED = new Object();
+
+    private Object evalEnumMethod(Ir.Call call, IrInstance instance) {
+        return switch (call.name) {
+            case "ordinal" -> instance.getField("java/lang/Enum", "ordinal");
+            case "name" -> instance.getField("java/lang/Enum", "name");
+            case "toString" -> {
+                Ir.MethodDef toStr = resolveVirtualMethod(instance.classDef(), "toString", "()Ljava/lang/String;");
+                yield toStr != null ? invokeIrMethod(toStr, instance, new Object[0])
+                                    : instance.getField("java/lang/Enum", "name");
+            }
+            case "compareTo" -> {
+                Object[]   args     = evalArgs(call.args);
+                IrInstance other    = asIrInstance(args[0]);
+                int        thisOrd  = (int) instance.getField("java/lang/Enum", "ordinal");
+                int        otherOrd = other != null ? (int) other.getField("java/lang/Enum", "ordinal") : 0;
+                yield Integer.compare(thisOrd, otherOrd);
+            }
+            case "equals" -> {
+                Object[] args = evalArgs(call.args);
+                yield instance == asIrInstance(args[0]) || instance == args[0];
+            }
+            case "hashCode" -> System.identityHashCode(instance);
+            case "getDeclaringClass", "getClass" -> Type.getObjectType(instance.classDef().name);
+            default -> ENUM_NOT_HANDLED;
+        };
+    }
+
+    private Object evalEnumValueOf(String enumClassName, String name) {
+        Ir.ClassDef classDef = runtime.classes().get(enumClassName);
+        if (classDef == null) {
+            throw new IllegalArgumentException("No enum class: " + enumClassName);
+        }
+        ensureClassInitialized(classDef);
+        for (Ir.FieldDef f : classDef.fields) {
+            if ((f.access & Opcodes.ACC_ENUM) != 0 && f.name.equals(name)) {
+                return runtime.getStaticField(enumClassName, name);
+            }
+        }
+        throw new IllegalArgumentException("No enum constant " + enumClassName.replace('/', '.') + "." + name);
+    }
+
 
     private static Ir.MethodDef findMethodInClass(Ir.ClassDef classDef, String name, String descriptor) {
         for (Ir.MethodDef m : classDef.methods) {
@@ -459,7 +515,13 @@ public final class IrMethodExecutor {
     private Object evalSuperConstructor(Ir.Call call, Object receiver) {
         Ir.ClassDef superDef = runtime.classes().get(call.owner);
         if (superDef == null) {
-            if ("java/lang/Object".equals(call.owner)) return null;
+            if ("java/lang/Object".equals(call.owner)) {return null;}
+            if ("java/lang/Enum".equals(call.owner) && receiver instanceof IrInstance instance) {
+                Object[] args = evalArgs(call.args);
+                instance.setField("java/lang/Enum", "name", args[0]);
+                instance.setField("java/lang/Enum", "ordinal", args[1]);
+                return null;
+            }
             throw new UnsupportedOperationException("Super class not found: " + call.owner);
         }
         Ir.MethodDef ctor = findConstructor(superDef, call.descriptor);
@@ -956,6 +1018,10 @@ public final class IrMethodExecutor {
         if (toString != null) {
             Object result = invokeIrMethod(toString, instance, new Object[0]);
             return result != null ? result.toString() : "null";
+        }
+        if ((instance.classDef().access & Opcodes.ACC_ENUM) != 0) {
+            Object name = instance.getField("java/lang/Enum", "name");
+            return name != null ? name.toString() : "null";
         }
         return instance.classDef().name + "@" + Integer.toHexString(System.identityHashCode(instance));
     }
