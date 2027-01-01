@@ -257,20 +257,38 @@ public final class IrMethodExecutor {
         Object right = eval(cmp.right);
 
         if (cmp.op == Ir.CompareOp.EQ || cmp.op == Ir.CompareOp.NE) {
-            boolean eq = isReferenceType(cmp.left.type) ? left == right : left != null && left.equals(right);
+            boolean eq;
+            if (isReferenceType(cmp.left.type)) {
+                eq = left == right;
+            } else if (cmp.left.type.getSort() == Type.DOUBLE) {
+                eq = ((Number) left).doubleValue() == ((Number) right).doubleValue();
+            } else if (cmp.left.type.getSort() == Type.FLOAT) {
+                eq = ((Number) left).floatValue() == ((Number) right).floatValue();
+            } else {
+                eq = left != null && left.equals(right);
+            }
             return cmp.op == Ir.CompareOp.EQ ? eq : !eq;
         }
 
-        int cmpResult;
         int leftSort = cmp.left.type.getSort();
+        if (leftSort == Type.DOUBLE) {
+            double l = ((Number) left).doubleValue(), r = ((Number) right).doubleValue();
+            return switch (cmp.op) {
+                case LT -> l < r; case LE -> l <= r; case GT -> l > r; case GE -> l >= r;
+                case EQ, NE -> throw new AssertionError();
+            };
+        } else if (leftSort == Type.FLOAT) {
+            float l = ((Number) left).floatValue(), r = ((Number) right).floatValue();
+            return switch (cmp.op) {
+                case LT -> l < r; case LE -> l <= r; case GT -> l > r; case GE -> l >= r;
+                case EQ, NE -> throw new AssertionError();
+            };
+        }
+        int cmpResult;
         if (leftSort == Type.INT || leftSort == Type.BYTE || leftSort == Type.CHAR || leftSort == Type.SHORT || leftSort == Type.BOOLEAN) {
             cmpResult = Integer.compare(((Number) left).intValue(), ((Number) right).intValue());
         } else if (leftSort == Type.LONG) {
             cmpResult = Long.compare(((Number) left).longValue(), ((Number) right).longValue());
-        } else if (leftSort == Type.FLOAT) {
-            cmpResult = Float.compare(((Number) left).floatValue(), ((Number) right).floatValue());
-        } else if (leftSort == Type.DOUBLE) {
-            cmpResult = Double.compare(((Number) left).doubleValue(), ((Number) right).doubleValue());
         } else {
             cmpResult = ((Comparable<Object>) left).compareTo(right);
         }
@@ -384,6 +402,9 @@ public final class IrMethodExecutor {
             if ("clone".equals(call.name) && receiver != null && receiver.getClass().isArray()) {
                 return java.util.Arrays.copyOf((Object[]) receiver, java.lang.reflect.Array.getLength(receiver));
             }
+            if (receiver instanceof Type && "desiredAssertionStatus".equals(call.name)) {
+                return true;
+            }
             try {
                 MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
                 Object[] evalArgs = evalArgs(call.args);
@@ -395,7 +416,7 @@ public final class IrMethodExecutor {
             } catch (Throwable t) {
                 if (t instanceof RuntimeException re) throw re;
                 if (t instanceof Error err) throw err;
-                throw new RuntimeException(t);
+                throw new CheckedExceptionWrapper(t);
             }
         }
         if (call.kind == Ir.CallKind.STATIC) {
@@ -422,7 +443,7 @@ public final class IrMethodExecutor {
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
             if (t instanceof Error err) throw err;
-            throw new RuntimeException(t);
+            throw new CheckedExceptionWrapper(t);
         }
     }
 
@@ -646,7 +667,7 @@ public final class IrMethodExecutor {
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
             if (t instanceof Error err) throw err;
-            throw new RuntimeException(t);
+            throw new CheckedExceptionWrapper(t);
         }
     }
 
@@ -740,7 +761,7 @@ public final class IrMethodExecutor {
             } catch (Throwable t) {
                 if (t instanceof RuntimeException re) {throw re;}
                 if (t instanceof Error err) {throw err;}
-                throw new RuntimeException(t);
+                throw new CheckedExceptionWrapper(t);
             }
         }
         Ir.ClassDef scriptClass = runtime.classes().get(f.owner);
@@ -754,7 +775,7 @@ public final class IrMethodExecutor {
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) {throw re;}
             if (t instanceof Error err) {throw err;}
-            throw new RuntimeException(t);
+            throw new CheckedExceptionWrapper(t);
         }
     }
 
@@ -775,7 +796,7 @@ public final class IrMethodExecutor {
             } catch (Throwable t) {
                 if (t instanceof RuntimeException re) throw re;
                 if (t instanceof Error err) throw err;
-                throw new RuntimeException(t);
+                throw new CheckedExceptionWrapper(t);
             }
         }
         Ir.ClassDef scriptClass = runtime.classes().get(f.owner);
@@ -792,7 +813,7 @@ public final class IrMethodExecutor {
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
             if (t instanceof Error err) throw err;
-            throw new RuntimeException(t);
+            throw new CheckedExceptionWrapper(t);
         }
     }
 
@@ -839,9 +860,10 @@ public final class IrMethodExecutor {
         try {
             bodySignal = execBlock(t.body);
         } catch (Throwable caught) {
+            Throwable actual = (caught instanceof CheckedExceptionWrapper) ? caught.getCause() : caught;
             for (Ir.Catch c : t.catches) {
-                if (matchesCatch(c, caught)) {
-                    runtime.frame()[c.variable.slot] = caught;
+                if (matchesCatch(c, actual)) {
+                    runtime.frame()[c.variable.slot] = actual;
                     Signal catchSignal = execBlock(c.body);
                     if (t.finallyBlock != null) execBlock(t.finallyBlock);
                     return catchSignal;
