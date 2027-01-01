@@ -30,6 +30,11 @@ public final class IrMethodExecutor {
 
     public Object eval(Ir.Expr e) {
         if (e instanceof Ir.Const c) {
+            if (c.value instanceof Type t && "java/lang/Class".equals(c.type.getInternalName())) {
+                if (!runtime.classes().containsKey(t.getInternalName())) {
+                    return runtime.resolveType(t);
+                }
+            }
             return c.value;
         } else if (e instanceof Ir.LocalLoad l) {
             return runtime.frame()[l.local.slot];
@@ -725,6 +730,9 @@ public final class IrMethodExecutor {
             IrInstance instance = asIrInstance(receiver);
             if (instance != null) {
                 return instance.getField(f.owner, f.name);
+            }
+            if (receiver == null && runtime.hasEvaluatorField(f.name)) {
+                return runtime.getEvaluatorField(f.name);
             }
             try {
                 MethodHandle handle = runtime.resolveFieldGetter(f.owner, f.name);

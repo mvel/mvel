@@ -45,7 +45,17 @@ public final class IrRuntime {
     public void shareStaticState(IrRuntime other) {
         this.staticFields = other.staticFields;
         this.initializedClasses = other.initializedClasses;
+        this.evaluatorFields = other.evaluatorFields;
     }
+
+    private Map<String, Object> evaluatorFields = new HashMap<>();
+
+    public void setEvaluatorField(String name, Object value) {evaluatorFields.put(name, value);}
+
+    public Object getEvaluatorField(String name)             {return evaluatorFields.get(name);}
+
+    public boolean hasEvaluatorField(String name)            {return evaluatorFields.containsKey(name);}
+
 
     public Class<?> resolveClass(String internalName) {
         if (classes.containsKey(internalName)) {

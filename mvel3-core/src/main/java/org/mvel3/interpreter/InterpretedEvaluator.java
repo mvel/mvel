@@ -311,6 +311,12 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
                 runtime.frame()[slot] = vars.get(name);
             }
         }
+        if (operators != null) {
+            runtime.setEvaluatorField("__operators", operators);
+        }
+        if (metaModel != null) {
+            runtime.setEvaluatorField("__metaModel", metaModel);
+        }
         Signal signal = new IrMethodExecutor(runtime).execBlock(cachedEvalMethod.body);
         if (signal instanceof Signal.Returning r) {
             return r.value();
