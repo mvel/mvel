@@ -8,8 +8,8 @@ import javax.script.Bindings;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 import javax.script.ScriptException;
-import javax.script.SimpleBindings;
 import java.io.StringReader;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -135,4 +135,36 @@ class MvelScriptEngineTest {
             assertThat(spiEngine.eval("2 * 21")).isEqualTo(42);
         }
     }
+
+    @Nested
+    class MatchExpression {
+
+        @Test
+        void matchExpressionMatchesEvent() throws ScriptException {
+            engine.put("event", new java.util.HashMap<>(Map.of("source", "aws.ec2")));
+            assertThat(engine.eval("match(event) { { source: \"aws.ec2\" } }")).isEqualTo(true);
+        }
+
+        @Test
+        void matchExpressionNonMatchReturnsFalse() throws ScriptException {
+            engine.put("event", new java.util.HashMap<>(Map.of("source", "azure.vm")));
+            assertThat(engine.eval("match(event) { { source: \"aws.ec2\" } }")).isEqualTo(false);
+        }
+
+        @Test
+        void matchExpressionWithNestedFields() throws ScriptException {
+            Map<String, Object> event = new java.util.HashMap<>();
+            event.put("source", "aws.ec2");
+            event.put("detail", new java.util.HashMap<>(Map.of("state", "running")));
+            engine.put("event", event);
+            assertThat(engine.eval("match(event) { { source: \"aws.ec2\", detail: { state: \"running\" } } }")).isEqualTo(true);
+        }
+
+        @Test
+        void matchExpressionInTernary() throws ScriptException {
+            engine.put("event", new java.util.HashMap<>(Map.of("source", "aws.ec2")));
+            assertThat(engine.eval("match(event) { { source: \"aws.ec2\" } } ? \"matched\" : \"no\"")).isEqualTo("matched");
+        }
+    }
+
 }

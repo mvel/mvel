@@ -19,6 +19,12 @@ public class MvelRunner {
     public static void main(String[] args) {
         if (args.length == 0) {
             System.err.println("Usage: mvel3 <script.mvel> [args...] | mvel3 repl");
+            System.err.println();
+            System.err.println("Supported syntax includes match expressions:");
+            System.err.println("  match(event) { { source: \"aws.ec2\" } }");
+            System.err.println("  match(event) { { source: prefix(\"aws.\") } }");
+            System.err.println("  match(event) { { id: matches(\"^[0-9]+$\") } }");
+            System.err.println("  match(event) { { temp: value > 85.0 } }");
             System.exit(1);
         }
 

@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MvelRunnerTest {
 
@@ -122,6 +121,29 @@ class MvelRunnerTest {
             int exitCode = MvelRunner.run(script, new String[0]);
             assertThat(exitCode).isNotEqualTo(0);
         }
+
+        @Test
+        void runScriptWithMatchExpression(@TempDir Path tempDir) throws Exception {
+            Path script = tempDir.resolve("Matcher.mvel");
+            Files.writeString(script, """
+                                      import java.util.Map;
+                                      
+                                      class Matcher {
+                                          public static void main(String[] args) {
+                                              var event = Map.of("source", "aws.ec2", "region", "us-east-1");
+                                              if (match(event) { { source: "aws.ec2" } }) {
+                                                  System.out.println("matched");
+                                              } else {
+                                                  System.out.println("no match");
+                                              }
+                                          }
+                                      }
+                                      """);
+
+            String output = captureStdout(() -> MvelRunner.run(script, new String[0]));
+            assertThat(output.trim()).isEqualTo("matched");
+        }
+
     }
 
     @FunctionalInterface
