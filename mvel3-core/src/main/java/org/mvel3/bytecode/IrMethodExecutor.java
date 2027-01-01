@@ -414,7 +414,17 @@ public final class IrMethodExecutor {
             Ir.ClassDef ownerDef = runtime.classes().get(call.owner);
             method = ownerDef != null ? findMethodInClass(ownerDef, call.name, call.descriptor) : null;
         } else {
-            method = resolveVirtualMethod(instance.classDef(), call.name, call.descriptor);
+            Ir.ClassDef ownerDef = runtime.classes().get(call.owner);
+            if (ownerDef != null) {
+                Ir.MethodDef ownerMethod = findMethodInClass(ownerDef, call.name, call.descriptor);
+                if (ownerMethod != null && (ownerMethod.access & Opcodes.ACC_PRIVATE) != 0) {
+                    method = ownerMethod;
+                } else {
+                    method = resolveVirtualMethod(instance.classDef(), call.name, call.descriptor);
+                }
+            } else {
+                method = resolveVirtualMethod(instance.classDef(), call.name, call.descriptor);
+            }
         }
         if (method != null) {
             return invokeIrMethod(method, instance, evalArgs(call.args));
