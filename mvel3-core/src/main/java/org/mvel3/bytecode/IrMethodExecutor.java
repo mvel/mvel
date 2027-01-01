@@ -340,18 +340,42 @@ public final class IrMethodExecutor {
     // --- call, new, fields ---
 
     private Object evalCall(Ir.Call call) {
-        try {
-            MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
-            Object[] evalArgs = evalArgs(call.args);
-            if (call.kind == Ir.CallKind.STATIC) {
-                return handle.invokeWithArguments(evalArgs);
-            } else {
-                Object receiver = eval(call.receiver);
+        if (call.kind != Ir.CallKind.STATIC && call.receiver != null) {
+            Object receiver = eval(call.receiver);
+            if (receiver instanceof IrInstance instance) {
+                return evalCallOnInstance(call, instance);
+            }
+            if (call.kind == Ir.CallKind.SPECIAL && "<init>".equals(call.name)
+                    && runtime.classes().containsKey(call.owner)) {
+                return evalSuperConstructor(call, receiver);
+            }
+            try {
+                MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
+                Object[] evalArgs = evalArgs(call.args);
                 Object[] allArgs = new Object[evalArgs.length + 1];
                 allArgs[0] = receiver;
                 System.arraycopy(evalArgs, 0, allArgs, 1, evalArgs.length);
                 return handle.invokeWithArguments(allArgs);
+            } catch (Throwable t) {
+                if (t instanceof RuntimeException re) throw re;
+                if (t instanceof Error err) throw err;
+                throw new RuntimeException(t);
             }
+        }
+        if (call.kind == Ir.CallKind.STATIC) {
+            Ir.ClassDef scriptClass = runtime.classes().get(call.owner);
+            if (scriptClass != null) {
+                ensureClassInitialized(scriptClass);
+                Ir.MethodDef method = findMethodInClass(scriptClass, call.name, call.descriptor);
+                if (method != null) {
+                    return invokeIrStaticMethod(method, evalArgs(call.args));
+                }
+            }
+        }
+        try {
+            MethodHandle handle = runtime.resolveMethod(call.owner, call.name, call.descriptor);
+            Object[] evalArgs = evalArgs(call.args);
+            return handle.invokeWithArguments(evalArgs);
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
             if (t instanceof Error err) throw err;
@@ -359,7 +383,127 @@ public final class IrMethodExecutor {
         }
     }
 
+    private Object evalCallOnInstance(Ir.Call call, IrInstance instance) {
+        if ("<init>".equals(call.name)) {
+            if (runtime.classes().containsKey(call.owner)) {
+                return evalSuperConstructor(call, instance);
+            }
+            return null;
+        }
+        Ir.MethodDef method;
+        if (call.kind == Ir.CallKind.SPECIAL) {
+            Ir.ClassDef ownerDef = runtime.classes().get(call.owner);
+            method = ownerDef != null ? findMethodInClass(ownerDef, call.name, call.descriptor) : null;
+        } else {
+            method = resolveVirtualMethod(instance.classDef(), call.name, call.descriptor);
+        }
+        if (method == null) {
+            throw new UnsupportedOperationException("Method not found: " + call.name + call.descriptor
+                    + " on " + instance.classDef().name);
+        }
+        return invokeIrMethod(method, instance, evalArgs(call.args));
+    }
+
+    private static Ir.MethodDef findMethodInClass(Ir.ClassDef classDef, String name, String descriptor) {
+        for (Ir.MethodDef m : classDef.methods) {
+            if (m.name.equals(name) && m.descriptor.equals(descriptor) && m.body != null) return m;
+        }
+        return null;
+    }
+
+    private Object evalSuperConstructor(Ir.Call call, Object receiver) {
+        Ir.ClassDef superDef = runtime.classes().get(call.owner);
+        if (superDef == null) {
+            if ("java/lang/Object".equals(call.owner)) return null;
+            throw new UnsupportedOperationException("Super class not found: " + call.owner);
+        }
+        Ir.MethodDef ctor = findConstructor(superDef, call.descriptor);
+        if (ctor == null) {
+            throw new UnsupportedOperationException("Constructor not found: " + call.owner + call.descriptor);
+        }
+        invokeIrMethod(ctor, receiver, evalArgs(call.args));
+        return null;
+    }
+
+    private Ir.MethodDef resolveVirtualMethod(Ir.ClassDef classDef, String name, String descriptor) {
+        for (Ir.MethodDef m : classDef.methods) {
+            if (m.name.equals(name) && m.descriptor.equals(descriptor) && m.body != null) return m;
+        }
+        Ir.ClassDef superDef = runtime.classes().get(classDef.superName);
+        if (superDef != null) {
+            return resolveVirtualMethod(superDef, name, descriptor);
+        }
+        return null;
+    }
+
+    private static Ir.MethodDef findConstructor(Ir.ClassDef classDef, String descriptor) {
+        for (Ir.MethodDef m : classDef.methods) {
+            if ("<init>".equals(m.name) && m.descriptor.equals(descriptor)) return m;
+        }
+        return null;
+    }
+
+    private Object invokeIrMethod(Ir.MethodDef method, Object receiver, Object[] args) {
+        IrRuntime childRuntime = childRuntime(method.firstFreeSlot);
+        childRuntime.frame()[0] = receiver;
+        for (int i = 0; i < method.params.size(); i++) {
+            childRuntime.frame()[method.params.get(i).slot] = args[i];
+        }
+        IrMethodExecutor child = new IrMethodExecutor(childRuntime);
+        Signal signal = child.execBlock(method.body);
+        if (signal instanceof Signal.Returning r) return r.value();
+        return null;
+    }
+
+    private Object invokeIrStaticMethod(Ir.MethodDef method, Object[] args) {
+        IrRuntime childRuntime = childRuntime(method.firstFreeSlot);
+        for (int i = 0; i < method.params.size(); i++) {
+            childRuntime.frame()[method.params.get(i).slot] = args[i];
+        }
+        IrMethodExecutor child = new IrMethodExecutor(childRuntime);
+        Signal signal = child.execBlock(method.body);
+        if (signal instanceof Signal.Returning r) return r.value();
+        return null;
+    }
+
+    private IrRuntime childRuntime(int frameSize) {
+        IrRuntime child = new IrRuntime(frameSize, runtime.classLoader(), runtime.handleCache());
+        child.classes().putAll(runtime.classes());
+        child.shareStaticState(runtime);
+        return child;
+    }
+
+    private void ensureClassInitialized(Ir.ClassDef classDef) {
+        if (runtime.isClassInitialized(classDef.name)) return;
+        runtime.markClassInitialized(classDef.name);
+        for (Ir.FieldDef f : classDef.fields) {
+            if ((f.access & 0x0008) != 0) {
+                runtime.setStaticField(classDef.name, f.name, defaultValue(f.descriptor));
+            }
+        }
+        Ir.MethodDef clinit = findMethodInClass(classDef, "<clinit>", "()V");
+        if (clinit != null) {
+            invokeIrStaticMethod(clinit, new Object[0]);
+        }
+    }
+
+    private static Object defaultValue(String descriptor) {
+        return switch (descriptor) {
+            case "I", "B", "S" -> 0;
+            case "J" -> 0L;
+            case "F" -> 0.0f;
+            case "D" -> 0.0;
+            case "Z" -> false;
+            case "C" -> '\0';
+            default -> null;
+        };
+    }
+
     private Object evalNew(Ir.New n) {
+        Ir.ClassDef classDef = runtime.classes().get(n.owner);
+        if (classDef != null) {
+            return evalNewScriptClass(classDef, n);
+        }
         try {
             MethodHandle handle = runtime.resolveConstructor(n.owner, n.descriptor);
             Object[] evalArgs = evalArgs(n.args);
@@ -371,14 +515,40 @@ public final class IrMethodExecutor {
         }
     }
 
+    private Object evalNewScriptClass(Ir.ClassDef classDef, Ir.New n) {
+        ensureClassInitialized(classDef);
+        IrInstance instance = new IrInstance(classDef, runtime.classes());
+        Ir.MethodDef ctor = findConstructor(classDef, n.descriptor);
+        if (ctor == null) {
+            throw new UnsupportedOperationException("Constructor not found: " + n.owner + n.descriptor);
+        }
+        invokeIrMethod(ctor, instance, evalArgs(n.args));
+        return instance;
+    }
+
     private Object evalFieldLoad(Ir.FieldLoad f) {
+        if (f.receiver != null) {
+            Object receiver = eval(f.receiver);
+            if (receiver instanceof IrInstance instance) {
+                return instance.getField(f.owner, f.name);
+            }
+            try {
+                MethodHandle handle = runtime.resolveFieldGetter(f.owner, f.name);
+                return handle.invoke(receiver);
+            } catch (Throwable t) {
+                if (t instanceof RuntimeException re) throw re;
+                if (t instanceof Error err) throw err;
+                throw new RuntimeException(t);
+            }
+        }
+        Ir.ClassDef scriptClass = runtime.classes().get(f.owner);
+        if (scriptClass != null) {
+            ensureClassInitialized(scriptClass);
+            return runtime.getStaticField(f.owner, f.name);
+        }
         try {
             MethodHandle handle = runtime.resolveFieldGetter(f.owner, f.name);
-            if (f.receiver == null) {
-                return handle.invoke();
-            } else {
-                return handle.invoke(eval(f.receiver));
-            }
+            return handle.invoke();
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
             if (t instanceof Error err) throw err;
@@ -387,14 +557,32 @@ public final class IrMethodExecutor {
     }
 
     private Object evalFieldStore(Ir.FieldStore f) {
+        Object value = eval(f.value);
+        if (f.receiver != null) {
+            Object receiver = eval(f.receiver);
+            if (receiver instanceof IrInstance instance) {
+                instance.setField(f.owner, f.name, value);
+                return value;
+            }
+            try {
+                MethodHandle handle = runtime.resolveFieldSetter(f.owner, f.name);
+                handle.invoke(receiver, value);
+                return value;
+            } catch (Throwable t) {
+                if (t instanceof RuntimeException re) throw re;
+                if (t instanceof Error err) throw err;
+                throw new RuntimeException(t);
+            }
+        }
+        Ir.ClassDef scriptClass = runtime.classes().get(f.owner);
+        if (scriptClass != null) {
+            ensureClassInitialized(scriptClass);
+            runtime.setStaticField(f.owner, f.name, value);
+            return value;
+        }
         try {
             MethodHandle handle = runtime.resolveFieldSetter(f.owner, f.name);
-            Object value = eval(f.value);
-            if (f.receiver == null) {
-                handle.invoke(value);
-            } else {
-                handle.invoke(eval(f.receiver), value);
-            }
+            handle.invoke(value);
             return value;
         } catch (Throwable t) {
             if (t instanceof RuntimeException re) throw re;
@@ -541,9 +729,22 @@ public final class IrMethodExecutor {
     private Object evalConcat(Ir.Concat c) {
         StringBuilder sb = new StringBuilder();
         for (Ir.Expr part : c.parts) {
-            sb.append(eval(part));
+            Object val = eval(part);
+            if (val instanceof IrInstance instance) {
+                val = irToString(instance);
+            }
+            sb.append(val);
         }
         return sb.toString();
+    }
+
+    private String irToString(IrInstance instance) {
+        Ir.MethodDef toString = resolveVirtualMethod(instance.classDef(), "toString", "()Ljava/lang/String;");
+        if (toString != null) {
+            Object result = invokeIrMethod(toString, instance, new Object[0]);
+            return result != null ? result.toString() : "null";
+        }
+        return instance.classDef().name + "@" + Integer.toHexString(System.identityHashCode(instance));
     }
 
     // --- seq ---

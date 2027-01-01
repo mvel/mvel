@@ -589,4 +589,320 @@ class IrMethodExecutorTest {
         exec.exec(new Ir.Switch(c(5), cases, target));
         assertThat(exec.runtime().frame()[0]).isEqualTo(99);
     }
+
+    // === Script classes (IrInstance) ===
+
+    private static Ir.ClassDef simpleClass(String name, String superName) {
+        var def = new Ir.ClassDef();
+        def.name = name;
+        def.superName = superName;
+        return def;
+    }
+
+    private static Ir.FieldDef field(String name, String descriptor) {
+        var f = new Ir.FieldDef();
+        f.name = name;
+        f.descriptor = descriptor;
+        return f;
+    }
+
+    private static Ir.Local thisLocal(String className) {
+        return new Ir.Local("this", Type.getObjectType(className), 0, false);
+    }
+
+    @Test void newOnScriptClassCreatesIrInstance() {
+        // class P { }
+        var pDef = simpleClass("P", "java/lang/Object");
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "()V";
+        init.firstFreeSlot = 1;
+        init.body = new Ir.Block()
+                .add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var result = exec.eval(new Ir.New("P", "()V", List.of()));
+        assertThat(result).isInstanceOf(IrInstance.class);
+        assertThat(((IrInstance) result).classDef()).isSameAs(pDef);
+    }
+
+    @Test void constructorInitializesFields() {
+        // class P { int x = 3; }
+        var pDef = simpleClass("P", "java/lang/Object");
+        pDef.fields.add(field("x", "I"));
+
+        var thisRef = thisLocal("P");
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "()V";
+        init.firstFreeSlot = 1;
+        init.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("P", "x", Type.INT_TYPE,
+                        new Ir.LocalLoad(thisRef), c(3))))
+                .add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var instance = (IrInstance) exec.eval(new Ir.New("P", "()V", List.of()));
+        assertThat(instance.getField("P", "x")).isEqualTo(3);
+    }
+
+    @Test void constructorWithArgs() {
+        // class P { int x; P(int y) { x = y; } }
+        var pDef = simpleClass("P", "java/lang/Object");
+        pDef.fields.add(field("x", "I"));
+
+        var thisRef = thisLocal("P");
+        var yParam = new Ir.Local("y", Type.INT_TYPE, 1, false);
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "(I)V";
+        init.params.add(yParam);
+        init.firstFreeSlot = 2;
+        init.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("P", "x", Type.INT_TYPE,
+                        new Ir.LocalLoad(thisRef), new Ir.LocalLoad(yParam))))
+                .add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var instance = (IrInstance) exec.eval(new Ir.New("P", "(I)V", List.of(c(42))));
+        assertThat(instance.getField("P", "x")).isEqualTo(42);
+    }
+
+    @Test void fieldLoadOnIrInstance() {
+        // class P { int x = 7; }  then read p.x
+        var pDef = simpleClass("P", "java/lang/Object");
+        pDef.fields.add(field("x", "I"));
+
+        var thisRef = thisLocal("P");
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "()V";
+        init.firstFreeSlot = 1;
+        init.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("P", "x", Type.INT_TYPE,
+                        new Ir.LocalLoad(thisRef), c(7))))
+                .add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var pLocal = new Ir.Local("p", Type.getObjectType("P"), 0, false);
+        exec.runtime().frame()[0] = exec.eval(new Ir.New("P", "()V", List.of()));
+
+        assertThat(exec.eval(new Ir.FieldLoad("P", "x", Type.INT_TYPE, new Ir.LocalLoad(pLocal))))
+                .isEqualTo(7);
+    }
+
+    @Test void fieldStoreOnIrInstance() {
+        // class P { int x; }  then p.x = 42
+        var pDef = simpleClass("P", "java/lang/Object");
+        pDef.fields.add(field("x", "I"));
+
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "()V";
+        init.firstFreeSlot = 1;
+        init.body = new Ir.Block().add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var instance = (IrInstance) exec.eval(new Ir.New("P", "()V", List.of()));
+        var pLocal = new Ir.Local("p", Type.getObjectType("P"), 0, false);
+        exec.runtime().frame()[0] = instance;
+
+        exec.eval(new Ir.FieldStore("P", "x", Type.INT_TYPE, new Ir.LocalLoad(pLocal), c(42)));
+        assertThat(instance.getField("P", "x")).isEqualTo(42);
+    }
+
+    @Test void callOnIrInstanceDispatchesToWalker() {
+        // class P { int x; P(int x) { this.x = x; } int twice() { return x * 2; } }
+        var pDef = simpleClass("P", "java/lang/Object");
+        pDef.fields.add(field("x", "I"));
+
+        var thisRef = thisLocal("P");
+
+        // constructor
+        var xParam = new Ir.Local("x", Type.INT_TYPE, 1, false);
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "(I)V";
+        init.params.add(xParam);
+        init.firstFreeSlot = 2;
+        init.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("P", "x", Type.INT_TYPE,
+                        new Ir.LocalLoad(thisRef), new Ir.LocalLoad(xParam))))
+                .add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        // method twice()
+        var twice = new Ir.MethodDef();
+        twice.name = "twice";
+        twice.descriptor = "()I";
+        twice.firstFreeSlot = 1;
+        twice.body = new Ir.Block()
+                .add(new Ir.Return(new Ir.Binary(Ir.BinaryOp.MUL,
+                        new Ir.FieldLoad("P", "x", Type.INT_TYPE, new Ir.LocalLoad(thisRef)),
+                        c(2), Type.INT_TYPE)));
+        pDef.methods.add(twice);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var pLocal = new Ir.Local("p", Type.getObjectType("P"), 0, false);
+        exec.runtime().frame()[0] = exec.eval(new Ir.New("P", "(I)V", List.of(c(4))));
+
+        var call = new Ir.Call(Ir.CallKind.VIRTUAL, "P", "twice", "()I", false,
+                new Ir.LocalLoad(pLocal), List.of());
+        assertThat(exec.eval(call)).isEqualTo(8);
+    }
+
+    @Test void inheritanceAndVirtualDispatch() {
+        // class A { int v = 1; int g() { return 1; } }
+        // class B extends A { int v = 2; int g() { return 2; } }
+        var aDef = simpleClass("A", "java/lang/Object");
+        aDef.fields.add(field("v", "I"));
+        var aThis = thisLocal("A");
+
+        var aInit = new Ir.MethodDef();
+        aInit.name = "<init>";
+        aInit.descriptor = "()V";
+        aInit.firstFreeSlot = 1;
+        aInit.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("A", "v", Type.INT_TYPE,
+                        new Ir.LocalLoad(aThis), c(1))))
+                .add(new Ir.Return(null));
+        aDef.methods.add(aInit);
+
+        var aG = new Ir.MethodDef();
+        aG.name = "g";
+        aG.descriptor = "()I";
+        aG.firstFreeSlot = 1;
+        aG.body = new Ir.Block().add(new Ir.Return(c(1)));
+        aDef.methods.add(aG);
+
+        var bDef = simpleClass("B", "A");
+        bDef.fields.add(field("v", "I"));
+        var bThis = thisLocal("B");
+
+        var bInit = new Ir.MethodDef();
+        bInit.name = "<init>";
+        bInit.descriptor = "()V";
+        bInit.firstFreeSlot = 1;
+        bInit.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, "A", "<init>", "()V", false,
+                        new Ir.LocalLoad(bThis), List.of())))
+                .add(new Ir.ExprStmt(new Ir.FieldStore("B", "v", Type.INT_TYPE,
+                        new Ir.LocalLoad(bThis), c(2))))
+                .add(new Ir.Return(null));
+        bDef.methods.add(bInit);
+
+        var bG = new Ir.MethodDef();
+        bG.name = "g";
+        bG.descriptor = "()I";
+        bG.firstFreeSlot = 1;
+        bG.body = new Ir.Block().add(new Ir.Return(c(2)));
+        bDef.methods.add(bG);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("A", aDef);
+        exec.runtime().classes().put("B", bDef);
+
+        // Create B, which calls super() to init A.v, then sets B.v
+        var instance = (IrInstance) exec.eval(new Ir.New("B", "()V", List.of()));
+        assertThat(instance.getField("A", "v")).isEqualTo(1);
+        assertThat(instance.getField("B", "v")).isEqualTo(2);
+
+        // Virtual dispatch: a.g() on B instance should call B.g()
+        var pLocal = new Ir.Local("a", Type.getObjectType("A"), 0, false);
+        exec.runtime().frame()[0] = instance;
+        var call = new Ir.Call(Ir.CallKind.VIRTUAL, "A", "g", "()I", false,
+                new Ir.LocalLoad(pLocal), List.of());
+        assertThat(exec.eval(call)).isEqualTo(2);
+    }
+
+    @Test void superCallInConstructor() {
+        // class A { int x; A(int x) { this.x = x; } }
+        // class B extends A { B() { super(99); } }
+        var aDef = simpleClass("A", "java/lang/Object");
+        aDef.fields.add(field("x", "I"));
+
+        var aThis = thisLocal("A");
+        var axParam = new Ir.Local("x", Type.INT_TYPE, 1, false);
+        var aInit = new Ir.MethodDef();
+        aInit.name = "<init>";
+        aInit.descriptor = "(I)V";
+        aInit.params.add(axParam);
+        aInit.firstFreeSlot = 2;
+        aInit.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("A", "x", Type.INT_TYPE,
+                        new Ir.LocalLoad(aThis), new Ir.LocalLoad(axParam))))
+                .add(new Ir.Return(null));
+        aDef.methods.add(aInit);
+
+        var bDef = simpleClass("B", "A");
+        var bThis = thisLocal("B");
+        var bInit = new Ir.MethodDef();
+        bInit.name = "<init>";
+        bInit.descriptor = "()V";
+        bInit.firstFreeSlot = 1;
+        bInit.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.Call(Ir.CallKind.SPECIAL, "A", "<init>", "(I)V", false,
+                        new Ir.LocalLoad(bThis), List.of(c(99)))))
+                .add(new Ir.Return(null));
+        bDef.methods.add(bInit);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("A", aDef);
+        exec.runtime().classes().put("B", bDef);
+
+        var instance = (IrInstance) exec.eval(new Ir.New("B", "()V", List.of()));
+        assertThat(instance.getField("A", "x")).isEqualTo(99);
+    }
+
+    @Test void methodAccessesFieldViaThis() {
+        // class P { int x = 2; int own() { return this.x; } }
+        var pDef = simpleClass("P", "java/lang/Object");
+        pDef.fields.add(field("x", "I"));
+        var thisRef = thisLocal("P");
+
+        var init = new Ir.MethodDef();
+        init.name = "<init>";
+        init.descriptor = "()V";
+        init.firstFreeSlot = 1;
+        init.body = new Ir.Block()
+                .add(new Ir.ExprStmt(new Ir.FieldStore("P", "x", Type.INT_TYPE,
+                        new Ir.LocalLoad(thisRef), c(2))))
+                .add(new Ir.Return(null));
+        pDef.methods.add(init);
+
+        var own = new Ir.MethodDef();
+        own.name = "own";
+        own.descriptor = "()I";
+        own.firstFreeSlot = 1;
+        own.body = new Ir.Block()
+                .add(new Ir.Return(new Ir.FieldLoad("P", "x", Type.INT_TYPE, new Ir.LocalLoad(thisRef))));
+        pDef.methods.add(own);
+
+        var exec = executor(4);
+        exec.runtime().classes().put("P", pDef);
+
+        var pLocal = new Ir.Local("p", Type.getObjectType("P"), 0, false);
+        exec.runtime().frame()[0] = exec.eval(new Ir.New("P", "()V", List.of()));
+
+        var call = new Ir.Call(Ir.CallKind.VIRTUAL, "P", "own", "()I", false,
+                new Ir.LocalLoad(pLocal), List.of());
+        assertThat(exec.eval(call)).isEqualTo(2);
+    }
 }

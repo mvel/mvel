@@ -299,6 +299,9 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         }
         IrRuntime runtime = new IrRuntime(cachedEvalMethod.firstFreeSlot,
                 classLoader != null ? classLoader : getClass().getClassLoader(), SHARED_HANDLE_CACHE);
+        for (Ir.ClassDef cls : cachedIr) {
+            runtime.classes().put(cls.name, cls);
+        }
         for (Map.Entry<String, Integer> entry : varSlots.entrySet()) {
             String name = entry.getKey();
             int slot = entry.getValue();

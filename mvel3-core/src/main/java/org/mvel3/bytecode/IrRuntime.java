@@ -18,6 +18,8 @@ public final class IrRuntime {
     private final ClassLoader classLoader;
     private final Map<String, Ir.ClassDef> classes = new HashMap<>();
     private final Map<CallSiteKey, MethodHandle> handleCache;
+    private Map<String, Object> staticFields = new HashMap<>();
+    private java.util.Set<String> initializedClasses = new java.util.HashSet<>();
 
     public record CallSiteKey(String owner, String name, String descriptor) {}
 
@@ -31,8 +33,20 @@ public final class IrRuntime {
     public ClassLoader classLoader() { return classLoader; }
     public Map<String, Ir.ClassDef> classes() { return classes; }
 
+    public Map<CallSiteKey, MethodHandle> handleCache() { return handleCache; }
     public MethodHandle cachedHandle(CallSiteKey key) { return handleCache.get(key); }
     public void cacheHandle(CallSiteKey key, MethodHandle handle) { handleCache.put(key, handle); }
+
+    public Object getStaticField(String owner, String name) { return staticFields.get(owner + "." + name); }
+    public void setStaticField(String owner, String name, Object value) { staticFields.put(owner + "." + name, value); }
+    public Map<String, Object> staticFields() { return staticFields; }
+    public boolean isClassInitialized(String name) { return initializedClasses.contains(name); }
+    public void markClassInitialized(String name) { initializedClasses.add(name); }
+
+    public void shareStaticState(IrRuntime other) {
+        this.staticFields = other.staticFields;
+        this.initializedClasses = other.initializedClasses;
+    }
 
     public Class<?> resolveClass(String internalName) {
         try {
