@@ -37,6 +37,8 @@ public interface Antlr4ParseStart {
     Antlr4ParseStart COMPILATION_UNIT = Mvel3Parser::compilationunit;
     Antlr4ParseStart CLASS_OR_INTERFACE_TYPE = Mvel3Parser::classOrInterfaceType;
     Antlr4ParseStart TYPE_TYPE = Mvel3Parser::typeType;
+    // mvelStart, not expression: mvelStart has an EOF anchor (prevents silent partial parsing)
+    // and supports LL prediction for match expressions with semantic predicates.
     Antlr4ParseStart EXPRESSION = Mvel3Parser::mvelStart;
     Antlr4ParseStart BLOCK = Mvel3Parser::block;
 }
