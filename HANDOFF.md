@@ -4,13 +4,14 @@
 
 Branch: `issue-820-ir-interpreted-mode`
 
-Built IrMethodExecutor — a recursive IR walker that evaluates `Ir.*` nodes
-directly, replacing `Mvel3InterpreterVisitor` for the interpreted backend.
-Wired into `InterpretedEvaluator` with per-expression fallback.
+Implemented Task 8: IrInstance and script-defined class support for the IR
+interpreted mode. Script classes that exist only as `Ir.ClassDef` can now be
+instantiated, have their fields read/written, and have their methods called
+through the IR walker — without any JVM class being loaded.
 
 ### What was done
 
-7 of 10 planned tasks completed across 4 batches:
+8 of 10 planned tasks completed across 5 batches:
 
 **Batch 1 (Foundation):**
 - `Signal` sealed interface — NORMAL/Breaking/Continuing/Returning
@@ -33,43 +34,54 @@ Wired into `InterpretedEvaluator` with per-expression fallback.
 - IR caching on InterpretedEvaluator (build once, eval many)
 - Fallback statistics (irEvalCount, irFallbackCount)
 
+**Batch 5 (Script classes) — this session:**
+- `IrInstance` — field storage keyed by `owner.name`, default value initialization from hierarchy
+- `evalNew()` on script classes: creates IrInstance, runs `<init>` body
+- `evalCall()` on IrInstance: virtual dispatch from runtime type, static dispatch for SPECIAL
+- `evalFieldLoad()`/`evalFieldStore()` on IrInstance: direct field access
+- Static fields/methods via IrRuntime storage, class initialization on first use
+- Concat delegates to script-defined toString()
+- InterpretedEvaluator registers all IR ClassDefs in IrRuntime
+
 ### TCK Results
 
-4,000+ tests pass. ~205 failures concentrated in:
-- DeclaredTypeTest (96 errors) — script-defined types need IrInstance
-- TraitTest (43 errors) — trait proxying needs IrInstance
-- ScriptClassTest (16 errors) — script classes need IrInstance
-- ScriptTypesTest (10 errors) — script types need IrInstance
-- ModeParityTest (18 errors) — parity checks for above
+~4,000+ tests pass. ~105 failures concentrated in:
+- DeclaredTypeTest (15 errors) — mostly lambda-related (8 of 15)
+- TraitTest (43 errors) — trait proxying needs IrInstance interface support
+- ModeParityTest (17 errors) — parity checks for above
+- ScriptTypesTest (5 errors) — script types need lambda/record support
+- ScriptClassTest (4 errors) — records, Comparable interface
 - OperandTypesTest (7) — some edge cases with types
-- AssignmentTest (3), ControlFlowTest (2), ImportTest (1), LiteralTest (1),
+- AssignmentTest (2), ControlFlowTest (2), ImportTest (1), LiteralTest (1),
   JavaRulesTest (6), PluggableOperatorTest (2) — scattered edge cases
 
 ### Test suite
 
-68 unit tests in `IrMethodExecutorTest`, 5 in `SignalTest`,
-5 integration tests in `IrMethodExecutorIntegrationTest`. All pass.
+77 unit tests in `IrMethodExecutorTest` (including 9 new script class tests),
+5 in `SignalTest`, 5 integration tests in `IrMethodExecutorIntegrationTest`. All pass.
 
 ## Immediate Next Step
 
-**Task 8: IrInstance and script-defined class support** (Batch 5)
-- Create `IrInstance` class with `Object[] fields` and method dispatch
-- Handle `Ir.New` for script classes, `Ir.Call` on IrInstance, field access
-- This should clear ~160 of the ~205 remaining failures
+**Task 9: Basic Ir.Dynamic support — lambdas via Proxy** (Batch 5 continued)
+- Handle `Ir.Dynamic` for lambdas and method references
+- Use `java.lang.reflect.Proxy` to implement SAM interfaces
+- Should clear most of the 8 lambda-related DeclaredTypeTest failures
 
-Then **Task 9: Basic Ir.Dynamic via Proxy** for lambdas/method refs.
+Then **Task 10: Full TCK verification** and fallback tracking.
 
-Finally **Task 10: Full TCK verification** and fallback tracking.
+## Filed This Session
+
+- mvel/mvel#835 — IrInstance method dispatch should fall back to reflection for inherited Java methods
 
 ## Key Files
 
 | File | Role |
 |------|------|
 | `mvel3-core/.../bytecode/Signal.java` | Control flow return value (sealed interface) |
-| `mvel3-core/.../bytecode/IrRuntime.java` | Shared state: frame, MethodHandle cache, class registry, type resolution |
-| `mvel3-core/.../bytecode/IrMethodExecutor.java` | Recursive IR walker — eval(Expr)→Object, exec(Stmt)→Signal |
-| `mvel3-core/.../bytecode/IrInstance.java` | NOT YET CREATED — next task |
-| `mvel3-core/.../interpreter/InterpretedEvaluator.java` | Modified: IR eval path + fallback |
+| `mvel3-core/.../bytecode/IrRuntime.java` | Shared state: frame, MethodHandle cache, class registry, static fields |
+| `mvel3-core/.../bytecode/IrMethodExecutor.java` | Recursive IR walker — eval(Expr)→Object, exec(Stmt)→Signal, script class dispatch |
+| `mvel3-core/.../bytecode/IrInstance.java` | Script class instance: classDef + field map + default init |
+| `mvel3-core/.../interpreter/InterpretedEvaluator.java` | Modified: IR eval path + fallback + class registration |
 | `mvel3-core/.../bytecode/BytecodeCompiler.java` | Added: buildIr() static method |
 | `mvel3-core/.../MVELBuilder.java` | Modified: passes CompilerParameters to InterpretedEvaluator |
 
@@ -82,5 +94,7 @@ Task 7 integration deviated from spec: spec said `Mvel3ToJavaParserVisitor → I
 - Plan: `.notes/plans/2026-12-31-ir-interpreted-mode.md`
 - Spec: `docs/specs/issue-820-ir-interpreted-mode/2026-12-31-ir-interpreted-mode-design.md`
 - Decisions: `.notes/specs/issue-820-ir-interpreted-mode/decisions.md`
+- Work notes: `.notes/queue/issue-820-ir-interpreted-mode/WORK-NOTES.md`
 - Issue: mvel/mvel#820
+- Filed: mvel/mvel#835
 - Related: #763 (file-level IR interpreter), #783 (Ir.Dynamic), #805 (IrBuilder gaps)

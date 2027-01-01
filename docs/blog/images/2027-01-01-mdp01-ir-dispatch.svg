@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#333" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="350" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#222">IR Node Dispatch — Before and After IrInstance</text>
+
+  <!-- BEFORE -->
+  <text x="175" y="58" text-anchor="middle" font-size="13" font-weight="600" fill="#555">Before</text>
+  <rect x="60" y="70" width="230" height="36" rx="6" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.2"/>
+  <text x="175" y="93" text-anchor="middle" fill="#1a3a6b">Ir.New("ScriptClass")</text>
+  <line x1="175" y1="106" x2="175" y2="136" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="60" y="140" width="230" height="36" rx="6" fill="#fce8e6" stroke="#ea4335" stroke-width="1.2"/>
+  <text x="175" y="163" text-anchor="middle" fill="#8b1a1a">Class.forName() → FAILS</text>
+  <line x1="175" y1="176" x2="175" y2="206" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="60" y="210" width="230" height="36" rx="6" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.2"/>
+  <text x="175" y="233" text-anchor="middle" fill="#7a5900">Fallback to old interpreter</text>
+
+  <!-- AFTER -->
+  <text x="525" y="58" text-anchor="middle" font-size="13" font-weight="600" fill="#555">After</text>
+  <rect x="410" y="70" width="230" height="36" rx="6" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.2"/>
+  <text x="525" y="93" text-anchor="middle" fill="#1a3a6b">Ir.New("ScriptClass")</text>
+  <line x1="525" y1="106" x2="525" y2="136" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="410" y="140" width="230" height="36" rx="6" fill="#e6f4ea" stroke="#34a853" stroke-width="1.2"/>
+  <text x="525" y="163" text-anchor="middle" fill="#1a6b3a">runtime.classes() → found</text>
+  <line x1="525" y1="176" x2="525" y2="206" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="410" y="210" width="230" height="36" rx="6" fill="#e6f4ea" stroke="#34a853" stroke-width="1.2"/>
+  <text x="525" y="233" text-anchor="middle" fill="#1a6b3a">Create IrInstance</text>
+  <line x1="525" y1="246" x2="525" y2="276" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="410" y="280" width="230" height="36" rx="6" fill="#e6f4ea" stroke="#34a853" stroke-width="1.2"/>
+  <text x="525" y="303" text-anchor="middle" fill="#1a6b3a">Run constructor via walker</text>
+  <line x1="525" y1="316" x2="525" y2="346" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
+
+  <rect x="410" y="350" width="230" height="36" rx="6" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.2"/>
+  <text x="525" y="373" text-anchor="middle" fill="#1a3a6b">IrInstance with fields</text>
+
+  <!-- Divider -->
+  <line x1="350" y1="50" x2="350" y2="400" stroke="#ccc" stroke-width="1" stroke-dasharray="4,4"/>
+</svg>

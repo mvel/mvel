@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 380" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#333" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#222">IrInstance — Field Storage and Method Dispatch</text>
+
+  <!-- IrInstance box -->
+  <rect x="30" y="50" width="260" height="300" rx="8" fill="#f5f5f5" stroke="#666" stroke-width="1.5"/>
+  <text x="160" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#333">IrInstance</text>
+  <line x1="30" y1="82" x2="290" y2="82" stroke="#999"/>
+
+  <!-- classDef pointer -->
+  <rect x="50" y="96" width="220" height="28" rx="4" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="160" y="115" text-anchor="middle" fill="#1a3a6b">classDef → Ir.ClassDef "B"</text>
+
+  <!-- fields map -->
+  <rect x="50" y="138" width="220" height="24" rx="4" fill="#e6f4ea" stroke="#34a853"/>
+  <text x="160" y="155" text-anchor="middle" font-size="12" font-weight="600" fill="#1a6b3a">fields (Map&lt;String, Object&gt;)</text>
+
+  <rect x="50" y="170" width="220" height="24" rx="4" fill="#fff" stroke="#34a853"/>
+  <text x="70" y="187" font-size="12" fill="#333">"A.v" → 1</text>
+  <text x="205" y="187" font-size="11" fill="#888">(inherited)</text>
+
+  <rect x="50" y="198" width="220" height="24" rx="4" fill="#fff" stroke="#34a853"/>
+  <text x="70" y="215" font-size="12" fill="#333">"B.v" → 2</text>
+  <text x="205" y="215" font-size="11" fill="#888">(hiding A.v)</text>
+
+  <rect x="50" y="226" width="220" height="24" rx="4" fill="#fff" stroke="#34a853"/>
+  <text x="70" y="243" font-size="12" fill="#333">"A.x" → 99</text>
+  <text x="205" y="243" font-size="11" fill="#888">(from super)</text>
+
+  <!-- Dispatch -->
+  <rect x="50" y="270" width="220" height="60" rx="4" fill="#fef7e0" stroke="#f9ab00"/>
+  <text x="160" y="290" text-anchor="middle" font-size="12" font-weight="600" fill="#7a5900">Method dispatch</text>
+  <text x="160" y="308" text-anchor="middle" font-size="11" fill="#7a5900">VIRTUAL: B.g() → B's body</text>
+  <text x="160" y="322" text-anchor="middle" font-size="11" fill="#7a5900">SPECIAL: super.g() → A's body</text>
+
+  <!-- Class hierarchy -->
+  <rect x="390" y="60" width="240" height="100" rx="8" fill="#fff" stroke="#4285f4" stroke-width="1.2"/>
+  <text x="510" y="82" text-anchor="middle" font-size="13" font-weight="600" fill="#1a3a6b">Ir.ClassDef "A"</text>
+  <line x1="390" y1="88" x2="630" y2="88" stroke="#4285f4" stroke-width="0.5"/>
+  <text x="410" y="106" font-size="12" fill="#555">fields: [v:I]</text>
+  <text x="410" y="122" font-size="12" fill="#555">methods: [&lt;init&gt;, g()]</text>
+  <text x="410" y="138" font-size="12" fill="#555">super: java/lang/Object</text>
+  <text x="410" y="152" font-size="12" fill="#555">g() body: return 1</text>
+
+  <rect x="390" y="190" width="240" height="100" rx="8" fill="#fff" stroke="#34a853" stroke-width="1.2"/>
+  <text x="510" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#1a6b3a">Ir.ClassDef "B"</text>
+  <line x1="390" y1="218" x2="630" y2="218" stroke="#34a853" stroke-width="0.5"/>
+  <text x="410" y="236" font-size="12" fill="#555">fields: [v:I]</text>
+  <text x="410" y="252" font-size="12" fill="#555">methods: [&lt;init&gt;, g()]</text>
+  <text x="410" y="268" font-size="12" fill="#555">super: A</text>
+  <text x="410" y="284" font-size="12" fill="#555">g() body: return 2</text>
+
+  <!-- Arrows -->
+  <line x1="510" y1="190" x2="510" y2="164" stroke="#333" stroke-width="1" marker-end="url(#arr2)"/>
+  <text x="530" y="180" font-size="11" fill="#888">extends</text>
+
+  <line x1="290" y1="110" x2="387" y2="230" stroke="#333" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr2)"/>
+
+  <!-- Static fields -->
+  <rect x="390" y="310" width="240" height="50" rx="8" fill="#f3e8ff" stroke="#9334e6" stroke-width="1.2"/>
+  <text x="510" y="332" text-anchor="middle" font-size="12" font-weight="600" fill="#5e1d9e">IrRuntime.staticFields</text>
+  <text x="510" y="350" text-anchor="middle" font-size="11" fill="#5e1d9e">Shared across child executors</text>
+</svg>
