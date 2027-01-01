@@ -597,8 +597,12 @@ public final class IrMethodExecutor {
         }
         IrRuntime childRuntime = childRuntime(frameSize);
         childRuntime.frame()[0] = receiver;
-        for (int i = 0; i < method.params.size(); i++) {
-            childRuntime.frame()[method.params.get(i).slot] = args[i];
+        int argIdx = 0;
+        for (Ir.Local p : method.params) {
+            if (p.slot == 0) continue;
+            if (argIdx < args.length) {
+                childRuntime.frame()[p.slot] = args[argIdx++];
+            }
         }
         IrMethodExecutor child = new IrMethodExecutor(childRuntime);
         Signal signal = child.execBlock(method.body);
@@ -1126,6 +1130,9 @@ public final class IrMethodExecutor {
 
     private Object createScriptLambdaProxy(Handle implHandle, Ir.ClassDef ownerClass,
                                            Object[] capturedValues, Class<?> samInterface) {
+        if ("<init>".equals(implHandle.getName())) {
+            return createScriptConstructorRefProxy(implHandle, ownerClass, capturedValues, samInterface);
+        }
         Ir.MethodDef body = findMethodInClass(ownerClass, implHandle.getName(), implHandle.getDesc());
         if (body == null) {
             throw new UnsupportedOperationException(
@@ -1150,15 +1157,48 @@ public final class IrMethodExecutor {
                         System.arraycopy(capturedValues, 0, allArgs, 0, capturedValues.length);
                         System.arraycopy(samArgs, 0, allArgs, capturedValues.length, samArgs.length);
                         return enclosing.invokeIrStaticMethod(body, allArgs);
-                    } else {
+                    } else if (capturedValues.length > 0) {
                         Object   receiver = capturedValues[0];
                         Object[] allArgs  = new Object[capturedValues.length - 1 + samArgs.length];
                         System.arraycopy(capturedValues, 1, allArgs, 0, capturedValues.length - 1);
                         System.arraycopy(samArgs, 0, allArgs, capturedValues.length - 1, samArgs.length);
                         return enclosing.invokeIrMethod(body, receiver, allArgs);
+                    } else {
+                        Object   receiver = samArgs[0];
+                        Object[] allArgs  = new Object[samArgs.length - 1];
+                        System.arraycopy(samArgs, 1, allArgs, 0, samArgs.length - 1);
+                        return enclosing.invokeIrMethod(body, receiver, allArgs);
                     }
                 }
                                      );
+    }
+
+
+    private Object createScriptConstructorRefProxy(Handle implHandle, Ir.ClassDef ownerClass,
+                                                   Object[] capturedValues, Class<?> samInterface) {
+        Ir.MethodDef     ctor      = findConstructor(ownerClass, implHandle.getDesc());
+        IrMethodExecutor enclosing = this;
+        return Proxy.newProxyInstance(
+                runtime.classLoader(),
+                new Class<?>[]{samInterface},
+                (proxy, method, methodArgs) -> {
+                    if (method.getDeclaringClass() == Object.class) {
+                        return handleObjectMethod(proxy, method, methodArgs);
+                    }
+                    if (method.isDefault()) {
+                        return InvocationHandler.invokeDefault(proxy, method, methodArgs);
+                    }
+                    Object[] samArgs = methodArgs != null ? methodArgs : new Object[0];
+                    Object[] allArgs = new Object[capturedValues.length + samArgs.length];
+                    System.arraycopy(capturedValues, 0, allArgs, 0, capturedValues.length);
+                    System.arraycopy(samArgs, 0, allArgs, capturedValues.length, samArgs.length);
+                    enclosing.ensureClassInitialized(ownerClass);
+                    IrInstance instance = new IrInstance(ownerClass, enclosing.runtime.classes());
+                    if (ctor != null) {
+                        enclosing.invokeIrMethod(ctor, instance, allArgs);
+                    }
+                    return enclosing.wrapWithJavaInterfaces(instance);
+                });
     }
 
     private Object createExternalMethodRefProxy(Handle implHandle, Object[] capturedValues, Class<?> samInterface) {

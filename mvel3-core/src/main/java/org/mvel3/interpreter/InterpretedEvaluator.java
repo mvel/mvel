@@ -268,8 +268,8 @@ public class InterpretedEvaluator<C, W, O> implements Evaluator<C, W, O> {
         if (metaModel != null) {
             evalCtx.withMetaModel(metaModel);
         }
-        // Try IR path first if CompilerParameters are available
-        if (compilerParameters != null) {
+        // Try IR path first if CompilerParameters are available (MAP context only — LIST/POJO eval signatures differ)
+        if (compilerParameters != null && contextType != ContextType.LIST && contextType != ContextType.POJO) {
             try {
                 Object irResult = irEval(vars);
                 IR_EVAL_COUNT.incrementAndGet();
