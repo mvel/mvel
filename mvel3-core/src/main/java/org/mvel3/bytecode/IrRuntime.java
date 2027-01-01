@@ -48,6 +48,13 @@ public final class IrRuntime {
     }
 
     public Class<?> resolveClass(String internalName) {
+        if (classes.containsKey(internalName)) {
+            return Object.class;
+        }
+        if (internalName.startsWith("[")) {
+            Type arrayType = Type.getType(internalName);
+            return resolveArrayType(arrayType);
+        }
         try {
             return Class.forName(internalName.replace('/', '.'), false, classLoader);
         } catch (ClassNotFoundException e) {
@@ -72,6 +79,16 @@ public final class IrRuntime {
     }
 
     private Class<?> resolveArrayType(Type type) {
+        Type elementType = type.getElementType();
+        if (elementType.getSort() == Type.OBJECT && classes.containsKey(elementType.getInternalName())) {
+            int dimensions = type.getDimensions();
+            Class<?> base = Object.class;
+            if (dimensions == 1) {
+                return Object[].class;
+            }
+            int[] dims = new int[dimensions];
+            return java.lang.reflect.Array.newInstance(base, dims).getClass();
+        }
         try {
             return Class.forName(type.getDescriptor().replace('/', '.'), false, classLoader);
         } catch (ClassNotFoundException e) {

@@ -355,6 +355,9 @@ public final class IrMethodExecutor {
             if (receiver instanceof IrInstance instance) {
                 return evalCallOnInstance(call, instance);
             }
+            if (receiver instanceof ScriptLambdaProxy proxy) {
+                return proxy.invoke(evalArgs(call.args));
+            }
             if (call.kind == Ir.CallKind.SPECIAL && "<init>".equals(call.name)
                     && runtime.classes().containsKey(call.owner)) {
                 return evalSuperConstructor(call, receiver);
@@ -456,7 +459,11 @@ public final class IrMethodExecutor {
     }
 
     private Object invokeIrMethod(Ir.MethodDef method, Object receiver, Object[] args) {
-        IrRuntime childRuntime = childRuntime(method.firstFreeSlot);
+        int frameSize = Math.max(method.firstFreeSlot, 1);
+        for (Ir.Local p : method.params) {
+            frameSize = Math.max(frameSize, p.slot + (p.type.getSize() == 2 ? 2 : 1));
+        }
+        IrRuntime childRuntime = childRuntime(frameSize);
         childRuntime.frame()[0] = receiver;
         for (int i = 0; i < method.params.size(); i++) {
             childRuntime.frame()[method.params.get(i).slot] = args[i];
@@ -468,7 +475,11 @@ public final class IrMethodExecutor {
     }
 
     private Object invokeIrStaticMethod(Ir.MethodDef method, Object[] args) {
-        IrRuntime childRuntime = childRuntime(method.firstFreeSlot);
+        int frameSize = method.firstFreeSlot;
+        for (Ir.Local p : method.params) {
+            frameSize = Math.max(frameSize, p.slot + (p.type.getSize() == 2 ? 2 : 1));
+        }
+        IrRuntime childRuntime = childRuntime(frameSize);
         for (int i = 0; i < method.params.size(); i++) {
             childRuntime.frame()[method.params.get(i).slot] = args[i];
         }
@@ -773,12 +784,38 @@ public final class IrMethodExecutor {
 
     private Object evalInstanceOf(Ir.InstanceOf i) {
         Object operand = eval(i.operand);
-        Class<?> testClass = runtime.resolveType(i.testType);
-        boolean result = operand != null && testClass.isInstance(operand);
+        String testName = i.testType.getSort() == Type.OBJECT ? i.testType.getInternalName() : null;
+        boolean result;
+        if (testName != null && runtime.classes().containsKey(testName)) {
+            if (operand instanceof IrInstance inst) {
+                result = isScriptInstanceOf(inst.classDef(), testName);
+            } else if (operand instanceof ScriptLambdaProxy proxy) {
+                result = proxy.samInterfaceName.equals(testName);
+            } else {
+                result = false;
+            }
+        } else {
+            Class<?> testClass = runtime.resolveType(i.testType);
+            result = operand != null && testClass.isInstance(operand);
+        }
         if (result && i.binding != null) {
             runtime.frame()[i.binding.slot] = operand;
         }
         return result;
+    }
+
+    private boolean isScriptInstanceOf(Ir.ClassDef classDef, String testName) {
+        if (classDef.name.equals(testName)) return true;
+        for (String iface : classDef.interfaces) {
+            if (iface.equals(testName)) return true;
+            Ir.ClassDef ifaceDef = runtime.classes().get(iface);
+            if (ifaceDef != null && isScriptInstanceOf(ifaceDef, testName)) return true;
+        }
+        if (classDef.superName != null) {
+            Ir.ClassDef superDef = runtime.classes().get(classDef.superName);
+            if (superDef != null) return isScriptInstanceOf(superDef, testName);
+        }
+        return false;
     }
 
     // --- concat ---
@@ -789,6 +826,8 @@ public final class IrMethodExecutor {
             Object val = eval(part);
             if (val instanceof IrInstance instance) {
                 val = irToString(instance);
+            } else if (val instanceof Integer n && part.type.getSort() == Type.BOOLEAN) {
+                val = n != 0;
             } else if (val instanceof Integer n && part.type.getSort() == Type.CHAR) {
                 val = (char) n.intValue();
             }
@@ -835,12 +874,17 @@ public final class IrMethodExecutor {
     private Object createLambdaProxy(Ir.Dynamic d) {
         Handle   implHandle     = (Handle) d.bootstrapArgs[1];
         Object[] capturedValues = evalArgs(d.args);
-        Class<?> samInterface   = runtime.resolveType(d.type);
+        String   samTypeName    = d.type.getSort() == Type.OBJECT ? d.type.getInternalName() : null;
 
         Ir.ClassDef ownerClass = runtime.classes().get(implHandle.getOwner());
         if (ownerClass != null) {
+            if (samTypeName != null && runtime.classes().containsKey(samTypeName)) {
+                return createScriptInterfaceLambda(d.name, d.descriptor, implHandle, ownerClass, capturedValues, samTypeName);
+            }
+            Class<?> samInterface = runtime.resolveType(d.type);
             return createScriptLambdaProxy(implHandle, ownerClass, capturedValues, samInterface);
         }
+        Class<?> samInterface = runtime.resolveType(d.type);
         return createExternalMethodRefProxy(implHandle, capturedValues, samInterface);
     }
 
@@ -924,6 +968,52 @@ public final class IrMethodExecutor {
             case "toString" -> "IrLambdaProxy@" + Integer.toHexString(System.identityHashCode(proxy));
             default -> throw new UnsupportedOperationException(method.getName());
         };
+    }
+
+    // --- script-interface lambda support ---
+
+    static final class ScriptLambdaProxy {
+        final String samInterfaceName;
+        final Ir.MethodDef body;
+        final Object[] capturedValues;
+        final boolean isStatic;
+        final IrMethodExecutor enclosing;
+
+        ScriptLambdaProxy(String samInterfaceName, Ir.MethodDef body,
+                          Object[] capturedValues, boolean isStatic, IrMethodExecutor enclosing) {
+            this.samInterfaceName = samInterfaceName;
+            this.body = body;
+            this.capturedValues = capturedValues;
+            this.isStatic = isStatic;
+            this.enclosing = enclosing;
+        }
+
+        Object invoke(Object[] samArgs) {
+            if (isStatic) {
+                Object[] allArgs = new Object[capturedValues.length + samArgs.length];
+                System.arraycopy(capturedValues, 0, allArgs, 0, capturedValues.length);
+                System.arraycopy(samArgs, 0, allArgs, capturedValues.length, samArgs.length);
+                return enclosing.invokeIrStaticMethod(body, allArgs);
+            } else {
+                Object receiver = capturedValues[0];
+                Object[] allArgs = new Object[capturedValues.length - 1 + samArgs.length];
+                System.arraycopy(capturedValues, 1, allArgs, 0, capturedValues.length - 1);
+                System.arraycopy(samArgs, 0, allArgs, capturedValues.length - 1, samArgs.length);
+                return enclosing.invokeIrMethod(body, receiver, allArgs);
+            }
+        }
+    }
+
+    private Object createScriptInterfaceLambda(String samMethodName, String dynamicDescriptor,
+                                               Handle implHandle, Ir.ClassDef ownerClass,
+                                               Object[] capturedValues, String samInterfaceName) {
+        Ir.MethodDef body = findMethodInClass(ownerClass, implHandle.getName(), implHandle.getDesc());
+        if (body == null) {
+            throw new UnsupportedOperationException(
+                    "Lambda body not found: " + implHandle.getOwner() + "." + implHandle.getName() + implHandle.getDesc());
+        }
+        boolean isStatic = (implHandle.getTag() == Opcodes.H_INVOKESTATIC);
+        return new ScriptLambdaProxy(samInterfaceName, body, capturedValues, isStatic, this);
     }
 
 }
