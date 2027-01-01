@@ -15,6 +15,7 @@ public final class IrMethodExecutor {
 
     private final IrRuntime runtime;
 
+
     public IrMethodExecutor(IrRuntime runtime) {
         this.runtime = runtime;
     }
@@ -642,7 +643,13 @@ public final class IrMethodExecutor {
         }
         Ir.MethodDef clinit = findMethodInClass(classDef, "<clinit>", "()V");
         if (clinit != null) {
-            invokeIrStaticMethod(clinit, new Object[0]);
+            boolean prev = runtime.isInClassInit();
+            runtime.setInClassInit(true);
+            try {
+                invokeIrStaticMethod(clinit, new Object[0]);
+            } finally {
+                runtime.setInClassInit(prev);
+            }
         }
     }
 
@@ -689,6 +696,9 @@ public final class IrMethodExecutor {
     }
 
     private Object evalNewScriptClass(Ir.ClassDef classDef, Ir.New n) {
+        if ((classDef.access & Opcodes.ACC_ENUM) != 0 && !runtime.isInClassInit()) {
+            throw new IllegalArgumentException("enum types may not be instantiated");
+        }
         ensureClassInitialized(classDef);
         IrInstance   instance = new IrInstance(classDef, runtime.classes());
         Ir.MethodDef ctor     = findConstructor(classDef, n.descriptor);
@@ -1105,12 +1115,15 @@ public final class IrMethodExecutor {
         try {
             capturedValues = evalArgs(d.args);
         } catch (NullPointerException npe) {
-            if (implHandle.getTag() != Opcodes.H_INVOKESTATIC && implHandle.getTag() != Opcodes.H_NEWINVOKESPECIAL) {
+            if (implHandle.getTag() != Opcodes.H_INVOKESTATIC && implHandle.getTag() != Opcodes.H_NEWINVOKESPECIAL
+                    && npe.getStackTrace().length > 0
+                    && "java.util.Objects".equals(npe.getStackTrace()[0].getClassName())) {
                 throw new NullPointerException("Cannot create method reference on null");
             }
             throw npe;
         }
         if (implHandle.getTag() != Opcodes.H_INVOKESTATIC && implHandle.getTag() != Opcodes.H_NEWINVOKESPECIAL
+                && !implHandle.getName().startsWith("lambda$")
                 && capturedValues.length > 0 && capturedValues[0] == null) {
             throw new NullPointerException("Cannot create method reference on null");
         }

@@ -46,6 +46,7 @@ public final class IrRuntime {
         this.staticFields = other.staticFields;
         this.initializedClasses = other.initializedClasses;
         this.evaluatorFields = other.evaluatorFields;
+        this.classInitFlag = other.classInitFlag;
     }
 
     private Map<String, Object> evaluatorFields = new HashMap<>();
@@ -55,6 +56,12 @@ public final class IrRuntime {
     public Object getEvaluatorField(String name)             {return evaluatorFields.get(name);}
 
     public boolean hasEvaluatorField(String name)            {return evaluatorFields.containsKey(name);}
+
+    private boolean[] classInitFlag = new boolean[1];
+
+    public boolean isInClassInit()        {return classInitFlag[0];}
+
+    public void setInClassInit(boolean v) {classInitFlag[0] = v;}
 
 
     public Class<?> resolveClass(String internalName) {
