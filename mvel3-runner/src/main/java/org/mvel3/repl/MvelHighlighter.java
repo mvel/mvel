@@ -23,7 +23,8 @@ public class MvelHighlighter {
             USES, VAR, VOID, VOLATILE, WHEN, WHILE, YIELD);
 
     private static final Set<Integer> MVEL_KEYWORDS = Set.of(
-            IN, CONTAINS, MATCHES, SOUNDSLIKE, STRSIM, FOREACH, MODIFY, WITH, STEP);
+            IN, CONTAINS, MATCHES, SOUNDSLIKE, STRSIM, FOREACH, MODIFY, WITH, STEP,
+            MATCH_KW, WHERE, PREFIX_KW);
 
     private static final Set<Integer> NUMBER_TOKENS = Set.of(
             DECIMAL_LITERAL, HEX_LITERAL, OCT_LITERAL, BINARY_LITERAL,
