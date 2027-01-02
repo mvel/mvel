@@ -2,35 +2,34 @@ package org.mvel3.eventmatcher.trie;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
-public class ByteTrie<R> {
+public class ByteTrie {
 
-    private final Map<String, TrieNode<R>> fieldRoots = new HashMap<>();
+    private final Map<String, TrieNode> fieldRoots = new HashMap<>();
 
-    public void addExact(String fieldPath, String value, R rule) {
-        TrieNode<R> root = fieldRoots.computeIfAbsent(fieldPath, k -> new TrieNode<>());
-        TrieNode<R> target = insertKey(root, value.getBytes(StandardCharsets.UTF_8));
-        target.addExactRule(rule);
+    public void addExact(String fieldPath, String value, int ruleIndex) {
+        TrieNode root   = fieldRoots.computeIfAbsent(fieldPath, k -> new TrieNode());
+        TrieNode target = insertKey(root, value.getBytes(StandardCharsets.UTF_8));
+        target.addExactRule(ruleIndex);
     }
 
-    public void addPrefix(String fieldPath, String prefix, R rule) {
-        TrieNode<R> root = fieldRoots.computeIfAbsent(fieldPath, k -> new TrieNode<>());
-        TrieNode<R> target = insertKey(root, prefix.getBytes(StandardCharsets.UTF_8));
-        target.addPrefixRule(rule);
+    public void addPrefix(String fieldPath, String prefix, int ruleIndex) {
+        TrieNode root   = fieldRoots.computeIfAbsent(fieldPath, k -> new TrieNode());
+        TrieNode target = insertKey(root, prefix.getBytes(StandardCharsets.UTF_8));
+        target.addPrefixRule(ruleIndex);
     }
 
-    private TrieNode<R> insertKey(TrieNode<R> node, byte[] key) {
+    private TrieNode insertKey(TrieNode node, byte[] key) {
         int pos = 0;
         while (pos < key.length) {
-            byte first = key[pos];
-            TrieNode<R> child = node.getChild(first);
+            byte     first = key[pos];
+            TrieNode child = node.getChild(first);
 
             if (child == null) {
-                TrieNode<R> leaf = new TrieNode<>(Arrays.copyOfRange(key, pos, key.length));
+                TrieNode leaf = new TrieNode(Arrays.copyOfRange(key, pos, key.length));
                 node.putChild(first, leaf);
                 return leaf;
             }
@@ -41,8 +40,8 @@ public class ByteTrie<R> {
                 pos += matchLen;
                 node = child;
             } else {
-                TrieNode<R> split = new TrieNode<>(Arrays.copyOfRange(child.label, 0, matchLen));
-                byte[] childRemainder = Arrays.copyOfRange(child.label, matchLen, child.label.length);
+                TrieNode split          = new TrieNode(Arrays.copyOfRange(child.label, 0, matchLen));
+                byte[]   childRemainder = Arrays.copyOfRange(child.label, matchLen, child.label.length);
                 child.label = childRemainder;
                 split.putChild(childRemainder[0], child);
                 node.putChild(first, split);
@@ -50,7 +49,7 @@ public class ByteTrie<R> {
                 if (pos + matchLen == key.length) {
                     return split;
                 }
-                TrieNode<R> leaf = new TrieNode<>(Arrays.copyOfRange(key, pos + matchLen, key.length));
+                TrieNode leaf = new TrieNode(Arrays.copyOfRange(key, pos + matchLen, key.length));
                 split.putChild(key[pos + matchLen], leaf);
                 return leaf;
             }
@@ -61,26 +60,18 @@ public class ByteTrie<R> {
     private int commonPrefixLength(byte[] label, byte[] key, int keyOffset) {
         int maxLen = Math.min(label.length, key.length - keyOffset);
         for (int i = 0; i < maxLen; i++) {
-            if (label[i] != key[keyOffset + i]) return i;
+            if (label[i] != key[keyOffset + i]) {return i;}
         }
         return maxLen;
     }
 
-    public Set<R> match(String fieldPath, String value) {
-        TrieNode<R> root = fieldRoots.get(fieldPath);
-        if (root == null) return Set.of();
-        Set<R> result = new HashSet<>();
-        walkForMatch(root, value.getBytes(StandardCharsets.UTF_8), result);
-        return result;
-    }
-
-    public void matchInto(String fieldPath, byte[] bytes, Set<R> target) {
-        TrieNode<R> root = fieldRoots.get(fieldPath);
-        if (root == null) return;
+    public void matchInto(String fieldPath, byte[] bytes, BitSet target) {
+        TrieNode root = fieldRoots.get(fieldPath);
+        if (root == null) {return;}
         walkForMatch(root, bytes, target);
     }
 
-    private void walkForMatch(TrieNode<R> node, byte[] key, Set<R> target) {
+    private void walkForMatch(TrieNode node, byte[] key, BitSet target) {
         int pos = 0;
         while (true) {
             node.collectPrefixRules(target);
@@ -90,13 +81,13 @@ public class ByteTrie<R> {
                 return;
             }
 
-            TrieNode<R> child = node.getChild(key[pos]);
-            if (child == null) return;
+            TrieNode child = node.getChild(key[pos]);
+            if (child == null) {return;}
 
             byte[] label = child.label;
-            if (key.length - pos < label.length) return;
+            if (key.length - pos < label.length) {return;}
             for (int i = 0; i < label.length; i++) {
-                if (label[i] != key[pos + i]) return;
+                if (label[i] != key[pos + i]) {return;}
             }
 
             pos += label.length;
@@ -104,32 +95,28 @@ public class ByteTrie<R> {
         }
     }
 
-    public boolean containsMatch(String fieldPath, String value, R rule) {
-        return containsMatch(fieldPath, value.getBytes(StandardCharsets.UTF_8), rule);
+    public boolean containsMatch(String fieldPath, byte[] bytes, int ruleIndex) {
+        TrieNode root = fieldRoots.get(fieldPath);
+        if (root == null) {return false;}
+        return walkForContains(root, bytes, ruleIndex);
     }
 
-    public boolean containsMatch(String fieldPath, byte[] bytes, R rule) {
-        TrieNode<R> root = fieldRoots.get(fieldPath);
-        if (root == null) return false;
-        return walkForContains(root, bytes, rule);
-    }
-
-    private boolean walkForContains(TrieNode<R> node, byte[] key, R rule) {
+    private boolean walkForContains(TrieNode node, byte[] key, int ruleIndex) {
         int pos = 0;
         while (true) {
-            if (node.hasPrefixRule(rule)) return true;
+            if (node.hasPrefixRule(ruleIndex)) {return true;}
 
             if (pos == key.length) {
-                return node.hasExactRule(rule);
+                return node.hasExactRule(ruleIndex);
             }
 
-            TrieNode<R> child = node.getChild(key[pos]);
-            if (child == null) return false;
+            TrieNode child = node.getChild(key[pos]);
+            if (child == null) {return false;}
 
             byte[] label = child.label;
-            if (key.length - pos < label.length) return false;
+            if (key.length - pos < label.length) {return false;}
             for (int i = 0; i < label.length; i++) {
-                if (label[i] != key[pos + i]) return false;
+                if (label[i] != key[pos + i]) {return false;}
             }
 
             pos += label.length;

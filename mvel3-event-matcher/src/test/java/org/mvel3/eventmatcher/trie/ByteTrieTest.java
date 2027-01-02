@@ -2,124 +2,135 @@ package org.mvel3.eventmatcher.trie;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.BitSet;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ByteTrieTest {
 
+    private BitSet matchInto(ByteTrie trie, String field, String value) {
+        BitSet result = new BitSet();
+        trie.matchInto(field, value.getBytes(java.nio.charset.StandardCharsets.UTF_8), result);
+        return result;
+    }
+
     @Test
     void singleExactMatchHit_inventoryLookup() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("sku", "WIDGET-001", "restock-rule");
+        var trie = new ByteTrie();
+        trie.addExact("sku", "WIDGET-001", 0);
 
-        assertThat(trie.match("sku", "WIDGET-001")).containsExactly("restock-rule");
+        assertThat(matchInto(trie, "sku", "WIDGET-001").get(0)).isTrue();
     }
 
     @Test
     void singleExactMatchMiss_unknownSku() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("sku", "WIDGET-001", "restock-rule");
+        var trie = new ByteTrie();
+        trie.addExact("sku", "WIDGET-001", 0);
 
-        assertThat(trie.match("sku", "GADGET-999")).isEmpty();
+        assertThat(matchInto(trie, "sku", "GADGET-999").isEmpty()).isTrue();
     }
 
     @Test
     void multipleRulesSameField_orSemantics() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("region", "us-east-1", "east-rule");
-        trie.addExact("region", "us-west-2", "west-rule");
-        trie.addExact("region", "us-east-1", "backup-rule");
+        var trie = new ByteTrie();
+        trie.addExact("region", "us-east-1", 0);
+        trie.addExact("region", "us-west-2", 1);
+        trie.addExact("region", "us-east-1", 2);
 
-        assertThat(trie.match("region", "us-east-1"))
-            .containsExactlyInAnyOrder("east-rule", "backup-rule");
-        assertThat(trie.match("region", "us-west-2"))
-            .containsExactly("west-rule");
+        BitSet east = matchInto(trie, "region", "us-east-1");
+        assertThat(east.get(0)).isTrue();
+        assertThat(east.get(1)).isFalse();
+        assertThat(east.get(2)).isTrue();
+
+        BitSet west = matchInto(trie, "region", "us-west-2");
+        assertThat(west.get(0)).isFalse();
+        assertThat(west.get(1)).isTrue();
     }
 
     @Test
     void emptyTrie_returnsEmptySet() {
-        var trie = new ByteTrie<String>();
-        assertThat(trie.match("any", "value")).isEmpty();
+        var trie = new ByteTrie();
+        assertThat(matchInto(trie, "any", "value").isEmpty()).isTrue();
     }
 
     @Test
     void utf8MultibyteCityNames() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("city", "München", "munich-rule");
-        trie.addExact("city", "東京", "tokyo-rule");
+        var trie = new ByteTrie();
+        trie.addExact("city", "München", 0);
+        trie.addExact("city", "東京", 1);
 
-        assertThat(trie.match("city", "München")).containsExactly("munich-rule");
-        assertThat(trie.match("city", "東京")).containsExactly("tokyo-rule");
-        assertThat(trie.match("city", "London")).isEmpty();
+        assertThat(matchInto(trie, "city", "München").get(0)).isTrue();
+        assertThat(matchInto(trie, "city", "東京").get(1)).isTrue();
+        assertThat(matchInto(trie, "city", "London").isEmpty()).isTrue();
     }
 
     @Test
     void prefixMatchHit_awsSourceRouting() {
-        var trie = new ByteTrie<String>();
-        trie.addPrefix("source", "aws.", "aws-rule");
+        var trie = new ByteTrie();
+        trie.addPrefix("source", "aws.", 0);
 
-        assertThat(trie.match("source", "aws.ec2")).containsExactly("aws-rule");
-        assertThat(trie.match("source", "aws.s3")).containsExactly("aws-rule");
+        assertThat(matchInto(trie, "source", "aws.ec2").get(0)).isTrue();
+        assertThat(matchInto(trie, "source", "aws.s3").get(0)).isTrue();
     }
 
     @Test
     void prefixMatchMiss_differentProvider() {
-        var trie = new ByteTrie<String>();
-        trie.addPrefix("source", "aws.", "aws-rule");
+        var trie = new ByteTrie();
+        trie.addPrefix("source", "aws.", 0);
 
-        assertThat(trie.match("source", "gcp.compute")).isEmpty();
+        assertThat(matchInto(trie, "source", "gcp.compute").isEmpty()).isTrue();
     }
 
     @Test
     void prefixMatchExactBoundary_prefixEqualsValue() {
-        var trie = new ByteTrie<String>();
-        trie.addPrefix("path", "/api/", "api-rule");
+        var trie = new ByteTrie();
+        trie.addPrefix("path", "/api/", 0);
 
-        assertThat(trie.match("path", "/api/")).containsExactly("api-rule");
-        assertThat(trie.match("path", "/api/users")).containsExactly("api-rule");
-        assertThat(trie.match("path", "/api")).isEmpty();
+        assertThat(matchInto(trie, "path", "/api/").get(0)).isTrue();
+        assertThat(matchInto(trie, "path", "/api/users").get(0)).isTrue();
+        assertThat(matchInto(trie, "path", "/api").isEmpty()).isTrue();
     }
-
 
     @Test
     void containsMatch_exactMatchPresent() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "ec2-rule");
-        trie.addExact("source", "aws.s3", "s3-rule");
+        var trie = new ByteTrie();
+        trie.addExact("source", "aws.ec2", 0);
+        trie.addExact("source", "aws.s3", 1);
 
-        assertThat(trie.containsMatch("source", "aws.ec2", "ec2-rule")).isTrue();
-        assertThat(trie.containsMatch("source", "aws.s3", "s3-rule")).isTrue();
+        assertThat(trie.containsMatch("source", "aws.ec2".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0)).isTrue();
+        assertThat(trie.containsMatch("source", "aws.s3".getBytes(java.nio.charset.StandardCharsets.UTF_8), 1)).isTrue();
     }
 
     @Test
     void containsMatch_ruleNotRegisteredOnField() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "ec2-rule");
+        var trie = new ByteTrie();
+        trie.addExact("source", "aws.ec2", 0);
 
-        assertThat(trie.containsMatch("source", "aws.ec2", "other-rule")).isFalse();
+        assertThat(trie.containsMatch("source", "aws.ec2".getBytes(java.nio.charset.StandardCharsets.UTF_8), 1)).isFalse();
     }
 
     @Test
     void containsMatch_prefixMatch() {
-        var trie = new ByteTrie<String>();
-        trie.addPrefix("source", "aws.", "aws-rule");
+        var trie = new ByteTrie();
+        trie.addPrefix("source", "aws.", 0);
 
-        assertThat(trie.containsMatch("source", "aws.ec2", "aws-rule")).isTrue();
-        assertThat(trie.containsMatch("source", "aws.s3", "aws-rule")).isTrue();
+        assertThat(trie.containsMatch("source", "aws.ec2".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0)).isTrue();
+        assertThat(trie.containsMatch("source", "aws.s3".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0)).isTrue();
     }
 
     @Test
     void containsMatch_valueMismatch() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "ec2-rule");
+        var trie = new ByteTrie();
+        trie.addExact("source", "aws.ec2", 0);
 
-        assertThat(trie.containsMatch("source", "aws.s3", "ec2-rule")).isFalse();
+        assertThat(trie.containsMatch("source", "aws.s3".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0)).isFalse();
     }
 
     @Test
     void containsMatch_unknownField() {
-        var trie = new ByteTrie<String>();
-        trie.addExact("source", "aws.ec2", "ec2-rule");
+        var trie = new ByteTrie();
+        trie.addExact("source", "aws.ec2", 0);
 
-        assertThat(trie.containsMatch("other", "aws.ec2", "ec2-rule")).isFalse();
+        assertThat(trie.containsMatch("other", "aws.ec2".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0)).isFalse();
     }
 }

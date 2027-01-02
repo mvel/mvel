@@ -1,11 +1,10 @@
 package org.mvel3.eventmatcher.alpha;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class AlphaNetwork<R> {
 
@@ -15,30 +14,27 @@ public class AlphaNetwork<R> {
         fieldNodes.computeIfAbsent(fieldPath, k -> new ArrayList<>()).add(node);
     }
 
-    public Set<R> evaluate(String fieldPath, Object value) {
+    public void evaluateInto(String fieldPath, Object value, BitSet target) {
         List<AlphaNode<R>> nodes = fieldNodes.get(fieldPath);
-        if (nodes == null) return Set.of();
-
-        Set<R> result = new HashSet<>();
+        if (nodes == null) {return;}
         for (AlphaNode<R> node : nodes) {
-            result.addAll(node.evaluate(value));
+            if (node.test(value)) {
+                target.set(node.getRuleIndex());
+            }
         }
-        return result;
     }
 
-    public boolean containsMatch(String fieldPath, Object value, R rule) {
+    public boolean containsMatch(String fieldPath, Object value, int ruleIndex) {
         List<AlphaNode<R>> nodes = fieldNodes.get(fieldPath);
         if (nodes == null) {return false;}
 
         for (AlphaNode<R> node : nodes) {
-            if (node.getRule().equals(rule) && node.test(value)) {return true;}
+            if (node.getRuleIndex() == ruleIndex && node.test(value)) {return true;}
         }
         return false;
     }
 
-
     public boolean isEmpty() {
         return fieldNodes.isEmpty();
     }
-
 }

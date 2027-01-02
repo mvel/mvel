@@ -1,19 +1,18 @@
 package org.mvel3.eventmatcher.trie;
 
+import java.util.BitSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
-class TrieNode<R> {
+class TrieNode {
     private static final byte[] EMPTY = new byte[0];
 
     byte[] label;
     @SuppressWarnings("unchecked")
-    private TrieNode<R>[] ascii;
-    private Map<Byte, TrieNode<R>> overflow;
-    private Set<R> exactRules;
-    private Set<R> prefixRules;
+    private TrieNode[]          ascii;
+    private Map<Byte, TrieNode> overflow;
+    private BitSet              exactRules;
+    private BitSet              prefixRules;
 
     TrieNode() {
         this.label = EMPTY;
@@ -23,7 +22,7 @@ class TrieNode<R> {
         this.label = label;
     }
 
-    TrieNode<R> getChild(byte b) {
+    TrieNode getChild(byte b) {
         if (b >= 0) {
             return ascii == null ? null : ascii[b];
         }
@@ -31,39 +30,39 @@ class TrieNode<R> {
     }
 
     @SuppressWarnings("unchecked")
-    void putChild(byte b, TrieNode<R> child) {
+    void putChild(byte b, TrieNode child) {
         if (b >= 0) {
-            if (ascii == null) ascii = new TrieNode[128];
+            if (ascii == null) {ascii = new TrieNode[128];}
             ascii[b] = child;
         } else {
-            if (overflow == null) overflow = new HashMap<>();
+            if (overflow == null) {overflow = new HashMap<>();}
             overflow.put(b, child);
         }
     }
 
-    void addExactRule(R rule) {
-        if (exactRules == null) exactRules = new HashSet<>();
-        exactRules.add(rule);
+    void addExactRule(int ruleIndex) {
+        if (exactRules == null) {exactRules = new BitSet();}
+        exactRules.set(ruleIndex);
     }
 
-    void addPrefixRule(R rule) {
-        if (prefixRules == null) prefixRules = new HashSet<>();
-        prefixRules.add(rule);
+    void addPrefixRule(int ruleIndex) {
+        if (prefixRules == null) {prefixRules = new BitSet();}
+        prefixRules.set(ruleIndex);
     }
 
-    boolean hasExactRule(R rule) {
-        return exactRules != null && exactRules.contains(rule);
+    boolean hasExactRule(int ruleIndex) {
+        return exactRules != null && exactRules.get(ruleIndex);
     }
 
-    boolean hasPrefixRule(R rule) {
-        return prefixRules != null && prefixRules.contains(rule);
+    boolean hasPrefixRule(int ruleIndex) {
+        return prefixRules != null && prefixRules.get(ruleIndex);
     }
 
-    void collectExactRules(Set<R> target) {
-        if (exactRules != null) target.addAll(exactRules);
+    void collectExactRules(BitSet target) {
+        if (exactRules != null) {target.or(exactRules);}
     }
 
-    void collectPrefixRules(Set<R> target) {
-        if (prefixRules != null) target.addAll(prefixRules);
+    void collectPrefixRules(BitSet target) {
+        if (prefixRules != null) {target.or(prefixRules);}
     }
 }

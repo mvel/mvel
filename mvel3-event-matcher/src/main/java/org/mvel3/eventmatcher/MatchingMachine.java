@@ -11,6 +11,7 @@ import org.mvel3.pattern.StructuralPattern;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -21,56 +22,68 @@ import java.util.Set;
 
 public class MatchingMachine<R> {
 
-    private final ByteTrie<R>                     trie            = new ByteTrie<>();
+    private final ByteTrie                        trie            = new ByteTrie();
     private final AlphaNetwork<R>                 alphaNetwork    = new AlphaNetwork<>();
     private final Map<String, List<AlphaNode<R>>> fieldEvaluators = new HashMap<>();
     private final List<WhereClauseNode<R>>        whereNodes      = new ArrayList<>();
-    private final Set<R>                          rulesWithWhere  = new HashSet<>();
-    private final Map<R, Set<String>>             ruleFields      = new HashMap<>();
-    private final Map<String, Set<R>>             fieldToRules    = new HashMap<>();
+    private final BitSet                          rulesWithWhere  = new BitSet();
+    private final Map<R, Integer>                 ruleIndex       = new HashMap<>();
+    private final List<R>                         indexToRule     = new ArrayList<>();
+    private final List<Set<String>>               ruleFields      = new ArrayList<>();
+    private final Map<String, BitSet>             fieldToRules    = new HashMap<>();
     private       String[]                        orderedFields   = new String[0];
     private       boolean                         dirty           = false;
 
-    private enum Subsystem { TRIE, FIELD_EVALUATOR, ALPHA_NETWORK }
-    private final Map<String, EnumSet<Subsystem>>  fieldSubsystems = new HashMap<>();
+    private enum Subsystem {TRIE, FIELD_EVALUATOR, ALPHA_NETWORK}
 
+    private final Map<String, EnumSet<Subsystem>> fieldSubsystems = new HashMap<>();
+
+    private int indexFor(R rule) {
+        return ruleIndex.computeIfAbsent(rule, k -> {
+            int idx = indexToRule.size();
+            indexToRule.add(k);
+            ruleFields.add(new HashSet<>());
+            return idx;
+        });
+    }
 
     public void addPattern(R rule, StructuralPattern pattern) {
+        int idx = indexFor(rule);
         for (FieldPredicate pred : pattern.fieldPredicates()) {
-            ruleFields.computeIfAbsent(rule, k -> new HashSet<>()).add(pred.fieldPath());
-            fieldToRules.computeIfAbsent(pred.fieldPath(), k -> new HashSet<>()).add(rule);
-            routePredicate(rule, pred);
+            ruleFields.get(idx).add(pred.fieldPath());
+            fieldToRules.computeIfAbsent(pred.fieldPath(), k -> new BitSet()).set(idx);
+            routePredicate(rule, idx, pred);
         }
 
         pattern.whereGuard().ifPresent(guard -> {
-            whereNodes.add(WhereClauseNode.compile(guard.expression(), rule));
-            rulesWithWhere.add(rule);
+            whereNodes.add(WhereClauseNode.compile(guard.expression(), rule, idx));
+            rulesWithWhere.set(idx);
         });
 
         dirty = true;
     }
 
-    private void routePredicate(R rule, FieldPredicate pred) {
+    private void routePredicate(R rule, int idx, FieldPredicate pred) {
         switch (pred.type()) {
-            case EXACT -> trie.addExact(pred.fieldPath(), (String) pred.value(), rule);
+            case EXACT -> trie.addExact(pred.fieldPath(), (String) pred.value(), idx);
             case EXACT_OR -> {
                 @SuppressWarnings("unchecked")
                 List<String> values = (List<String>) pred.value();
                 for (String v : values) {
-                    trie.addExact(pred.fieldPath(), v, rule);
+                    trie.addExact(pred.fieldPath(), v, idx);
                 }
             }
-            case PREFIX -> trie.addPrefix(pred.fieldPath(), (String) pred.value(), rule);
+            case PREFIX -> trie.addPrefix(pred.fieldPath(), (String) pred.value(), idx);
             case EXPRESSION -> {
-                ExpressionNode<R> node = ExpressionNode.compile((String) pred.value(), rule);
+                ExpressionNode<R> node = ExpressionNode.compile((String) pred.value(), rule, idx);
                 fieldEvaluators.computeIfAbsent(pred.fieldPath(), k -> new ArrayList<>()).add(node);
             }
             case REGEX -> {
-                RegexNode<R> node = new RegexNode<>((String) pred.value(), rule);
+                RegexNode<R> node = new RegexNode<>((String) pred.value(), rule, idx);
                 fieldEvaluators.computeIfAbsent(pred.fieldPath(), k -> new ArrayList<>()).add(node);
             }
             case NUMERIC_RANGE -> {
-                AlphaNode<R> node = ExpressionNode.compile((String) pred.value(), rule);
+                AlphaNode<R> node = ExpressionNode.compile((String) pred.value(), rule, idx);
                 alphaNetwork.addNode(pred.fieldPath(), node, rule);
             }
         }
@@ -84,16 +97,16 @@ public class MatchingMachine<R> {
 
     private void recomputeFieldOrder() {
         orderedFields = fieldToRules.entrySet().stream()
-                                    .sorted(Comparator.comparingInt(e -> e.getValue().size()))
+                                    .sorted(Comparator.comparingInt(e -> e.getValue().cardinality()))
                                     .map(Map.Entry::getKey)
                                     .toArray(String[]::new);
         dirty         = false;
     }
 
-    private Set<R> seedCandidates(String field, Object value) {
-        Set<R> candidates = new HashSet<>();
+    private BitSet seedCandidates(String field, Object value) {
+        BitSet             candidates = new BitSet();
         EnumSet<Subsystem> subsystems = fieldSubsystems.get(field);
-        if (subsystems == null) { return candidates; }
+        if (subsystems == null) {return candidates;}
 
         if (subsystems.contains(Subsystem.TRIE)) {
             trie.matchInto(field, String.valueOf(value).getBytes(StandardCharsets.UTF_8), candidates);
@@ -104,46 +117,53 @@ public class MatchingMachine<R> {
             if (evaluators != null) {
                 for (AlphaNode<R> node : evaluators) {
                     if (node.test(value)) {
-                        candidates.add(node.getRule());
+                        candidates.set(node.getRuleIndex());
                     }
                 }
             }
         }
 
         if (subsystems.contains(Subsystem.ALPHA_NETWORK)) {
-            candidates.addAll(alphaNetwork.evaluate(field, value));
+            alphaNetwork.evaluateInto(field, value, candidates);
         }
 
         return candidates;
     }
 
-    private void narrowCandidates(String field, Object value, Set<R> candidates) {
-        Set<R> requiring = fieldToRules.get(field);
+    private void narrowCandidates(String field, Object value, BitSet candidates) {
+        BitSet requiring = fieldToRules.get(field);
         if (requiring == null) {return;}
 
         EnumSet<Subsystem> subsystems = fieldSubsystems.get(field);
-        boolean checkTrie = subsystems.contains(Subsystem.TRIE);
-        boolean checkEval = subsystems.contains(Subsystem.FIELD_EVALUATOR);
-        boolean checkAlpha = subsystems.contains(Subsystem.ALPHA_NETWORK);
-        byte[] bytes = checkTrie ? String.valueOf(value).getBytes(StandardCharsets.UTF_8) : null;
+        boolean            checkTrie  = subsystems.contains(Subsystem.TRIE);
+        boolean            checkEval  = subsystems.contains(Subsystem.FIELD_EVALUATOR);
+        boolean            checkAlpha = subsystems.contains(Subsystem.ALPHA_NETWORK);
+        byte[]             bytes      = checkTrie ? String.valueOf(value).getBytes(StandardCharsets.UTF_8) : null;
 
-        candidates.removeIf(rule -> {
-            if (!requiring.contains(rule)) {return false;}
-            if (checkTrie && trie.containsMatch(field, bytes, rule)) {return false;}
+        BitSet toRemove = new BitSet();
+        for (int idx = candidates.nextSetBit(0); idx >= 0; idx = candidates.nextSetBit(idx + 1)) {
+            if (!requiring.get(idx)) {continue;}
+            if (checkTrie && trie.containsMatch(field, bytes, idx)) {continue;}
 
             if (checkEval) {
                 List<AlphaNode<R>> evaluators = fieldEvaluators.get(field);
                 if (evaluators != null) {
+                    boolean found = false;
                     for (AlphaNode<R> node : evaluators) {
-                        if (node.getRule().equals(rule) && node.test(value)) {return false;}
+                        if (node.getRuleIndex() == idx && node.test(value)) {
+                            found = true;
+                            break;
+                        }
                     }
+                    if (found) {continue;}
                 }
             }
 
-            if (checkAlpha && alphaNetwork.containsMatch(field, value, rule)) {return false;}
+            if (checkAlpha && alphaNetwork.containsMatch(field, value, idx)) {continue;}
 
-            return true;
-        });
+            toRemove.set(idx);
+        }
+        candidates.andNot(toRemove);
     }
 
 
@@ -158,28 +178,30 @@ public class MatchingMachine<R> {
     public Set<R> match(Map<String, Object> flatEvent, Map<String, Object> originalEvent) {
         if (dirty) {recomputeFieldOrder();}
 
-        Set<R> candidates = null;
+        BitSet candidates = null;
+        int    ruleCount  = indexToRule.size();
 
         for (String field : orderedFields) {
             Object value = flatEvent.get(field);
 
             if (value == null) {
-                Set<R> requiring = fieldToRules.get(field);
+                BitSet requiring = fieldToRules.get(field);
                 if (requiring == null) {continue;}
                 if (candidates == null) {
-                    candidates = new HashSet<>(ruleFields.keySet());
+                    candidates = new BitSet();
+                    candidates.set(0, ruleCount);
                 }
-                candidates.removeAll(requiring);
+                candidates.andNot(requiring);
                 if (candidates.isEmpty()) {return Set.of();}
                 continue;
             }
 
             if (candidates == null) {
                 candidates = seedCandidates(field, value);
-                Set<R> requiring = fieldToRules.get(field);
-                if (requiring != null && requiring.size() < ruleFields.size()) {
-                    for (R rule : ruleFields.keySet()) {
-                        if (!requiring.contains(rule)) candidates.add(rule);
+                BitSet requiring = fieldToRules.get(field);
+                if (requiring != null && requiring.cardinality() < ruleCount) {
+                    for (int idx = 0; idx < ruleCount; idx++) {
+                        if (!requiring.get(idx)) {candidates.set(idx);}
                     }
                 }
                 if (candidates.isEmpty()) {return Set.of();}
@@ -191,21 +213,30 @@ public class MatchingMachine<R> {
 
         if (candidates == null || candidates.isEmpty()) {return Set.of();}
 
-        if (whereNodes.isEmpty()) {return candidates;}
+        if (whereNodes.isEmpty()) {
+            return bitSetToRuleSet(candidates);
+        }
 
-        Set<R> result = new HashSet<>();
-        for (R rule : candidates) {
-            if (!rulesWithWhere.contains(rule)) {
-                result.add(rule);
+        BitSet result = new BitSet();
+        for (int idx = candidates.nextSetBit(0); idx >= 0; idx = candidates.nextSetBit(idx + 1)) {
+            if (!rulesWithWhere.get(idx)) {
+                result.set(idx);
                 continue;
             }
             for (WhereClauseNode<R> whereNode : whereNodes) {
-                Set<R> whereResult = whereNode.evaluate(originalEvent);
-                if (whereResult.contains(rule)) {
-                    result.add(rule);
+                if (whereNode.getRuleIndex() == idx && whereNode.matches(originalEvent)) {
+                    result.set(idx);
                     break;
                 }
             }
+        }
+        return bitSetToRuleSet(result);
+    }
+
+    private Set<R> bitSetToRuleSet(BitSet bits) {
+        Set<R> result = new HashSet<>();
+        for (int idx = bits.nextSetBit(0); idx >= 0; idx = bits.nextSetBit(idx + 1)) {
+            result.add(indexToRule.get(idx));
         }
         return result;
     }

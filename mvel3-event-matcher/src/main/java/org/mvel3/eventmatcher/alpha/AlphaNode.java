@@ -7,5 +7,7 @@ public interface AlphaNode<R> {
 
     R getRule();
 
+    int getRuleIndex();
+
     boolean test(Object value);
 }
