@@ -21,7 +21,7 @@ public class StructuralPatternEvaluator {
         }
 
         if (pattern.whereGuard().isPresent()) {
-            return evaluateWhereGuard(pattern.whereGuard().get(), flat);
+            return evaluateWhereGuard(pattern.whereGuard().get(), event);
         }
         return true;
     }
@@ -47,11 +47,11 @@ public class StructuralPatternEvaluator {
     }
 
     @SuppressWarnings("unchecked")
-    private static boolean evaluateWhereGuard(WhereGuard guard, Map<String, Object> flat) {
+    private static boolean evaluateWhereGuard(WhereGuard guard, Map<String, Object> event) {
         Evaluator<Map<String, Object>, Void, Object> eval =
             (Evaluator<Map<String, Object>, Void, Object>)
                 (Evaluator<?, ?, ?>) new InterpretedEvaluator<>(guard.expression());
-        Object result = eval.eval(flat);
+        Object result = eval.eval(event);
         return result instanceof Boolean b && b;
     }
 

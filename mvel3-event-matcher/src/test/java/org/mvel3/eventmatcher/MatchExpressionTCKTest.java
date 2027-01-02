@@ -119,6 +119,71 @@ class MatchExpressionTCKTest {
             .isEqualTo(false);
     }
 
+    // --- Conditions With Word Operators ---
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void sensorQuality_readingSentAsText(Mode mode) {
+        String expression = "match(reading) { { temperature: value instanceof String } }";
+
+        assertThat(eval(mode, expression,
+            "reading", Map.of("reading", Map.of("temperature", "n/a"))))
+            .isEqualTo(true);
+
+        assertThat(eval(mode, expression,
+            "reading", Map.of("reading", Map.of("temperature", 21.5))))
+            .isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void ecommerce_guardOnDeliveryRegionInList(Mode mode) {
+        String expression = "match(order) { { total: value > 100 } where region in [\"north east\", \"south\"] }";
+
+        assertThat(eval(mode, expression,
+            "order", Map.of("order", Map.of("total", 250, "region", "north east"))))
+            .isEqualTo(true);
+
+        assertThat(eval(mode, expression,
+            "order", Map.of("order", Map.of("total", 250, "region", "northeast"))))
+            .isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void healthcare_guardOnNestedFieldWithWordOperator(Mode mode) {
+        String expression = "match(visit) { { ward: \"cardiology\" } where patient.heartRate instanceof Integer }";
+
+        assertThat(eval(mode, expression,
+            "visit", Map.of("visit", Map.of("ward", "cardiology", "patient", Map.of("heartRate", 72)))))
+            .isEqualTo(true);
+
+        assertThat(eval(mode, expression,
+            "visit", Map.of("visit", Map.of("ward", "cardiology", "patient", Map.of("heartRate", "not measured")))))
+            .isEqualTo(false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Mode.class)
+    void iotSensors_conditionOverSeveralLinesWithComments(Mode mode) {
+        String expression = """
+            match(reading) {
+              { temperature: value instanceof Double // not "n/a", not {}
+                  && value > /* degrees, in {C} */ 85.0
+              } where unit
+                  instanceof String
+            }
+            """;
+
+        assertThat(eval(mode, expression,
+            "reading", Map.of("reading", Map.of("temperature", 90.5, "unit", "C"))))
+            .isEqualTo(true);
+
+        assertThat(eval(mode, expression,
+            "reading", Map.of("reading", Map.of("temperature", 22.0, "unit", "C"))))
+            .isEqualTo(false);
+    }
+
     // --- Edge Cases ---
 
     @ParameterizedTest
