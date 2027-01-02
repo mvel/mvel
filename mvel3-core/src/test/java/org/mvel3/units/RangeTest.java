@@ -140,4 +140,94 @@ class RangeTest {
         assertThat(range.contains(m("10"))).isFalse();
         assertThat(range.contains(m("9"))).isTrue();
     }
+
+    @Test
+    void quantityHalfOpenRangesIntersectWhenOverlapping() {
+        Range<Quantity<Length>> a = Range.closedOpenQuantity(m("5"), m("10"));
+        Range<Quantity<Length>> b = Range.closedOpenQuantity(m("7"), m("12"));
+        assertThat(a.intersects(b)).isTrue();
+        assertThat(b.intersects(a)).isTrue();
+    }
+
+    @Test
+    void quantityHalfOpenRangesDoNotIntersectWhenDisjoint() {
+        Range<Quantity<Length>> a = Range.closedOpenQuantity(m("5"), m("10"));
+        Range<Quantity<Length>> b = Range.closedOpenQuantity(m("20"), m("30"));
+        assertThat(a.intersects(b)).isFalse();
+        assertThat(b.intersects(a)).isFalse();
+    }
+
+    @Test
+    void quantityMixedRangesIntersectAtSharedEndpoint() {
+        // [5,10] and [10,20) share the point 10: it is the closed end of
+        // the first range and the (always included) begin of the second.
+        assertThat(Range.closedQuantity(m("5"), m("10"))
+                .intersects(Range.closedOpenQuantity(m("10"), m("20")))).isTrue();
+        // [5,10) and [10,20] share no point: 10 is excluded by the first range.
+        assertThat(Range.closedOpenQuantity(m("5"), m("10"))
+                .intersects(Range.closedQuantity(m("10"), m("20")))).isFalse();
+        // [5,10) and [0,5] share the point 5.
+        assertThat(Range.closedOpenQuantity(m("5"), m("10"))
+                .intersects(Range.closedQuantity(m("0"), m("5")))).isTrue();
+    }
+
+    @Test
+    void quantityUnionPreservesEndInclusivity() {
+        Range<Quantity<Length>> halfOpenFirst = Range.closedOpenQuantity(m("5"), m("10"))
+                .union(Range.closedQuantity(m("7"), m("12")));
+        assertThat(halfOpenFirst.isInclusive()).isTrue();
+        assertThat(halfOpenFirst.contains(m("12"))).isTrue();
+
+        Range<Quantity<Length>> closedFirst = Range.closedQuantity(m("5"), m("10"))
+                .union(Range.closedOpenQuantity(m("7"), m("12")));
+        assertThat(closedFirst.isInclusive()).isFalse();
+        assertThat(closedFirst.contains(m("12"))).isFalse();
+        assertThat(closedFirst.contains(m("11"))).isTrue();
+    }
+
+    @Test
+    void quantityIntersectionPreservesEndInclusivity() {
+        Range<Quantity<Length>> closedFirst = Range.closedQuantity(m("5"), m("10"))
+                .intersection(Range.closedOpenQuantity(m("7"), m("10")));
+        assertThat(closedFirst.isInclusive()).isFalse();
+        assertThat(closedFirst.contains(m("10"))).isFalse();
+        assertThat(closedFirst.contains(m("9"))).isTrue();
+
+        Range<Quantity<Length>> halfOpenFirst = Range.closedOpenQuantity(m("5"), m("12"))
+                .intersection(Range.closedQuantity(m("7"), m("10")));
+        assertThat(halfOpenFirst.isInclusive()).isTrue();
+        assertThat(halfOpenFirst.contains(m("10"))).isTrue();
+    }
+
+    @Test
+    void closedAndHalfOpenUnionPreservesEndInclusivity() {
+        Range<Integer> halfOpenFirst = Range.closedOpen(5, 10).union(Range.closed(7, 12));
+        assertThat(halfOpenFirst.isInclusive()).isTrue();
+        assertThat(halfOpenFirst.contains(12)).isTrue();
+
+        Range<Integer> closedFirst = Range.closed(5, 10).union(Range.closedOpen(7, 12));
+        assertThat(closedFirst.isInclusive()).isFalse();
+        assertThat(closedFirst.contains(12)).isFalse();
+        assertThat(closedFirst.contains(11)).isTrue();
+    }
+
+    @Test
+    void closedAndHalfOpenIntersectionPreservesEndInclusivity() {
+        Range<Integer> closedFirst = Range.closed(5, 10).intersection(Range.closedOpen(7, 10));
+        assertThat(closedFirst.isInclusive()).isFalse();
+        assertThat(closedFirst.contains(10)).isFalse();
+        assertThat(closedFirst.contains(9)).isTrue();
+
+        Range<Integer> halfOpenFirst = Range.closedOpen(5, 12).intersection(Range.closed(7, 10));
+        assertThat(halfOpenFirst.isInclusive()).isTrue();
+        assertThat(halfOpenFirst.contains(10)).isTrue();
+    }
+
+    @Test
+    void emptyRangeDoesNotIntersect() {
+        assertThat(Range.closed(5, 3).intersects(Range.closedOpen(3, 10))).isFalse();
+        assertThat(Range.closedOpen(3, 10).intersects(Range.closed(5, 3))).isFalse();
+        assertThat(Range.closedQuantity(m("5"), m("3"))
+                .intersects(Range.closedOpenQuantity(m("3"), m("10")))).isFalse();
+    }
 }
