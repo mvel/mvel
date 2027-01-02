@@ -78,3 +78,13 @@ The TCK failure count dropped from roughly 205 to 104 across two sessions. Decla
 The 44 TraitTest failures remain the biggest block — traits use `TraitProxy` which passes ASM `Type` objects where `Class<?>` is expected. That's a systemic mismatch in how the trait infrastructure integrates with the IR walker, worth a dedicated session.
 
 The gap that interests me most now is the type representation boundary. The JVM represents `boolean` and `char` as `int` everywhere in bytecode. The IR faithfully follows this convention. But `java.lang.reflect.Array.set(boolean[], 0, Integer)` throws `IllegalArgumentException` — the reflection API doesn't do the narrowing that bytecode instructions handle silently. I patched this for array operations, but the same coercion is missing in `evalCast` and comparison paths. Ten failures trace to this single mismatch between the IR's int-flavoured world and Java's typed reflection API.
+
+## Closing the last gaps
+
+Five subsequent sessions ground the failure count to zero. The TraitTest block fell once `IrRuntime.resolveType()` learned to distinguish ASM `Type` objects that name real classes from those naming script types — real classes get resolved to `Class<?>` for the reflection API, while script types keep the `Type` so that enum `valueOf` interception still works. The `__metaModel` evaluator field followed the same wiring pattern as `__operators`: passed from `InterpretedEvaluator.irEval()` into the IR walker's field store.
+
+The hardest stretch was script enums. `IrInstance.equals()` and `hashCode()` had to key on class-name-plus-constant-name for identity semantics, and `EnumMap` — which relies on `Enum.ordinal()` — needed interception with a `TreeMap` sorted by ordinal. Enum instantiation outside `<clinit>` got a guard via a shared `boolean[]` reference threaded through `shareStaticState`.
+
+Checked exceptions needed `CheckedExceptionWrapper` to preserve the original exception type through the IR walker's `RuntimeException` wrapping, so that `catch (IOException e)` handlers match correctly. Float comparison semantics needed primitive operators instead of `Double.compare` for correct NaN propagation and ±0.0 equality.
+
+Final count: 7,870 TCK tests, zero IR interpreter failures. The five remaining test failures are all in the bytecode backend (`IrBuilder`), not the walker — two genuine IrBuilder gaps (anonymous class `ObjectCreationExpr` and `DrlNameExpr` in generic lambdas, filed as #839), three stale test expectations where the backend got better than the tests expected.
