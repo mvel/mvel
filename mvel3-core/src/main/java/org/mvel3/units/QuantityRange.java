@@ -36,16 +36,18 @@ public record QuantityRange<D extends Dimension>(Quantity<D> begin, Quantity<D> 
 
     @Override
     public boolean intersects(Range<Quantity<D>> other) {
-        if (inclusive && other.isInclusive()) {
-            return begin.siValue().compareTo(other.end().siValue()) <= 0
-                    && end.siValue().compareTo(other.begin().siValue()) >= 0;
+        if (isEmpty() || other.isEmpty()) {
+            return false;
         }
-        if (!inclusive && !other.isInclusive()) {
-            return begin.siValue().compareTo(other.end().siValue()) < 0
-                    && end.siValue().compareTo(other.begin().siValue()) < 0;
-        }
-        return begin.siValue().compareTo(other.end().siValue()) < 0
-                && end.siValue().compareTo(other.begin().siValue()) >= 0;
+        // Begin points are always included; an end point is shared only
+        // when the range ending there is inclusive.
+        int beginVsOtherEnd = begin.siValue().compareTo(other.end().siValue());
+        int otherBeginVsEnd = other.begin().siValue().compareTo(end.siValue());
+        boolean startsBeforeOtherEnds = beginVsOtherEnd < 0
+                || (beginVsOtherEnd == 0 && other.isInclusive());
+        boolean otherStartsBeforeEnds = otherBeginVsEnd < 0
+                || (otherBeginVsEnd == 0 && inclusive);
+        return startsBeforeOtherEnds && otherStartsBeforeEnds;
     }
 
     @Override
@@ -54,14 +56,27 @@ public record QuantityRange<D extends Dimension>(Quantity<D> begin, Quantity<D> 
             throw new IllegalArgumentException("Cannot union disjoint ranges");
         }
         Quantity<D> minBegin = begin.siValue().compareTo(other.begin().siValue()) <= 0 ? begin : other.begin();
-        Quantity<D> maxEnd = end.siValue().compareTo(other.end().siValue()) >= 0 ? end : other.end();
-        return new QuantityRange<>(minBegin, maxEnd, inclusive);
+        int endCmp = end.siValue().compareTo(other.end().siValue());
+        Quantity<D> maxEnd = endCmp >= 0 ? end : other.end();
+        // The result includes its end exactly when the range supplying the
+        // larger end does; on a tie, when either range does.
+        boolean resultInclusive = endCmp > 0 ? inclusive
+                : endCmp < 0 ? other.isInclusive()
+                : inclusive || other.isInclusive();
+        return new QuantityRange<>(minBegin, maxEnd, resultInclusive);
     }
 
     @Override
     public Range<Quantity<D>> intersection(Range<Quantity<D>> other) {
         Quantity<D> maxBegin = begin.siValue().compareTo(other.begin().siValue()) >= 0 ? begin : other.begin();
-        Quantity<D> minEnd = end.siValue().compareTo(other.end().siValue()) <= 0 ? end : other.end();
-        return new QuantityRange<>(maxBegin, minEnd, inclusive);
+        int endCmp = end.siValue().compareTo(other.end().siValue());
+        Quantity<D> minEnd = endCmp <= 0 ? end : other.end();
+        // The result includes its end only when both ranges do at that
+        // point: the range supplying the smaller end decides, and on a
+        // tie both must be inclusive.
+        boolean resultInclusive = endCmp < 0 ? inclusive
+                : endCmp > 0 ? other.isInclusive()
+                : inclusive && other.isInclusive();
+        return new QuantityRange<>(maxBegin, minEnd, resultInclusive);
     }
 }
