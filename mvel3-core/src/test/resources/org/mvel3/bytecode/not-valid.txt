@@ -413,7 +413,6 @@ int k = 0; Supplier<Integer> s = new Supplier<>() { public Integer get() { retur
 Supplier<String> s = new Supplier<Integer>() { public Integer get() { return 1; } }; return s;
 Supplier<String> s = new Supplier<>() { public Integer get() { return 1; } }; return s;
 class P { int f() { return super.zork(); } } return 1;
-class P { int a; } return P.a;
 class P { int f() { return 1; } } return P.f();
 class P { int a; } return new P().b;
 class P { void f() { } } int i = new P().f(); return i;

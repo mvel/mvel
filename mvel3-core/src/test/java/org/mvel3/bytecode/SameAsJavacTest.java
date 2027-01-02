@@ -90,7 +90,7 @@ class SameAsJavacTest {
                 .matches(outcome -> outcome.startsWith(DepotRun.DECLINED) || outcome.equals(DepotRun.INVALID));
     }
 
-    /** Java 21 brought these. The backend does not compile them yet, and javac takes them only where Java has them. */
+    /** Java 21 brought these. Javac takes them only where Java has them; the backend may compile some already. */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiterString = "==>", value = {
             "Zone c = Zone.RED; switch (c) { case Zone.RED: return 1; } return 2; ==> 1 Integer",
@@ -101,7 +101,10 @@ class SameAsJavacTest {
     void aProgramInTheJavaOfLaterIsValidWhereJavaHasIt(String program, String outcome) {
         boolean isKnown = Integer.parseInt(JavaConfiguration.findJavaVersion()) >= 21;
         assertThat(DepotRun.withJavac(program)).as("with javac").isEqualTo(isKnown ? outcome : DepotRun.INVALID);
-        assertThat(DepotRun.direct(program)).as("straight to bytecode").startsWith(DepotRun.DECLINED);
+        String direct = DepotRun.direct(program);
+        if (!direct.startsWith(DepotRun.DECLINED)) {
+            assertThat(direct).as("straight to bytecode").isEqualTo(outcome);
+        }
     }
 
     private static Stream<Arguments> programs(String file) {

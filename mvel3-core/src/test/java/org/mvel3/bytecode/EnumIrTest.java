@@ -21,19 +21,15 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Local enum declarations are declined by the bytecode backend because ClassManager cannot load
- * them by the name the evaluator references. The enum IR infrastructure (Enums.java) exists for
- * file-mode compilation, where enums are top-level classes loaded from files.
- *
- * <p>These tests verify that local enums fall back to javac correctly in expression mode.
+ * Local enum declarations in expression mode. The bytecode backend compiles them through the
+ * enum IR infrastructure (Enums.java), producing the same results as javac.
  */
 class EnumIrTest {
 
     @Test
-    void aLocalEnumIsDecliedByTheBackendAndCompiledByJavac() {
+    void aLocalEnumIsCompiledByBothBackends() {
         assertThat(DepotRun.withJavac("enum Triage { RED, YELLOW, GREEN } return 1;")).isEqualTo("1 Integer");
-        String direct = DepotRun.direct("enum Triage { RED, YELLOW, GREEN } return 1;");
-        assertThat(direct).startsWith(DepotRun.DECLINED);
+        assertThat(DepotRun.direct("enum Triage { RED, YELLOW, GREEN } return 1;")).isEqualTo("1 Integer");
     }
 
     @Test
