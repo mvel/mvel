@@ -164,4 +164,40 @@ class MatchingMachineTest {
                 .isEmpty();
     }
 
+
+    @Test
+    void dynamicReordering_skewedSelectivity_mostSelectiveFieldFirst() {
+        var machine = new MatchingMachine<String>();
+        // Field A: 10 rules, all matching different values
+        for (int i = 0; i < 10; i++) {
+            machine.addPattern("a-rule-" + i, PatternParser.parse(
+                    "{ fieldA: \"a-" + i + "\", fieldB: \"b-" + i + "\", fieldC: \"c-" + i + "\" }"));
+        }
+        // Field B: 100 rules — static ordering puts this last
+        for (int i = 10; i < 110; i++) {
+            machine.addPattern("b-rule-" + i, PatternParser.parse(
+                    "{ fieldB: \"b-" + i + "\" }"));
+        }
+
+        // Event where fieldB matches 0 rules (eliminates everything immediately)
+        // Dynamic reordering should detect this and evaluate fieldB first
+        assertThat(machine.match(Map.of("fieldA", "a-5", "fieldB", "no-match", "fieldC", "c-5")))
+                .isEmpty();
+
+        // Event that does match — dynamic reordering shouldn't break correctness
+        assertThat(machine.match(Map.of("fieldA", "a-5", "fieldB", "b-5", "fieldC", "c-5")))
+                .containsExactly("a-rule-5");
+    }
+
+    @Test
+    void twoFieldEvent_noReorderingOverhead() {
+        var machine = new MatchingMachine<String>();
+        machine.addPattern("rule-1", PatternParser.parse("{ source: \"aws.ec2\", detail.state: \"running\" }"));
+        machine.addPattern("rule-2", PatternParser.parse("{ source: \"aws.s3\", detail.state: \"active\" }"));
+
+        assertThat(machine.match(Map.of("source", "aws.ec2", "detail.state", "running")))
+                .containsExactly("rule-1");
+        assertThat(machine.match(Map.of("source", "aws.s3", "detail.state", "stopped")))
+                .isEmpty();
+    }
 }

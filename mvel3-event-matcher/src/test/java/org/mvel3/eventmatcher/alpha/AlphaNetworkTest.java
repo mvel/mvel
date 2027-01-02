@@ -11,7 +11,7 @@ class AlphaNetworkTest {
     @Test
     void singleFieldSingleNode_temperatureAlert() {
         var network = new AlphaNetwork<String>();
-        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "overheat", 0), "overheat");
+        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "overheat", 0));
 
         BitSet result = new BitSet();
         network.evaluateInto("temperature", 105.0, result);
@@ -25,8 +25,8 @@ class AlphaNetworkTest {
     @Test
     void multipleNodesSameField_orSemantics() {
         var network = new AlphaNetwork<String>();
-        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "overheat", 0), "overheat");
-        network.addNode("temperature", NumericRangeNode.lessThan(0.0, "freezing", 1), "freezing");
+        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "overheat", 0));
+        network.addNode("temperature", NumericRangeNode.lessThan(0.0, "freezing", 1));
 
         BitSet result = new BitSet();
         network.evaluateInto("temperature", 105.0, result);
@@ -46,7 +46,7 @@ class AlphaNetworkTest {
     @Test
     void unknownField_emptyResult() {
         var network = new AlphaNetwork<String>();
-        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "alert", 0), "alert");
+        network.addNode("temperature", NumericRangeNode.greaterThan(100.0, "alert", 0));
 
         BitSet result = new BitSet();
         network.evaluateInto("pressure", 200.0, result);
@@ -57,7 +57,7 @@ class AlphaNetworkTest {
     void containsMatch_matchingValue() {
         var network = new AlphaNetwork<String>();
         var node    = NumericRangeNode.<String>greaterThan(100.0, "temp-rule", 0);
-        network.addNode("temperature", node, "temp-rule");
+        network.addNode("temperature", node);
 
         assertThat(network.containsMatch("temperature", 105.0, 0)).isTrue();
     }
@@ -66,7 +66,7 @@ class AlphaNetworkTest {
     void containsMatch_nonMatchingValue() {
         var network = new AlphaNetwork<String>();
         var node    = NumericRangeNode.<String>greaterThan(100.0, "temp-rule", 0);
-        network.addNode("temperature", node, "temp-rule");
+        network.addNode("temperature", node);
 
         assertThat(network.containsMatch("temperature", 95.0, 0)).isFalse();
     }
@@ -75,7 +75,7 @@ class AlphaNetworkTest {
     void containsMatch_unknownRule() {
         var network = new AlphaNetwork<String>();
         var node    = NumericRangeNode.<String>greaterThan(100.0, "temp-rule", 0);
-        network.addNode("temperature", node, "temp-rule");
+        network.addNode("temperature", node);
 
         assertThat(network.containsMatch("temperature", 105.0, 1)).isFalse();
     }

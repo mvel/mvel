@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="22" text-anchor="middle" font-weight="700" font-size="14" fill="#1e293b">Dynamic Field Ordering at Match Time</text>
+
+  <!-- Static order -->
+  <rect x="20" y="40" width="200" height="100" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="120" y="60" text-anchor="middle" font-weight="600" fill="#92400e" font-size="12">Static Order (addPattern)</text>
+  <text x="35" y="82" fill="#92400e" font-size="11" font-family="monospace">1. source    (10 rules)</text>
+  <text x="35" y="100" fill="#92400e" font-size="11" font-family="monospace">2. region    (50 rules)</text>
+  <text x="35" y="118" fill="#92400e" font-size="11" font-family="monospace">3. detail.state (100 rules)</text>
+
+  <!-- Event values -->
+  <rect x="240" y="40" width="200" height="100" rx="8" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.2"/>
+  <text x="340" y="60" text-anchor="middle" font-weight="600" fill="#3730a3" font-size="12">Event Values</text>
+  <text x="255" y="82" fill="#3730a3" font-size="11" font-family="monospace">source:       "aws.ec2"</text>
+  <text x="255" y="100" fill="#3730a3" font-size="11" font-family="monospace">region:       "mars-1"</text>
+  <text x="255" y="118" fill="#3730a3" font-size="11" font-family="monospace">detail.state: "running"</text>
+
+  <line x1="220" y1="90" x2="238" y2="90" stroke="#475569" stroke-width="1.2" marker-end="url(#arr2)"/>
+
+  <!-- Trie lookahead -->
+  <rect x="460" y="40" width="200" height="100" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="560" y="60" text-anchor="middle" font-weight="600" fill="#334155" font-size="12">Trie Lookahead (O(1))</text>
+  <text x="475" y="82" fill="#334155" font-size="11" font-family="monospace">source:  root['a'] ✓</text>
+  <text x="475" y="100" fill="#dc2626" font-size="11" font-weight="600" font-family="monospace">region:  root['m'] ✗ → 0</text>
+  <text x="475" y="118" fill="#334155" font-size="11" font-family="monospace">d.state: root['r'] ✓</text>
+
+  <line x1="440" y1="90" x2="458" y2="90" stroke="#475569" stroke-width="1.2" marker-end="url(#arr2)"/>
+
+  <!-- Dynamic order result -->
+  <rect x="180" y="170" width="320" height="95" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="340" y="192" text-anchor="middle" font-weight="600" fill="#166534" font-size="12">Dynamic Order (this event)</text>
+  <text x="200" y="215" fill="#166534" font-size="11" font-family="monospace">1. region       score: 0  ← zero matches</text>
+  <text x="200" y="233" fill="#166534" font-size="11" font-family="monospace">2. source       score: 10 ← static fallback</text>
+  <text x="200" y="251" fill="#166534" font-size="11" font-family="monospace">3. detail.state score: 100</text>
+
+  <line x1="340" y1="140" x2="340" y2="168" stroke="#475569" stroke-width="1.2" marker-end="url(#arr2)"/>
+
+  <text x="530" y="215" fill="#16a34a" font-size="11" font-style="italic">region evaluated first →</text>
+  <text x="530" y="233" fill="#16a34a" font-size="11" font-style="italic">all candidates eliminated</text>
+  <text x="530" y="251" fill="#16a34a" font-size="11" font-style="italic">immediately — skip rest</text>
+</svg>

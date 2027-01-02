@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#475569" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Before -->
+  <text x="180" y="22" text-anchor="middle" font-weight="700" font-size="14" fill="#1e293b">Before: Set&lt;R&gt;</text>
+
+  <rect x="30" y="36" width="120" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="90" y="58" text-anchor="middle" fill="#92400e" font-size="12">TrieNode</text>
+  <text x="90" y="72" text-anchor="middle" fill="#92400e" font-size="10">Set&lt;R&gt; exactRules</text>
+
+  <rect x="170" y="36" width="120" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="230" y="58" text-anchor="middle" fill="#92400e" font-size="12">seedCandidates</text>
+  <text x="230" y="72" text-anchor="middle" fill="#92400e" font-size="10">→ new HashSet&lt;R&gt;</text>
+
+  <rect x="30" y="90" width="120" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="90" y="112" text-anchor="middle" fill="#92400e" font-size="12">narrowCandidates</text>
+  <text x="90" y="126" text-anchor="middle" fill="#92400e" font-size="10">removeIf(λ)</text>
+
+  <rect x="170" y="90" width="120" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="230" y="108" text-anchor="middle" fill="#92400e" font-size="12">where filter</text>
+  <text x="230" y="122" text-anchor="middle" fill="#92400e" font-size="10">Set.contains(R)</text>
+
+  <line x1="150" y1="54" x2="168" y2="54" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="230" y1="72" x2="90" y2="90" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="150" y1="108" x2="168" y2="108" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <text x="90" y="148" text-anchor="middle" fill="#dc2626" font-size="11" font-style="italic">HashMap boxing</text>
+  <text x="230" y="148" text-anchor="middle" fill="#dc2626" font-size="11" font-style="italic">pointer chasing</text>
+
+  <!-- After -->
+  <text x="540" y="22" text-anchor="middle" font-weight="700" font-size="14" fill="#1e293b">After: BitSet</text>
+
+  <rect x="390" y="36" width="120" height="36" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="450" y="58" text-anchor="middle" fill="#166534" font-size="12">TrieNode</text>
+  <text x="450" y="72" text-anchor="middle" fill="#166534" font-size="10">BitSet exactRules</text>
+
+  <rect x="530" y="36" width="120" height="36" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="590" y="58" text-anchor="middle" fill="#166534" font-size="12">seedCandidates</text>
+  <text x="590" y="72" text-anchor="middle" fill="#166534" font-size="10">→ BitSet.or()</text>
+
+  <rect x="390" y="90" width="120" height="36" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="450" y="108" text-anchor="middle" fill="#166534" font-size="12">narrowCandidates</text>
+  <text x="450" y="122" text-anchor="middle" fill="#166534" font-size="10">BitSet.andNot()</text>
+
+  <rect x="530" y="90" width="120" height="36" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="590" y="108" text-anchor="middle" fill="#166534" font-size="12">where filter</text>
+  <text x="590" y="122" text-anchor="middle" fill="#166534" font-size="10">BitSet.get(idx)</text>
+
+  <line x1="510" y1="54" x2="528" y2="54" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="590" y1="72" x2="450" y2="90" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="510" y1="108" x2="528" y2="108" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <text x="450" y="148" text-anchor="middle" fill="#16a34a" font-size="11" font-style="italic">word-level ops</text>
+  <text x="590" y="148" text-anchor="middle" fill="#16a34a" font-size="11" font-style="italic">O(1) per bit</text>
+
+  <!-- Divider -->
+  <line x1="340" y1="30" x2="340" y2="155" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Rule index mapping -->
+  <rect x="180" y="175" width="360" height="150" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="360" y="197" text-anchor="middle" font-weight="700" font-size="13" fill="#1e293b">Rule Index Mapping (R ↔ int)</text>
+
+  <text x="220" y="220" fill="#475569" font-size="12" font-family="monospace">ruleIndex:   Map&lt;R, Integer&gt;</text>
+  <text x="220" y="240" fill="#475569" font-size="12" font-family="monospace">indexToRule: List&lt;R&gt;</text>
+
+  <rect x="220" y="255" width="280" height="55" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+  <text x="230" y="273" fill="#334155" font-size="11" font-family="monospace">"ec2-rule" → 0    "s3-rule" → 1</text>
+  <text x="230" y="293" fill="#334155" font-size="11" font-family="monospace">"lambda"  → 2    "rds"     → 3</text>
+  <text x="230" y="303" fill="#64748b" font-size="10">BitSet: [1,0,1,1] = rules 0, 2, 3 matched</text>
+</svg>

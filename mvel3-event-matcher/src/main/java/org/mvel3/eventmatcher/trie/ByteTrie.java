@@ -71,6 +71,21 @@ public class ByteTrie {
         walkForMatch(root, bytes, target);
     }
 
+    /**
+     * Cheap selectivity estimate: returns the number of prefix rules at the root
+     * (always match), or -1 if a deeper trie path exists for the first byte
+     * (meaning full matching is needed and static selectivity should be used).
+     */
+    public int estimateSelectivity(String fieldPath, byte[] bytes) {
+        TrieNode root = fieldRoots.get(fieldPath);
+        if (root == null) {return 0;}
+        int prefixAtRoot = root.prefixRuleCount();
+        if (bytes.length == 0) {return prefixAtRoot;}
+        if (!root.hasChildPath(bytes[0])) {return prefixAtRoot;}
+        return -1;
+    }
+
+
     private void walkForMatch(TrieNode node, byte[] key, BitSet target) {
         int pos = 0;
         while (true) {

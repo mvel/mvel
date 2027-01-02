@@ -8,7 +8,6 @@ class TrieNode {
     private static final byte[] EMPTY = new byte[0];
 
     byte[] label;
-    @SuppressWarnings("unchecked")
     private TrieNode[]          ascii;
     private Map<Byte, TrieNode> overflow;
     private BitSet              exactRules;
@@ -29,7 +28,6 @@ class TrieNode {
         return overflow == null ? null : overflow.get(b);
     }
 
-    @SuppressWarnings("unchecked")
     void putChild(byte b, TrieNode child) {
         if (b >= 0) {
             if (ascii == null) {ascii = new TrieNode[128];}
@@ -65,4 +63,16 @@ class TrieNode {
     void collectPrefixRules(BitSet target) {
         if (prefixRules != null) {target.or(prefixRules);}
     }
+
+    int prefixRuleCount() {
+        return prefixRules == null ? 0 : prefixRules.cardinality();
+    }
+
+    boolean hasChildPath(byte b) {
+        if (b >= 0) {
+            return ascii != null && ascii[b] != null;
+        }
+        return overflow != null && overflow.containsKey(b);
+    }
+
 }

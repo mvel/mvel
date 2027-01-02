@@ -112,3 +112,4 @@
 | [2026-12-31-mdp13-closing-the-fallback-gaps.md](2026-12-31-mdp13-closing-the-fallback-gaps.md) | 2026-12-31 | Closing IrBuilder fallback gaps — enums, switch widening, interface modifiers; 15→10 errors |
 | [2027-01-01-mdp01-closing-the-match-loop.md](2027-01-01-mdp01-closing-the-match-loop.md) | 2027-01-01 | Closing the match() loop: runner dependency, keyword unreserving, parse start verification |
 | [2027-01-01-mdp01-objects-without-classes.md](2027-01-01-mdp01-objects-without-classes.md) | 2027-01-01 | IrInstance — script-defined objects in interpreted mode without JVM classes |
+| [2027-01-02-mdp01-from-hashsets-to-bitsets.md](2027-01-02-mdp01-from-hashsets-to-bitsets.md) | 2027-01-02 | BitSet-based rule tracking and dynamic per-event field ordering in event matcher |

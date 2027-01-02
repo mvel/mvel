@@ -29,7 +29,6 @@ public class MatchingMachine<R> {
     private final BitSet                          rulesWithWhere  = new BitSet();
     private final Map<R, Integer>                 ruleIndex       = new HashMap<>();
     private final List<R>                         indexToRule     = new ArrayList<>();
-    private final List<Set<String>>               ruleFields      = new ArrayList<>();
     private final Map<String, BitSet>             fieldToRules    = new HashMap<>();
     private       String[]                        orderedFields   = new String[0];
     private       boolean                         dirty           = false;
@@ -42,7 +41,6 @@ public class MatchingMachine<R> {
         return ruleIndex.computeIfAbsent(rule, k -> {
             int idx = indexToRule.size();
             indexToRule.add(k);
-            ruleFields.add(new HashSet<>());
             return idx;
         });
     }
@@ -50,7 +48,6 @@ public class MatchingMachine<R> {
     public void addPattern(R rule, StructuralPattern pattern) {
         int idx = indexFor(rule);
         for (FieldPredicate pred : pattern.fieldPredicates()) {
-            ruleFields.get(idx).add(pred.fieldPath());
             fieldToRules.computeIfAbsent(pred.fieldPath(), k -> new BitSet()).set(idx);
             routePredicate(rule, idx, pred);
         }
@@ -84,7 +81,7 @@ public class MatchingMachine<R> {
             }
             case NUMERIC_RANGE -> {
                 AlphaNode<R> node = ExpressionNode.compile((String) pred.value(), rule, idx);
-                alphaNetwork.addNode(pred.fieldPath(), node, rule);
+                alphaNetwork.addNode(pred.fieldPath(), node);
             }
         }
         Subsystem sub = switch (pred.type()) {
@@ -102,6 +99,50 @@ public class MatchingMachine<R> {
                                     .toArray(String[]::new);
         dirty         = false;
     }
+
+    private String[] dynamicFieldOrder(Map<String, Object> flatEvent) {
+        if (orderedFields.length < 3) {return orderedFields;}
+        int     len        = orderedFields.length;
+        int[]   scores     = new int[len];
+        boolean anyDiffers = false;
+        for (int i = 0; i < len; i++) {
+            String field = orderedFields[i];
+            Object value = flatEvent.get(field);
+            if (value == null) {
+                scores[i]  = 0;
+                anyDiffers = true;
+            } else {
+                EnumSet<Subsystem> subs = fieldSubsystems.get(field);
+                if (subs != null && subs.contains(Subsystem.TRIE) && subs.size() == 1) {
+                    int est = trie.estimateSelectivity(field, String.valueOf(value).getBytes(StandardCharsets.UTF_8));
+                    if (est >= 0) {
+                        scores[i] = est;
+                        if (est != fieldToRules.get(field).cardinality()) {anyDiffers = true;}
+                    } else {
+                        scores[i] = fieldToRules.get(field).cardinality();
+                    }
+                } else {
+                    scores[i] = fieldToRules.get(field).cardinality();
+                }
+            }
+        }
+        if (!anyDiffers) {return orderedFields;}
+        String[] reordered = orderedFields.clone();
+        for (int i = 1; i < len; i++) {
+            String tmpF = reordered[i];
+            int    tmpS = scores[i];
+            int    j    = i - 1;
+            while (j >= 0 && scores[j] > tmpS) {
+                reordered[j + 1] = reordered[j];
+                scores[j + 1]    = scores[j];
+                j--;
+            }
+            reordered[j + 1] = tmpF;
+            scores[j + 1]    = tmpS;
+        }
+        return reordered;
+    }
+
 
     private BitSet seedCandidates(String field, Object value) {
         BitSet             candidates = new BitSet();
@@ -178,10 +219,11 @@ public class MatchingMachine<R> {
     public Set<R> match(Map<String, Object> flatEvent, Map<String, Object> originalEvent) {
         if (dirty) {recomputeFieldOrder();}
 
-        BitSet candidates = null;
-        int    ruleCount  = indexToRule.size();
+        BitSet   candidates = null;
+        int      ruleCount  = indexToRule.size();
+        String[] fields     = dynamicFieldOrder(flatEvent);
 
-        for (String field : orderedFields) {
+        for (String field : fields) {
             Object value = flatEvent.get(field);
 
             if (value == null) {

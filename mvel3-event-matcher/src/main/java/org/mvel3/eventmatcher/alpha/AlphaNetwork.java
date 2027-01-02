@@ -10,7 +10,7 @@ public class AlphaNetwork<R> {
 
     private final Map<String, List<AlphaNode<R>>> fieldNodes = new HashMap<>();
 
-    public void addNode(String fieldPath, AlphaNode<R> node, R rule) {
+    public void addNode(String fieldPath, AlphaNode<R> node) {
         fieldNodes.computeIfAbsent(fieldPath, k -> new ArrayList<>()).add(node);
     }
 
