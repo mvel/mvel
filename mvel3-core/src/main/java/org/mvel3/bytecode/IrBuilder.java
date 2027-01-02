@@ -3860,6 +3860,9 @@ public final class IrBuilder {
             if (local != null && local.stub != null) {
                 java.lang.reflect.Field field = fieldOf(local.stub, f.getNameAsString());
                 if (field != null) {
+                    if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                        throw unsupported(f, "non-static field " + field.getName() + " cannot be referenced from a static context");
+                    }
                     String owner = Type.getInternalName(field.getDeclaringClass());
                     Type type = Type.getType(field.getType());
                     accessible(Type.getObjectType(owner));
