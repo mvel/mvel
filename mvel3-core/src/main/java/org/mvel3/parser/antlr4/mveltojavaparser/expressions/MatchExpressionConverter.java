@@ -7,6 +7,10 @@ import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
+import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.TerminalNode;
+import org.antlr.v4.runtime.tree.Trees;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
 import org.mvel3.parser.antlr4.mveltojavaparser.TokenRangeConverter;
@@ -31,6 +35,27 @@ public final class MatchExpressionConverter {
             new NodeList<>(eventExpr, new StringLiteralExpr(escaped)));
     }
 
+    /**
+     * The text of a condition, to be parsed again. Unlike {@code getText()} it puts a space where the source has
+     * whitespace or a comment, so that {@code value instanceof String} stays three tokens. Comments are left out
+     * because PatternParser does not know them and would read a brace or comma in one as the end of the condition.
+     */
+    public static String expressionText(final Mvel3Parser.ExpressionContext ctx) {
+        StringBuilder sb = new StringBuilder();
+        Token previous = null;
+        for (ParseTree node : Trees.getDescendants(ctx)) {
+            if (node instanceof TerminalNode terminal) {
+                Token token = terminal.getSymbol();
+                if (previous != null && token.getStartIndex() > previous.getStopIndex() + 1) {
+                    sb.append(' ');
+                }
+                sb.append(token.getText());
+                previous = token;
+            }
+        }
+        return sb.toString();
+    }
+
     private static String reconstructPattern(Mvel3Parser.StructuralPatternContext ctx) {
         StringBuilder sb = new StringBuilder();
         sb.append("{ ");
@@ -43,7 +68,7 @@ public final class MatchExpressionConverter {
 
         if (ctx.WHERE() != null) {
             sb.append(" where ");
-            sb.append(ctx.expression().getText());
+            sb.append(expressionText(ctx.expression()));
         }
 
         return sb.toString();
@@ -86,7 +111,7 @@ public final class MatchExpressionConverter {
                 sb.append(lit.getText());
             }
         } else {
-            sb.append(ctx.expression().getText());
+            sb.append(expressionText(ctx.expression()));
         }
     }
 }

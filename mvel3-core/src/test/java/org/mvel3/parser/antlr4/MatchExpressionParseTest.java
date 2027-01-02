@@ -1,5 +1,6 @@
 package org.mvel3.parser.antlr4;
 
+import com.github.javaparser.ast.expr.MethodCallExpr;
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -92,5 +93,22 @@ class MatchExpressionParseTest {
             match(event) { { source: "aws.ec2", status: "running", } }
             """);
         assertThat(tree.toStringTree()).contains("match");
+    }
+
+    @Test
+    void conditionsWithWordOperators_keepTheirSpaces() {
+        assertThat(patternOf("match(reading) { { temperature: value instanceof String } }"))
+            .isEqualTo("{ temperature: value instanceof String }");
+
+        assertThat(patternOf("match(ticket) { { subject: value contains \"refund request\" } }"))
+            .isEqualTo("{ subject: value contains \"refund request\" }");
+
+        assertThat(patternOf("match(visit) { { ward: \"cardiology\" } where patient.heartRate instanceof Integer }"))
+            .isEqualTo("{ ward: \"cardiology\" } where patient.heartRate instanceof Integer");
+    }
+
+    private String patternOf(String input) {
+        MethodCallExpr call = (MethodCallExpr) new Mvel3ToJavaParserVisitor().visit(parse(input));
+        return call.getArgument(1).asStringLiteralExpr().asString();
     }
 }

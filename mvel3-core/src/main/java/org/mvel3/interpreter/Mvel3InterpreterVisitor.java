@@ -5,6 +5,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ParserBaseVisitor;
+import org.mvel3.parser.antlr4.mveltojavaparser.expressions.MatchExpressionConverter;
 import org.mvel3.units.Progression;
 import org.mvel3.units.Range;
 import org.mvel3.util.JavaLiterals;
@@ -1493,7 +1494,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
 
         java.util.Optional<org.mvel3.pattern.WhereGuard> guard = java.util.Optional.empty();
         if (ctx.WHERE() != null) {
-            String whereText = ctx.expression().getText();
+            String whereText = MatchExpressionConverter.expressionText(ctx.expression());
             guard = java.util.Optional.of(new org.mvel3.pattern.WhereGuard(whereText));
         }
 
@@ -1541,7 +1542,7 @@ public class Mvel3InterpreterVisitor extends Mvel3ParserBaseVisitor<Object> {
                                                         org.mvel3.pattern.PredicateType.EXACT_OR, values);
         }
 
-        String exprText = ctx.expression().getText();
+        String exprText = MatchExpressionConverter.expressionText(ctx.expression());
         return new org.mvel3.pattern.FieldPredicate(fieldPath,
                                                     org.mvel3.pattern.PredicateType.EXPRESSION, exprText);
     }
