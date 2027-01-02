@@ -69,6 +69,25 @@ class MvelScriptEngineTest {
             engine.put("name", "MVEL");
             assertThat(engine.eval("\"Hello, \" + name")).isEqualTo("Hello, MVEL");
         }
+
+        @Test
+        void nonPublicCollectionTypeResolvesToInterface() throws ScriptException {
+            engine.put("event", Map.of("source", "aws.ec2"));
+            assertThat(engine.eval("event")).isEqualTo(Map.of("source", "aws.ec2"));
+        }
+
+        @Test
+        void nonPublicListTypeResolvesToInterface() throws ScriptException {
+            engine.put("items", java.util.List.of("a", "b", "c"));
+            assertThat(engine.eval("items")).isEqualTo(java.util.List.of("a", "b", "c"));
+        }
+
+        @Test
+        void nonPublicSetTypeResolvesToInterface() throws ScriptException {
+            engine.put("tags", java.util.Set.of("x", "y"));
+            assertThat(engine.eval("tags")).isEqualTo(java.util.Set.of("x", "y"));
+        }
+
     }
 
     @Nested
@@ -141,28 +160,25 @@ class MvelScriptEngineTest {
 
         @Test
         void matchExpressionMatchesEvent() throws ScriptException {
-            engine.put("event", new java.util.HashMap<>(Map.of("source", "aws.ec2")));
+            engine.put("event", Map.of("source", "aws.ec2"));
             assertThat(engine.eval("match(event) { { source: \"aws.ec2\" } }")).isEqualTo(true);
         }
 
         @Test
         void matchExpressionNonMatchReturnsFalse() throws ScriptException {
-            engine.put("event", new java.util.HashMap<>(Map.of("source", "azure.vm")));
+            engine.put("event", Map.of("source", "azure.vm"));
             assertThat(engine.eval("match(event) { { source: \"aws.ec2\" } }")).isEqualTo(false);
         }
 
         @Test
         void matchExpressionWithNestedFields() throws ScriptException {
-            Map<String, Object> event = new java.util.HashMap<>();
-            event.put("source", "aws.ec2");
-            event.put("detail", new java.util.HashMap<>(Map.of("state", "running")));
-            engine.put("event", event);
+            engine.put("event", Map.of("source", "aws.ec2", "detail", Map.of("state", "running")));
             assertThat(engine.eval("match(event) { { source: \"aws.ec2\", detail: { state: \"running\" } } }")).isEqualTo(true);
         }
 
         @Test
         void matchExpressionInTernary() throws ScriptException {
-            engine.put("event", new java.util.HashMap<>(Map.of("source", "aws.ec2")));
+            engine.put("event", Map.of("source", "aws.ec2"));
             assertThat(engine.eval("match(event) { { source: \"aws.ec2\" } } ? \"matched\" : \"no\"")).isEqualTo("matched");
         }
     }

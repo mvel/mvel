@@ -62,6 +62,20 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>org/mvel3/repl/**</exclude>
+                        <exclude>org/mvel3/shell/**</exclude>
+                    </excludes>
+                    <testExcludes>
+                        <exclude>org/mvel3/repl/**</exclude>
+                        <exclude>org/mvel3/shell/**</exclude>
+                    </testExcludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <configuration>
                     <archive>

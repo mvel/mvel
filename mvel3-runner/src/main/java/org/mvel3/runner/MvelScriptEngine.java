@@ -8,7 +8,12 @@ import org.mvel3.compiler.MvelProjectCompiler;
 import org.mvel3.compiler.ProjectCompilationResult;
 import org.mvel3.compiler.backend.BytecodeBackend;
 
-import javax.script.*;
+import javax.script.AbstractScriptEngine;
+import javax.script.Bindings;
+import javax.script.ScriptContext;
+import javax.script.ScriptEngineFactory;
+import javax.script.ScriptException;
+import javax.script.SimpleBindings;
 import java.io.IOException;
 import java.io.Reader;
 import java.lang.reflect.InvocationTargetException;
@@ -33,15 +38,17 @@ public class MvelScriptEngine extends AbstractScriptEngine {
         try {
             MVELBuilder.WithBuilder<Map<String, Object>> builder = MVEL.map();
             for (Map.Entry<String, Object> entry : vars.entrySet()) {
-                Class<?> type = entry.getValue() != null ? entry.getValue().getClass() : Object.class;
+                Class<?> type = entry.getValue() != null
+                                ? org.mvel3.util.ClassUtils.publicType(entry.getValue().getClass())
+                                : Object.class;
                 builder = builder.var(entry.getKey(), type);
             }
             boolean isBlock = script.contains(";");
             @SuppressWarnings("unchecked")
             Evaluator<Map<String, Object>, Void, Object> evaluator =
                     (Evaluator<Map<String, Object>, Void, Object>) (isBlock
-                            ? builder.out(Object.class).block(script).compile()
-                            : builder.out(Object.class).expression(script).compile());
+                                                                    ? builder.out(Object.class).block(script).compile()
+                                                                    : builder.out(Object.class).expression(script).compile());
             return evaluator.eval(vars);
         } catch (Exception e) {
             throw new ScriptException(e);
