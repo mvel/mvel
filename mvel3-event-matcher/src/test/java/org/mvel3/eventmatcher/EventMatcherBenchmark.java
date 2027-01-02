@@ -1,11 +1,15 @@
 package org.mvel3.eventmatcher;
 
+import org.mvel3.Evaluator;
+import org.mvel3.MVEL;
+import org.mvel3.transpiler.context.Declaration;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.runner.Runner;
 import org.openjdk.jmh.runner.options.Options;
 import org.openjdk.jmh.runner.options.OptionsBuilder;
 import software.amazon.event.ruler.Machine;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -13,7 +17,8 @@ import java.util.concurrent.TimeUnit;
 @OutputTimeUnit(TimeUnit.SECONDS)
 @Warmup(iterations = 5, time = 1)
 @Measurement(iterations = 5, time = 2)
-@Fork(0)
+// @Fork(0): exec:java cannot set classpath for forked VMs. See BENCHMARKS.md.
+@Fork(value = 0)
 public class EventMatcherBenchmark {
 
     // ── Exact Match (covers single-rule baseline + scaling) ──────────────
@@ -323,9 +328,329 @@ public class EventMatcherBenchmark {
         return s.ruler.rulesForJSONEvent(s.json);
     }
 
+    // ── Alternation / EXACT_OR (MVEL-only) ──────────────────────────────
+
+    @State(Scope.Thread)
+    public static class ExactOrState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            for (int i = 0; i < 100; i++) {
+                tree.addRule("rule-" + i, "{ status: \"active\" | \"pending\" | \"review\" | \"draft\" | \"val-" + i + "\" }");
+                streaming.addRule("rule-" + i, "{ status: \"active\" | \"pending\" | \"review\" | \"draft\" | \"val-" + i + "\" }");
+            }
+            json = "{\"status\": \"val-50\"}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> exactOr_tree(ExactOrState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> exactOr_streaming(ExactOrState s) {
+        return s.streaming.match(s.json);
+    }
+
+    // ── Isolated Prefix (with Event Ruler comparison) ───────────────────
+
+    @State(Scope.Thread)
+    public static class PrefixState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        Machine ruler;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() throws Exception {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            ruler = new Machine();
+            for (int i = 0; i < 100; i++) {
+                String padded = String.format("%03d", i);
+                tree.addRule("rule-" + i, "{ source: prefix(\"aws.service-" + padded + ".\") }");
+                streaming.addRule("rule-" + i, "{ source: prefix(\"aws.service-" + padded + ".\") }");
+                ruler.addRule("rule-" + i, "{\"source\": [{\"prefix\": \"aws.service-" + padded + ".\"}]}");
+            }
+            json = "{\"source\": \"aws.service-042.us-east-1\"}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> prefix_tree(PrefixState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> prefix_streaming(PrefixState s) {
+        return s.streaming.match(s.json);
+    }
+
+    @Benchmark
+    public Object prefix_ruler(PrefixState s) throws Exception {
+        return s.ruler.rulesForJSONEvent(s.json);
+    }
+
+    // ── Isolated Regex (MVEL-only) ──────────────────────────────────────
+
+    @State(Scope.Thread)
+    public static class RegexState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            for (int i = 0; i < 100; i++) {
+                tree.addRule("rule-" + i, "{ id: matches(\"evt-" + i + "-[a-f0-9]{8}\") }");
+                streaming.addRule("rule-" + i, "{ id: matches(\"evt-" + i + "-[a-f0-9]{8}\") }");
+            }
+            json = "{\"id\": \"evt-42-deadbeef\"}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> regex_tree(RegexState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> regex_streaming(RegexState s) {
+        return s.streaming.match(s.json);
+    }
+
+    // ── Isolated Expression (MVEL-only) ─────────────────────────────────
+
+    @State(Scope.Thread)
+    public static class ExpressionState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            for (int i = 0; i < 100; i++) {
+                int low = i * 10;
+                int high = low + 9;
+                tree.addRule("range-" + i, "{ temp: value >= " + low + " && value <= " + high + " }");
+                streaming.addRule("range-" + i, "{ temp: value >= " + low + " && value <= " + high + " }");
+            }
+            json = "{\"temp\": 425}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> expression_tree(ExpressionState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> expression_streaming(ExpressionState s) {
+        return s.streaming.match(s.json);
+    }
+
+    // ── Where Clause (tests flat-only fast path toggle) ─────────────────
+
+    @State(Scope.Thread)
+    public static class WhereClauseState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            for (int i = 0; i < 100; i++) {
+                tree.addRule("guarded-" + i, "{ type: \"alert\" } where severity == \"critical\"");
+                streaming.addRule("guarded-" + i, "{ type: \"alert\" } where severity == \"critical\"");
+            }
+            for (int i = 0; i < 100; i++) {
+                tree.addRule("plain-" + i, "{ type: \"alert\" }");
+                streaming.addRule("plain-" + i, "{ type: \"alert\" }");
+            }
+            json = "{\"type\": \"alert\", \"severity\": \"critical\"}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> whereClause_tree(WhereClauseState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> whereClause_streaming(WhereClauseState s) {
+        return s.streaming.match(s.json);
+    }
+
+    // ── Shared-Prefix Radix Trie Stress (MVEL-only) ─────────────────────
+
+    @State(Scope.Thread)
+    public static class SharedPrefixState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            String base = "https://api.example.com/v2/resources/tenant-";
+            for (int i = 0; i < 1000; i++) {
+                String padded = String.format("%04d", i);
+                tree.addRule("rule-" + i, "{ url: \"" + base + padded + "/data\" }");
+                streaming.addRule("rule-" + i, "{ url: \"" + base + padded + "/data\" }");
+            }
+            json = "{\"url\": \"" + base + "0500/data\"}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> sharedPrefix_tree(SharedPrefixState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> sharedPrefix_streaming(SharedPrefixState s) {
+        return s.streaming.match(s.json);
+    }
+
+    // ── Adversarial Selectivity (selective field registered last) ────────
+
+    @State(Scope.Thread)
+    public static class AdversarialSelectivityState {
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            for (int i = 0; i < 100; i++) {
+                tree.addRule("rule-" + i,
+                    "{ f0: \"common\", f1: \"common\", f2: \"common\", f3: \"common\", " +
+                    "f4: \"common\", f5: \"common\", f6: \"common\", f7: \"common\", " +
+                    "f8: \"unique-" + i + "\" }");
+                streaming.addRule("rule-" + i,
+                    "{ f0: \"common\", f1: \"common\", f2: \"common\", f3: \"common\", " +
+                    "f4: \"common\", f5: \"common\", f6: \"common\", f7: \"common\", " +
+                    "f8: \"unique-" + i + "\" }");
+            }
+            json = "{\"f0\":\"common\",\"f1\":\"common\",\"f2\":\"common\",\"f3\":\"common\"," +
+                   "\"f4\":\"common\",\"f5\":\"common\",\"f6\":\"common\",\"f7\":\"common\"," +
+                   "\"f8\":\"unique-42\"}";
+        }
+    }
+
+    @Benchmark
+    public Set<String> adversarialSelectivity_tree(AdversarialSelectivityState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> adversarialSelectivity_streaming(AdversarialSelectivityState s) {
+        return s.streaming.match(s.json);
+    }
+
+    // ── High Rule Count (BitSet scaling) ────────────────────────────────
+
+    @State(Scope.Thread)
+    public static class HighRuleCountState {
+        @Param({"10000", "50000"})
+        int ruleCount;
+
+        EventMatcher<String> tree;
+        EventMatcher<String> streaming;
+        Machine ruler;
+        String json;
+
+        @Setup(Level.Trial)
+        public void setup() throws Exception {
+            tree = EventMatcher.create();
+            streaming = EventMatcher.create(new StreamingEventParser());
+            ruler = new Machine();
+            int target = ruleCount / 2;
+            json = "{\"id\": \"id-" + target + "\"}";
+            for (int i = 0; i < ruleCount; i++) {
+                tree.addRule("rule-" + i, "{ id: \"id-" + i + "\" }");
+                streaming.addRule("rule-" + i, "{ id: \"id-" + i + "\" }");
+                ruler.addRule("rule-" + i, "{\"id\": [\"id-" + i + "\"]}");
+            }
+        }
+    }
+
+    @Benchmark
+    public Set<String> highRuleCount_tree(HighRuleCountState s) {
+        return s.tree.match(s.json);
+    }
+
+    @Benchmark
+    public Set<String> highRuleCount_streaming(HighRuleCountState s) {
+        return s.streaming.match(s.json);
+    }
+
+    @Benchmark
+    public Object highRuleCount_ruler(HighRuleCountState s) throws Exception {
+        return s.ruler.rulesForJSONEvent(s.json);
+    }
+
+    // ── MVEL Language-Level (compiled match() expression vs API) ─────────
+    //
+    // Both paths use 1 rule and Map<String,Object> input.  The ONLY
+    // difference is the call overhead: _api calls EventMatcher.match(Map)
+    // directly; _mvel goes through the compiled evaluator →
+    // MatchExpressionSupport.matches() → EventMatcher.match(Map).
+    // Any measurable throughput gap is overhead to eliminate.
+
+    @State(Scope.Thread)
+    public static class MvelLanguageLevelState {
+        EventMatcher<String> apiMatcher;
+        Map<String, Object> event;
+        @SuppressWarnings("rawtypes")
+        Evaluator mvelExpr;
+        Map<String, Object> mvelContext;
+
+        @SuppressWarnings("unchecked")
+        @Setup(Level.Trial)
+        public void setup() {
+            apiMatcher = EventMatcher.create();
+            apiMatcher.addRule("_", "{ source: \"source-50\" }");
+            event = Map.of("source", "source-50");
+
+            mvelExpr = MVEL.map(Declaration.of("event", Object.class))
+                .out(Object.class)
+                .expression("match(event) { { source: \"source-50\" } }")
+                .compile(org.mvel3.Mode.COMPILED);
+            mvelContext = Map.of("event", event);
+        }
+    }
+
+    @Benchmark
+    public Set<String> exactMatch_api(MvelLanguageLevelState s) {
+        return s.apiMatcher.match(s.event);
+    }
+
+    @Benchmark
+    public Object exactMatch_mvel(MvelLanguageLevelState s) {
+        return s.mvelExpr.eval(s.mvelContext);
+    }
+
     // ── Runner ───────────────────────────────────────────────────────────
 
     public static void main(String[] args) throws Exception {
+        System.out.println("MVEL version: " + MVEL.class.getPackage().getImplementationVersion());
+        System.out.println("Event Ruler version: " + Machine.class.getPackage().getImplementationVersion());
         Options opt = new OptionsBuilder()
                 .include(EventMatcherBenchmark.class.getSimpleName())
                 .build();

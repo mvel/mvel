@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" font-family="ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace" font-size="13">
+  <style>
+    .code { fill: #1e293b; font-family: ui-monospace, 'Cascadia Code', monospace; font-size: 14px; }
+    .label { fill: #475569; font-size: 12px; }
+    .heading { fill: #1e293b; font-weight: bold; font-size: 14px; }
+    .box { rx: 6; ry: 6; }
+  </style>
+
+  <!-- Title -->
+  <text x="340" y="24" text-anchor="middle" class="heading">CaretContext position detection inside match() patterns</text>
+
+  <!-- Code display -->
+  <rect x="30" y="44" width="620" height="36" fill="#f1f5f9" class="box" stroke="#cbd5e1"/>
+  <text x="50" y="68" class="code">match(patient) { { <tspan fill="#dc2626" font-weight="bold">▌</tspan>name: "Ann", <tspan fill="#2563eb" font-weight="bold">▌</tspan>age: <tspan fill="#059669" font-weight="bold">▌</tspan> } <tspan fill="#7c3aed" font-weight="bold">▌</tspan> }</text>
+
+  <!-- Legend arrows -->
+  <!-- FIELD_NAME after LBRACE -->
+  <line x1="235" y1="80" x2="235" y2="120" stroke="#dc2626" stroke-width="1.5"/>
+  <polygon points="235,120 231,112 239,112" fill="#dc2626"/>
+  <rect x="120" y="124" width="230" height="60" fill="#fef2f2" class="box" stroke="#fca5a5"/>
+  <text x="235" y="144" text-anchor="middle" class="heading" fill="#dc2626">FIELD_NAME</text>
+  <text x="235" y="162" text-anchor="middle" class="label">previousToken = LBRACE</text>
+  <text x="235" y="178" text-anchor="middle" class="label">→ offer target type properties</text>
+
+  <!-- FIELD_NAME after COMMA -->
+  <line x1="370" y1="80" x2="370" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+  <polygon points="370,120 366,112 374,112" fill="#2563eb"/>
+  <rect x="275" y="200" width="230" height="60" fill="#eff6ff" class="box" stroke="#93c5fd"/>
+  <text x="390" y="220" text-anchor="middle" class="heading" fill="#2563eb">FIELD_NAME</text>
+  <text x="390" y="238" text-anchor="middle" class="label">previousToken = COMMA</text>
+  <text x="390" y="254" text-anchor="middle" class="label">→ offer target type properties</text>
+  <line x1="370" y1="120" x2="390" y2="200" stroke="#2563eb" stroke-width="1" stroke-dasharray="4"/>
+
+  <!-- FIELD_VALUE after COLON -->
+  <line x1="480" y1="80" x2="480" y2="120" stroke="#059669" stroke-width="1.5"/>
+  <polygon points="480,120 476,112 484,112" fill="#059669"/>
+  <rect x="400" y="124" width="230" height="60" fill="#f0fdf4" class="box" stroke="#86efac"/>
+  <text x="515" y="144" text-anchor="middle" class="heading" fill="#059669">FIELD_VALUE</text>
+  <text x="515" y="162" text-anchor="middle" class="label">previousToken = COLON</text>
+  <text x="515" y="178" text-anchor="middle" class="label">→ offer prefix, matches</text>
+
+  <!-- AFTER_PATTERN -->
+  <line x1="568" y1="80" x2="568" y2="270" stroke="#7c3aed" stroke-width="1.5"/>
+  <polygon points="568,270 564,262 572,262" fill="#7c3aed"/>
+  <rect x="453" y="274" width="210" height="52" fill="#faf5ff" class="box" stroke="#c4b5fd"/>
+  <text x="558" y="294" text-anchor="middle" class="heading" fill="#7c3aed">AFTER_PATTERN</text>
+  <text x="558" y="312" text-anchor="middle" class="label">→ offer where</text>
+</svg>

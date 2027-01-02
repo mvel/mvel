@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="12">
+  <style>
+    .header { fill: #1e293b; font-weight: bold; font-size: 13px; }
+    .cell { fill: #334155; font-size: 11px; }
+    .check { fill: #059669; font-weight: bold; font-size: 14px; }
+    .new { fill: #2563eb; font-weight: bold; font-size: 14px; }
+    .miss { fill: #dc2626; font-size: 11px; }
+    .title { fill: #1e293b; font-weight: bold; font-size: 14px; }
+    .subtitle { fill: #64748b; font-size: 11px; }
+  </style>
+
+  <text x="360" y="22" text-anchor="middle" class="title">Benchmark coverage: before and after</text>
+  <text x="360" y="38" text-anchor="middle" class="subtitle">● existing  ● new this session</text>
+
+  <!-- Column headers -->
+  <rect x="10" y="50" width="130" height="24" fill="#f1f5f9" rx="3"/>
+  <text x="75" y="66" text-anchor="middle" class="header">Predicate / Feature</text>
+
+  <rect x="145" y="50" width="60" height="24" fill="#f1f5f9" rx="3"/>
+  <text x="175" y="66" text-anchor="middle" class="header">MVEL</text>
+
+  <rect x="210" y="50" width="60" height="24" fill="#f1f5f9" rx="3"/>
+  <text x="240" y="66" text-anchor="middle" class="header">Ruler</text>
+
+  <rect x="275" y="50" width="200" height="24" fill="#f1f5f9" rx="3"/>
+  <text x="375" y="66" text-anchor="middle" class="header">Scenario</text>
+
+  <rect x="480" y="50" width="60" height="24" fill="#f1f5f9" rx="3"/>
+  <text x="510" y="66" text-anchor="middle" class="header">Status</text>
+
+  <!-- Rows - existing -->
+  <text x="20" y="94" class="cell">EXACT</text>
+  <text x="175" y="94" text-anchor="middle" class="check">●</text>
+  <text x="240" y="94" text-anchor="middle" class="check">●</text>
+  <text x="285" y="94" class="cell">ExactMatch (1–10k rules)</text>
+  <text x="510" y="94" text-anchor="middle" class="cell">existing</text>
+
+  <text x="20" y="118" class="cell">Multi-field</text>
+  <text x="175" y="118" text-anchor="middle" class="check">●</text>
+  <text x="240" y="118" text-anchor="middle" class="check">●</text>
+  <text x="285" y="118" class="cell">MultiField (nested JSON)</text>
+  <text x="510" y="118" text-anchor="middle" class="cell">existing</text>
+
+  <text x="20" y="142" class="cell">Mixed predicates</text>
+  <text x="175" y="142" text-anchor="middle" class="check">●</text>
+  <text x="240" y="142" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="142" class="cell">MixedPredicates</text>
+  <text x="510" y="142" text-anchor="middle" class="cell">existing</text>
+
+  <!-- Divider -->
+  <line x1="10" y1="158" x2="540" y2="158" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Rows - new -->
+  <text x="20" y="178" class="cell" font-weight="bold">EXACT_OR</text>
+  <text x="175" y="178" text-anchor="middle" class="new">●</text>
+  <text x="240" y="178" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="178" class="cell">ExactOr (alternation)</text>
+  <text x="510" y="178" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="202" class="cell" font-weight="bold">PREFIX (isolated)</text>
+  <text x="175" y="202" text-anchor="middle" class="new">●</text>
+  <text x="240" y="202" text-anchor="middle" class="new">●</text>
+  <text x="285" y="202" class="cell">Prefix (with Ruler comparison)</text>
+  <text x="510" y="202" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="226" class="cell" font-weight="bold">REGEX (isolated)</text>
+  <text x="175" y="226" text-anchor="middle" class="new">●</text>
+  <text x="240" y="226" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="226" class="cell">Regex</text>
+  <text x="510" y="226" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="250" class="cell" font-weight="bold">EXPRESSION (isolated)</text>
+  <text x="175" y="250" text-anchor="middle" class="new">●</text>
+  <text x="240" y="250" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="250" class="cell">Expression (value > N)</text>
+  <text x="510" y="250" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="274" class="cell" font-weight="bold">Where clause</text>
+  <text x="175" y="274" text-anchor="middle" class="new">●</text>
+  <text x="240" y="274" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="274" class="cell">WhereClause (flat-only toggle)</text>
+  <text x="510" y="274" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <line x1="10" y1="290" x2="540" y2="290" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="20" y="310" class="cell" font-weight="bold">Radix trie</text>
+  <text x="175" y="310" text-anchor="middle" class="new">●</text>
+  <text x="240" y="310" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="310" class="cell">SharedPrefix (1000 URL rules)</text>
+  <text x="510" y="310" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="334" class="cell" font-weight="bold">Selectivity (#819)</text>
+  <text x="175" y="334" text-anchor="middle" class="new">●</text>
+  <text x="240" y="334" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="334" class="cell">AdversarialSelectivity (9 fields)</text>
+  <text x="510" y="334" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="358" class="cell" font-weight="bold">BitSet (#818)</text>
+  <text x="175" y="358" text-anchor="middle" class="new">●</text>
+  <text x="240" y="358" text-anchor="middle" class="new">●</text>
+  <text x="285" y="358" class="cell">HighRuleCount (10k–50k)</text>
+  <text x="510" y="358" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <text x="20" y="382" class="cell" font-weight="bold">Language path</text>
+  <text x="175" y="382" text-anchor="middle" class="new">●</text>
+  <text x="240" y="382" text-anchor="middle" class="miss">—</text>
+  <text x="285" y="382" class="cell">MvelLanguageLevel (parity test)</text>
+  <text x="510" y="382" text-anchor="middle" class="new" font-size="11">NEW</text>
+
+  <!-- Summary -->
+  <rect x="10" y="398" width="530" height="20" fill="#f8fafc" rx="3"/>
+  <text x="270" y="412" text-anchor="middle" class="subtitle">7 existing scenarios → 16 total (9 new, covering all PredicateType values + structural stress)</text>
+</svg>

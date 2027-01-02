@@ -113,3 +113,4 @@
 | [2027-01-01-mdp01-closing-the-match-loop.md](2027-01-01-mdp01-closing-the-match-loop.md) | 2027-01-01 | Closing the match() loop: runner dependency, keyword unreserving, parse start verification |
 | [2027-01-01-mdp01-objects-without-classes.md](2027-01-01-mdp01-objects-without-classes.md) | 2027-01-01 | IrInstance — script-defined objects in interpreted mode without JVM classes |
 | [2027-01-02-mdp01-from-hashsets-to-bitsets.md](2027-01-02-mdp01-from-hashsets-to-bitsets.md) | 2027-01-02 | BitSet-based rule tracking and dynamic per-event field ordering in event matcher |
+| [2027-01-02-mdp02-measuring-what-you-built.md](2027-01-02-mdp02-measuring-what-you-built.md) | 2027-01-02 | LSP field name completion for match patterns, MatchExpressionSupport cache fix, and benchmark suite expanded from 7 to 16 scenarios covering all predicate types |

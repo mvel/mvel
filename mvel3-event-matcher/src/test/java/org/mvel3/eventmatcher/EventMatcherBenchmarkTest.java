@@ -165,6 +165,125 @@ class EventMatcherBenchmarkTest {
         assertThat(mvel.match(json)).containsExactlyInAnyOrder("target", "churn-1");
     }
 
+    // ── Alternation (EXACT_OR) ─────────────────────────────────────────
+
+    @Test
+    void exactOr_alternationValues() {
+        var mvel = EventMatcher.create();
+        mvel.addRule("status-match", "{ status: \"active\" | \"pending\" | \"review\" }");
+        mvel.addRule("status-closed", "{ status: \"closed\" }");
+
+        assertThat(mvel.match("{\"status\": \"pending\"}")).containsExactly("status-match");
+        assertThat(mvel.match("{\"status\": \"closed\"}")).containsExactly("status-closed");
+        assertThat(mvel.match("{\"status\": \"archived\"}")).isEmpty();
+    }
+
+    // ── Isolated prefix (with Event Ruler comparison) ───────────────────
+
+    @Test
+    void prefix_isolatedScenario() throws Exception {
+        var mvel = EventMatcher.create();
+        var ruler = new Machine();
+        for (int i = 0; i < 100; i++) {
+            String padded = String.format("%03d", i);
+            mvel.addRule("rule-" + i, "{ source: prefix(\"aws.service-" + padded + ".\") }");
+            ruler.addRule("rule-" + i, "{\"source\": [{\"prefix\": \"aws.service-" + padded + ".\"}]}");
+        }
+
+        String json = "{\"source\": \"aws.service-042.us-east-1\"}";
+        assertThat(mvel.match(json)).containsExactly("rule-42");
+        assertThat(ruler.rulesForJSONEvent(json)).containsExactly("rule-42");
+    }
+
+    // ── Isolated regex (MVEL-only) ──────────────────────────────────────
+
+    @Test
+    void regex_isolatedScenario() {
+        var mvel = EventMatcher.create();
+        for (int i = 0; i < 100; i++) {
+            mvel.addRule("rule-" + i, "{ id: matches(\"evt-" + i + "-[a-f0-9]{8}\") }");
+        }
+
+        assertThat(mvel.match("{\"id\": \"evt-42-deadbeef\"}")).containsExactly("rule-42");
+        assertThat(mvel.match("{\"id\": \"evt-42-not-hex!\"}")).isEmpty();
+    }
+
+    // ── Isolated expression (MVEL-only) ─────────────────────────────────
+
+    @Test
+    void expression_isolatedScenario() {
+        var mvel = EventMatcher.create();
+        for (int i = 0; i < 100; i++) {
+            int low = i * 10;
+            int high = low + 9;
+            mvel.addRule("range-" + i, "{ temp: value >= " + low + " && value <= " + high + " }");
+        }
+
+        assertThat(mvel.match("{\"temp\": 425}")).containsExactly("range-42");
+        assertThat(mvel.match("{\"temp\": -5}")).isEmpty();
+    }
+
+    // ── Where clause ────────────────────────────────────────────────────
+
+    @Test
+    void whereClause_filtersMatchedRules() {
+        var mvel = EventMatcher.create();
+        mvel.addRule("critical-alert", "{ type: \"alert\" } where severity == \"critical\"");
+        mvel.addRule("any-alert", "{ type: \"alert\" }");
+
+        var result = mvel.match("{\"type\": \"alert\", \"severity\": \"critical\"}");
+        assertThat(result).containsExactlyInAnyOrder("critical-alert", "any-alert");
+
+        var lowResult = mvel.match("{\"type\": \"alert\", \"severity\": \"low\"}");
+        assertThat(lowResult).containsExactly("any-alert");
+    }
+
+    // ── Shared-prefix radix ─────────────────────────────────────────────
+
+    @Test
+    void sharedPrefix_urlPatterns() {
+        var mvel = EventMatcher.create();
+        String base = "https://api.example.com/v2/resources/";
+        for (int i = 0; i < 100; i++) {
+            mvel.addRule("rule-" + i, "{ url: \"" + base + "tenant-" + i + "/data\" }");
+        }
+
+        assertThat(mvel.match("{\"url\": \"" + base + "tenant-42/data\"}")).containsExactly("rule-42");
+        assertThat(mvel.match("{\"url\": \"" + base + "tenant-999/data\"}")).isEmpty();
+    }
+
+    // ── Adversarial selectivity ─────────────────────────────────────────
+
+    @Test
+    void adversarialSelectivity_selectiveFieldLast() {
+        var mvel = EventMatcher.create();
+        for (int i = 0; i < 100; i++) {
+            mvel.addRule("rule-" + i,
+                "{ f0: \"common\", f1: \"common\", f2: \"common\", f3: \"common\", " +
+                "f4: \"common\", f5: \"common\", f6: \"common\", f7: \"common\", " +
+                "f8: \"unique-" + i + "\" }");
+        }
+
+        String json = "{\"f0\":\"common\",\"f1\":\"common\",\"f2\":\"common\",\"f3\":\"common\"," +
+                       "\"f4\":\"common\",\"f5\":\"common\",\"f6\":\"common\",\"f7\":\"common\"," +
+                       "\"f8\":\"unique-42\"}";
+        assertThat(mvel.match(json)).containsExactly("rule-42");
+    }
+
+    // ── High rule count ─────────────────────────────────────────────────
+
+    @Test
+    void highRuleCount_50kRules() {
+        var mvel = EventMatcher.create();
+        for (int i = 0; i < 50_000; i++) {
+            mvel.addRule("rule-" + i, "{ id: \"id-" + i + "\" }");
+        }
+
+        assertThat(mvel.match("{\"id\": \"id-25000\"}")).containsExactly("rule-25000");
+        assertThat(mvel.match("{\"id\": \"id-49999\"}")).containsExactly("rule-49999");
+        assertThat(mvel.match("{\"id\": \"no-match\"}")).isEmpty();
+    }
+
     // ── Multi-field (existing scenario) ─────────────────────────────────
 
     @Test
